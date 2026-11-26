@@ -92,6 +92,7 @@ import {
   serializeComparePairs,
   serializeCompareRes,
   serializeCompareTypes,
+  sortedFirst,
   type CompareResKey,
 } from "@/lib/gym/compare-params";
 import { pairComparator, pairName } from "@/lib/pairs/name";
@@ -462,6 +463,9 @@ export function CompareView({
   const groups = useMemo<CompareGroup[]>(() => {
     if (columns.length === 0) return [];
     const gradeOf = (m: CompareMember, pairId: string) => rowsOf.get(m.id)?.get(pairId)?.grade ?? 0;
+    /** 點了排序的拍組移到最左邊 (照層數), 其餘照原本的順序 */
+    const front = (recs: ClientPairRecord[]) => sortedFirst(recs, (r) => r.pairId, activeSort);
+    const pickedRecs = front(pairRecs);
 
     const build = (
       key: string,
@@ -495,31 +499,33 @@ export function CompareView({
     });
 
     const out: CompareGroup[] = [];
-    if (pairRecs.length > 0) {
+    if (pickedRecs.length > 0) {
       if (loadingAny) {
-        out.push(build("picked", null, pairRecs, columns, []));
+        out.push(build("picked", null, pickedRecs, columns, []));
       } else {
-        const scored = ordered.map((m) => ({ m, gs: pairRecs.map((p) => gradeOf(m, p.pairId)) }));
+        // 「由左到右每一欄」看的是畫面上的順序 (排序的欄已經移到最左邊)
+        const scored = ordered.map((m) => ({ m, gs: pickedRecs.map((p) => gradeOf(m, p.pairId)) }));
         const owns = (r: { gs: number[] }) => r.gs.some((g) => g > 0);
         const has = scored
           .filter(owns)
           // 有點排序就照排序; 同分 (或沒點) 才看有幾組 → 寶數加總 → 由左到右每一欄 → 名冊順序
           .sort((a, b) => bySort(a.m, b.m) || comparePickedGrades(a.gs, b.gs) || roster.get(a.m.id)! - roster.get(b.m.id)!)
           .map((r) => r.m);
-        out.push(build("picked", null, pairRecs, has, scored.filter((r) => !owns(r)).map((r) => r.m)));
+        out.push(build("picked", null, pickedRecs, has, scored.filter((r) => !owns(r)).map((r) => r.m)));
       }
     }
     // 屬性表也一樣: 這個屬性一組都沒有的人收成下面那一行 (順序照舊是共用的那一份)
     for (const g of typeRows) {
+      const recs = front(g.recs);
       if (loadingAny) {
-        out.push(build(g.type, g.type, g.recs, ordered, []));
+        out.push(build(g.type, g.type, recs, ordered, []));
         continue;
       }
-      const ownsAny = (m: CompareMember) => g.recs.some((rec) => rowsOf.get(m.id)?.has(rec.pairId));
-      out.push(build(g.type, g.type, g.recs, ordered.filter(ownsAny), ordered.filter((m) => !ownsAny(m))));
+      const ownsAny = (m: CompareMember) => recs.some((rec) => rowsOf.get(m.id)?.has(rec.pairId));
+      out.push(build(g.type, g.type, recs, ordered.filter(ownsAny), ordered.filter((m) => !ownsAny(m))));
     }
     return out;
-  }, [bySort, columns, gymSet, loadingAny, ordered, pairRecs, roster, rowsOf, scope, typeRows]);
+  }, [activeSort, bySort, columns, gymSet, loadingAny, ordered, pairRecs, roster, rowsOf, scope, typeRows]);
 
   /**
    * 資源表: 一組道具一張 (欄 = 道具, 格子 = 數量), 投入屬性一張 (欄 = 想投入 / 已投入較多)。
@@ -529,20 +535,22 @@ export function CompareView({
     if (columns.length === 0) return [];
     const out: ResGroup[] = [];
     for (const def of resGroupDefs) {
+      // 點了排序的道具一樣移到最左邊 (與拍組表同一個規則)
+      const items = sortedFirst(def.types, (t) => t, activeSort);
       if (!candyOf) {
-        out.push({ kind: "items", key: def.key, label: def.label, items: def.types, columns: ordered, rest: [], values: null });
+        out.push({ kind: "items", key: def.key, label: def.label, items, columns: ordered, rest: [], values: null });
         continue;
       }
-      const has = (m: CompareMember) => def.types.some((t) => (candyOf.get(m.id)?.[t] ?? 0) > 0);
+      const has = (m: CompareMember) => items.some((t) => (candyOf.get(m.id)?.[t] ?? 0) > 0);
       const cols = ordered.filter(has);
       out.push({
         kind: "items",
         key: def.key,
         label: def.label,
-        items: def.types,
+        items,
         columns: cols,
         rest: ordered.filter((m) => !has(m)),
-        values: cols.map((m) => def.types.map((t) => candyOf.get(m.id)?.[t] ?? 0)),
+        values: cols.map((m) => items.map((t) => candyOf.get(m.id)?.[t] ?? 0)),
       });
     }
     if (res.includes("focus")) {
@@ -562,7 +570,7 @@ export function CompareView({
       }
     }
     return out;
-  }, [candyOf, columns.length, focusOf, ordered, res, resGroupDefs]);
+  }, [activeSort, candyOf, columns.length, focusOf, ordered, res, resGroupDefs]);
   const resLoading = (wantCandies && candyOf === null) || (wantFocus && focusOf === null);
 
   /** 有沒有拍組表 (屬性 / 指定拍組) —— 精簡 / 卡片那顆切換只管它們 */

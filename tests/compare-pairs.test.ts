@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest";
 import {
   COMPARE_ALL,
   comparePickedGrades,
+  sortedFirst,
   MAX_COMPARE_PAIRS,
   parseCompareMembers,
   parseComparePairs,
@@ -71,7 +72,7 @@ describe("?pairs= / ?sort=", () => {
 describe("指定拍組不亂長", () => {
   it("跟屬性表格是同一張表, 不是另外一個矩陣元件", () => {
     expect(view).not.toMatch(/PickedPairsMatrix/);
-    expect(view).toMatch(/out\.push\(build\("picked", null, pairRecs/);
+    expect(view).toMatch(/out\.push\(build\("picked", null, pickedRecs/);
   });
 
   it("挑拍組用隊伍庫那一塊搜尋面板 (PairPicker 開出來的同一個元件)", () => {
@@ -204,5 +205,31 @@ describe("指定拍組沒點排序時的順序 (comparePickedGrades)", () => {
 
   it("畫面那張表真的用它, 而且還是排在點擊排序 (bySort) 之後、名冊之前", () => {
     expect(view).toMatch(/bySort\(a\.m, b\.m\) \|\| comparePickedGrades\(a\.gs, b\.gs\) \|\| roster\.get/);
+  });
+});
+
+describe("點了排序的欄移到最左邊 (sortedFirst, 2026-11-26)", () => {
+  const id = (x: string) => x;
+
+  it("在排的照層數排在最前面, 其餘照原本的順序接在後面", () => {
+    expect(sortedFirst(["a", "b", "c", "d", "e"], id, ["d", "b"])).toEqual(["d", "b", "a", "c", "e"]);
+  });
+
+  it("沒有排序 = 原本的順序; 畫面上沒有的排序鍵不影響", () => {
+    expect(sortedFirst(["a", "b", "c"], id, [])).toEqual(["a", "b", "c"]);
+    expect(sortedFirst(["a", "b", "c"], id, ["zz", "c"])).toEqual(["c", "a", "b"]);
+  });
+
+  it("不改到傳進來的陣列 (取消排序要回到原本的位置)", () => {
+    const src = ["a", "b", "c"];
+    sortedFirst(src, id, ["c"]);
+    expect(src).toEqual(["a", "b", "c"]);
+  });
+
+  it("指定拍組、屬性表、道具表都吃它, 而且「由左到右每一欄」看的是移過之後的順序", () => {
+    expect(view).toMatch(/const pickedRecs = front\(pairRecs\)/);
+    expect(view).toMatch(/gs: pickedRecs\.map\(\(p\) => gradeOf\(m, p\.pairId\)\)/);
+    expect(view).toMatch(/const recs = front\(g\.recs\)/);
+    expect(view).toMatch(/const items = sortedFirst\(def\.types, \(t\) => t, activeSort\)/);
   });
 });

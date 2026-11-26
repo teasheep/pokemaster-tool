@@ -100,6 +100,22 @@ export function comparePickedGrades(a: readonly number[], b: readonly number[]):
 }
 
 /**
+ * 點了排序的欄移到最左邊 (2026-11-26 使用者:「如果選了要排序的拍組 可以把那個拍組的順序往前
+ * 也就是最左邊移動嗎?」): 在排的照層數 (↓1 ↓2 …) 排在最前面, 其餘照原本的順序接在後面。
+ * 拍組表 (指定拍組 / 屬性) 與道具表都吃它; 手機的卡片表是一列一組, 最左邊 = 最上面。
+ * 取消排序就回到原本的位置 —— 原本的順序沒被改掉, 只是顯示時重排。
+ */
+export function sortedFirst<T>(items: readonly T[], keyOf: (item: T) => string, sort: readonly string[]): T[] {
+  if (sort.length === 0) return [...items];
+  const rank = (item: T) => {
+    const i = sort.indexOf(keyOf(item));
+    return i < 0 ? sort.length : i;
+  };
+  // Array.prototype.sort 是穩定排序: 不在排的那些維持原本的先後
+  return [...items].sort((a, b) => rank(a) - rank(b));
+}
+
+/**
  * ?res= 要比的資源 (2026-11-06 使用者:「可以再幫我加比較資源的部分嗎?」):
  * 背包的四組道具 (= candy.tsx 的 CANDY_GROUPS 的 key, 同一個順序) + 投入屬性 (member_type_focus)。
  * ⚠ 這裡是手抄的 —— candy.tsx 標了 "use client", 這支不能 import 它 (見檔頭)。
