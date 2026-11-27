@@ -1,7 +1,7 @@
 # EX Style 抓取與比對報告
 
 > 來源: [Pokémon Masters EX Wiki](https://pokemon-masters-ex-game.fandom.com/wiki/6%E2%98%85_EX) — 6★ EX 頁面 + Sync Pairs/List
-> 產生時間: 2026-10-30T06:31:24.971Z
+> 產生時間: 2026-11-27T00:46:08.924Z
 
 ## 抓取統計 (wiki 權威值)
 
@@ -21,7 +21,7 @@
 | 主角拍組 (pomatools 不收錄) | 17 |
 | 其他對不上 | 0 |
 | pomatools 原 hasSixEx 為真 | 303 |
-| **hasSixEx 修正後為真 (wiki 權威)** | **647** |
+| **hasSixEx 修正後為真 (wiki 權威)** | **652** |
 
 **關鍵發現**: pomatools 的 `hasSixEx` 與 `hasExRole` 同為 303, 實際上只追到 *EX role* 解鎖, 嚴重低估真正可達 6★ EX 的數量 (wiki: 598)。本次以 wiki 為準補正, 並新增 `hasExStyle` 欄位 (pomatools 原本完全沒有)。
 
@@ -29,25 +29,28 @@
 
 | 項目 | 值 |
 | --- | ---: |
-| pomatools 紀錄總數 | 671 |
+| pomatools 紀錄總數 | 677 |
 | 直接由 wiki 補正 | 642 |
 | 重複紀錄繼承手足 (wiki-sibling) | 1 |
-| **hasExStyle 欄位覆蓋** | **671/671** |
+| **hasExStyle 欄位覆蓋** | **677/677** |
 | └ hasExStyle = true | 457 |
-| hasSixEx = true (補正後) | 647 |
-| 仍未覆蓋 (wiki 無此筆) | 28 |
+| hasSixEx = true (補正後) | 652 |
+| 仍未覆蓋 (wiki 無此筆) | 34 |
 
-### 仍未覆蓋的 28 筆 (wiki 不收錄)
+### 仍未覆蓋的 34 筆 (wiki 不收錄)
 
 多為主角學園共用 kit 變體 (19999 系) 與遊戲原創角色, fandom wiki 未列為獨立拍組:
 
 - Lyra (Special Costume) & Marill (10002410001)
+- Sygna Suit Calem & Delphox (10003100000)
 - Korrina & Machoke (10012000002)
 - Parker & Cottonee (10074000000)
 - Arc Suit Hau & Raichu (10098900000)
 - Lance & Aerodactyl (10111000004)
 - Arc Suit Gladion & Silvally (10119900000)
+- Sygna Suit Lusamine (Alt.) & Nihilego (10120110000)
 - Selene & Lycanroc (10123000003)
+- Professor Sycamore & Charmander (10136000003)
 - Maxie (Fall 2026) & Ting-Lu (10192400000)
 - Archie (Fall 2026) & Wo-Chien (10193400000)
 - Sygna Suit Ghetsis & Chien-Pao (10195100000)
@@ -59,7 +62,10 @@
 - Victor (Academy) & Urshifu (10242410001)
 - Bede & Hattrem (10246000003)
 - Bea (Alt.) & Machamp (10250800000)
+- Penny (Holiday 2026) & Iron Bundle (10293400000)
+- Miriam & Pincurchin (10336000001)
 - Dendra & Medicham (10346000000)
+- Paxton & Emboar (10368000000)
 - Lillie & Squirtle (19999000009)
 - Rosa & Bulbasaur (19999000010)
 - Lillie & Totodile (19999000012)

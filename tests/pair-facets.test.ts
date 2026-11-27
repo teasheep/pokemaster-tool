@@ -13,7 +13,7 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { ALL_TYPES } from "@/data/sync-pairs";
+import { ALL_TYPES, TYPE_LABELS } from "@/data/sync-pairs";
 import {
   GENDER_LABELS,
   GENDER_TAGS,
@@ -21,6 +21,7 @@ import {
   TAG_ORDER,
   THEME_LABELS,
   THEME_ORDER,
+  ZH_TYPES,
 } from "@/data/pair-facets";
 
 type Rec = {
@@ -57,6 +58,20 @@ describe("篩選面向 (上游資料)", () => {
       // 性別自成一個面向, 不在 TAG_GROUPS 裡
       if (!isGender) expect(TAG_ORDER, `標籤沒有列進任何一組: ${t}`).toContain(t);
     }
+  });
+
+  it("每一顆 chip 都篩得到東西 (列了 catalog 裡沒有的值 = 按了沒結果)", () => {
+    // 2026-11-26 上游把標籤拆細 ("Weather" → "Weather: Sunny"…) 又併掉兩個主題 (Beauty / Contest) ——
+    // 舊值留在清單裡不會變紅, 只會在面板上多一顆永遠沒結果的 chip。
+    const tags = new Set(uniq((r) => r.tags));
+    const themes = new Set(uniq((r) => r.themes));
+    expect(TAG_ORDER.filter((t) => !tags.has(t)), "TAG_GROUPS 裡有 catalog 沒有的標籤").toEqual([]);
+    expect(THEME_ORDER.filter((t) => !themes.has(t)), "THEME_LABELS 裡有 catalog 沒有的主題").toEqual([]);
+    expect(new Set(TAG_ORDER).size, "同一個標籤列了兩次").toBe(TAG_ORDER.length);
+  });
+
+  it("標籤裡的屬性名與 TYPE_LABELS 一致", () => {
+    expect(Object.values(ZH_TYPES)).toEqual(ALL_TYPES.map((t) => TYPE_LABELS[t]));
   });
 
   it("弱點與招式屬性都是 ALL_TYPES 的小寫值", () => {

@@ -149,13 +149,13 @@ export const BATTLE_TEMPLATES: BattleTemplate[] = [
     types: ["grass", "flying", "fairy", "dragon", "dark", "fighting", "poison", "ground"],
   },
   {
-    // 2026-12-03 14:00 ~ 12-10 13:59。屬性取自官方公告 (zh-TW announcements/Update_8100_1W_1, 2026-10-28)。
-    // 公告沒寫館主是誰, pomatools 也還沒有這一回 → 副標先寫賽期, 館主公布後再換成官方活動名。
+    // 2026-12-03 14:00 ~ 12-10 13:59 (pomatools gvg 8110)。屬性最早取自官方公告
+    // (zh-TW announcements/Update_8100_1W_1, 2026-10-28); 11-27 pomatools 收錄後補上館主與每輪規則,
+    // 8 關順序與公告一致。館主跟第一回同樣是關都 (小剛…青綠), 但 8 關弱點屬性不同, matchTemplate 分得開。
     id: "r5",
     name: "第五次道館戰",
-    subtitle: "2026/12/03 開賽",
+    subtitle: "關都館主大集合",
     types: ["fighting", "electric", "ground", "fire", "psychic", "ghost", "rock", "bug"],
-    rulesPending: true,
   },
 ];
 

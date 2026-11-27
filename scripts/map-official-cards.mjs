@@ -10,8 +10,8 @@
  *   (`Brock_0095_2_5.png`)、而且那是他們的顯示名, 上游改名就整批失聯。
  *
  * 比對分四段, **多義一律不配、留給人工**, 任何一筆對外可見的拍組沒對到就 exit 1:
- *   1. 精確雙鍵   internalTrainerName|internalPokemonName ↔ trainerId|pokemonId
- *   2. 主角拍組   對方那 11 筆的 internalTrainerName 是空字串或 "hero", 改用寶可夢英文名
+ *   1. 精確雙鍵   trainerActorId|pokemonActorId ↔ trainerId|pokemonId (上游 11/26 前叫 internalTrainerName|internalPokemonName)
+ *   2. 主角拍組   對方那 11 筆的 trainerActorId 是空字串或 "hero", 改用寶可夢英文名
  *   3. 同訓練家   兩邊都只剩一個候選 (= 我方記進化前、對方記進化後那批)
  *   4. 職業 NPC   手寫 actor 別名表 (見 NPC_ALIAS)
  *
@@ -28,6 +28,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { loadPairModule } from "./lib-pair-loader.mjs";
+import { upstreamKey } from "./lib-upstream.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(__dirname, "..");
@@ -110,14 +111,14 @@ async function main() {
 
   // ── 1. 精確雙鍵 ──
   const byPair = new Map();
-  for (const row of rows) byPair.set(`${row.internalTrainerName}|${row.internalPokemonName}`, row);
+  for (const row of rows) byPair.set(upstreamKey(row), row);
   for (const rec of ours) {
     const hit = byPair.get(`${upstreamTrainerId(rec)}|${rec.pokemonId}`);
     if (hit && !usedRows.has(hit)) take(rec, hit, "exact");
   }
   const nExact = matched.size;
 
-  // ── 2. 主角拍組 (對方 internalTrainerName 是空字串或 "hero") ──
+  // ── 2. 主角拍組 (對方 trainerActorId 是空字串或 "hero") ──
   for (const rec of ours) {
     if (matched.has(rec.pairId) || rec.trainerId !== "chp000_00_player") continue;
     const want = String(rec.pokemonName ?? "").toLowerCase();
@@ -139,7 +140,7 @@ async function main() {
     const key = upstreamTrainerId(rec);
     const s = stem(rec.pokemonId);
     if (!s) continue;
-    const cands = rows.filter((r) => !usedRows.has(r) && r.internalTrainerName === key && stem(r.internalPokemonName) === s);
+    const cands = rows.filter((r) => !usedRows.has(r) && r.trainerActorId === key && stem(r.pokemonActorId) === s);
     const oursSame = ours.filter((o) => !matched.has(o.pairId) && upstreamTrainerId(o) === key && stem(o.pokemonId) === s);
     if (cands.length === 1 && oursSame.length === 1) take(rec, cands[0], "trainer-unique");
   }
@@ -148,7 +149,7 @@ async function main() {
   for (const rec of ours) {
     if (matched.has(rec.pairId)) continue;
     const key = upstreamTrainerId(rec);
-    const cands = rows.filter((r) => !usedRows.has(r) && r.internalTrainerName === key);
+    const cands = rows.filter((r) => !usedRows.has(r) && r.trainerActorId === key);
     const oursLeft = ours.filter((o) => !matched.has(o.pairId) && upstreamTrainerId(o) === key);
     if (cands.length === 1 && oursLeft.length === 1) take(rec, cands[0], "trainer-unique");
     else if (cands.length > 1 && oursLeft.length === 1) {

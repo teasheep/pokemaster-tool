@@ -132,6 +132,14 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   `Song Key` 是點播機的**樂曲鑰匙** (拍組升到 6★EX 會給), 根本不是戰鬥機制;
   `Grid*` 講的是**拍檔石盤被擴大** ("Has 3/5 exp." / "Retroactive expansion" / "Mega expansion"),
   與格子的星級無關 —— 第一版把它翻成「拍檔石盤 3★格」是錯的。
+  ⚠ **2026-11-26 上游把標籤拆細** (沒預告): Weather / Wish Zone / Region Circle / Rebuff 這些旗標變成
+  `Weather: Sunny` / `Zone: Fighting` / `EX Zone: Flying` / `Circle: Physical` / `Rebuff: Ground` / `Up Rebuff: Water`,
+  另加 `Status: *` / `Interference: *` / `Move Break: *`。譯名取**遊戲解包的 zh-TW 狀態名**
+  (brybry lsd `abnormal_state_zh-TW.json`: 拳頭領域 / 藍天領域 / 火屬性抵抗↓ / 物理招式爆擊狀態) —— 領域各有自己的名字, 不要拼「屬性 + 領域」。
+  `Rebuff` = 降對手的屬性抵抗 (↓), `Up Rebuff` = 提高自己的 (↑), 方向相反不要合併。
+  **TAG_GROUPS / THEME_LABELS 只列 catalog 裡真的有的值** (列了沒人帶的 = 按了沒結果的 chip, 測試兩個方向都擋)。
+  同一天上游的結構也改了 (internal* 改名 trainerActorId / pokemonActorId、releaseDate 改 unix 秒數),
+  讀鏡像一律走 `scripts/lib-upstream.mjs` 的 `upstreamKey` / `upstreamDate`。
   查譯名一律以**官方 zh-TW 站的公告**為準 (pokemonmasters-game.com/zh-TW), 不要照英文直譯。
   註: 官方把 sync grid 叫「拍檔石盤」、把 60/62/…/70 那個數字叫「力量」——
   我們站上沿用使用者的說法「拍檔石盤」, 那是刻意的, 不要自己統一過去。

@@ -4,16 +4,16 @@
 		"上游來源與授權見 src/data/upstream-pin.json; 上游資料鏡像在 src/data/pomasters/syncpairs.json。",
 		"files 的 key 是星級 (3/4/5/EX), value 是上游檔名。下載時一律改名成 <pairId>_<星級>.png。"
 	],
-	"generatedFrom": "pomasters/SyncPairsTracker@9893ebfc63045a39c380f24f12f4b0ab8115fb76",
-	"upstreamVersion": "v2.74.0",
+	"generatedFrom": "pomasters/SyncPairsTracker@45fa7ad9e946cf0ebc28c28121a218efe7b6c2c4",
+	"upstreamVersion": "v2.75.0",
 	"counts": {
-		"catalog": 682,
+		"catalog": 688,
 		"blockedA": 9,
-		"mapped": 672,
-		"withEx": 652,
-		"files": 1535,
+		"mapped": 678,
+		"withEx": 658,
+		"files": 1548,
 		"via": {
-			"exact": 628,
+			"exact": 634,
 			"protagonist": 11,
 			"trainerUnique": 33
 		}
@@ -428,6 +428,18 @@
 			"files": {
 				"5": "icons/Calem_0700_5.png",
 				"EX": "icons/Calem_0700_EX.png"
+			}
+		},
+		{
+			"pairId": "10003100000",
+			"via": "exact",
+			"basePotential": 5,
+			"hasSixEx": true,
+			"exPose": true,
+			"upstreamPokemonName": "Delphox",
+			"files": {
+				"5": "icons/Calem_0655_5.png",
+				"EX": "icons/Calem_0655_EX.png"
 			}
 		},
 		{
@@ -4120,6 +4132,18 @@
 			}
 		},
 		{
+			"pairId": "10120110000",
+			"via": "exact",
+			"basePotential": 5,
+			"hasSixEx": true,
+			"exPose": true,
+			"upstreamPokemonName": "Nihilego",
+			"files": {
+				"5": "icons/Lusamine_0793_5.png",
+				"EX": "icons/Lusamine_0793_EX.png"
+			}
+		},
+		{
 			"pairId": "10121000000",
 			"via": "exact",
 			"basePotential": 5,
@@ -4784,6 +4808,18 @@
 				"4": "icons/Professor Sycamore_0001_4.png",
 				"5": "icons/Professor Sycamore_0001_5.png",
 				"EX": "icons/Professor Sycamore_0001_EX.png"
+			}
+		},
+		{
+			"pairId": "10136000003",
+			"via": "exact",
+			"basePotential": 5,
+			"hasSixEx": true,
+			"exPose": true,
+			"upstreamPokemonName": "Charmander",
+			"files": {
+				"5": "icons/Professor Sycamore_0004_5.png",
+				"EX": "icons/Professor Sycamore_0004_EX.png"
 			}
 		},
 		{
@@ -7459,6 +7495,18 @@
 			}
 		},
 		{
+			"pairId": "10293400000",
+			"via": "exact",
+			"basePotential": 5,
+			"hasSixEx": true,
+			"exPose": true,
+			"upstreamPokemonName": "Iron Bundle",
+			"files": {
+				"5": "icons/Penny_0991_5.png",
+				"EX": "icons/Penny_0991_EX.png"
+			}
+		},
+		{
 			"pairId": "10294000000",
 			"via": "exact",
 			"basePotential": 5,
@@ -7981,6 +8029,19 @@
 			}
 		},
 		{
+			"pairId": "10336000001",
+			"via": "exact",
+			"basePotential": 4,
+			"hasSixEx": false,
+			"exPose": true,
+			"upstreamPokemonName": "Pincurchin",
+			"files": {
+				"4": "icons/Miriam_0871_4.png",
+				"5": "icons/Miriam_0871_5.png",
+				"EX": "icons/Miriam_0871_EX.png"
+			}
+		},
+		{
 			"pairId": "10337000000",
 			"via": "exact",
 			"basePotential": 5,
@@ -8272,6 +8333,18 @@
 				"4": "icons/Urbain_0713_4.png",
 				"5": "icons/Urbain_0713_5.png",
 				"EX": "icons/Urbain_0713_EX.png"
+			}
+		},
+		{
+			"pairId": "10368000000",
+			"via": "exact",
+			"basePotential": 5,
+			"hasSixEx": true,
+			"exPose": true,
+			"upstreamPokemonName": "Emboar",
+			"files": {
+				"5": "icons/Paxton_0500_5.png",
+				"EX": "icons/Paxton_0500_EX.png"
 			}
 		},
 		{

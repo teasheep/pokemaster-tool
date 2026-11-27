@@ -16,6 +16,7 @@
 // 用法: node scripts/patch-upstream-facets.mjs
 
 import fs from "node:fs";
+import { upstreamDate } from "./lib-upstream.mjs";
 
 const CATALOG = "src/data/pomatools-pairs.json";
 const UPSTREAM = "src/data/pomasters/syncpairs.json";
@@ -104,10 +105,12 @@ for (const e of Object.values(map.entries)) {
   // 上游對**還沒上市**的拍組寫的日期與官方公告曾差 1-4 天 (實測 v2.73.0 那一波), 查日期來源時看這欄;
   // 之後 pomatools / wiki 跟上、4c 寫進確定的日期時, 這裡就不會再碰它, 旗標自然消失
   // (stage 1 每次都從 brybry 重建 record, 不會殘留舊旗標)。
-  if (!rec.releaseDate && /^\d{4}-\d{2}-\d{2}$/.test(String(up.releaseDate ?? ""))) {
-    rec.releaseDate = up.releaseDate;
+  // 上游 2026-11-26 起是 unix 秒數, 一律過 upstreamDate (lib-upstream.mjs)
+  const upDate = upstreamDate(up.releaseDate);
+  if (!rec.releaseDate && upDate) {
+    rec.releaseDate = upDate;
     rec.releaseDateUncertain = true;
-    datedFromUpstream.push(`${rec.pairId} ${rec.trainerNameZh ?? rec.trainerName} & ${rec.pokemonNameZh ?? rec.pokemonName} → ${up.releaseDate}`);
+    datedFromUpstream.push(`${rec.pairId} ${rec.trainerNameZh ?? rec.trainerName} & ${rec.pokemonNameZh ?? rec.pokemonName} → ${upDate}`);
   }
 
   rec.weakType = String(up.pokemonWeak ?? "").toLowerCase() || null;

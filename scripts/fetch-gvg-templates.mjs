@@ -22,7 +22,7 @@ import path from "node:path";
 
 const BASE = "https://www.pomatools.site";
 /** pomatools 的道館戰 id → 我們的模板 id (lib/gym/battle-templates.ts) */
-const EDITIONS = { 8010: "r1-kanto", 8030: "r2-galar", 8050: "r3-johto", 8090: "r4-sinnoh" };
+const EDITIONS = { 8010: "r1-kanto", 8030: "r2-galar", 8050: "r3-johto", 8090: "r4-sinnoh", 8110: "r5" };
 const TYPES = [
   null, "normal", "fire", "water", "electric", "grass", "ice", "fighting", "poison", "ground",
   "flying", "psychic", "bug", "rock", "ghost", "dragon", "dark", "steel", "fairy",

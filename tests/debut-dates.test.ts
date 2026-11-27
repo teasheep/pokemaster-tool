@@ -17,6 +17,7 @@
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { upstreamDate, upstreamKey } from "../scripts/lib-upstream.mjs";
 
 import { describe, expect, it, vi } from "vitest";
 
@@ -43,11 +44,10 @@ const registry = JSON.parse(
 
 const upstream = JSON.parse(
   readFileSync(join(repoRoot, "src", "data", "pomasters", "syncpairs.json"), "utf8")
-).SYNCPAIRS as { internalTrainerName: string; internalPokemonName: string; releaseDate: string }[];
+).SYNCPAIRS as { trainerActorId: string; pokemonActorId: string; releaseDate: number | string }[];
 
-const upstreamByKey = new Map(
-  upstream.map((r) => [`${r.internalTrainerName}|${r.internalPokemonName}`, r])
-);
+// 上游 2026-11-26 改了結構 (鍵改名、日期改成 unix 秒數), 解析一律走 lib-upstream.mjs
+const upstreamByKey = new Map(upstream.map((r) => [upstreamKey(r), r]));
 
 describe("初上線日登記簿", () => {
   it("每一筆都套進 catalog 了", async () => {
@@ -105,11 +105,12 @@ describe("與第三方來源的日期歧異", () => {
     for (const rec of all) {
       if (!rec.releaseDate) continue;
       const u = upstreamByKey.get(`${rec.trainerId}|${rec.pokemonId}`);
-      if (!u?.releaseDate) continue;
-      if (u.releaseDate === rec.releaseDate) continue;
+      const upDate = u ? upstreamDate(u.releaseDate) : null;
+      if (!upDate) continue;
+      if (upDate === rec.releaseDate) continue;
       if (registry[rec.pairId]) continue;
       undocumented.push(
-        `${rec.pairId} ${rec.trainerNameZh} & ${rec.pokemonNameZh}: 我方 ${rec.releaseDate} / 上游 ${u.releaseDate}`
+        `${rec.pairId} ${rec.trainerNameZh} & ${rec.pokemonNameZh}: 我方 ${rec.releaseDate} / 上游 ${upDate}`
       );
     }
     expect(

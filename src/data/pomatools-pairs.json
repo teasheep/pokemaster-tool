@@ -91,9 +91,10 @@
         "GridExpansion",
         "GridMega",
         "Starter",
+        "Status: Burn",
         "SyncMoveSpecial",
         "Unique Costume",
-        "Weather",
+        "Weather: Sunny",
         "isMan"
       ]
     },
@@ -184,9 +185,11 @@
         "Buddy Move",
         "Grid5",
         "GridExpansion",
+        "Interference: Flinch",
         "Master Passive Flag Bearer",
+        "Status: Paralysis",
         "SyncMovePhysical",
-        "Terrain",
+        "Terrain: Electric",
         "Unique Costume",
         "isMan"
       ]
@@ -280,13 +283,14 @@
         "AttackMovePhysical",
         "AttackMoveStatus",
         "Buddy Move",
+        "Circle: Physical",
         "Grid5",
         "Master Passive",
-        "Region Circle",
+        "Move Break: Physical",
         "Starter",
         "SyncMovePhysical",
         "Unique Costume",
-        "Wish Zone",
+        "Zone: Dragon",
         "isMan"
       ]
     },
@@ -379,6 +383,7 @@
         "AttackMovePhysical",
         "Grid5",
         "GridExpansion",
+        "Status: Paralysis",
         "SyncMovePhysical",
         "isMan"
       ]
@@ -468,8 +473,9 @@
         "AttackMoveSpecial",
         "Buddy Move",
         "Starter",
+        "Status: Poison",
         "SyncMoveSpecial",
-        "Terrain",
+        "Terrain: Grassy",
         "isMan"
       ]
     },
@@ -555,11 +561,12 @@
         "GridExpansion",
         "Legendary",
         "Master Passive Spirit",
-        "Rebuff",
+        "Rebuff: Ice",
+        "Status: Freeze",
         "SyncMoveSpecial",
         "Unique Costume",
-        "Weather",
-        "Wish Zone",
+        "Weather: Hail",
+        "Zone: Ice",
         "isMan"
       ]
     },
@@ -635,6 +642,7 @@
         "AttackMoveStatus",
         "Grid3",
         "GridExpansion",
+        "Interference: Flinch",
         "SyncMovePhysical",
         "ZMove",
         "isMan"
@@ -714,7 +722,7 @@
         "GridExpansion",
         "Starter",
         "SyncMoveSpecial",
-        "Weather",
+        "Weather: Sunny",
         "isWoman"
       ]
     },
@@ -798,7 +806,7 @@
         "Grid3",
         "GridExpansion",
         "SyncMoveSpecial",
-        "Weather",
+        "Weather: Rainy",
         "isWoman"
       ]
     },
@@ -880,10 +888,13 @@
         "AttackMoveStatus",
         "Grid5",
         "GridExpansion",
+        "Interference: Confusion",
+        "Interference: Flinch",
+        "Interference: Trap",
         "Master Passive Pride",
         "Mythical",
         "SyncMoveSpecial",
-        "Terrain",
+        "Terrain: Grassy",
         "Unique Costume",
         "isWoman"
       ]
@@ -964,6 +975,7 @@
       "tags": [
         "AttackMovePhysical",
         "AttackMoveSpecial",
+        "Status: Sleep",
         "SyncMoveSpecial",
         "Unique Costume",
         "isWoman"
@@ -1042,7 +1054,7 @@
       "tags": [
         "AttackMovePhysical",
         "AttackMoveSpecial",
-        "Rebuff",
+        "Rebuff: Ground",
         "SyncMovePhysical",
         "Unique Costume",
         "isWoman"
@@ -1097,6 +1109,7 @@
       "tags": [
         "AttackMoveSpecial",
         "AttackMoveStatus",
+        "Interference: Confusion",
         "Master Passive Teamwork",
         "SyncMovePhysical",
         "Unique Costume",
@@ -1166,11 +1179,13 @@
         "AttackMovePhysical",
         "Buddy Move",
         "Grid5",
+        "Interference: Flinch",
         "Legendary",
         "Master Passive",
+        "Status: Burn",
         "SyncMovePhysical",
         "Unique Costume",
-        "Weather",
+        "Weather: Sunny",
         "isWoman"
       ]
     },
@@ -1246,6 +1261,8 @@
       "tags": [
         "AttackMoveSpecial",
         "AttackMoveStatus",
+        "Interference: Confusion",
+        "Status: Paralysis",
         "SyncMoveSpecial",
         "isMan"
       ]
@@ -1321,7 +1338,9 @@
       ],
       "tags": [
         "AttackMoveSpecial",
+        "Interference: Confusion",
         "Starter",
+        "Status: Burn",
         "SyncMoveSpecial",
         "isMan"
       ]
@@ -1405,7 +1424,70 @@
         "Grid3",
         "GridExpansion",
         "SyncMoveSpecial",
-        "Wish Zone",
+        "Zone: Fairy",
+        "isMan"
+      ]
+    },
+    {
+      "pairId": "10003100000",
+      "trainerId": "ch0003_10_calme",
+      "pokemonId": "pm0719_00_fox3",
+      "trainerName": "Sygna Suit Calem",
+      "pokemonName": "Delphox",
+      "trainerNameZh": "美極套裝卡魯穆",
+      "pokemonNameZh": "妖火紅狐",
+      "type": "psychic",
+      "region": null,
+      "group": null,
+      "basePotential": 5,
+      "exMode": 1,
+      "role": "ROLE_001",
+      "roleAsset": "ROLE_001S",
+      "exRole": "ROLE_004",
+      "change": "NONE",
+      "forms": [],
+      "moveTypes": [
+        "psychic"
+      ],
+      "pairKind": "none",
+      "hasSixEx": true,
+      "hasExRole": true,
+      "hasAwakening": false,
+      "pokemonImagePath": "/reference/pokemon/pm0719_00_fox3_128.png",
+      "pokemonImageUrl": "https://pokemon.brybry.ch/masters/data/actor/Monster/pm0719_00_fox3/pm0719_00_fox3_128.png",
+      "formId": null,
+      "trainerImagePath": "/reference/trainer/ch0003_10_calme_128.png",
+      "trainerImageUrl": "https://pokemon.brybry.ch/masters/data/actor/Trainer/ch0003_10_calme/ch0003_10_calme_128.png",
+      "hasExStyle": false,
+      "exDataSource": "none",
+      "releaseDate": "2026-11-30",
+      "series": "upcoming",
+      "verifiedSources": [],
+      "confirm": {},
+      "tera": false,
+      "imageAvailable": true,
+      "sharedKit": false,
+      "suspectImpurity": true,
+      "releaseDateUncertain": true,
+      "weakType": "water",
+      "themes": [
+        "Cape",
+        "Main Character",
+        "Sygna Suit"
+      ],
+      "tags": [
+        "AttackMoveSpecial",
+        "AttackMoveStatus",
+        "Buddy Move",
+        "Grid5",
+        "GridMega",
+        "Interference: Confusion",
+        "Move Break: Special",
+        "Starter",
+        "Status: Burn",
+        "SyncMoveSpecial",
+        "Terrain: Psychic",
+        "Unique Costume",
         "isMan"
       ]
     },
@@ -1498,14 +1580,15 @@
         "Buddy Move",
         "Grid5",
         "GridExpansion",
+        "Interference: Confusion",
         "Master Passive Pride",
         "Shiny",
         "Starter",
         "SyncMovePhysical",
         "SyncMoveSpecial",
         "Unique Costume",
-        "Weather",
-        "Wish Zone",
+        "Weather: Rainy",
+        "Zone: Dark",
         "isMan"
       ]
     },
@@ -1581,6 +1664,7 @@
         "Grid3",
         "GridExpansion",
         "Starter",
+        "Status: Burn",
         "SyncMovePhysical",
         "isWoman"
       ]
@@ -1661,9 +1745,10 @@
       "tags": [
         "AttackMoveSpecial",
         "Buddy Move",
+        "EX Zone: Flying",
+        "Interference: Confusion",
         "Legendary",
         "SyncMoveSpecial",
-        "Wish ZoneEX",
         "isWoman"
       ]
     },
@@ -1823,7 +1908,7 @@
         "Grid3",
         "GridExpansion",
         "SyncMovePhysical",
-        "Terrain",
+        "Terrain: Grassy",
         "isWoman"
       ]
     },
@@ -1909,10 +1994,12 @@
         "AttackMovePhysical",
         "AttackMoveSpecial",
         "Grid5",
+        "Interference: Confusion",
         "Mythical",
+        "Status: Burn",
         "SyncMovePhysical",
         "Unique Costume",
-        "Weather",
+        "Weather: Sunny",
         "isWoman"
       ]
     },
@@ -2081,6 +2168,7 @@
       "tags": [
         "AttackMovePhysical",
         "AttackMoveStatus",
+        "Interference: Flinch",
         "Shiny",
         "SyncMovePhysical",
         "Unique Costume",
@@ -2165,10 +2253,13 @@
         "AttackMovePhysical",
         "Buddy Move",
         "Grid5",
+        "Interference: Flinch",
         "Master Passive",
         "Paradox",
         "SyncMovePhysical",
-        "Terrain",
+        "Terrain: Electric",
+        "Terrain: Grassy",
+        "Terrain: Psychic",
         "Unique Costume",
         "isWoman"
       ]
@@ -2242,6 +2333,7 @@
       ],
       "tags": [
         "AttackMoveSpecial",
+        "Status: Freeze",
         "SyncMoveSpecial",
         "isWoman"
       ]
@@ -2395,6 +2487,7 @@
         "AttackMovePhysical",
         "AttackMoveSpecial",
         "Starter",
+        "Status: Burn",
         "SyncMoveSpecial",
         "isMan"
       ]
@@ -2470,6 +2563,8 @@
       ],
       "tags": [
         "AttackMovePhysical",
+        "Status: Burn",
+        "Status: Paralysis",
         "SyncMovePhysical",
         "isMan"
       ]
@@ -2546,8 +2641,9 @@
       "tags": [
         "AttackMovePhysical",
         "AttackMoveStatus",
+        "Interference: Flinch",
         "SyncMovePhysical",
-        "Weather",
+        "Weather: Sandstorm",
         "ZMove",
         "isWoman"
       ]
@@ -2624,6 +2720,8 @@
       "tags": [
         "AttackMovePhysical",
         "AttackMoveStatus",
+        "Interference: Confusion",
+        "Status: Paralysis",
         "SyncMovePhysical",
         "isWoman"
       ]
@@ -2712,9 +2810,9 @@
         "Grid5",
         "Legendary",
         "SyncMovePhysical",
-        "Terrain",
+        "Terrain: Grassy",
         "Unique Costume",
-        "Weather",
+        "Weather: Sunny",
         "ZMove",
         "isWoman"
       ]
@@ -2794,6 +2892,7 @@
       ],
       "tags": [
         "AttackMovePhysical",
+        "Interference: Confusion",
         "SyncMovePhysical",
         "Unique Costume",
         "isWoman"
@@ -2878,9 +2977,11 @@
         "AttackMoveSpecial",
         "AttackMoveStatus",
         "Buddy Move",
-        "Rebuff",
+        "Interference: Flinch",
         "SyncMoveSpecial",
         "Unique Costume",
+        "Up Rebuff: Ghost",
+        "Up Rebuff: Water",
         "isWoman"
       ]
     },
@@ -2956,6 +3057,8 @@
       "tags": [
         "AttackMoveSpecial",
         "AttackMoveStatus",
+        "Interference: Confusion",
+        "Status: Paralysis",
         "SyncMoveSpecial",
         "isWoman"
       ]
@@ -3033,6 +3136,8 @@
       "tags": [
         "AttackMoveSpecial",
         "AttackMoveStatus",
+        "Interference: Trap",
+        "Status: Badly Poison",
         "SyncMoveSpecial",
         "isWoman"
       ]
@@ -3110,7 +3215,7 @@
         "Eeveelution",
         "SyncMovePhysical",
         "Unique Costume",
-        "Weather",
+        "Weather: Sunny",
         "isWoman"
       ]
     },
@@ -3273,7 +3378,9 @@
       "tags": [
         "AttackMoveSpecial",
         "Buddy Move",
+        "Interference: Flinch",
         "ItemBerry",
+        "Status: Paralysis",
         "SyncMoveSpecial",
         "Unique Costume",
         "isWoman"
@@ -3350,6 +3457,7 @@
       ],
       "tags": [
         "AttackMovePhysical",
+        "Status: Paralysis",
         "SyncMovePhysical",
         "isMan"
       ]
@@ -3424,6 +3532,8 @@
       "tags": [
         "AttackMovePhysical",
         "AttackMoveSpecial",
+        "Interference: Confusion",
+        "Interference: Flinch",
         "SyncMovePhysical",
         "isMan"
       ]
@@ -3497,6 +3607,7 @@
       ],
       "tags": [
         "AttackMovePhysical",
+        "Status: Poison",
         "SyncMovePhysical",
         "isWoman"
       ]
@@ -3577,9 +3688,11 @@
       ],
       "tags": [
         "AttackMoveSpecial",
-        "Region Circle",
+        "Circle: Defensive",
+        "Interference: Flinch",
+        "Status: Poison",
         "SyncMoveSpecial",
-        "Wish Zone",
+        "Zone: Poison",
         "isWoman"
       ]
     },
@@ -3673,10 +3786,14 @@
         "AttackMoveStatus",
         "Buddy Move",
         "Grid5",
+        "Interference: Trap",
+        "Status: Badly Poison",
+        "Status: Paralysis",
+        "Status: Poison",
         "SyncMoveSpecial",
-        "Terrain",
+        "Terrain: Electric",
         "Unique Costume",
-        "Wish Zone",
+        "Zone: Poison",
         "isWoman"
       ]
     },
@@ -3838,9 +3955,9 @@
       ],
       "tags": [
         "AttackMovePhysical",
-        "Region Circle",
+        "Circle: Defensive",
         "SyncMovePhysical",
-        "Wish Zone",
+        "Zone: Fighting",
         "isWoman"
       ]
     },
@@ -3892,6 +4009,8 @@
       ],
       "tags": [
         "AttackMovePhysical",
+        "Interference: Confusion",
+        "Status: Paralysis",
         "SyncMovePhysical",
         "isWoman"
       ]
@@ -4066,13 +4185,14 @@
         "AttackMovePhysical",
         "AttackMoveSpecial",
         "Buddy Move",
+        "Circle: Physical",
+        "Circle: Special",
+        "EX Zone: Fighting",
         "Grid5",
-        "Rebuff",
-        "Region Circle",
+        "Rebuff: Fighting",
         "SyncMovePhysical",
         "Unique Costume",
-        "Wish Zone",
-        "Wish ZoneEX",
+        "Up Rebuff: Fighting",
         "isWoman"
       ]
     },
@@ -4301,6 +4421,7 @@
       "tags": [
         "AttackMoveSpecial",
         "AttackMoveStatus",
+        "Interference: Flinch",
         "SyncMoveSpecial",
         "isMan"
       ]
@@ -4461,9 +4582,10 @@
         "Buddy Move",
         "Grid5",
         "GridExpansion",
+        "Interference: Confusion",
         "Legendary",
         "Master Passive Spirit",
-        "Rebuff",
+        "Rebuff: Flying",
         "SyncMoveSpecial",
         "Unique Costume",
         "isMan"
@@ -4620,10 +4742,10 @@
       ],
       "tags": [
         "AttackMovePhysical",
+        "Circle: Defensive",
         "Fossil",
-        "Region Circle",
         "SyncMovePhysical",
-        "Wish Zone",
+        "Zone: Rock",
         "isMan"
       ]
     },
@@ -4698,6 +4820,7 @@
       ],
       "tags": [
         "AttackMovePhysical",
+        "Interference: Flinch",
         "SyncMovePhysical",
         "Unique Costume",
         "isMan"
@@ -4780,10 +4903,12 @@
         "AttackMovePhysical",
         "Buddy Move",
         "Grid5",
-        "Rebuff",
+        "Interference: Flinch",
+        "Rebuff: Rock",
         "SyncMovePhysical",
         "Unique Costume",
-        "Wish Zone",
+        "Up Rebuff: Rock",
+        "Zone: Rock",
         "isMan"
       ]
     },
@@ -4859,6 +4984,7 @@
       "tags": [
         "AttackMovePhysical",
         "AttackMoveSpecial",
+        "Interference: Flinch",
         "SyncMovePhysical",
         "isWoman"
       ]
@@ -4933,6 +5059,7 @@
       ],
       "tags": [
         "AttackMovePhysical",
+        "Interference: Confusion",
         "SyncMovePhysical",
         "isWoman"
       ]
@@ -5011,6 +5138,10 @@
       ],
       "tags": [
         "AttackMoveSpecial",
+        "Interference: Flinch",
+        "Status: Burn",
+        "Status: Freeze",
+        "Status: Paralysis",
         "SyncMoveSpecial",
         "Unique Costume",
         "isWoman"
@@ -5097,7 +5228,7 @@
         "Buddy Move",
         "SyncMoveSpecial",
         "Unique Costume",
-        "Weather",
+        "Weather: Sunny",
         "isWoman"
       ]
     },
@@ -5182,10 +5313,12 @@
         "AttackMoveSpecial",
         "Grid5",
         "GridExpansion",
+        "Interference: Confusion",
+        "Interference: Flinch",
         "Legendary",
         "SyncMoveSpecial",
         "Unique Costume",
-        "Wish Zone",
+        "Zone: Flying",
         "isWoman"
       ]
     },
@@ -5261,6 +5394,7 @@
         "Eeveelution",
         "Grid3",
         "GridExpansion",
+        "Interference: Flinch",
         "SyncMoveStatus",
         "ZMove",
         "isWoman"
@@ -5337,6 +5471,7 @@
       "tags": [
         "AttackMoveSpecial",
         "AttackMoveStatus",
+        "Interference: Confusion",
         "SyncMoveSpecial",
         "isWoman"
       ]
@@ -5423,9 +5558,10 @@
       "tags": [
         "AttackMoveSpecial",
         "Buddy Move",
+        "Interference: Confusion",
         "Starter",
         "SyncMoveSpecial",
-        "Weather",
+        "Weather: Rainy",
         "isWoman"
       ]
     },
@@ -5489,10 +5625,13 @@
       "tags": [
         "AttackMovePhysical",
         "Buddy Move",
+        "EX Zone: Bug",
         "GridMega",
+        "Interference: Confusion",
+        "Interference: Flinch",
+        "Interference: Trap",
+        "Status: Badly Poison",
         "SyncMovePhysical",
-        "Wish Zone",
-        "Wish ZoneEX",
         "isWoman"
       ]
     },
@@ -5585,8 +5724,9 @@
         "Grid5",
         "GridExpansion",
         "GridMega",
-        "Rebuff",
+        "Rebuff: Grass",
         "Starter",
+        "Status: Badly Poison",
         "SyncMoveSpecial",
         "Unique Costume",
         "isWoman"
@@ -5672,12 +5812,15 @@
         "Buddy Move",
         "Grid5",
         "GridExpansion",
+        "Interference: Confusion",
+        "Interference: Flinch",
         "Legendary",
         "Master Passive Pride",
-        "Rebuff",
+        "Rebuff: Fire",
+        "Status: Burn",
         "SyncMoveSpecial",
         "Unique Costume",
-        "Weather",
+        "Weather: Sunny",
         "isWoman"
       ]
     },
@@ -5752,6 +5895,7 @@
         "AttackMovePhysical",
         "Grid3",
         "GridExpansion",
+        "Interference: Flinch",
         "Starter",
         "SyncMovePhysical",
         "isWoman"
@@ -5836,8 +5980,9 @@
         "Eeveelution",
         "Grid3",
         "GridExpansion",
+        "Status: Paralysis",
         "SyncMoveSpecial",
-        "Terrain",
+        "Terrain: Electric",
         "isWoman"
       ]
     },
@@ -5919,11 +6064,12 @@
         "AttackMoveStatus",
         "Grid5",
         "GridExpansion",
+        "Interference: Flinch",
         "Legendary",
         "Master Passive Flag Bearer",
         "SyncMoveSpecial",
         "Unique Costume",
-        "Weather",
+        "Weather: Rainy",
         "isWoman"
       ]
     },
@@ -6006,10 +6152,14 @@
         "AttackMovePhysical",
         "AttackMoveSpecial",
         "AttackMoveStatus",
-        "Region Circle",
+        "Circle: Defensive",
+        "Interference: Confusion",
+        "Interference: Flinch",
+        "Interference: Trap",
+        "Status: Sleep",
         "SyncMoveSpecial",
         "Unique Costume",
-        "Wish Zone",
+        "Zone: Fairy",
         "isWoman"
       ]
     },
@@ -6081,6 +6231,7 @@
       "tags": [
         "AttackMovePhysical",
         "AttackMoveSpecial",
+        "Interference: Flinch",
         "Starter",
         "SyncMovePhysical",
         "isMan"
@@ -6157,6 +6308,7 @@
       "tags": [
         "AttackMoveSpecial",
         "AttackMoveStatus",
+        "Interference: Flinch",
         "SyncMoveSpecial",
         "isMan"
       ]
@@ -6221,11 +6373,11 @@
       "tags": [
         "AttackMovePhysical",
         "Buddy Move",
+        "Circle: Physical",
         "GridMega",
-        "Rebuff",
-        "Region Circle",
+        "Rebuff: Flying",
         "SyncMovePhysical",
-        "Wish Zone",
+        "Zone: Flying",
         "isMan"
       ]
     },
@@ -6320,6 +6472,7 @@
         "GridExpansion",
         "GridMega",
         "Legendary",
+        "Status: Paralysis",
         "SyncMoveSpecial",
         "Unique Costume",
         "isMan"
@@ -6404,11 +6557,14 @@
         "AttackMovePhysical",
         "AttackMoveSpecial",
         "AttackMoveStatus",
-        "Region Circle",
+        "Circle: Defensive",
+        "Interference: Confusion",
+        "Interference: Flinch",
+        "Interference: Trap",
         "Starter",
         "SyncMovePhysical",
         "Unique Costume",
-        "Weather",
+        "Weather: Rainy",
         "isMan"
       ]
     },
@@ -6496,16 +6652,16 @@
       "tags": [
         "AttackMovePhysical",
         "Buddy Move",
+        "Circle: Physical",
+        "EX Weather: Sunny",
         "Grid5",
+        "Interference: Flinch",
         "Legendary",
         "Master Passive Pride",
-        "Region Circle",
         "Shiny",
         "SyncMovePhysical",
         "Unique Costume",
-        "Weather",
-        "WeatherEX",
-        "Wish Zone",
+        "Zone: Ground",
         "isMan"
       ]
     },
@@ -6579,6 +6735,7 @@
         "AttackMovePhysical",
         "Grid3",
         "GridExpansion",
+        "Interference: Flinch",
         "Starter",
         "SyncMovePhysical",
         "isMan"
@@ -6660,9 +6817,10 @@
       "tags": [
         "AttackMoveSpecial",
         "Buddy Move",
+        "EX Terrain: Electric",
         "Legendary",
+        "Status: Paralysis",
         "SyncMoveSpecial",
-        "TerrainEX",
         "isMan"
       ]
     },
@@ -6744,8 +6902,10 @@
         "Eeveelution",
         "Grid3",
         "GridExpansion",
+        "Status: Badly Poison",
+        "Status: Freeze",
         "SyncMoveSpecial",
-        "Wish Zone",
+        "Zone: Ice",
         "isMan"
       ]
     },
@@ -6831,7 +6991,13 @@
         "AttackMoveStatus",
         "Grid5",
         "Mythical",
-        "Rebuff",
+        "Rebuff: Bug",
+        "Rebuff: Electric",
+        "Rebuff: Fire",
+        "Rebuff: Ice",
+        "Rebuff: Water",
+        "Status: Freeze",
+        "Status: Paralysis",
         "SyncMoveSpecial",
         "Unique Costume",
         "isMan"
@@ -6994,14 +7160,15 @@
         "AttackMoveSpecial",
         "AttackMoveStatus",
         "Buddy Move",
+        "EX Zone: Ice",
         "Grid5",
         "Legendary",
         "Master Passive",
         "Shiny",
+        "Status: Burn",
+        "Status: Freeze",
         "SyncMoveSpecial",
         "Unique Costume",
-        "Wish Zone",
-        "Wish ZoneEX",
         "isMan"
       ]
     },
@@ -7084,6 +7251,8 @@
         "Grid3",
         "GridExpansion",
         "GridMega",
+        "Interference: Confusion",
+        "Interference: Flinch",
         "SyncMoveSpecial",
         "isMan"
       ]
@@ -7160,6 +7329,7 @@
       ],
       "tags": [
         "AttackMovePhysical",
+        "Interference: Flinch",
         "SyncMovePhysical",
         "isMan"
       ]
@@ -7236,6 +7406,7 @@
       "tags": [
         "AttackMoveSpecial",
         "AttackMoveStatus",
+        "Status: Paralysis",
         "SyncMoveSpecial",
         "isMan"
       ]
@@ -7330,6 +7501,7 @@
         "Grid5",
         "GridExpansion",
         "GridMega",
+        "Interference: Confusion",
         "Starter",
         "SyncMoveSpecial",
         "Unique Costume",
@@ -7397,13 +7569,14 @@
       "tags": [
         "AttackMovePhysical",
         "Buddy Move",
+        "Circle: Physical",
+        "EX Zone: Flying",
         "Grid5",
         "GridMega",
-        "Region Circle",
+        "Interference: Flinch",
+        "Status: Paralysis",
         "SyncMovePhysical",
         "Unique Costume",
-        "Wish Zone",
-        "Wish ZoneEX",
         "isMan"
       ]
     },
@@ -7499,7 +7672,7 @@
         "GridExpansion",
         "GridMega",
         "SyncMovePhysical",
-        "Wish Zone",
+        "Zone: Rock",
         "isMan"
       ]
     },
@@ -7588,8 +7761,9 @@
         "AttackMoveSpecial",
         "Buddy Move",
         "Starter",
+        "Status: Burn",
         "SyncMoveSpecial",
-        "Weather",
+        "Weather: Sunny",
         "isMan"
       ]
     },
@@ -7748,9 +7922,12 @@
         "Buddy Move",
         "Grid5",
         "GridExpansion",
+        "Interference: Confusion",
+        "Interference: Flinch",
         "Legendary",
         "Master Passive Flag Bearer",
-        "Rebuff",
+        "Rebuff: Electric",
+        "Status: Paralysis",
         "SyncMoveSpecial",
         "Unique Costume",
         "isMan"
@@ -7840,12 +8017,15 @@
         "AttackMoveSpecial",
         "AttackMoveStatus",
         "Buddy Move",
+        "Circle: Special",
         "Grid5",
-        "Rebuff",
-        "Region Circle",
+        "Interference: Confusion",
+        "Interference: Flinch",
+        "Rebuff: Flying",
         "SyncMoveSpecial",
         "Unique Costume",
-        "Wish Zone",
+        "Up Rebuff: Flying",
+        "Zone: Flying",
         "isMan"
       ]
     },
@@ -7918,6 +8098,8 @@
       ],
       "tags": [
         "AttackMovePhysical",
+        "Interference: Flinch",
+        "Status: Freeze",
         "SyncMovePhysical",
         "isMan"
       ]
@@ -7992,6 +8174,7 @@
       ],
       "tags": [
         "AttackMoveSpecial",
+        "Status: Burn",
         "SyncMoveSpecial",
         "isWoman"
       ]
@@ -8067,6 +8250,7 @@
       ],
       "tags": [
         "AttackMoveSpecial",
+        "Interference: Trap",
         "SyncMoveSpecial",
         "isWoman"
       ]
@@ -8140,6 +8324,7 @@
       ],
       "tags": [
         "AttackMoveSpecial",
+        "Status: Burn",
         "SyncMoveSpecial",
         "isWoman"
       ]
@@ -8222,9 +8407,10 @@
         "AttackMoveSpecial",
         "AttackMoveStatus",
         "Buddy Move",
+        "Status: Freeze",
         "SyncMoveSpecial",
         "Unique Costume",
-        "Weather",
+        "Weather: Hail",
         "isWoman"
       ]
     },
@@ -8298,8 +8484,9 @@
       "tags": [
         "AttackMovePhysical",
         "AttackMoveStatus",
+        "Status: Freeze",
         "SyncMovePhysical",
-        "Weather",
+        "Weather: Hail",
         "isWoman"
       ]
     },
@@ -8375,8 +8562,9 @@
       "tags": [
         "AttackMoveSpecial",
         "AttackMoveStatus",
+        "Status: Freeze",
         "SyncMoveSpecial",
-        "Weather",
+        "Weather: Hail",
         "isWoman"
       ]
     },
@@ -8464,6 +8652,7 @@
       "tags": [
         "AttackMovePhysical",
         "Buddy Move",
+        "Interference: Flinch",
         "SyncMovePhysical",
         "Unique Costume",
         "isWoman"
@@ -8538,6 +8727,8 @@
       ],
       "tags": [
         "AttackMovePhysical",
+        "Interference: Flinch",
+        "Status: Paralysis",
         "SyncMovePhysical",
         "isWoman"
       ]
@@ -8618,9 +8809,10 @@
       ],
       "tags": [
         "AttackMovePhysical",
-        "Region Circle",
+        "Circle: Defensive",
+        "Interference: Flinch",
         "SyncMovePhysical",
-        "Wish Zone",
+        "Zone: Normal",
         "isWoman"
       ]
     },
@@ -8681,6 +8873,7 @@
       ],
       "tags": [
         "AttackMoveSpecial",
+        "Interference: Confusion",
         "SyncMoveSpecial",
         "isWoman"
       ]
@@ -8761,8 +8954,12 @@
       ],
       "tags": [
         "AttackMovePhysical",
+        "Interference: Confusion",
+        "Interference: Flinch",
         "SyncMovePhysical",
-        "Terrain",
+        "Terrain: Electric",
+        "Terrain: Grassy",
+        "Terrain: Psychic",
         "Unique Costume",
         "isWoman"
       ]
@@ -8919,9 +9116,11 @@
         "AttackMoveSpecial",
         "AttackMoveStatus",
         "Buddy Move",
+        "Interference: Confusion",
         "SyncMoveSpecial",
         "Unique Costume",
-        "Wish Zone",
+        "Zone: Ghost",
+        "Zone: Steel",
         "isWoman"
       ]
     },
@@ -8996,6 +9195,7 @@
       ],
       "tags": [
         "AttackMoveSpecial",
+        "Status: Paralysis",
         "SyncMoveSpecial",
         "isWoman"
       ]
@@ -9075,6 +9275,8 @@
       ],
       "tags": [
         "AttackMoveSpecial",
+        "Interference: Flinch",
+        "Status: Paralysis",
         "SyncMoveSpecial",
         "Unique Costume",
         "isWoman"
@@ -9152,6 +9354,7 @@
       "tags": [
         "AttackMoveSpecial",
         "AttackMoveStatus",
+        "Status: Burn",
         "SyncMoveSpecial",
         "isWoman"
       ]
@@ -9217,9 +9420,12 @@
       "tags": [
         "AttackMoveSpecial",
         "Buddy Move",
+        "Interference: Trap",
+        "Move Break: Special",
+        "Status: Burn",
         "SyncMoveSpecial",
         "Unique Costume",
-        "Weather",
+        "Weather: Sunny",
         "isWoman"
       ]
     },
@@ -9292,6 +9498,7 @@
       ],
       "tags": [
         "AttackMoveSpecial",
+        "Interference: Confusion",
         "SyncMoveSpecial",
         "isWoman"
       ]
@@ -9448,6 +9655,7 @@
       ],
       "tags": [
         "AttackMovePhysical",
+        "Interference: Flinch",
         "SyncMovePhysical",
         "isMan"
       ]
@@ -9529,6 +9737,7 @@
         "AttackMoveSpecial",
         "AttackMoveStatus",
         "Mythical",
+        "Status: Paralysis",
         "SyncMoveSpecial",
         "Unique Costume",
         "isMan"
@@ -9605,6 +9814,7 @@
       ],
       "tags": [
         "AttackMoveSpecial",
+        "Status: Freeze",
         "SyncMoveSpecial",
         "isMan"
       ]
@@ -9679,6 +9889,7 @@
       "tags": [
         "AttackMovePhysical",
         "AttackMoveSpecial",
+        "Status: Poison",
         "SyncMovePhysical",
         "isMan"
       ]
@@ -9841,12 +10052,13 @@
         "AttackMoveStatus",
         "Buddy Move",
         "Grid5",
+        "Interference: Confusion",
         "Legendary",
         "SyncMoveSpecial",
         "Unique Costume",
-        "Weather",
-        "Wish Zone",
+        "Weather: Rainy",
         "ZMove",
+        "Zone: Fairy",
         "isWoman"
       ]
     },
@@ -9920,6 +10132,7 @@
       "tags": [
         "AttackMoveSpecial",
         "AttackMoveStatus",
+        "Status: Paralysis",
         "SyncMoveSpecial",
         "isMan"
       ]
@@ -9996,6 +10209,7 @@
       "tags": [
         "AttackMovePhysical",
         "AttackMoveStatus",
+        "Status: Paralysis",
         "SyncMoveSpecial",
         "isMan"
       ]
@@ -10069,6 +10283,8 @@
       ],
       "tags": [
         "AttackMovePhysical",
+        "Interference: Flinch",
+        "Status: Paralysis",
         "SyncMovePhysical",
         "ZMove",
         "isMan"
@@ -10219,6 +10435,7 @@
       "tags": [
         "AttackMovePhysical",
         "AttackMoveStatus",
+        "Status: Sleep",
         "SyncMovePhysical",
         "isMan"
       ]
@@ -10367,6 +10584,7 @@
       ],
       "tags": [
         "AttackMoveSpecial",
+        "Interference: Trap",
         "SyncMoveSpecial",
         "isWoman"
       ]
@@ -10449,9 +10667,11 @@
         "AttackMoveSpecial",
         "AttackMoveStatus",
         "Buddy Move",
+        "Interference: Confusion",
+        "Status: Paralysis",
         "SyncMoveSpecial",
         "Unique Costume",
-        "Wish Zone",
+        "Zone: Bug",
         "isWoman"
       ]
     },
@@ -10526,6 +10746,7 @@
       "tags": [
         "AttackMoveSpecial",
         "AttackMoveStatus",
+        "Status: Freeze",
         "SyncMovePhysical",
         "isMan"
       ]
@@ -10601,6 +10822,8 @@
       ],
       "tags": [
         "AttackMovePhysical",
+        "Interference: Flinch",
+        "Status: Freeze",
         "SyncMovePhysical",
         "isMan"
       ]
@@ -10676,6 +10899,7 @@
       "tags": [
         "AttackMovePhysical",
         "AttackMoveStatus",
+        "Interference: Flinch",
         "SyncMoveSpecial",
         "isMan"
       ]
@@ -10757,8 +10981,10 @@
       "tags": [
         "AttackMoveSpecial",
         "AttackMoveStatus",
+        "Interference: Flinch",
+        "Status: Paralysis",
         "SyncMoveSpecial",
-        "Wish Zone",
+        "Zone: Steel",
         "isMan"
       ]
     },
@@ -10834,6 +11060,7 @@
       "tags": [
         "AttackMovePhysical",
         "AttackMoveStatus",
+        "Interference: Flinch",
         "Legendary",
         "Master Passive Teamwork",
         "SyncMovePhysical",
@@ -10910,8 +11137,10 @@
       "tags": [
         "AttackMoveSpecial",
         "AttackMoveStatus",
+        "Interference: Confusion",
+        "Interference: Flinch",
         "SyncMoveSpecial",
-        "Weather",
+        "Weather: Rainy",
         "isWoman"
       ]
     },
@@ -10991,9 +11220,10 @@
       ],
       "tags": [
         "AttackMovePhysical",
-        "Region Circle",
+        "Circle: Defensive",
+        "Interference: Confusion",
         "SyncMovePhysical",
-        "Wish Zone",
+        "Zone: Flying",
         "isWoman"
       ]
     },
@@ -11221,6 +11451,7 @@
       "tags": [
         "AttackMovePhysical",
         "Buddy Move",
+        "Interference: Trap",
         "SyncMovePhysical",
         "Unique Costume",
         "isWoman"
@@ -11303,6 +11534,7 @@
       "tags": [
         "AttackMovePhysical",
         "GridMega",
+        "Status: Poison",
         "SyncMovePhysical",
         "isMan"
       ]
@@ -11385,10 +11617,10 @@
         "AttackMovePhysical",
         "AttackMoveSpecial",
         "Buddy Move",
-        "Region Circle",
+        "Circle: Defensive",
         "SyncMovePhysical",
         "Unique Costume",
-        "Wish Zone",
+        "Zone: Bug",
         "isMan"
       ]
     },
@@ -11544,6 +11776,7 @@
       "tags": [
         "AttackMovePhysical",
         "GridMega",
+        "Interference: Flinch",
         "SyncMovePhysical",
         "isMan"
       ]
@@ -11624,6 +11857,7 @@
         "AttackMovePhysical",
         "AttackMoveSpecial",
         "Buddy Move",
+        "Interference: Confusion",
         "SyncMovePhysical",
         "isMan"
       ]
@@ -11698,6 +11932,8 @@
       "tags": [
         "AttackMoveSpecial",
         "AttackMoveStatus",
+        "Interference: Confusion",
+        "Interference: Flinch",
         "SyncMoveSpecial",
         "isMan"
       ]
@@ -11772,6 +12008,7 @@
       ],
       "tags": [
         "AttackMoveSpecial",
+        "Interference: Confusion",
         "SyncMoveSpecial",
         "isMan"
       ]
@@ -11848,6 +12085,7 @@
         "AttackMoveStatus",
         "Grid3",
         "GridExpansion",
+        "Interference: Flinch",
         "SyncMovePhysical",
         "isMan"
       ]
@@ -11922,6 +12160,7 @@
       ],
       "tags": [
         "AttackMovePhysical",
+        "Interference: Confusion",
         "SyncMovePhysical",
         "isMan"
       ]
@@ -12004,6 +12243,7 @@
         "Grid3",
         "GridExpansion",
         "GridMega",
+        "Interference: Flinch",
         "SyncMovePhysical",
         "Unique Costume",
         "isMan"
@@ -12080,6 +12320,7 @@
         "AttackMoveStatus",
         "Grid3",
         "GridExpansion",
+        "Interference: Flinch",
         "SyncMovePhysical",
         "Unique Costume",
         "isMan"
@@ -12169,8 +12410,11 @@
         "AttackMoveStatus",
         "Buddy Move",
         "GridMega",
+        "Interference: Confusion",
+        "Interference: Flinch",
+        "Interference: Trap",
         "SyncMovePhysical",
-        "Wish Zone",
+        "Zone: Dark",
         "isMan"
       ]
     },
@@ -12322,6 +12566,8 @@
       "tags": [
         "AttackMovePhysical",
         "AttackMoveStatus",
+        "Interference: Flinch",
+        "Status: Paralysis",
         "SyncMovePhysical",
         "isWoman"
       ]
@@ -12402,6 +12648,7 @@
       ],
       "tags": [
         "AttackMovePhysical",
+        "Interference: Flinch",
         "SyncMovePhysical",
         "Unique Costume",
         "isWoman"
@@ -12626,6 +12873,7 @@
       "tags": [
         "AttackMovePhysical",
         "AttackMoveStatus",
+        "Interference: Confusion",
         "SyncMovePhysical",
         "isWoman"
       ]
@@ -12775,6 +13023,7 @@
       "tags": [
         "AttackMovePhysical",
         "Fossil",
+        "Interference: Flinch",
         "SyncMovePhysical",
         "isMan"
       ]
@@ -12851,6 +13100,7 @@
       "tags": [
         "AttackMovePhysical",
         "AttackMoveSpecial",
+        "Status: Badly Poison",
         "SyncMoveSpecial",
         "isMan"
       ]
@@ -12932,6 +13182,7 @@
       "tags": [
         "AttackMovePhysical",
         "AttackMoveStatus",
+        "Interference: Flinch",
         "SyncMovePhysical",
         "isMan"
       ]
@@ -13007,6 +13258,9 @@
       "tags": [
         "AttackMovePhysical",
         "AttackMoveStatus",
+        "Interference: Confusion",
+        "Interference: Flinch",
+        "Interference: Trap",
         "SyncMovePhysical",
         "ZMove",
         "isMan"
@@ -13230,6 +13484,7 @@
       ],
       "tags": [
         "AttackMovePhysical",
+        "Status: Burn",
         "SyncMovePhysical",
         "ZMove",
         "isWoman"
@@ -13272,7 +13527,7 @@
       "exRoleName": null,
       "exDataSource": "wiki",
       "releaseDate": "2026-08-28",
-      "series": "upcoming",
+      "series": "general",
       "verifiedSources": [
         "wiki"
       ],
@@ -13293,6 +13548,7 @@
       "tags": [
         "AttackMovePhysical",
         "AttackMoveStatus",
+        "Interference: Confusion",
         "SyncMovePhysical",
         "isWoman"
       ]
@@ -13368,8 +13624,11 @@
         "AttackMovePhysical",
         "AttackMoveSpecial",
         "AttackMoveStatus",
+        "Interference: Confusion",
+        "Interference: Trap",
+        "Status: Burn",
         "SyncMovePhysical",
-        "Weather",
+        "Weather: Sunny",
         "isMan"
       ]
     },
@@ -13443,6 +13702,7 @@
       "tags": [
         "AttackMovePhysical",
         "AttackMoveStatus",
+        "Status: Poison",
         "SyncMovePhysical",
         "isWoman"
       ]
@@ -13518,6 +13778,7 @@
       "tags": [
         "AttackMovePhysical",
         "AttackMoveSpecial",
+        "Status: Badly Poison",
         "SyncMoveSpecial",
         "isWoman"
       ]
@@ -13601,6 +13862,8 @@
         "AttackMoveSpecial",
         "AttackMoveStatus",
         "GridMega",
+        "Status: Paralysis",
+        "Status: Sleep",
         "SyncMoveSpecial",
         "isWoman"
       ]
@@ -13677,6 +13940,8 @@
       "tags": [
         "AttackMovePhysical",
         "AttackMoveStatus",
+        "Interference: Trap",
+        "Status: Poison",
         "SyncMovePhysical",
         "isWoman"
       ]
@@ -13760,6 +14025,8 @@
         "Grid3",
         "GridExpansion",
         "GridMega",
+        "Interference: Flinch",
+        "Status: Poison",
         "SyncMoveSpecial",
         "isWoman"
       ]
@@ -13908,6 +14175,7 @@
       ],
       "tags": [
         "AttackMovePhysical",
+        "Interference: Flinch",
         "SyncMovePhysical",
         "isMan"
       ]
@@ -14001,8 +14269,8 @@
         "Buddy Move",
         "Grid5",
         "SyncMovePhysical",
-        "Weather",
-        "Wish Zone",
+        "Weather: Sandstorm",
+        "Zone: Rock",
         "isMan"
       ]
     },
@@ -14242,10 +14510,10 @@
       "tags": [
         "AttackMoveSpecial",
         "Buddy Move",
+        "Circle: Defensive",
         "Grid5",
         "GridExpansion",
         "Master Passive Flag Bearer",
-        "Region Circle",
         "SyncMoveSpecial",
         "Unique Costume",
         "isMan"
@@ -14404,6 +14672,7 @@
       "tags": [
         "AttackMovePhysical",
         "AttackMoveSpecial",
+        "Interference: Flinch",
         "SyncMoveSpecial",
         "isWoman"
       ]
@@ -14481,6 +14750,7 @@
       "tags": [
         "AttackMovePhysical",
         "AttackMoveSpecial",
+        "Interference: Flinch",
         "SyncMovePhysical",
         "isMan"
       ]
@@ -14561,6 +14831,8 @@
         "AttackMovePhysical",
         "AttackMoveSpecial",
         "AttackMoveStatus",
+        "Interference: Confusion",
+        "Interference: Flinch",
         "SyncMoveSpecial",
         "isMan"
       ]
@@ -14689,8 +14961,9 @@
         "Grid5",
         "GridExpansion",
         "Legendary",
+        "Status: Paralysis",
         "SyncMovePhysical",
-        "Terrain",
+        "Terrain: Electric",
         "isMan"
       ]
     },
@@ -14766,6 +15039,7 @@
       "tags": [
         "AttackMoveSpecial",
         "AttackMoveStatus",
+        "Status: Sleep",
         "SyncMoveSpecial",
         "isMan"
       ]
@@ -14843,6 +15117,8 @@
         "AttackMovePhysical",
         "AttackMoveStatus",
         "Fossil",
+        "Interference: Confusion",
+        "Interference: Flinch",
         "SyncMovePhysical",
         "isMan"
       ]
@@ -14923,9 +15199,10 @@
       "tags": [
         "AttackMoveSpecial",
         "Buddy Move",
+        "EX Zone: Ground",
         "Legendary",
+        "Status: Burn",
         "SyncMoveSpecial",
-        "Wish ZoneEX",
         "isMan"
       ]
     },
@@ -15013,6 +15290,8 @@
         "Buddy Move",
         "Grid5",
         "Legendary",
+        "Status: Freeze",
+        "Status: Paralysis",
         "SyncMovePhysical",
         "Unique Costume",
         "isMan"
@@ -15099,6 +15378,7 @@
         "GridExpansion",
         "Legendary",
         "Master Passive Flag Bearer",
+        "Status: Burn",
         "SyncMoveSpecial",
         "Unique Costume",
         "isMan"
@@ -15261,9 +15541,10 @@
         "AttackMoveSpecial",
         "Buddy Move",
         "Grid5",
-        "Rebuff",
+        "Rebuff: Dark",
         "SyncMoveSpecial",
         "Unique Costume",
+        "Up Rebuff: Dark",
         "isMan"
       ]
     },
@@ -15356,6 +15637,7 @@
         "Grid5",
         "GridExpansion",
         "GridMega",
+        "Interference: Flinch",
         "SyncMovePhysical",
         "isMan"
       ]
@@ -15434,6 +15716,7 @@
         "AttackMoveSpecial",
         "AttackMoveStatus",
         "Fossil",
+        "Interference: Flinch",
         "SyncMoveSpecial",
         "isMan"
       ]
@@ -15622,9 +15905,10 @@
         "AttackMoveStatus",
         "Grid5",
         "GridExpansion",
+        "Interference: Flinch",
         "Mythical",
         "SyncMoveSpecial",
-        "Terrain",
+        "Terrain: Psychic",
         "Unique Costume",
         "isMan"
       ]
@@ -15704,9 +15988,11 @@
       ],
       "tags": [
         "AttackMovePhysical",
+        "Interference: Flinch",
+        "Status: Freeze",
         "SyncMovePhysical",
         "Unique Costume",
-        "Weather",
+        "Weather: Hail",
         "isMan"
       ]
     },
@@ -15784,7 +16070,9 @@
         "AttackMovePhysical",
         "AttackMoveStatus",
         "Buddy Move",
-        "Rebuff",
+        "Interference: Confusion",
+        "Interference: Flinch",
+        "Rebuff: Weakness",
         "Shiny",
         "SyncMovePhysical",
         "Unique Costume",
@@ -15884,7 +16172,7 @@
         "Shiny",
         "SyncMovePhysical",
         "Unique Costume",
-        "Wish Zone",
+        "Zone: Flying",
         "isMan"
       ]
     },
@@ -15972,9 +16260,11 @@
         "AttackMovePhysical",
         "Buddy Move",
         "Grid5",
-        "Rebuff",
+        "Interference: Flinch",
+        "Rebuff: Steel",
         "SyncMovePhysical",
         "Unique Costume",
+        "Up Rebuff: Steel",
         "isMan"
       ]
     },
@@ -16069,7 +16359,7 @@
         "GridExpansion",
         "GridMega",
         "SyncMovePhysical",
-        "Weather",
+        "Weather: Sandstorm",
         "isWoman"
       ]
     },
@@ -16145,6 +16435,7 @@
       ],
       "tags": [
         "AttackMovePhysical",
+        "Interference: Confusion",
         "SyncMovePhysical",
         "isWoman"
       ]
@@ -16226,6 +16517,10 @@
         "AttackMoveSpecial",
         "AttackMoveStatus",
         "Buddy Move",
+        "Interference: Confusion",
+        "Interference: Flinch",
+        "Interference: Trap",
+        "Status: Burn",
         "SyncMoveSpecial",
         "isWoman"
       ]
@@ -16292,8 +16587,10 @@
         "AttackMoveSpecial",
         "AttackMoveStatus",
         "Eeveelution",
+        "Status: Freeze",
         "SyncMoveSpecial",
-        "Weather",
+        "Weather: Hail",
+        "Zone: Ice",
         "isWoman"
       ]
     },
@@ -16379,9 +16676,10 @@
         "Grid3",
         "Grid5",
         "GridExpansion",
+        "Status: Paralysis",
         "SyncMoveSpecial",
         "Unique Costume",
-        "Wish Zone",
+        "Zone: Dragon",
         "isWoman"
       ]
     },
@@ -16471,10 +16769,12 @@
         "Grid5",
         "GridExpansion",
         "GridMega",
+        "Interference: Confusion",
         "Master Passive Flag Bearer",
+        "Status: Paralysis",
         "SyncMoveSpecial",
         "Unique Costume",
-        "Wish Zone",
+        "Zone: Fighting",
         "isWoman"
       ]
     },
@@ -16560,7 +16860,7 @@
         "Master Passive Flag Bearer",
         "SyncMovePhysical",
         "Unique Costume",
-        "Wish Zone",
+        "Zone: Ghost",
         "isWoman"
       ]
     },
@@ -16641,10 +16941,11 @@
       "tags": [
         "AttackMoveSpecial",
         "Buddy Move",
-        "Region Circle",
+        "Circle: Defensive",
+        "Interference: Flinch",
         "SyncMoveSpecial",
         "Unique Costume",
-        "Weather",
+        "Weather: Rainy",
         "isWoman"
       ]
     },
@@ -16733,11 +17034,13 @@
         "AttackMoveStatus",
         "Buddy Move",
         "Grid5",
-        "Rebuff",
+        "Interference: Trap",
+        "Rebuff: Ground",
         "SyncMovePhysical",
         "Unique Costume",
-        "Weather",
-        "Wish Zone",
+        "Up Rebuff: Ground",
+        "Weather: Sandstorm",
+        "Zone: Ground",
         "isWoman"
       ]
     },
@@ -16886,6 +17189,8 @@
       ],
       "tags": [
         "AttackMovePhysical",
+        "Interference: Flinch",
+        "Interference: Trap",
         "SyncMovePhysical",
         "isWoman"
       ]
@@ -16965,10 +17270,11 @@
       ],
       "tags": [
         "AttackMoveSpecial",
+        "Status: Poison",
         "SyncMoveSpecial",
         "Ultra Beast",
         "Unique Costume",
-        "Wish Zone",
+        "Zone: Poison",
         "isWoman"
       ]
     },
@@ -17049,11 +17355,12 @@
       "tags": [
         "AttackMoveSpecial",
         "Buddy Move",
-        "Rebuff",
-        "Region Circle",
+        "Circle: Special",
+        "Status: Freeze",
         "SyncMoveSpecial",
         "Unique Costume",
-        "Wish Zone",
+        "Up Rebuff: Water",
+        "Zone: Ice",
         "isWoman"
       ]
     },
@@ -17139,6 +17446,7 @@
         "AttackMoveSpecial",
         "Grid5",
         "GridExpansion",
+        "Interference: Flinch",
         "SyncMovePhysical",
         "Unique Costume",
         "isWoman"
@@ -17213,6 +17521,7 @@
       "tags": [
         "AttackMovePhysical",
         "AttackMoveSpecial",
+        "Status: Paralysis",
         "SyncMovePhysical",
         "isMan"
       ]
@@ -17375,9 +17684,10 @@
       "tags": [
         "AttackMovePhysical",
         "GridMega",
+        "Interference: Confusion",
         "SyncMovePhysical",
         "Unique Costume",
-        "Wish Zone",
+        "Zone: Dark",
         "isWoman"
       ]
     },
@@ -17451,6 +17761,7 @@
       ],
       "tags": [
         "AttackMoveSpecial",
+        "Interference: Confusion",
         "SyncMoveSpecial",
         "isMan"
       ]
@@ -17530,6 +17841,7 @@
       ],
       "tags": [
         "AttackMoveSpecial",
+        "Status: Burn",
         "SyncMoveSpecial",
         "Unique Costume",
         "isMan"
@@ -17604,6 +17916,7 @@
       "tags": [
         "AttackMovePhysical",
         "AttackMoveSpecial",
+        "Status: Burn",
         "SyncMovePhysical",
         "isWoman"
       ]
@@ -17685,8 +17998,8 @@
       "tags": [
         "AttackMoveSpecial",
         "Buddy Move",
+        "Circle: Special",
         "Mythical",
-        "Region Circle",
         "SyncMoveSpecial",
         "Unique Costume",
         "isWoman"
@@ -17763,6 +18076,7 @@
       ],
       "tags": [
         "AttackMoveSpecial",
+        "Status: Paralysis",
         "SyncMoveSpecial",
         "ZMove",
         "isMan"
@@ -17838,6 +18152,7 @@
       ],
       "tags": [
         "AttackMovePhysical",
+        "Status: Freeze",
         "SyncMovePhysical",
         "isMan"
       ]
@@ -17903,8 +18218,9 @@
         "AttackMovePhysical",
         "Buddy Move",
         "Starter",
+        "Status: Paralysis",
         "SyncMovePhysical",
-        "Wish Zone",
+        "Zone: Dark",
         "isMan"
       ]
     },
@@ -17965,6 +18281,7 @@
       "tags": [
         "AttackMovePhysical",
         "AttackMoveStatus",
+        "Interference: Flinch",
         "SyncMovePhysical",
         "isMan"
       ]
@@ -18053,10 +18370,10 @@
         "Grid5",
         "Legendary",
         "SyncMoveSpecial",
-        "Terrain",
+        "Terrain: Electric",
         "Unique Costume",
-        "Wish Zone",
         "ZMove",
+        "Zone: Fairy",
         "isMan"
       ]
     },
@@ -18112,10 +18429,15 @@
         "AttackMoveStatus",
         "Buddy Move",
         "Grid5",
-        "Rebuff",
+        "Interference: Confusion",
+        "Interference: Flinch",
+        "Interference: Trap",
+        "Rebuff: Electric",
+        "Status: Paralysis",
         "SyncMovePhysical",
-        "Terrain",
+        "Terrain: Electric",
         "Unique Costume",
+        "Up Rebuff: Electric",
         "ZMove",
         "isMan"
       ]
@@ -18268,6 +18590,8 @@
       "tags": [
         "AttackMoveSpecial",
         "AttackMoveStatus",
+        "Interference: Trap",
+        "Status: Paralysis",
         "SyncMoveSpecial",
         "isMan"
       ]
@@ -18423,10 +18747,11 @@
       "tags": [
         "AttackMovePhysical",
         "Buddy Move",
-        "Rebuff",
+        "Interference: Confusion",
+        "Rebuff: Fighting",
         "Starter",
         "SyncMovePhysical",
-        "Wish Zone",
+        "Zone: Fighting",
         "isMan"
       ]
     },
@@ -18516,6 +18841,7 @@
         "AttackMovePhysical",
         "Buddy Move",
         "GridMega",
+        "Interference: Flinch",
         "SyncMovePhysical",
         "Unique Costume",
         "isMan"
@@ -18673,14 +18999,14 @@
       "tags": [
         "AttackMovePhysical",
         "Buddy Move",
+        "Circle: Physical",
         "Grid5",
         "GridExpansion",
         "Master Passive Pride",
-        "Region Circle",
         "Shiny",
         "SyncMovePhysical",
         "Unique Costume",
-        "Wish Zone",
+        "Zone: Dragon",
         "isMan"
       ]
     },
@@ -18831,6 +19157,7 @@
       ],
       "tags": [
         "AttackMovePhysical",
+        "Interference: Flinch",
         "Starter",
         "SyncMovePhysical",
         "isWoman"
@@ -18913,8 +19240,8 @@
         "AttackMovePhysical",
         "SyncMovePhysical",
         "Unique Costume",
-        "Weather",
-        "Wish Zone",
+        "Weather: Hail",
+        "Zone: Flying",
         "isWoman"
       ]
     },
@@ -19072,11 +19399,13 @@
         "AttackMovePhysical",
         "AttackMoveSpecial",
         "AttackMoveStatus",
-        "Region Circle",
+        "Circle: Defensive",
+        "Interference: Flinch",
+        "Interference: Trap",
         "SyncMoveSpecial",
-        "Terrain",
+        "Terrain: Grassy",
         "Unique Costume",
-        "Weather",
+        "Weather: Sunny",
         "isWoman"
       ]
     },
@@ -19156,11 +19485,13 @@
         "AttackMovePhysical",
         "AttackMoveSpecial",
         "AttackMoveStatus",
-        "Region Circle",
+        "Circle: Defensive",
+        "Interference: Flinch",
+        "Interference: Trap",
         "SyncMoveSpecial",
-        "Terrain",
+        "Terrain: Grassy",
         "Unique Costume",
-        "Weather",
+        "Weather: Sunny",
         "isWoman"
       ]
     },
@@ -19251,13 +19582,16 @@
         "Buddy Move",
         "Grid5",
         "GridExpansion",
+        "Interference: Confusion",
         "Master Passive Flag Bearer",
         "Mythical",
-        "Rebuff",
+        "Rebuff: Fighting",
+        "Rebuff: Psychic",
+        "Status: Sleep",
         "SyncMoveSpecial",
-        "Terrain",
+        "Terrain: Psychic",
         "Unique Costume",
-        "Wish Zone",
+        "Zone: Fighting",
         "isWoman"
       ]
     },
@@ -19334,7 +19668,7 @@
         "Grid3",
         "GridExpansion",
         "SyncMoveSpecial",
-        "Terrain",
+        "Terrain: Psychic",
         "isWoman"
       ]
     },
@@ -19409,6 +19743,8 @@
       ],
       "tags": [
         "AttackMoveSpecial",
+        "Interference: Trap",
+        "Status: Burn",
         "SyncMoveSpecial",
         "isWoman"
       ]
@@ -19490,12 +19826,13 @@
       "tags": [
         "AttackMovePhysical",
         "Buddy Move",
+        "Circle: Defensive",
         "Grid5",
         "GridExpansion",
+        "Interference: Flinch",
         "Legendary",
         "Master Passive Flag Bearer",
-        "Rebuff",
-        "Region Circle",
+        "Rebuff: Fighting",
         "SyncMovePhysical",
         "Unique Costume",
         "isWoman"
@@ -19574,6 +19911,8 @@
         "AttackMovePhysical",
         "AttackMoveStatus",
         "Eeveelution",
+        "Interference: Confusion",
+        "Status: Burn",
         "SyncMovePhysical",
         "isWoman"
       ]
@@ -19649,6 +19988,7 @@
         "AttackMovePhysical",
         "Grid3",
         "GridExpansion",
+        "Status: Paralysis",
         "SyncMovePhysical",
         "isWoman"
       ]
@@ -19799,6 +20139,7 @@
       ],
       "tags": [
         "AttackMoveSpecial",
+        "Status: Paralysis",
         "SyncMoveSpecial",
         "Unique Costume",
         "isWoman"
@@ -19894,11 +20235,12 @@
         "Buddy Move",
         "Grid5",
         "Legendary",
-        "Rebuff",
+        "Rebuff: Electric",
+        "Status: Paralysis",
         "SyncMoveSpecial",
-        "Terrain",
+        "Terrain: Electric",
         "Unique Costume",
-        "Weather",
+        "Weather: Rainy",
         "isWoman"
       ]
     },
@@ -20072,8 +20414,10 @@
         "AttackMoveStatus",
         "Grid5",
         "GridExpansion",
+        "Interference: Flinch",
+        "Status: Paralysis",
         "SyncMoveSpecial",
-        "Terrain",
+        "Terrain: Electric",
         "Unique Costume",
         "isWoman"
       ]
@@ -20153,8 +20497,8 @@
       "tags": [
         "AttackMovePhysical",
         "AttackMoveStatus",
+        "Circle: Defensive",
         "ItemBerry",
-        "Region Circle",
         "SyncMovePhysical",
         "isMan"
       ]
@@ -20241,7 +20585,7 @@
         "Grid5",
         "GridExpansion",
         "SyncMovePhysical",
-        "Weather",
+        "Weather: Sandstorm",
         "isMan"
       ]
     },
@@ -20409,9 +20753,13 @@
         "AttackMoveStatus",
         "Buddy Move",
         "Grid5",
+        "Interference: Confusion",
+        "Interference: Flinch",
+        "Interference: Trap",
+        "Status: Burn",
         "SyncMoveSpecial",
         "Unique Costume",
-        "Wish Zone",
+        "Zone: Ghost",
         "isMan"
       ]
     },
@@ -20488,9 +20836,10 @@
       "tags": [
         "AttackMovePhysical",
         "AttackMoveSpecial",
+        "Interference: Trap",
         "SyncMovePhysical",
         "Unique Costume",
-        "Wish Zone",
+        "Zone: Bug",
         "isMan"
       ]
     },
@@ -20575,8 +20924,9 @@
         "Fossil",
         "Grid5",
         "GridExpansion",
+        "Interference: Flinch",
         "SyncMovePhysical",
-        "Weather",
+        "Weather: Sandstorm",
         "isMan"
       ]
     },
@@ -20637,6 +20987,7 @@
       "tags": [
         "AttackMovePhysical",
         "AttackMoveStatus",
+        "Interference: Confusion",
         "SyncMovePhysical",
         "isMan"
       ]
@@ -20728,12 +21079,15 @@
       "tags": [
         "AttackMovePhysical",
         "Buddy Move",
+        "Circle: Defensive",
         "Grid5",
-        "Rebuff",
-        "Region Circle",
+        "Interference: Flinch",
+        "Interference: Trap",
+        "Status: Paralysis",
         "SyncMovePhysical",
-        "Terrain",
+        "Terrain: Electric",
         "Unique Costume",
+        "Up Rebuff: Ground",
         "isMan"
       ]
     },
@@ -21035,6 +21389,8 @@
       "tags": [
         "AttackMoveSpecial",
         "AttackMoveStatus",
+        "Interference: Trap",
+        "Status: Sleep",
         "SyncMoveSpecial",
         "isWoman"
       ]
@@ -21110,6 +21466,8 @@
         "AttackMoveSpecial",
         "AttackMoveStatus",
         "Eeveelution",
+        "Grid3",
+        "GridExpansion",
         "SyncMoveSpecial",
         "Unique Costume",
         "isWoman"
@@ -21191,12 +21549,15 @@
       "tags": [
         "AttackMoveSpecial",
         "Buddy Move",
+        "Circle: Special",
         "Grid5",
-        "Rebuff",
-        "Region Circle",
+        "Interference: Confusion",
+        "Interference: Flinch",
+        "Rebuff: Water",
         "SyncMoveSpecial",
         "Unique Costume",
-        "Weather",
+        "Up Rebuff: Water",
+        "Weather: Rainy",
         "isWoman"
       ]
     },
@@ -21358,7 +21719,8 @@
       "tags": [
         "AttackMoveSpecial",
         "AttackMoveStatus",
-        "Rebuff",
+        "Rebuff: Dragon",
+        "Status: Paralysis",
         "SyncMoveSpecial",
         "isMan"
       ]
@@ -21433,6 +21795,7 @@
       ],
       "tags": [
         "AttackMoveSpecial",
+        "Status: Paralysis",
         "SyncMoveSpecial",
         "isMan"
       ]
@@ -21523,7 +21886,7 @@
         "GridMega",
         "Starter",
         "SyncMovePhysical",
-        "Wish Zone",
+        "Zone: Flying",
         "isMan"
       ]
     },
@@ -21576,10 +21939,11 @@
       "tags": [
         "AttackMoveSpecial",
         "Buddy Move",
+        "Circle: Special",
         "Fossil",
-        "Region Circle",
+        "Interference: Confusion",
         "SyncMoveSpecial",
-        "Wish Zone",
+        "Zone: Rock",
         "isMan"
       ]
     },
@@ -21658,6 +22022,7 @@
       "tags": [
         "AttackMovePhysical",
         "AttackMoveSpecial",
+        "Status: Paralysis",
         "SyncMovePhysical",
         "Unique Costume",
         "isMan"
@@ -21741,9 +22106,12 @@
         "AttackMoveSpecial",
         "Buddy Move",
         "Grid5",
-        "Rebuff",
+        "Interference: Flinch",
+        "Rebuff: Dragon",
+        "Status: Paralysis",
         "SyncMovePhysical",
         "Unique Costume",
+        "Up Rebuff: Dragon",
         "isMan"
       ]
     },
@@ -21818,6 +22186,7 @@
         "Grid3",
         "GridExpansion",
         "Starter",
+        "Status: Burn",
         "SyncMoveSpecial",
         "isMan"
       ]
@@ -21899,10 +22268,12 @@
         "AttackMoveSpecial",
         "AttackMoveStatus",
         "Buddy Move",
+        "Circle: Defensive",
+        "Interference: Trap",
         "Legendary",
-        "Region Circle",
+        "Status: Burn",
         "SyncMovePhysical",
-        "Weather",
+        "Weather: Sunny",
         "isMan"
       ]
     },
@@ -21967,11 +22338,11 @@
         "AttackMovePhysical",
         "AttackMoveStatus",
         "Buddy Move",
+        "EX Weather: Rainy",
         "GridMega",
+        "Interference: Flinch",
         "Shiny",
         "SyncMovePhysical",
-        "Weather",
-        "WeatherEX",
         "isMan"
       ]
     },
@@ -22053,11 +22424,12 @@
         "AttackMoveSpecial",
         "Grid5",
         "GridExpansion",
+        "Interference: Trap",
         "Legendary",
         "Master Passive Spirit",
         "SyncMoveSpecial",
         "Unique Costume",
-        "Wish Zone",
+        "Zone: Flying",
         "isMan"
       ]
     },
@@ -22138,12 +22510,15 @@
         "AttackMoveSpecial",
         "AttackMoveStatus",
         "Buddy Move",
+        "EX Zone: Flying",
         "Grid5",
+        "Interference: Flinch",
         "Legendary",
-        "Rebuff",
+        "Rebuff: Flying",
+        "Status: Paralysis",
         "SyncMoveSpecial",
         "Unique Costume",
-        "Wish ZoneEX",
+        "Up Rebuff: Flying",
         "isMan"
       ]
     },
@@ -22209,12 +22584,15 @@
       "tags": [
         "AttackMovePhysical",
         "Buddy Move",
+        "Circle: Physical",
+        "Circle: Special",
         "Grid5",
+        "Interference: Flinch",
         "Legendary",
         "Master Passive",
-        "Region Circle",
+        "Status: Paralysis",
         "SyncMovePhysical",
-        "Terrain",
+        "Terrain: Electric",
         "Unique Costume",
         "isMan"
       ]
@@ -22376,6 +22754,7 @@
         "AttackMovePhysical",
         "AttackMoveSpecial",
         "AttackMoveStatus",
+        "Status: Paralysis",
         "SyncMovePhysical",
         "isWoman"
       ]
@@ -22542,8 +22921,9 @@
       "tags": [
         "AttackMoveSpecial",
         "GridMega",
+        "Status: Paralysis",
         "SyncMoveSpecial",
-        "Terrain",
+        "Terrain: Electric",
         "Unique Costume",
         "isWoman"
       ]
@@ -22626,10 +23006,12 @@
         "AttackMoveSpecial",
         "AttackMoveStatus",
         "Buddy Move",
-        "Region Circle",
+        "Circle: Special",
+        "Interference: Trap",
+        "Move Break: Special",
         "SyncMoveSpecial",
         "Unique Costume",
-        "Wish Zone",
+        "Zone: Bug",
         "isWoman"
       ]
     },
@@ -22711,6 +23093,7 @@
         "Grid3",
         "GridExpansion",
         "GridMega",
+        "Interference: Confusion",
         "SyncMoveSpecial",
         "isWoman"
       ]
@@ -22790,8 +23173,9 @@
       "tags": [
         "AttackMoveSpecial",
         "AttackMoveStatus",
+        "Interference: Confusion",
         "SyncMoveSpecial",
-        "Terrain",
+        "Terrain: Psychic",
         "Unique Costume",
         "isWoman"
       ]
@@ -22879,13 +23263,15 @@
       "tags": [
         "AttackMoveSpecial",
         "Buddy Move",
+        "Circle: Special",
+        "EX Terrain: Psychic",
         "Grid5",
-        "Rebuff",
-        "Region Circle",
+        "Interference: Confusion",
+        "Interference: Flinch",
+        "Rebuff: Psychic",
         "SyncMoveSpecial",
-        "Terrain",
-        "TerrainEX",
         "Unique Costume",
+        "Up Rebuff: Psychic",
         "isWoman"
       ]
     },
@@ -22961,8 +23347,10 @@
         "AttackMoveStatus",
         "Grid3",
         "GridExpansion",
+        "Interference: Flinch",
+        "Status: Paralysis",
         "SyncMovePhysical",
-        "Terrain",
+        "Terrain: Electric",
         "isMan"
       ]
     },
@@ -23037,6 +23425,7 @@
       ],
       "tags": [
         "AttackMoveSpecial",
+        "Status: Paralysis",
         "SyncMoveSpecial",
         "isMan"
       ]
@@ -23116,8 +23505,9 @@
       ],
       "tags": [
         "AttackMoveSpecial",
+        "Status: Paralysis",
         "SyncMoveSpecial",
-        "Terrain",
+        "Terrain: Electric",
         "Unique Costume",
         "isMan"
       ]
@@ -23350,7 +23740,7 @@
         "Buddy Move",
         "Starter",
         "SyncMoveSpecial",
-        "Wish Zone",
+        "Zone: Steel",
         "isWoman"
       ]
     },
@@ -23435,6 +23825,7 @@
         "AttackMoveSpecial",
         "Grid5",
         "GridExpansion",
+        "Interference: Confusion",
         "Legendary",
         "SyncMoveStatus",
         "Unique Costume",
@@ -23598,6 +23989,7 @@
       "tags": [
         "AttackMoveSpecial",
         "AttackMoveStatus",
+        "Interference: Confusion",
         "SyncMoveSpecial",
         "Unique Costume",
         "isWoman"
@@ -23665,13 +24057,13 @@
       "tags": [
         "AttackMoveSpecial",
         "Buddy Move",
+        "Circle: Special",
         "Grid5",
         "ItemBerry",
         "Legendary",
-        "Region Circle",
         "SyncMoveSpecial",
         "Unique Costume",
-        "Wish Zone",
+        "Zone: Dragon",
         "isWoman"
       ]
     },
@@ -23901,6 +24293,7 @@
       "tags": [
         "AttackMovePhysical",
         "AttackMoveSpecial",
+        "Interference: Trap",
         "SyncMoveSpecial",
         "isWoman"
       ]
@@ -23982,7 +24375,7 @@
         "AttackMovePhysical",
         "SyncMovePhysical",
         "Unique Costume",
-        "Wish Zone",
+        "Zone: Bug",
         "isWoman"
       ]
     },
@@ -24057,9 +24450,11 @@
       ],
       "tags": [
         "AttackMovePhysical",
+        "Interference: Flinch",
+        "Status: Paralysis",
         "SyncMoveSpecial",
         "Unique Costume",
-        "Wish Zone",
+        "Zone: Ghost",
         "isWoman"
       ]
     },
@@ -24141,8 +24536,10 @@
         "AttackMoveSpecial",
         "AttackMoveStatus",
         "Buddy Move",
+        "Interference: Confusion",
         "Shiny",
         "Starter",
+        "Status: Sleep",
         "SyncMoveSpecial",
         "Unique Costume",
         "isWoman"
@@ -24313,8 +24710,8 @@
         "Legendary",
         "SyncMovePhysical",
         "Unique Costume",
-        "Wish Zone",
         "ZMove",
+        "Zone: Steel",
         "isWoman"
       ]
     },
@@ -24585,6 +24982,7 @@
       "tags": [
         "AttackMovePhysical",
         "AttackMoveStatus",
+        "Status: Badly Poison",
         "SyncMovePhysical",
         "isMan"
       ]
@@ -24662,7 +25060,7 @@
         "AttackMovePhysical",
         "AttackMoveSpecial",
         "SyncMovePhysical",
-        "Wish Zone",
+        "Zone: Ice",
         "isMan"
       ]
     },
@@ -24826,6 +25224,9 @@
         "AttackMoveSpecial",
         "AttackMoveStatus",
         "Buddy Move",
+        "Interference: Confusion",
+        "Interference: Flinch",
+        "Interference: Trap",
         "SyncMoveSpecial",
         "Unique Costume",
         "ZMove",
@@ -24882,13 +25283,17 @@
       "tags": [
         "AttackMovePhysical",
         "Buddy Move",
+        "Circle: Physical",
         "Grid5",
+        "Interference: Confusion",
         "Legendary",
-        "Rebuff",
-        "Region Circle",
+        "Move Break: Physical",
+        "Rebuff: Normal",
+        "Status: Paralysis",
         "SyncMovePhysical",
         "Unique Costume",
-        "Wish Zone",
+        "Up Rebuff: Normal",
+        "Zone: Normal",
         "isMan"
       ]
     },
@@ -24965,6 +25370,7 @@
         "AttackMoveSpecial",
         "Grid3",
         "GridExpansion",
+        "Status: Freeze",
         "SyncMoveSpecial",
         "Ultra Beast",
         "ZMove",
@@ -25043,8 +25449,9 @@
       "tags": [
         "AttackMoveSpecial",
         "AttackMoveStatus",
+        "Interference: Confusion",
         "SyncMoveSpecial",
-        "Weather",
+        "Weather: Sunny",
         "isWoman"
       ]
     },
@@ -25120,6 +25527,7 @@
       "tags": [
         "AttackMoveSpecial",
         "AttackMoveStatus",
+        "Interference: Confusion",
         "SyncMoveSpecial",
         "isWoman"
       ]
@@ -25218,6 +25626,67 @@
       ]
     },
     {
+      "pairId": "10120110000",
+      "trainerId": "ch0120_11_lusamine",
+      "pokemonId": "pm0875_00_beastred_rare",
+      "trainerName": "Sygna Suit Lusamine (Alt.)",
+      "pokemonName": "Nihilego",
+      "trainerNameZh": "美極套裝露莎米奈（異裝）",
+      "pokemonNameZh": "虛吾伊德",
+      "type": "rock",
+      "region": null,
+      "group": null,
+      "basePotential": 5,
+      "exMode": 1,
+      "role": "ROLE_001",
+      "roleAsset": "ROLE_001S",
+      "exRole": "ROLE_016",
+      "change": "NONE",
+      "forms": [],
+      "moveTypes": [
+        "rock"
+      ],
+      "pairKind": "none",
+      "hasSixEx": true,
+      "hasExRole": true,
+      "hasAwakening": false,
+      "pokemonImagePath": "/reference/pokemon/pm0875_00_beastred_rare_128.png",
+      "pokemonImageUrl": "https://pokemon.brybry.ch/masters/data/actor/Monster/pm0875_00_beastred_rare/pm0875_00_beastred_rare_128.png",
+      "formId": null,
+      "trainerImagePath": "/reference/trainer/ch0120_11_lusamine_128.png",
+      "trainerImageUrl": "https://pokemon.brybry.ch/masters/data/actor/Trainer/ch0120_11_lusamine/ch0120_11_lusamine_128.png",
+      "hasExStyle": false,
+      "exDataSource": "none",
+      "releaseDate": "2026-12-18",
+      "series": "upcoming",
+      "verifiedSources": [],
+      "confirm": {},
+      "tera": false,
+      "imageAvailable": true,
+      "sharedKit": false,
+      "suspectImpurity": true,
+      "releaseDateUncertain": true,
+      "weakType": "ground",
+      "themes": [
+        "Grown Woman",
+        "Sygna Suit",
+        "Villain"
+      ],
+      "tags": [
+        "AttackMoveSpecial",
+        "Buddy Move",
+        "Grid5",
+        "Interference: Confusion",
+        "Rebuff: Rock",
+        "Shiny",
+        "SyncMoveSpecial",
+        "Ultra Beast",
+        "Unique Costume",
+        "Zone: Rock",
+        "isWoman"
+      ]
+    },
+    {
       "pairId": "10121000000",
       "trainerId": "ch0121_00_plumeria",
       "pokemonId": "pm0806_00_dokutokage2",
@@ -25287,6 +25756,8 @@
         "AttackMoveSpecial",
         "Grid3",
         "GridExpansion",
+        "Interference: Flinch",
+        "Status: Poison",
         "SyncMoveSpecial",
         "ZMove",
         "isWoman"
@@ -25361,13 +25832,16 @@
       "sharedKit": false,
       "weakType": "ground",
       "themes": [
-        "Beauty",
+        "Grown Woman",
         "Villain"
       ],
       "tags": [
         "AttackMoveSpecial",
         "AttackMoveStatus",
         "Buddy Move",
+        "Interference: Confusion",
+        "Status: Badly Poison",
+        "Status: Poison",
         "SyncMoveSpecial",
         "ZMove",
         "isWoman"
@@ -25446,6 +25920,7 @@
         "Grid3",
         "GridExpansion",
         "Starter",
+        "Status: Sleep",
         "SyncMoveSpecial",
         "ZMove",
         "isMan"
@@ -25530,8 +26005,9 @@
         "Eeveelution",
         "Grid3",
         "GridExpansion",
+        "Interference: Confusion",
         "SyncMoveSpecial",
-        "Terrain",
+        "Terrain: Psychic",
         "ZMove",
         "isMan"
       ]
@@ -25612,9 +26088,10 @@
       "tags": [
         "AttackMovePhysical",
         "Buddy Move",
+        "Interference: Trap",
         "Starter",
         "SyncMovePhysical",
-        "Wish Zone",
+        "Zone: Ghost",
         "isMan"
       ]
     },
@@ -25698,13 +26175,13 @@
       "tags": [
         "AttackMovePhysical",
         "Buddy Move",
+        "Circle: Defensive",
         "Grid5",
-        "Region Circle",
         "SyncMovePhysical",
         "Ultra Beast",
         "Unique Costume",
-        "Wish Zone",
         "ZMove",
+        "Zone: Rock",
         "isMan"
       ]
     },
@@ -25786,10 +26263,10 @@
         "AttackMovePhysical",
         "AttackMoveStatus",
         "Buddy Move",
+        "Circle: Physical",
         "Grid5",
         "Legendary",
         "Master Passive Pride",
-        "Region Circle",
         "Shiny",
         "SyncMovePhysical",
         "Unique Costume",
@@ -25952,9 +26429,10 @@
         "Eeveelution",
         "Grid3",
         "GridExpansion",
+        "Interference: Flinch",
         "SyncMovePhysical",
-        "Wish Zone",
         "ZMove",
+        "Zone: Dark",
         "isWoman"
       ]
     },
@@ -26019,9 +26497,10 @@
       "tags": [
         "AttackMovePhysical",
         "Buddy Move",
+        "Interference: Trap",
         "Starter",
         "SyncMovePhysical",
-        "Wish Zone",
+        "Zone: Fairy",
         "isWoman"
       ]
     },
@@ -26077,9 +26556,9 @@
         "AttackMoveStatus",
         "Master Passive Teamwork",
         "SyncMovePhysical",
-        "Weather",
-        "Wish Zone",
+        "Weather: Sandstorm",
         "ZMove",
+        "Zone: Rock",
         "isWoman"
       ]
     },
@@ -26168,9 +26647,11 @@
         "AttackMovePhysical",
         "Buddy Move",
         "GridMega",
+        "Interference: Confusion",
+        "Interference: Flinch",
         "SyncMovePhysical",
         "Unique Costume",
-        "Wish Zone",
+        "Zone: Steel",
         "isWoman"
       ]
     },
@@ -26255,8 +26736,9 @@
       "tags": [
         "AttackMoveSpecial",
         "Buddy Move",
+        "Circle: Special",
         "Grid5",
-        "Region Circle",
+        "Status: Poison",
         "SyncMoveSpecial",
         "Ultra Beast",
         "Unique Costume",
@@ -26342,14 +26824,14 @@
         "AttackMoveSpecial",
         "AttackMoveStatus",
         "Buddy Move",
+        "Circle: Special",
         "Grid5",
         "Legendary",
         "Master Passive Spirit",
-        "Region Circle",
         "Shiny",
         "SyncMoveSpecial",
         "Unique Costume",
-        "Wish Zone",
+        "Zone: Ghost",
         "isWoman"
       ]
     },
@@ -26424,6 +26906,7 @@
         "AttackMoveStatus",
         "Grid3",
         "GridExpansion",
+        "Interference: Confusion",
         "SyncMovePhysical",
         "ZMove",
         "isWoman"
@@ -26500,6 +26983,7 @@
       "tags": [
         "AttackMoveSpecial",
         "AttackMoveStatus",
+        "Status: Paralysis",
         "SyncMoveSpecial",
         "ZMove",
         "isWoman"
@@ -26581,6 +27065,8 @@
       ],
       "tags": [
         "AttackMoveSpecial",
+        "Interference: Confusion",
+        "Interference: Flinch",
         "SyncMoveSpecial",
         "Unique Costume",
         "isWoman"
@@ -26736,6 +27222,7 @@
       "tags": [
         "AttackMovePhysical",
         "AttackMoveSpecial",
+        "Status: Poison",
         "SyncMovePhysical",
         "ZMove",
         "isMan"
@@ -26813,6 +27300,7 @@
       ],
       "tags": [
         "AttackMovePhysical",
+        "Interference: Confusion",
         "SyncMovePhysical",
         "Ultra Beast",
         "Unique Costume",
@@ -26895,7 +27383,7 @@
         "GridMega",
         "Starter",
         "SyncMoveSpecial",
-        "Weather",
+        "Weather: Rainy",
         "isWoman"
       ]
     },
@@ -27064,7 +27552,9 @@
         "Grid5",
         "GridExpansion",
         "GridMega",
+        "Interference: Flinch",
         "Starter",
+        "Status: Burn",
         "SyncMovePhysical",
         "Unique Costume",
         "isWoman"
@@ -27154,6 +27644,7 @@
       "tags": [
         "AttackMovePhysical",
         "GridMega",
+        "Interference: Flinch",
         "SyncMovePhysical",
         "Unique Costume",
         "isWoman"
@@ -27251,7 +27742,7 @@
         "GridMega",
         "Legendary",
         "SyncMoveSpecial",
-        "Terrain",
+        "Terrain: Psychic",
         "Unique Costume",
         "isWoman"
       ]
@@ -27341,14 +27832,15 @@
       "tags": [
         "AttackMoveSpecial",
         "Buddy Move",
+        "EX Weather: Rainy",
         "Grid5",
+        "Interference: Flinch",
         "Legendary",
         "Master Passive Spirit",
         "Shiny",
+        "Status: Paralysis",
         "SyncMoveSpecial",
         "Unique Costume",
-        "Weather",
-        "WeatherEX",
         "isWoman"
       ]
     },
@@ -27424,6 +27916,7 @@
         "AttackMoveSpecial",
         "Grid3",
         "GridExpansion",
+        "Interference: Trap",
         "SyncMoveSpecial",
         "isMan"
       ]
@@ -27506,18 +27999,19 @@
       "sharedKit": false,
       "weakType": "dark",
       "themes": [
-        "Contest",
+        "Contest Lover",
         "Gym Leader",
         "Seasonal Outfit"
       ],
       "tags": [
         "AttackMoveSpecial",
         "Buddy Move",
-        "Region Circle",
+        "Circle: Special",
+        "Interference: Confusion",
         "SyncMoveSpecial",
         "Ultra Beast",
         "Unique Costume",
-        "Weather",
+        "Weather: Sunny",
         "isMan"
       ]
     },
@@ -27677,6 +28171,7 @@
       "tags": [
         "AttackMovePhysical",
         "AttackMoveStatus",
+        "Interference: Confusion",
         "SyncMovePhysical",
         "isMan"
       ]
@@ -27753,6 +28248,7 @@
       "tags": [
         "AttackMovePhysical",
         "AttackMoveSpecial",
+        "Status: Paralysis",
         "SyncMovePhysical",
         "isMan"
       ]
@@ -27846,11 +28342,12 @@
         "Buddy Move",
         "Grid5",
         "GridMega",
-        "Rebuff",
+        "Interference: Confusion",
+        "Rebuff: Fairy",
         "Shiny",
         "SyncMoveSpecial",
         "Unique Costume",
-        "Wish Zone",
+        "Zone: Fairy",
         "isMan"
       ]
     },
@@ -28006,6 +28503,7 @@
       ],
       "tags": [
         "AttackMovePhysical",
+        "Interference: Flinch",
         "SyncMovePhysical",
         "isWoman"
       ]
@@ -28083,7 +28581,8 @@
       "tags": [
         "AttackMovePhysical",
         "Buddy Move",
-        "Rebuff",
+        "Interference: Flinch",
+        "Rebuff: Dark",
         "SyncMovePhysical",
         "Unique Costume",
         "isWoman"
@@ -28159,7 +28658,9 @@
       "tags": [
         "AttackMoveSpecial",
         "AttackMoveStatus",
+        "Interference: Trap",
         "Starter",
+        "Status: Sleep",
         "SyncMoveSpecial",
         "isWoman"
       ]
@@ -28235,6 +28736,8 @@
       ],
       "tags": [
         "AttackMovePhysical",
+        "Interference: Flinch",
+        "Status: Burn",
         "SyncMovePhysical",
         "isWoman"
       ]
@@ -28407,6 +28910,7 @@
       "tags": [
         "AttackMoveSpecial",
         "AttackMoveStatus",
+        "Status: Paralysis",
         "SyncMoveSpecial",
         "Unique Costume",
         "isWoman"
@@ -28475,14 +28979,17 @@
         "AttackMovePhysical",
         "AttackMoveSpecial",
         "Buddy Move",
+        "Circle: Physical",
         "Grid5",
         "GridMega",
-        "Rebuff",
-        "Region Circle",
+        "Interference: Confusion",
+        "Interference: Flinch",
+        "Interference: Trap",
+        "Rebuff: Dark",
         "Starter",
         "SyncMovePhysical",
         "Unique Costume",
-        "Wish Zone",
+        "Zone: Dark",
         "isWoman"
       ]
     },
@@ -28574,14 +29081,17 @@
         "Buddy Move",
         "Grid5",
         "GridExpansion",
+        "Interference: Confusion",
+        "Interference: Flinch",
         "Master Passive Spirit",
-        "Rebuff",
+        "Rebuff: Dark",
+        "Rebuff: Water",
         "Starter",
         "SyncMovePhysical",
         "SyncMoveSpecial",
         "Unique Costume",
-        "Weather",
-        "Wish Zone",
+        "Weather: Rainy",
+        "Zone: Dark",
         "isWoman"
       ]
     },
@@ -28733,6 +29243,7 @@
       "tags": [
         "AttackMovePhysical",
         "AttackMoveStatus",
+        "Status: Paralysis",
         "SyncMovePhysical",
         "isMan"
       ]
@@ -28819,7 +29330,7 @@
         "Grid5",
         "GridExpansion",
         "SyncMoveSpecial",
-        "Wish Zone",
+        "Zone: Bug",
         "isMan"
       ]
     },
@@ -28900,10 +29411,11 @@
         "AttackMoveSpecial",
         "Buddy Move",
         "Grid5",
-        "Rebuff",
+        "Rebuff: Bug",
         "SyncMoveSpecial",
         "Unique Costume",
-        "Wish Zone",
+        "Up Rebuff: Bug",
+        "Zone: Bug",
         "isMan"
       ]
     },
@@ -28988,8 +29500,9 @@
         "Grid3",
         "GridExpansion",
         "Legendary",
+        "Status: Burn",
         "SyncMovePhysical",
-        "Weather",
+        "Weather: Sunny",
         "isMan"
       ]
     },
@@ -29064,7 +29577,9 @@
       ],
       "tags": [
         "AttackMovePhysical",
+        "Interference: Flinch",
         "Starter",
+        "Status: Freeze",
         "SyncMovePhysical",
         "isMan"
       ]
@@ -29139,8 +29654,9 @@
       ],
       "tags": [
         "AttackMoveSpecial",
+        "Interference: Confusion",
         "SyncMoveSpecial",
-        "Wish Zone",
+        "Zone: Flying",
         "isMan"
       ]
     },
@@ -29314,15 +29830,16 @@
       "tags": [
         "AttackMovePhysical",
         "Buddy Move",
+        "Circle: Physical",
         "Grid5",
         "GridExpansion",
         "GridMega",
+        "Interference: Flinch",
         "Master Passive Pride",
-        "Region Circle",
         "Shiny",
         "SyncMovePhysical",
         "Unique Costume",
-        "Weather",
+        "Weather: Sandstorm",
         "isMan"
       ]
     },
@@ -29403,12 +29920,15 @@
         "AttackMovePhysical",
         "AttackMoveStatus",
         "Buddy Move",
+        "EX Weather: Sunny",
         "Grid5",
+        "Interference: Flinch",
         "Legendary",
-        "Rebuff",
+        "Rebuff: Fire",
+        "Status: Burn",
         "SyncMovePhysical",
         "Unique Costume",
-        "WeatherEX",
+        "Up Rebuff: Fire",
         "isMan"
       ]
     },
@@ -29502,7 +30022,7 @@
         "Grid5",
         "Legendary",
         "SyncMovePhysical",
-        "Wish Zone",
+        "Zone: Normal",
         "isMan"
       ]
     },
@@ -29584,6 +30104,7 @@
         "Grid3",
         "GridExpansion",
         "GridMega",
+        "Interference: Confusion",
         "SyncMovePhysical",
         "isMan"
       ]
@@ -29744,7 +30265,65 @@
       ],
       "tags": [
         "AttackMoveSpecial",
+        "Status: Poison",
         "SyncMoveSpecial",
+        "isMan"
+      ]
+    },
+    {
+      "pairId": "10136000003",
+      "trainerId": "ch0136_00_platane",
+      "pokemonId": "pm0004_00_hitokage",
+      "trainerName": "Professor Sycamore",
+      "pokemonName": "Charmander",
+      "trainerNameZh": "布拉塔諾",
+      "pokemonNameZh": "小火龍",
+      "type": "fire",
+      "region": null,
+      "group": null,
+      "basePotential": 5,
+      "exMode": 1,
+      "role": "ROLE_016",
+      "roleAsset": "ROLE_016",
+      "exRole": "ROLE_002",
+      "change": "NONE",
+      "forms": [],
+      "moveTypes": [
+        "fire"
+      ],
+      "pairKind": "none",
+      "hasSixEx": true,
+      "hasExRole": true,
+      "hasAwakening": false,
+      "pokemonImagePath": "/reference/pokemon/pm0004_00_hitokage_128.png",
+      "pokemonImageUrl": "https://pokemon.brybry.ch/masters/data/actor/Monster/pm0004_00_hitokage/pm0004_00_hitokage_128.png",
+      "formId": null,
+      "trainerImagePath": "/reference/trainer/ch0136_00_platane_128.png",
+      "trainerImageUrl": "https://pokemon.brybry.ch/masters/data/actor/Trainer/ch0136_00_platane/ch0136_00_platane_128.png",
+      "hasExStyle": false,
+      "exDataSource": "none",
+      "releaseDate": "2026-12-01",
+      "series": "upcoming",
+      "verifiedSources": [],
+      "confirm": {},
+      "tera": false,
+      "imageAvailable": true,
+      "sharedKit": false,
+      "suspectImpurity": true,
+      "releaseDateUncertain": true,
+      "weakType": "rock",
+      "themes": [
+        "Knowledgeable",
+        "Researcher"
+      ],
+      "tags": [
+        "AttackMoveSpecial",
+        "AttackMoveStatus",
+        "Interference: Trap",
+        "Master Passive Teamwork",
+        "Starter",
+        "SyncMoveSpecial",
+        "Weather: Sunny",
         "isMan"
       ]
     },
@@ -29824,9 +30403,11 @@
       ],
       "tags": [
         "AttackMovePhysical",
-        "Rebuff",
+        "Interference: Confusion",
+        "Rebuff: Grass",
         "SyncMovePhysical",
         "Unique Costume",
+        "Up Rebuff: Grass",
         "isMan"
       ]
     },
@@ -29909,6 +30490,9 @@
       "tags": [
         "AttackMoveSpecial",
         "Mythical",
+        "Status: Burn",
+        "Status: Freeze",
+        "Status: Paralysis",
         "SyncMoveSpecial",
         "isMan"
       ]
@@ -29988,6 +30572,7 @@
       "tags": [
         "AttackMovePhysical",
         "AttackMoveStatus",
+        "Status: Poison",
         "SyncMovePhysical",
         "isMan"
       ]
@@ -30076,11 +30661,13 @@
       "tags": [
         "AttackMovePhysical",
         "Buddy Move",
+        "Interference: Confusion",
         "ItemBerry",
+        "Status: Paralysis",
         "SyncMovePhysical",
-        "Terrain",
-        "Weather",
-        "Wish Zone",
+        "Terrain: Grassy",
+        "Weather: Sunny",
+        "Zone: Dragon",
         "isMan"
       ]
     },
@@ -30153,6 +30740,7 @@
       "tags": [
         "AttackMovePhysical",
         "AttackMoveStatus",
+        "Interference: Trap",
         "Starter",
         "SyncMovePhysical",
         "isWoman"
@@ -30229,6 +30817,9 @@
       "tags": [
         "AttackMovePhysical",
         "AttackMoveStatus",
+        "Interference: Confusion",
+        "Interference: Flinch",
+        "Status: Sleep",
         "SyncMovePhysical",
         "isWoman"
       ]
@@ -30382,6 +30973,7 @@
       "tags": [
         "AttackMovePhysical",
         "AttackMoveSpecial",
+        "Interference: Trap",
         "SyncMoveSpecial",
         "Unique Costume",
         "isWoman"
@@ -30463,9 +31055,10 @@
       ],
       "tags": [
         "AttackMoveSpecial",
+        "Interference: Confusion",
         "Legendary",
         "SyncMoveSpecial",
-        "Terrain",
+        "Terrain: Psychic",
         "isMan"
       ]
     },
@@ -30547,8 +31140,8 @@
         "AttackMoveSpecial",
         "Buddy Move",
         "SyncMovePhysical",
-        "Weather",
-        "Wish Zone",
+        "Weather: Sandstorm",
+        "Zone: Ground",
         "isMan"
       ]
     },
@@ -30622,6 +31215,7 @@
       ],
       "tags": [
         "AttackMovePhysical",
+        "Status: Poison",
         "SyncMovePhysical",
         "isMan"
       ]
@@ -30715,9 +31309,10 @@
         "AttackMovePhysical",
         "Grid5",
         "GridExpansion",
+        "Status: Poison",
         "SyncMovePhysical",
         "Unique Costume",
-        "Wish Zone",
+        "Zone: Ground",
         "isMan"
       ]
     },
@@ -30803,7 +31398,7 @@
         "SyncMovePhysical",
         "Ultra Beast",
         "Unique Costume",
-        "Wish Zone",
+        "Zone: Dark",
         "isMan"
       ]
     },
@@ -30877,6 +31472,7 @@
       ],
       "tags": [
         "AttackMovePhysical",
+        "Interference: Flinch",
         "SyncMovePhysical",
         "Unique Costume",
         "isMan"
@@ -30956,6 +31552,9 @@
       ],
       "tags": [
         "AttackMovePhysical",
+        "Interference: Confusion",
+        "Interference: Flinch",
+        "Status: Burn",
         "SyncMovePhysical",
         "isMan"
       ]
@@ -31035,6 +31634,8 @@
         "AttackMovePhysical",
         "AttackMoveSpecial",
         "AttackMoveStatus",
+        "Interference: Trap",
+        "Status: Badly Poison",
         "SyncMovePhysical",
         "isWoman"
       ]
@@ -31112,6 +31713,8 @@
       ],
       "tags": [
         "AttackMoveSpecial",
+        "Interference: Flinch",
+        "Status: Poison",
         "SyncMoveSpecial",
         "isMan"
       ]
@@ -31190,6 +31793,8 @@
       "tags": [
         "AttackMoveSpecial",
         "AttackMoveStatus",
+        "Interference: Confusion",
+        "Interference: Flinch",
         "SyncMoveSpecial",
         "isMan"
       ]
@@ -31270,7 +31875,8 @@
         "AttackMovePhysical",
         "AttackMoveStatus",
         "Buddy Move",
-        "Region Circle",
+        "Circle: Physical",
+        "Status: Burn",
         "SyncMovePhysical",
         "isMan"
       ]
@@ -31351,7 +31957,9 @@
         "AttackMovePhysical",
         "AttackMoveStatus",
         "Buddy Move",
-        "Region Circle",
+        "Circle: Physical",
+        "Move Break: Physical",
+        "Status: Badly Poison",
         "SyncMovePhysical",
         "isMan"
       ]
@@ -31427,6 +32035,7 @@
         "AttackMovePhysical",
         "Grid3",
         "GridExpansion",
+        "Interference: Flinch",
         "SyncMovePhysical",
         "isMan"
       ]
@@ -31503,6 +32112,7 @@
       "tags": [
         "AttackMoveSpecial",
         "AttackMoveStatus",
+        "Interference: Confusion",
         "SyncMoveSpecial",
         "isMan"
       ]
@@ -31583,12 +32193,15 @@
         "AttackMovePhysical",
         "AttackMoveSpecial",
         "AttackMoveStatus",
-        "Rebuff",
+        "Interference: Flinch",
+        "Interference: Trap",
+        "Rebuff: Fire",
         "Starter",
+        "Status: Burn",
         "SyncMovePhysical",
         "Unique Costume",
-        "Weather",
-        "Wish Zone",
+        "Weather: Sunny",
+        "Zone: Fighting",
         "isMan"
       ]
     },
@@ -31740,6 +32353,8 @@
       "tags": [
         "AttackMoveSpecial",
         "AttackMoveStatus",
+        "Interference: Confusion",
+        "Interference: Flinch",
         "SyncMoveSpecial",
         "isMan"
       ]
@@ -31815,6 +32430,7 @@
       ],
       "tags": [
         "AttackMoveSpecial",
+        "Interference: Confusion",
         "SyncMoveSpecial",
         "isMan"
       ]
@@ -31905,7 +32521,7 @@
         "Shiny",
         "SyncMovePhysical",
         "Unique Costume",
-        "Weather",
+        "Weather: Sunny",
         "isMan"
       ]
     },
@@ -31993,6 +32609,7 @@
         "AttackMovePhysical",
         "AttackMoveStatus",
         "GridMega",
+        "Status: Burn",
         "SyncMovePhysical",
         "Unique Costume",
         "isMan"
@@ -32075,11 +32692,13 @@
       "tags": [
         "AttackMoveSpecial",
         "Buddy Move",
-        "Region Circle",
+        "Circle: Special",
+        "Interference: Flinch",
         "Starter",
+        "Status: Burn",
         "SyncMoveSpecial",
         "Unique Costume",
-        "Wish Zone",
+        "Zone: Ghost",
         "isMan"
       ]
     },
@@ -32230,6 +32849,8 @@
       "tags": [
         "AttackMoveSpecial",
         "AttackMoveStatus",
+        "Interference: Trap",
+        "Status: Burn",
         "SyncMoveSpecial",
         "ZMove",
         "isMan"
@@ -32306,6 +32927,7 @@
         "AttackMoveSpecial",
         "Grid3",
         "GridExpansion",
+        "Interference: Flinch",
         "SyncMovePhysical",
         "isMan"
       ]
@@ -32382,6 +33004,7 @@
       "tags": [
         "AttackMoveSpecial",
         "AttackMoveStatus",
+        "Interference: Confusion",
         "SyncMoveSpecial",
         "isMan"
       ]
@@ -32462,6 +33085,10 @@
         "AttackMoveSpecial",
         "AttackMoveStatus",
         "Buddy Move",
+        "Interference: Confusion",
+        "Interference: Flinch",
+        "Interference: Trap",
+        "Status: Sleep",
         "SyncMoveSpecial",
         "isMan"
       ]
@@ -32617,9 +33244,10 @@
       ],
       "tags": [
         "AttackMovePhysical",
-        "Region Circle",
+        "Circle: Defensive",
+        "Interference: Flinch",
         "SyncMovePhysical",
-        "Wish Zone",
+        "Zone: Ghost",
         "isWoman"
       ]
     },
@@ -32692,6 +33320,7 @@
       "tags": [
         "AttackMovePhysical",
         "AttackMoveStatus",
+        "Interference: Flinch",
         "SyncMovePhysical",
         "isMan"
       ]
@@ -32733,7 +33362,7 @@
       "exRoleName": null,
       "exDataSource": "wiki",
       "releaseDate": "2026-08-28",
-      "series": "upcoming",
+      "series": "general",
       "verifiedSources": [
         "wiki"
       ],
@@ -32753,6 +33382,8 @@
       "tags": [
         "AttackMoveSpecial",
         "AttackMoveStatus",
+        "Interference: Trap",
+        "Status: Badly Poison",
         "SyncMoveSpecial",
         "isMan"
       ]
@@ -32835,6 +33466,7 @@
         "Grid3",
         "GridExpansion",
         "GridMega",
+        "Status: Freeze",
         "SyncMoveSpecial",
         "isWoman"
       ]
@@ -32911,8 +33543,9 @@
         "AttackMoveStatus",
         "Grid3",
         "GridExpansion",
+        "Interference: Trap",
         "SyncMovePhysical",
-        "Weather",
+        "Weather: Sandstorm",
         "isWoman"
       ]
     },
@@ -32986,6 +33619,8 @@
       "tags": [
         "AttackMoveSpecial",
         "AttackMoveStatus",
+        "Status: Badly Poison",
+        "Status: Poison",
         "SyncMoveSpecial",
         "isWoman"
       ]
@@ -33226,6 +33861,7 @@
       "tags": [
         "AttackMovePhysical",
         "AttackMoveStatus",
+        "Interference: Flinch",
         "SyncMovePhysical",
         "isWoman"
       ]
@@ -33492,7 +34128,7 @@
         "Shiny",
         "SyncMovePhysical",
         "Unique Costume",
-        "Wish Zone",
+        "Zone: Rock",
         "isWoman"
       ]
     },
@@ -33568,6 +34204,7 @@
       ],
       "tags": [
         "AttackMoveSpecial",
+        "Interference: Flinch",
         "Mythical",
         "SyncMoveSpecial",
         "Unique Costume",
@@ -33635,12 +34272,13 @@
       "tags": [
         "AttackMoveSpecial",
         "Buddy Move",
+        "Circle: Special",
         "Grid5",
-        "Rebuff",
-        "Region Circle",
+        "Rebuff: Fairy",
         "SyncMoveSpecial",
         "Unique Costume",
-        "Wish Zone",
+        "Up Rebuff: Fairy",
+        "Zone: Fairy",
         "isWoman"
       ]
     },
@@ -33868,6 +34506,8 @@
       ],
       "tags": [
         "AttackMoveSpecial",
+        "Interference: Confusion",
+        "Status: Burn",
         "SyncMoveSpecial",
         "isWoman"
       ]
@@ -33948,9 +34588,10 @@
       ],
       "tags": [
         "AttackMoveSpecial",
-        "Region Circle",
+        "Circle: Defensive",
+        "Interference: Confusion",
         "SyncMoveSpecial",
-        "Weather",
+        "Weather: Rainy",
         "isWoman"
       ]
     },
@@ -34040,7 +34681,7 @@
         "Grid5",
         "Legendary",
         "SyncMovePhysical",
-        "Terrain",
+        "Terrain: Psychic",
         "Unique Costume",
         "ZMove",
         "isWoman"
@@ -34136,10 +34777,11 @@
       "tags": [
         "AttackMovePhysical",
         "Buddy Move",
+        "Interference: Flinch",
         "Shiny",
         "SyncMovePhysical",
         "Unique Costume",
-        "Wish Zone",
+        "Zone: Dragon",
         "isWoman"
       ]
     },
@@ -34300,7 +34942,7 @@
         "GridExpansion",
         "Legendary",
         "SyncMoveSpecial",
-        "Wish Zone",
+        "Zone: Dragon",
         "isMan"
       ]
     },
@@ -34383,8 +35025,9 @@
         "Eeveelution",
         "Grid3",
         "GridExpansion",
+        "Status: Burn",
         "SyncMoveSpecial",
-        "Weather",
+        "Weather: Sunny",
         "isMan"
       ]
     },
@@ -34464,9 +35107,10 @@
       "tags": [
         "AttackMovePhysical",
         "Buddy Move",
+        "Interference: Confusion",
         "Starter",
         "SyncMovePhysical",
-        "Wish Zone",
+        "Zone: Ground",
         "isMan"
       ]
     },
@@ -34532,13 +35176,16 @@
       "tags": [
         "AttackMoveSpecial",
         "Buddy Move",
+        "Circle: Defensive",
+        "EX Zone: Dragon",
         "Grid5",
+        "Interference: Confusion",
+        "Interference: Flinch",
+        "Interference: Trap",
         "Legendary",
-        "Region Circle",
+        "Status: Paralysis",
         "SyncMoveSpecial",
         "Unique Costume",
-        "Wish Zone",
-        "Wish ZoneEX",
         "isMan"
       ]
     },
@@ -34615,6 +35262,7 @@
       "tags": [
         "AttackMovePhysical",
         "AttackMoveStatus",
+        "Interference: Flinch",
         "SyncMovePhysical",
         "isWoman"
       ]
@@ -34846,6 +35494,7 @@
       "tags": [
         "AttackMovePhysical",
         "AttackMoveStatus",
+        "Interference: Confusion",
         "SyncMovePhysical",
         "isMan"
       ]
@@ -34995,6 +35644,7 @@
       "tags": [
         "AttackMoveSpecial",
         "AttackMoveStatus",
+        "Interference: Confusion",
         "SyncMoveSpecial",
         "isMan"
       ]
@@ -35073,6 +35723,8 @@
       ],
       "tags": [
         "AttackMovePhysical",
+        "Interference: Flinch",
+        "Status: Burn",
         "SyncMovePhysical",
         "isWoman"
       ]
@@ -35163,8 +35815,9 @@
         "AttackMovePhysical",
         "AttackMoveStatus",
         "Grid5",
+        "Interference: Flinch",
         "SyncMovePhysical",
-        "Wish Zone",
+        "Zone: Normal",
         "isWoman"
       ]
     },
@@ -35241,6 +35894,7 @@
       "tags": [
         "AttackMovePhysical",
         "AttackMoveStatus",
+        "Interference: Trap",
         "SyncMovePhysical",
         "isMan"
       ]
@@ -35316,8 +35970,9 @@
       "tags": [
         "AttackMoveSpecial",
         "AttackMoveStatus",
+        "Status: Burn",
         "SyncMoveSpecial",
-        "Weather",
+        "Weather: Sunny",
         "isMan"
       ]
     },
@@ -35473,9 +36128,10 @@
       "tags": [
         "AttackMovePhysical",
         "AttackMoveStatus",
+        "Status: Paralysis",
         "SyncMovePhysical",
-        "Wish Zone",
         "ZMove",
+        "Zone: Normal",
         "isMan"
       ]
     },
@@ -35550,6 +36206,7 @@
       ],
       "tags": [
         "AttackMovePhysical",
+        "Interference: Flinch",
         "SyncMovePhysical",
         "ZMove",
         "isMan"
@@ -35637,9 +36294,10 @@
         "Eeveelution",
         "Grid5",
         "ItemBerry",
+        "Status: Freeze",
         "SyncMoveSpecial",
-        "Wish Zone",
         "ZMove",
+        "Zone: Ice",
         "isWoman"
       ]
     },
@@ -35726,7 +36384,7 @@
         "Grid5",
         "ItemBerry",
         "SyncMoveSpecial",
-        "Terrain",
+        "Terrain: Psychic",
         "ZMove",
         "isMan"
       ]
@@ -35804,6 +36462,7 @@
       ],
       "tags": [
         "AttackMoveSpecial",
+        "Status: Burn",
         "SyncMoveSpecial",
         "isMan"
       ]
@@ -35880,6 +36539,7 @@
         "AttackMoveStatus",
         "Grid3",
         "GridExpansion",
+        "Status: Paralysis",
         "SyncMovePhysical",
         "isMan"
       ]
@@ -35966,7 +36626,7 @@
         "Legendary",
         "Master Passive Pride",
         "SyncMovePhysical",
-        "Weather",
+        "Weather: Sunny",
         "isMan"
       ]
     },
@@ -36020,10 +36680,11 @@
         "AttackMovePhysical",
         "AttackMoveSpecial",
         "Buddy Move",
+        "Interference: Trap",
         "Legendary",
         "SyncMoveSpecial",
         "Unique Costume",
-        "Wish Zone",
+        "Zone: Ground",
         "isMan"
       ]
     },
@@ -36107,8 +36768,9 @@
         "GridExpansion",
         "Legendary",
         "Master Passive Spirit",
+        "Status: Paralysis",
         "SyncMoveSpecial",
-        "Weather",
+        "Weather: Rainy",
         "isMan"
       ]
     },
@@ -36163,10 +36825,10 @@
         "AttackMovePhysical",
         "AttackMoveSpecial",
         "Buddy Move",
+        "EX Terrain: Grassy",
+        "Interference: Confusion",
         "Legendary",
         "SyncMovePhysical",
-        "Terrain",
-        "TerrainEX",
         "Unique Costume",
         "isMan"
       ]
@@ -36249,6 +36911,7 @@
         "AttackMoveSpecial",
         "Grid3",
         "GridExpansion",
+        "Interference: Confusion",
         "Legendary",
         "SyncMoveSpecial",
         "isMan"
@@ -36314,9 +36977,11 @@
       "tags": [
         "AttackMovePhysical",
         "Buddy Move",
-        "Region Circle",
+        "Circle: Physical",
+        "Interference: Flinch",
+        "Status: Freeze",
         "SyncMovePhysical",
-        "Wish Zone",
+        "Zone: Ice",
         "isMan"
       ]
     },
@@ -36402,10 +37067,12 @@
         "AttackMoveStatus",
         "Grid5",
         "GridExpansion",
+        "Interference: Flinch",
         "Mythical",
+        "Status: Sleep",
         "SyncMoveSpecial",
         "Unique Costume",
-        "Wish Zone",
+        "Zone: Dark",
         "isMan"
       ]
     },
@@ -36489,6 +37156,8 @@
         "Grid3",
         "GridExpansion",
         "Legendary",
+        "Status: Freeze",
+        "Status: Paralysis",
         "SyncMoveSpecial",
         "isMan"
       ]
@@ -36544,10 +37213,13 @@
         "AttackMoveStatus",
         "Buddy Move",
         "Grid5",
+        "Interference: Flinch",
+        "Interference: Trap",
         "Legendary",
+        "Move Break: Physical",
         "SyncMovePhysical",
         "Unique Costume",
-        "Wish Zone",
+        "Zone: Ice",
         "isMan"
       ]
     },
@@ -36633,6 +37305,7 @@
         "AttackMoveSpecial",
         "Grid5",
         "GridExpansion",
+        "Interference: Flinch",
         "Legendary",
         "SyncMoveSpecial",
         "isMan"
@@ -36721,9 +37394,10 @@
         "Buddy Move",
         "Grid5",
         "Mythical",
+        "Status: Burn",
         "SyncMoveSpecial",
         "Unique Costume",
-        "Weather",
+        "Weather: Rainy",
         "isMan"
       ]
     },
@@ -36777,12 +37451,14 @@
         "AttackMoveSpecial",
         "AttackMoveStatus",
         "Buddy Move",
+        "Circle: Special",
         "Grid5",
+        "Interference: Trap",
         "Legendary",
-        "Region Circle",
+        "Status: Burn",
         "SyncMoveSpecial",
         "Unique Costume",
-        "Weather",
+        "Weather: Sunny",
         "isMan"
       ]
     },
@@ -36857,6 +37533,9 @@
       "tags": [
         "AttackMovePhysical",
         "AttackMoveSpecial",
+        "Interference: Trap",
+        "Status: Badly Poison",
+        "Status: Poison",
         "SyncMovePhysical",
         "isWoman"
       ]
@@ -36950,8 +37629,9 @@
         "AttackMoveStatus",
         "Buddy Move",
         "Grid5",
+        "Status: Sleep",
         "SyncMovePhysical",
-        "Terrain",
+        "Terrain: Grassy",
         "isWoman"
       ]
     },
@@ -37016,6 +37696,7 @@
       "tags": [
         "AttackMoveSpecial",
         "AttackMoveStatus",
+        "Interference: Flinch",
         "Legendary",
         "Master Passive Teamwork",
         "SyncMoveSpecial",
@@ -37112,10 +37793,12 @@
         "AttackMoveSpecial",
         "AttackMoveStatus",
         "Grid5",
-        "Rebuff",
+        "Interference: Confusion",
+        "Rebuff: Grass",
+        "Rebuff: Water",
         "SyncMoveSpecial",
-        "Terrain",
-        "Weather",
+        "Terrain: Grassy",
+        "Weather: Rainy",
         "isWoman"
       ]
     },
@@ -37283,6 +37966,7 @@
       ],
       "tags": [
         "AttackMovePhysical",
+        "Interference: Flinch",
         "Legendary",
         "Master Passive Teamwork",
         "SyncMovePhysical",
@@ -37362,6 +38046,7 @@
         "AttackMovePhysical",
         "Legendary",
         "Master Passive Teamwork",
+        "Status: Burn",
         "SyncMovePhysical",
         "isWoman"
       ]
@@ -37439,6 +38124,7 @@
         "AttackMoveSpecial",
         "Legendary",
         "Master Passive Teamwork",
+        "Status: Freeze",
         "SyncMoveSpecial",
         "isWoman"
       ]
@@ -37608,10 +38294,9 @@
       "tags": [
         "AttackMoveSpecial",
         "Buddy Move",
+        "EX Zone: Bug",
         "Grid5",
         "SyncMoveSpecial",
-        "Wish Zone",
-        "Wish ZoneEX",
         "isMan"
       ]
     },
@@ -37695,6 +38380,7 @@
         "Grid3",
         "GridExpansion",
         "GridMega",
+        "Interference: Flinch",
         "SyncMoveSpecial",
         "isWoman"
       ]
@@ -37777,7 +38463,7 @@
         "Shiny",
         "SyncMovePhysical",
         "Unique Costume",
-        "Wish Zone",
+        "Zone: Fairy",
         "isWoman"
       ]
     },
@@ -37862,10 +38548,13 @@
         "AttackMoveSpecial",
         "Buddy Move",
         "Grid5",
+        "Interference: Flinch",
+        "Interference: Trap",
         "Legendary",
         "Shiny",
+        "Status: Freeze",
         "SyncMoveSpecial",
-        "Weather",
+        "Weather: Rainy",
         "isMan"
       ]
     },
@@ -37936,6 +38625,7 @@
       ],
       "tags": [
         "AttackMovePhysical",
+        "Status: Poison",
         "SyncMovePhysical",
         "isMan"
       ]
@@ -38019,7 +38709,9 @@
         "AttackMovePhysical",
         "Buddy Move",
         "Grid5",
-        "Rebuff",
+        "Rebuff: Poison",
+        "Status: Badly Poison",
+        "Status: Poison",
         "SyncMovePhysical",
         "isWoman"
       ]
@@ -38073,7 +38765,8 @@
       "tags": [
         "AttackMoveSpecial",
         "AttackMoveStatus",
-        "Region Circle",
+        "Circle: Defensive",
+        "Status: Burn",
         "SyncMoveSpecial",
         "isMan"
       ]
@@ -38157,7 +38850,7 @@
         "GridExpansion",
         "GridMega",
         "SyncMovePhysical",
-        "Wish Zone",
+        "Zone: Ground",
         "isWoman"
       ]
     },
@@ -38210,8 +38903,9 @@
       ],
       "tags": [
         "AttackMoveSpecial",
+        "Circle: Special",
         "GridMega",
-        "Region Circle",
+        "Interference: Trap",
         "SyncMoveSpecial",
         "isMan"
       ]
@@ -38267,7 +38961,7 @@
         "AttackMoveSpecial",
         "AttackMoveStatus",
         "SyncMovePhysical",
-        "Weather",
+        "Weather: Rainy",
         "isWoman"
       ]
     },
@@ -38331,6 +39025,7 @@
       "tags": [
         "AttackMoveSpecial",
         "AttackMoveStatus",
+        "Status: Badly Poison",
         "SyncMoveSpecial",
         "isWoman"
       ]
@@ -38395,8 +39090,9 @@
       "tags": [
         "AttackMoveSpecial",
         "AttackMoveStatus",
+        "Status: Badly Poison",
         "SyncMoveSpecial",
-        "Wish Zone",
+        "Zone: Poison",
         "isWoman"
       ]
     },
@@ -38460,6 +39156,7 @@
       "tags": [
         "AttackMoveSpecial",
         "AttackMoveStatus",
+        "Status: Badly Poison",
         "SyncMoveSpecial",
         "isMan"
       ]
@@ -38530,6 +39227,7 @@
       "tags": [
         "AttackMovePhysical",
         "AttackMoveSpecial",
+        "Status: Poison",
         "SyncMovePhysical",
         "isWoman"
       ]
@@ -38600,6 +39298,7 @@
       "tags": [
         "AttackMoveSpecial",
         "AttackMoveStatus",
+        "Status: Poison",
         "SyncMoveSpecial",
         "isMan"
       ]
@@ -38693,7 +39392,7 @@
         "Grid5",
         "Starter",
         "SyncMovePhysical",
-        "Terrain",
+        "Terrain: Grassy",
         "isMan"
       ]
     },
@@ -38776,9 +39475,10 @@
       "tags": [
         "AttackMoveSpecial",
         "AttackMoveStatus",
+        "Interference: Confusion",
         "Legendary",
         "SyncMoveSpecial",
-        "Wish Zone",
+        "Zone: Ghost",
         "isMan"
       ]
     },
@@ -38861,7 +39561,9 @@
         "AttackMovePhysical",
         "AttackMoveSpecial",
         "Buddy Move",
+        "Interference: Confusion",
         "ItemBerry",
+        "Status: Badly Poison",
         "SyncMovePhysical",
         "Unique Costume",
         "isMan"
@@ -38919,12 +39621,14 @@
         "AttackMovePhysical",
         "AttackMoveSpecial",
         "AttackMoveStatus",
+        "Circle: Defensive",
+        "Interference: Confusion",
+        "Interference: Flinch",
         "Legendary",
-        "Rebuff",
-        "Region Circle",
+        "Rebuff: Dark",
         "SyncMovePhysical",
         "Unique Costume",
-        "Wish Zone",
+        "Zone: Dark",
         "isMan"
       ]
     },
@@ -38980,12 +39684,15 @@
         "AttackMovePhysical",
         "AttackMoveSpecial",
         "AttackMoveStatus",
+        "Circle: Defensive",
+        "Interference: Confusion",
+        "Interference: Flinch",
         "Legendary",
-        "Rebuff",
-        "Region Circle",
+        "Rebuff: Water",
+        "Status: Burn",
         "SyncMovePhysical",
         "Unique Costume",
-        "Weather",
+        "Weather: Rainy",
         "isMan"
       ]
     },
@@ -39072,7 +39779,7 @@
         "Grid5",
         "GridExpansion",
         "Legendary",
-        "Rebuff",
+        "Rebuff: Steel",
         "SyncMovePhysical",
         "isWoman"
       ]
@@ -39230,6 +39937,9 @@
       ],
       "tags": [
         "AttackMoveSpecial",
+        "Interference: Confusion",
+        "Interference: Flinch",
+        "Interference: Trap",
         "Starter",
         "SyncMoveSpecial",
         "Unique Costume",
@@ -39326,13 +40036,17 @@
       "tags": [
         "AttackMovePhysical",
         "Buddy Move",
+        "Circle: Defensive",
         "Grid5",
+        "Interference: Flinch",
         "Master Passive",
-        "Region Circle",
+        "Move Break: Physical",
+        "Move Break: Special",
         "Starter",
+        "Status: Burn",
         "SyncMovePhysical",
         "Unique Costume",
-        "Wish Zone",
+        "Zone: Rock",
         "isWoman"
       ]
     },
@@ -39426,8 +40140,11 @@
         "AttackMovePhysical",
         "Grid5",
         "GridExpansion",
+        "Interference: Flinch",
         "Legendary",
-        "Rebuff",
+        "Rebuff: Fighting",
+        "Rebuff: Steel",
+        "Rebuff: Water",
         "SyncMovePhysical",
         "Unique Costume",
         "isWoman"
@@ -39540,12 +40257,17 @@
       "tags": [
         "AttackMovePhysical",
         "Grid5",
-        "Rebuff",
+        "Rebuff: Fighting",
+        "Rebuff: Fire",
+        "Rebuff: Flying",
         "Starter",
+        "Status: Burn",
+        "Status: Paralysis",
         "SyncMovePhysical",
         "Unique Costume",
-        "Weather",
-        "Wish Zone",
+        "Weather: Sunny",
+        "Zone: Fighting",
+        "Zone: Flying",
         "isWoman"
       ]
     },
@@ -39715,10 +40437,10 @@
         "AttackMovePhysical",
         "AttackMoveStatus",
         "Buddy Move",
-        "Region Circle",
+        "Circle: Physical",
         "Starter",
         "SyncMovePhysical",
-        "Terrain",
+        "Terrain: Grassy",
         "isMan"
       ]
     },
@@ -39794,8 +40516,10 @@
       "tags": [
         "AttackMovePhysical",
         "AttackMoveStatus",
+        "Interference: Flinch",
+        "Status: Paralysis",
         "SyncMovePhysical",
-        "Terrain",
+        "Terrain: Electric",
         "isMan"
       ]
     },
@@ -39964,7 +40688,7 @@
         "Master Passive Pride",
         "SyncMovePhysical",
         "Unique Costume",
-        "Wish Zone",
+        "Zone: Fighting",
         "isMan"
       ]
     },
@@ -40058,6 +40782,8 @@
         "AttackMoveSpecial",
         "Grid5",
         "GridExpansion",
+        "Interference: Flinch",
+        "Status: Paralysis",
         "SyncMovePhysical",
         "isWoman"
       ]
@@ -40134,6 +40860,7 @@
       ],
       "tags": [
         "AttackMoveSpecial",
+        "Status: Poison",
         "SyncMoveSpecial",
         "isWoman"
       ]
@@ -40212,7 +40939,7 @@
         "AttackMovePhysical",
         "AttackMoveSpecial",
         "SyncMovePhysical",
-        "Wish Zone",
+        "Zone: Dark",
         "isWoman"
       ]
     },
@@ -40300,10 +41027,11 @@
         "AttackMovePhysical",
         "AttackMoveStatus",
         "Buddy Move",
-        "Region Circle",
+        "Circle: Defensive",
         "Starter",
+        "Status: Burn",
         "SyncMovePhysical",
-        "Weather",
+        "Weather: Sunny",
         "isWoman"
       ]
     },
@@ -40379,6 +41107,8 @@
       "tags": [
         "AttackMoveSpecial",
         "AttackMoveStatus",
+        "Interference: Confusion",
+        "Status: Paralysis",
         "SyncMoveSpecial",
         "isWoman"
       ]
@@ -40460,6 +41190,7 @@
       "tags": [
         "AttackMovePhysical",
         "AttackMoveStatus",
+        "Interference: Flinch",
         "SyncMovePhysical",
         "Unique Costume",
         "isWoman"
@@ -40549,9 +41280,10 @@
         "AttackMovePhysical",
         "AttackMoveStatus",
         "GridMega",
+        "Interference: Flinch",
         "SyncMovePhysical",
         "Unique Costume",
-        "Wish Zone",
+        "Zone: Steel",
         "isWoman"
       ]
     },
@@ -40725,11 +41457,12 @@
       "tags": [
         "AttackMovePhysical",
         "Buddy Move",
+        "EX Zone: Dark",
         "Grid5",
+        "Interference: Flinch",
+        "Status: Sleep",
         "SyncMovePhysical",
         "Unique Costume",
-        "Wish Zone",
-        "Wish ZoneEX",
         "isWoman"
       ]
     },
@@ -40813,11 +41546,12 @@
         "Buddy Move",
         "Grid5",
         "GridExpansion",
+        "Interference: Flinch",
         "Legendary",
         "Master Passive Spirit",
         "SyncMoveSpecial",
         "Unique Costume",
-        "Wish Zone",
+        "Zone: Dark",
         "isWoman"
       ]
     },
@@ -40910,10 +41644,11 @@
         "AttackMoveSpecial",
         "Grid5",
         "GridExpansion",
+        "Interference: Confusion",
         "SyncMoveSpecial",
-        "Terrain",
-        "Weather",
-        "Wish Zone",
+        "Terrain: Psychic",
+        "Weather: Sunny",
+        "Zone: Fairy",
         "isMan"
       ]
     },
@@ -41000,10 +41735,10 @@
         "AttackMoveSpecial",
         "AttackMoveStatus",
         "Buddy Move",
-        "Region Circle",
+        "Circle: Special",
         "Starter",
         "SyncMoveSpecial",
-        "Weather",
+        "Weather: Rainy",
         "isMan"
       ]
     },
@@ -41079,7 +41814,7 @@
         "AttackMoveSpecial",
         "AttackMoveStatus",
         "SyncMoveSpecial",
-        "Wish Zone",
+        "Zone: Fairy",
         "isMan"
       ]
     },
@@ -41131,8 +41866,9 @@
       ],
       "tags": [
         "AttackMoveSpecial",
+        "Interference: Confusion",
         "SyncMoveSpecial",
-        "Terrain",
+        "Terrain: Psychic",
         "isMan"
       ]
     },
@@ -41221,7 +41957,7 @@
         "Paradox",
         "SyncMoveSpecial",
         "Unique Costume",
-        "Wish Zone",
+        "Zone: Fighting",
         "isMan"
       ]
     },
@@ -41314,9 +42050,10 @@
         "AttackMoveStatus",
         "Buddy Move",
         "Grid5",
+        "Interference: Confusion",
         "SyncMoveSpecial",
         "Unique Costume",
-        "Wish Zone",
+        "Zone: Fairy",
         "isMan"
       ]
     },
@@ -41399,9 +42136,12 @@
         "Buddy Move",
         "Grid5",
         "GridExpansion",
+        "Interference: Confusion",
         "Legendary",
         "Master Passive Flag Bearer",
+        "Status: Freeze",
         "SyncMoveSpecial",
+        "Terrain: Psychic",
         "Unique Costume",
         "isMan"
       ]
@@ -41493,8 +42233,10 @@
         "AttackMoveSpecial",
         "Grid5",
         "GridExpansion",
+        "Interference: Confusion",
         "Master Passive Flag Bearer",
         "Starter",
+        "Status: Burn",
         "SyncMoveSpecial",
         "isMan"
       ]
@@ -41572,6 +42314,7 @@
       "tags": [
         "AttackMovePhysical",
         "AttackMoveSpecial",
+        "Status: Poison",
         "SyncMovePhysical",
         "isMan"
       ]
@@ -41746,6 +42489,7 @@
       "tags": [
         "AttackMovePhysical",
         "Legendary",
+        "Status: Freeze",
         "SyncMovePhysical",
         "Unique Costume",
         "isMan"
@@ -41840,6 +42584,8 @@
         "AttackMoveStatus",
         "Buddy Move",
         "Grid5",
+        "Interference: Confusion",
+        "Status: Burn",
         "SyncMovePhysical",
         "Unique Costume",
         "isMan"
@@ -41929,10 +42675,12 @@
         "AttackMoveSpecial",
         "AttackMoveStatus",
         "Buddy Move",
-        "Rebuff",
+        "Rebuff: Fire",
         "Starter",
+        "Status: Burn",
         "SyncMoveSpecial",
         "Unique Costume",
+        "Up Rebuff: Fire",
         "isMan"
       ]
     },
@@ -42025,8 +42773,10 @@
         "AttackMoveStatus",
         "Buddy Move",
         "Grid5",
+        "Status: Paralysis",
+        "Status: Poison",
         "SyncMovePhysical",
-        "Terrain",
+        "Terrain: Grassy",
         "isMan"
       ]
     },
@@ -42143,7 +42893,7 @@
       "exRoleName": null,
       "exDataSource": "wiki",
       "releaseDate": "2026-08-28",
-      "series": "upcoming",
+      "series": "general",
       "verifiedSources": [
         "wiki"
       ],
@@ -42163,8 +42913,9 @@
       "tags": [
         "AttackMovePhysical",
         "AttackMoveStatus",
+        "Interference: Flinch",
         "SyncMovePhysical",
-        "Weather",
+        "Weather: Rainy",
         "isWoman"
       ]
     },
@@ -42252,9 +43003,11 @@
         "AttackMovePhysical",
         "AttackMoveSpecial",
         "AttackMoveStatus",
+        "Interference: Flinch",
+        "Status: Freeze",
         "SyncMovePhysical",
         "Unique Costume",
-        "Weather",
+        "Weather: Hail",
         "isWoman"
       ]
     },
@@ -42482,9 +43235,11 @@
       ],
       "tags": [
         "AttackMovePhysical",
+        "Interference: Flinch",
         "SyncMovePhysical",
         "Unique Costume",
-        "Weather",
+        "Weather: Hail",
+        "Zone: Ice",
         "isWoman"
       ]
     },
@@ -42538,11 +43293,13 @@
       "tags": [
         "AttackMovePhysical",
         "Buddy Move",
+        "Circle: Physical",
         "Grid5",
-        "Region Circle",
+        "Interference: Confusion",
+        "Move Break: Physical",
         "SyncMovePhysical",
         "Unique Costume",
-        "Wish Zone",
+        "Zone: Fighting",
         "isWoman"
       ]
     },
@@ -42627,6 +43384,7 @@
         "AttackMoveSpecial",
         "Grid3",
         "GridExpansion",
+        "Status: Poison",
         "SyncMoveSpecial",
         "isMan"
       ]
@@ -42708,10 +43466,12 @@
         "AttackMovePhysical",
         "AttackMoveSpecial",
         "AttackMoveStatus",
-        "Rebuff",
+        "Interference: Confusion",
+        "Rebuff: Ghost",
+        "Status: Paralysis",
         "SyncMoveSpecial",
         "Unique Costume",
-        "Wish Zone",
+        "Zone: Ghost",
         "isMan"
       ]
     },
@@ -42805,9 +43565,11 @@
         "AttackMoveStatus",
         "Buddy Move",
         "Grid5",
-        "Rebuff",
+        "Interference: Trap",
+        "Status: Burn",
         "SyncMovePhysical",
-        "Weather",
+        "Up Rebuff: Fire",
+        "Weather: Sunny",
         "isMan"
       ]
     },
@@ -42882,6 +43644,8 @@
       ],
       "tags": [
         "AttackMoveSpecial",
+        "Interference: Trap",
+        "Status: Burn",
         "SyncMoveSpecial",
         "isMan"
       ]
@@ -42962,9 +43726,11 @@
       ],
       "tags": [
         "AttackMoveSpecial",
-        "Region Circle",
+        "Circle: Defensive",
+        "Interference: Trap",
+        "Status: Burn",
         "SyncMoveSpecial",
-        "Weather",
+        "Weather: Sunny",
         "isMan"
       ]
     },
@@ -43053,10 +43819,11 @@
         "AttackMovePhysical",
         "AttackMoveStatus",
         "Buddy Move",
+        "Interference: Trap",
         "SyncMovePhysical",
         "Unique Costume",
-        "Weather",
-        "Wish Zone",
+        "Weather: Sunny",
+        "Zone: Ground",
         "isMan"
       ]
     },
@@ -43139,9 +43906,10 @@
         "AttackMoveStatus",
         "Grid3",
         "GridExpansion",
-        "Rebuff",
+        "Rebuff: Fire",
+        "Status: Burn",
         "SyncMovePhysical",
-        "Weather",
+        "Weather: Sunny",
         "isMan"
       ]
     },
@@ -43302,6 +44070,8 @@
       "tags": [
         "AttackMoveSpecial",
         "AttackMoveStatus",
+        "Status: Freeze",
+        "Status: Sleep",
         "SyncMoveSpecial",
         "isWoman"
       ]
@@ -43383,6 +44153,7 @@
         "AttackMoveSpecial",
         "AttackMoveStatus",
         "Buddy Move",
+        "Status: Freeze",
         "SyncMoveSpecial",
         "isWoman"
       ]
@@ -43533,6 +44304,9 @@
       "tags": [
         "AttackMovePhysical",
         "AttackMoveStatus",
+        "Interference: Confusion",
+        "Interference: Flinch",
+        "Status: Poison",
         "SyncMovePhysical",
         "isMan"
       ]
@@ -43619,10 +44393,12 @@
         "AttackMoveSpecial",
         "Buddy Move",
         "Grid5",
+        "Status: Paralysis",
+        "Status: Poison",
         "SyncMoveSpecial",
-        "Terrain",
+        "Terrain: Electric",
         "Unique Costume",
-        "Wish Zone",
+        "Zone: Poison",
         "isMan"
       ]
     },
@@ -43710,8 +44486,9 @@
         "AttackMoveSpecial",
         "Grid5",
         "GridExpansion",
+        "Interference: Flinch",
         "SyncMoveSpecial",
-        "Weather",
+        "Weather: Sandstorm",
         "isMan"
       ]
     },
@@ -43787,8 +44564,9 @@
       "tags": [
         "AttackMovePhysical",
         "AttackMoveStatus",
+        "Interference: Confusion",
         "SyncMovePhysical",
-        "Weather",
+        "Weather: Sandstorm",
         "isMan"
       ]
     },
@@ -43883,9 +44661,12 @@
         "AttackMoveStatus",
         "Grid5",
         "GridExpansion",
+        "Interference: Flinch",
+        "Interference: Trap",
         "SyncMoveSpecial",
         "Unique Costume",
-        "Weather",
+        "Weather: Sandstorm",
+        "Weather: Sunny",
         "isMan"
       ]
     },
@@ -43976,9 +44757,11 @@
         "AttackMoveSpecial",
         "AttackMoveStatus",
         "Buddy Move",
+        "Interference: Flinch",
+        "Status: Paralysis",
         "SyncMovePhysical",
         "Unique Costume",
-        "Weather",
+        "Weather: Sandstorm",
         "isMan"
       ]
     },
@@ -44052,6 +44835,8 @@
       ],
       "tags": [
         "AttackMovePhysical",
+        "Interference: Flinch",
+        "Status: Paralysis",
         "SyncMovePhysical",
         "isWoman"
       ]
@@ -44211,10 +44996,11 @@
       "tags": [
         "AttackMovePhysical",
         "Buddy Move",
-        "Region Circle",
+        "Circle: Defensive",
+        "Interference: Trap",
         "SyncMovePhysical",
         "Unique Costume",
-        "Wish Zone",
+        "Zone: Steel",
         "isWoman"
       ]
     },
@@ -44306,8 +45092,9 @@
       "tags": [
         "AttackMovePhysical",
         "Grid5",
+        "Interference: Flinch",
         "SyncMovePhysical",
-        "Weather",
+        "Weather: Sandstorm",
         "isMan"
       ]
     },
@@ -44382,6 +45169,7 @@
       "tags": [
         "AttackMovePhysical",
         "AttackMoveStatus",
+        "Interference: Flinch",
         "SyncMovePhysical",
         "isMan"
       ]
@@ -44474,7 +45262,10 @@
         "AttackMovePhysical",
         "AttackMoveStatus",
         "Grid5",
-        "Rebuff",
+        "Interference: Flinch",
+        "Rebuff: Poison",
+        "Status: Badly Poison",
+        "Status: Poison",
         "SyncMovePhysical",
         "isWoman"
       ]
@@ -44552,6 +45343,7 @@
         "AttackMoveSpecial",
         "Buddy Move",
         "Master Passive Spirit",
+        "Status: Paralysis",
         "SyncMoveSpecial",
         "ZMove",
         "isMan"
@@ -44639,6 +45431,9 @@
         "AttackMoveStatus",
         "Eeveelution",
         "Grid5",
+        "Interference: Confusion",
+        "Interference: Flinch",
+        "Interference: Trap",
         "SyncMovePhysical",
         "isWoman"
       ]
@@ -44732,8 +45527,10 @@
         "AttackMoveSpecial",
         "Buddy Move",
         "Grid5",
+        "Interference: Confusion",
+        "Status: Poison",
         "SyncMoveSpecial",
-        "Wish Zone",
+        "Zone: Poison",
         "isWoman"
       ]
     },
@@ -44825,11 +45622,11 @@
         "AttackMoveSpecial",
         "AttackMoveStatus",
         "Buddy Move",
+        "Circle: Special",
         "Grid5",
-        "Region Circle",
         "SyncMoveSpecial",
-        "Terrain",
-        "Weather",
+        "Terrain: Psychic",
+        "Weather: Hail",
         "isMan"
       ]
     },
@@ -44911,8 +45708,10 @@
       ],
       "tags": [
         "AttackMoveSpecial",
+        "Circle: Special",
         "Grid5",
-        "Region Circle",
+        "Interference: Flinch",
+        "Status: Paralysis",
         "SyncMoveSpecial",
         "isMan"
       ]
@@ -44996,9 +45795,18 @@
         "Eeveelution",
         "Grid3",
         "GridExpansion",
-        "Rebuff",
+        "Interference: Flinch",
+        "Rebuff: Dark",
+        "Rebuff: Electric",
+        "Rebuff: Fairy",
+        "Rebuff: Fire",
+        "Rebuff: Grass",
+        "Rebuff: Ice",
+        "Rebuff: Normal",
+        "Rebuff: Psychic",
+        "Rebuff: Water",
         "SyncMovePhysical",
-        "Wish Zone",
+        "Zone: Normal",
         "isMan"
       ]
     },
@@ -45070,6 +45878,9 @@
       "themes": [],
       "tags": [
         "AttackMoveSpecial",
+        "Status: Paralysis",
+        "Status: Poison",
+        "Status: Sleep",
         "SyncMoveSpecial",
         "isMan"
       ]
@@ -45142,6 +45953,8 @@
       "tags": [
         "AttackMoveSpecial",
         "AttackMoveStatus",
+        "Interference: Confusion",
+        "Status: Paralysis",
         "SyncMoveSpecial",
         "isMan"
       ]
@@ -45231,10 +46044,10 @@
       "tags": [
         "AttackMoveSpecial",
         "Buddy Move",
+        "EX Terrain: Grassy",
         "Grid5",
+        "Interference: Flinch",
         "SyncMoveSpecial",
-        "Terrain",
-        "TerrainEX",
         "Unique Costume",
         "isMan"
       ]
@@ -45320,11 +46133,12 @@
         "Eeveelution",
         "Grid5",
         "GridExpansion",
+        "Interference: Confusion",
         "Master Passive Pride",
-        "Rebuff",
+        "Rebuff: Grass",
         "SyncMovePhysical",
-        "Terrain",
-        "Weather",
+        "Terrain: Grassy",
+        "Weather: Sunny",
         "isMan"
       ]
     },
@@ -45485,6 +46299,7 @@
       "tags": [
         "AttackMovePhysical",
         "Buddy Move",
+        "Interference: Confusion",
         "SyncMovePhysical",
         "Unique Costume",
         "isMan"
@@ -45568,13 +46383,14 @@
       "tags": [
         "AttackMovePhysical",
         "Buddy Move",
+        "Circle: Physical",
         "Eeveelution",
         "ItemBerry",
-        "Region Circle",
+        "Move Break: Physical",
         "Shiny",
         "SyncMovePhysical",
         "Unique Costume",
-        "Wish Zone",
+        "Zone: Fairy",
         "isMan"
       ]
     },
@@ -45659,9 +46475,10 @@
         "Grid5",
         "GridExpansion",
         "Master Passive Spirit",
+        "Status: Freeze",
         "SyncMoveSpecial",
-        "Weather",
-        "Wish Zone",
+        "Weather: Hail",
+        "Zone: Ice",
         "isWoman"
       ]
     },
@@ -45738,6 +46555,8 @@
       "tags": [
         "AttackMovePhysical",
         "Eeveelution",
+        "Interference: Flinch",
+        "Status: Burn",
         "SyncMovePhysical",
         "isWoman"
       ]
@@ -45820,6 +46639,8 @@
       "tags": [
         "AttackMoveSpecial",
         "Buddy Move",
+        "Interference: Flinch",
+        "Interference: Trap",
         "SyncMoveSpecial",
         "Unique Costume",
         "isWoman"
@@ -45915,13 +46736,16 @@
       "tags": [
         "AttackMoveSpecial",
         "Buddy Move",
+        "Circle: Special",
+        "EX Zone: Poison",
         "Grid5",
+        "Interference: Confusion",
         "Master Passive",
-        "Region Circle",
+        "Move Break: Special",
         "Starter",
+        "Status: Badly Poison",
         "SyncMoveSpecial",
         "Unique Costume",
-        "Wish ZoneEX",
         "isWoman"
       ]
     },
@@ -46007,7 +46831,7 @@
         "Master Passive Spirit",
         "Paradox",
         "SyncMoveSpecial",
-        "Terrain",
+        "Terrain: Electric",
         "isMan"
       ]
     },
@@ -46086,8 +46910,10 @@
       "tags": [
         "AttackMovePhysical",
         "AttackMoveSpecial",
-        "Rebuff",
-        "Region Circle",
+        "Circle: Defensive",
+        "Interference: Confusion",
+        "Interference: Flinch",
+        "Rebuff: Normal",
         "SyncMovePhysical",
         "isMan"
       ]
@@ -46169,8 +46995,9 @@
         "AttackMoveSpecial",
         "AttackMoveStatus",
         "Starter",
+        "Status: Burn",
         "SyncMoveSpecial",
-        "Weather",
+        "Weather: Sunny",
         "isMan"
       ]
     },
@@ -46262,12 +47089,14 @@
         "AttackMoveStatus",
         "Buddy Move",
         "Grid5",
+        "Interference: Confusion",
         "Legendary",
         "Master Passive",
-        "Rebuff",
+        "Move Break: Physical",
         "SyncMovePhysical",
-        "Terrain",
+        "Terrain: Grassy",
         "Unique Costume",
+        "Up Rebuff: Grass",
         "isMan"
       ]
     },
@@ -46334,9 +47163,11 @@
         "AttackMoveStatus",
         "Buddy Move",
         "Grid5",
+        "Interference: Confusion",
+        "Status: Sleep",
         "SyncMovePhysical",
         "Unique Costume",
-        "Wish Zone",
+        "Zone: Bug",
         "isMan"
       ]
     },
@@ -46422,7 +47253,7 @@
         "Master Passive Pride",
         "Paradox",
         "SyncMovePhysical",
-        "Weather",
+        "Weather: Sunny",
         "isWoman"
       ]
     },
@@ -46502,9 +47333,10 @@
       "tags": [
         "AttackMoveSpecial",
         "AttackMoveStatus",
+        "Interference: Trap",
         "Starter",
         "SyncMoveSpecial",
-        "Terrain",
+        "Terrain: Grassy",
         "isWoman"
       ]
     },
@@ -46571,9 +47403,12 @@
         "AttackMovePhysical",
         "AttackMoveSpecial",
         "AttackMoveStatus",
-        "Region Circle",
+        "Circle: Defensive",
+        "Interference: Confusion",
+        "Interference: Flinch",
+        "Interference: Trap",
         "SyncMoveSpecial",
-        "Terrain",
+        "Terrain: Psychic",
         "isWoman"
       ]
     },
@@ -46671,13 +47506,16 @@
         "AttackMoveSpecial",
         "Buddy Move",
         "Grid5",
+        "Interference: Flinch",
         "Legendary",
         "Master Passive",
+        "Move Break: Special",
         "MoveTypeStellar",
-        "Rebuff",
+        "Rebuff: Normal",
+        "Rebuff: Stellar",
         "SyncMoveSpecial",
         "Unique Costume",
-        "Wish Zone",
+        "Zone: Normal",
         "isWoman"
       ]
     },
@@ -46762,8 +47600,10 @@
         "AttackMovePhysical",
         "Buddy Move",
         "Grid5",
+        "Interference: Flinch",
+        "Status: Paralysis",
         "SyncMovePhysical",
-        "Terrain",
+        "Terrain: Electric",
         "isWoman"
       ]
     },
@@ -46839,8 +47679,9 @@
       "tags": [
         "AttackMovePhysical",
         "AttackMoveStatus",
+        "Interference: Flinch",
         "SyncMovePhysical",
-        "Wish Zone",
+        "Zone: Rock",
         "isWoman"
       ]
     },
@@ -46920,9 +47761,10 @@
       "tags": [
         "AttackMoveSpecial",
         "AttackMoveStatus",
+        "Interference: Confusion",
         "Starter",
         "SyncMoveSpecial",
-        "Weather",
+        "Weather: Rainy",
         "isWoman"
       ]
     },
@@ -47003,14 +47845,14 @@
         "AttackMovePhysical",
         "AttackMoveStatus",
         "Buddy Move",
+        "Circle: Physical",
         "Grid5",
         "GridExpansion",
         "Master Passive Pride",
         "Paradox",
-        "Region Circle",
         "SyncMovePhysical",
         "Unique Costume",
-        "Weather",
+        "Weather: Sunny",
         "isWoman"
       ]
     },
@@ -47096,9 +47938,10 @@
         "AttackMovePhysical",
         "Buddy Move",
         "Grid5",
+        "Interference: Flinch",
         "Starter",
         "SyncMovePhysical",
-        "Wish Zone",
+        "Zone: Fighting",
         "isMan"
       ]
     },
@@ -47181,8 +48024,9 @@
         "AttackMoveSpecial",
         "AttackMoveStatus",
         "Buddy Move",
+        "Interference: Confusion",
         "SyncMoveSpecial",
-        "Terrain",
+        "Terrain: Psychic",
         "Unique Costume",
         "isMan"
       ]
@@ -47269,9 +48113,10 @@
         "AttackMovePhysical",
         "Buddy Move",
         "Grid5",
+        "Interference: Confusion",
         "Starter",
         "SyncMovePhysical",
-        "Wish Zone",
+        "Zone: Dark",
         "isWoman"
       ]
     },
@@ -47334,6 +48179,8 @@
       "tags": [
         "AttackMoveSpecial",
         "AttackMoveStatus",
+        "Interference: Confusion",
+        "Interference: Flinch",
         "SyncMoveSpecial",
         "isWoman"
       ]
@@ -47405,7 +48252,7 @@
         "Mythical",
         "SyncMoveSpecial",
         "Unique Costume",
-        "Weather",
+        "Weather: Rainy",
         "isWoman"
       ]
     },
@@ -47491,7 +48338,8 @@
         "Buddy Move",
         "Eeveelution",
         "Grid5",
-        "Rebuff",
+        "Interference: Confusion",
+        "Rebuff: Fairy",
         "SyncMoveSpecial",
         "isWoman"
       ]
@@ -47569,7 +48417,68 @@
         "AttackMovePhysical",
         "AttackMoveStatus",
         "Eeveelution",
+        "Interference: Confusion",
         "SyncMovePhysical",
+        "isWoman"
+      ]
+    },
+    {
+      "pairId": "10293400000",
+      "trainerId": "ch0293_40_button",
+      "pokemonId": "pm0991_00_00_tetsunotsutsumi",
+      "trainerName": "Penny (Holiday 2026)",
+      "pokemonName": "Iron Bundle",
+      "trainerNameZh": "牡丹（2026冬季）",
+      "pokemonNameZh": "鐵包袱",
+      "type": "water",
+      "region": null,
+      "group": null,
+      "basePotential": 5,
+      "exMode": 1,
+      "role": "ROLE_008",
+      "roleAsset": "ROLE_008",
+      "exRole": "ROLE_004",
+      "change": "NONE",
+      "forms": [],
+      "moveTypes": [
+        "water"
+      ],
+      "pairKind": "none",
+      "hasSixEx": true,
+      "hasExRole": true,
+      "hasAwakening": false,
+      "pokemonImagePath": "/reference/pokemon/pm0991_00_00_tetsunotsutsumi_128.png",
+      "pokemonImageUrl": "https://pokemon.brybry.ch/masters/data/actor/Monster/pm0991_00_00_tetsunotsutsumi/pm0991_00_00_tetsunotsutsumi_128.png",
+      "formId": null,
+      "trainerImagePath": "/reference/trainer/ch0293_40_button_128.png",
+      "trainerImageUrl": "https://pokemon.brybry.ch/masters/data/actor/Trainer/ch0293_40_button/ch0293_40_button_128.png",
+      "hasExStyle": false,
+      "exDataSource": "none",
+      "releaseDate": "2026-12-11",
+      "series": "upcoming",
+      "verifiedSources": [],
+      "confirm": {},
+      "tera": false,
+      "imageAvailable": true,
+      "sharedKit": false,
+      "suspectImpurity": true,
+      "releaseDateUncertain": true,
+      "weakType": "rock",
+      "themes": [
+        "Glasses",
+        "Seasonal Outfit",
+        "Team Star"
+      ],
+      "tags": [
+        "AttackMoveSpecial",
+        "AttackMoveStatus",
+        "Buddy Move",
+        "Interference: Confusion",
+        "Paradox",
+        "SyncMoveSpecial",
+        "Terrain: Electric",
+        "Unique Costume",
+        "Weather: Rainy",
         "isWoman"
       ]
     },
@@ -47654,8 +48563,10 @@
         "AttackMovePhysical",
         "Buddy Move",
         "Grid5",
+        "Interference: Flinch",
+        "Status: Freeze",
         "SyncMovePhysical",
-        "Wish Zone",
+        "Zone: Ice",
         "isMan"
       ]
     },
@@ -47735,9 +48646,11 @@
       ],
       "tags": [
         "AttackMovePhysical",
-        "Region Circle",
+        "Circle: Defensive",
+        "Interference: Flinch",
+        "Status: Freeze",
         "SyncMovePhysical",
-        "Wish Zone",
+        "Zone: Ice",
         "isMan"
       ]
     },
@@ -47820,9 +48733,11 @@
         "Buddy Move",
         "Grid5",
         "GridExpansion",
+        "Interference: Flinch",
         "Master Passive Flag Bearer",
+        "Status: Poison",
         "SyncMovePhysical",
-        "Wish Zone",
+        "Zone: Poison",
         "isWoman"
       ]
     },
@@ -47889,10 +48804,16 @@
         "AttackMoveSpecial",
         "Buddy Move",
         "Grid5",
-        "Rebuff",
+        "Interference: Trap",
+        "Move Break: Physical",
+        "Move Break: Special",
+        "Rebuff: Poison",
+        "Status: Badly Poison",
+        "Status: Poison",
         "SyncMovePhysical",
         "Unique Costume",
-        "Wish Zone",
+        "Up Rebuff: Poison",
+        "Zone: Poison",
         "isWoman"
       ]
     },
@@ -47978,6 +48899,8 @@
         "AttackMoveStatus",
         "Buddy Move",
         "Grid5",
+        "Interference: Flinch",
+        "Status: Paralysis",
         "SyncMoveSpecial",
         "isWoman"
       ]
@@ -48054,6 +48977,7 @@
       "tags": [
         "AttackMoveSpecial",
         "AttackMoveStatus",
+        "Status: Paralysis",
         "SyncMoveSpecial",
         "isWoman"
       ]
@@ -48129,6 +49053,7 @@
       ],
       "tags": [
         "AttackMoveSpecial",
+        "Status: Paralysis",
         "SyncMoveSpecial",
         "isWoman"
       ]
@@ -48213,11 +49138,14 @@
       "tags": [
         "AttackMoveSpecial",
         "Buddy Move",
+        "EX Terrain: Electric",
         "Grid5",
+        "Interference: Confusion",
+        "Interference: Flinch",
+        "Interference: Trap",
         "Paradox",
+        "Status: Paralysis",
         "SyncMoveSpecial",
-        "Terrain",
-        "TerrainEX",
         "Unique Costume",
         "isWoman"
       ]
@@ -48299,8 +49227,9 @@
       "tags": [
         "AttackMoveSpecial",
         "Buddy Move",
+        "Interference: Confusion",
         "Paradox",
-        "Rebuff",
+        "Rebuff: Ghost",
         "SyncMoveSpecial",
         "Unique Costume",
         "isWoman"
@@ -48387,10 +49316,11 @@
         "AttackMoveSpecial",
         "AttackMoveStatus",
         "Buddy Move",
+        "Circle: Defensive",
         "Grid5",
-        "Region Circle",
+        "Interference: Confusion",
         "SyncMoveSpecial",
-        "Wish Zone",
+        "Zone: Fairy",
         "isMan"
       ]
     },
@@ -48467,7 +49397,7 @@
         "AttackMovePhysical",
         "AttackMoveStatus",
         "SyncMovePhysical",
-        "Weather",
+        "Weather: Sandstorm",
         "isMan"
       ]
     },
@@ -48552,6 +49482,7 @@
         "AttackMoveSpecial",
         "Buddy Move",
         "Grid5",
+        "Interference: Flinch",
         "ItemBerry",
         "SyncMoveSpecial",
         "isMan"
@@ -48595,7 +49526,7 @@
       "exRoleName": null,
       "exDataSource": "wiki",
       "releaseDate": "2026-08-28",
-      "series": "upcoming",
+      "series": "general",
       "verifiedSources": [
         "wiki"
       ],
@@ -48696,8 +49627,9 @@
       ],
       "tags": [
         "AttackMovePhysical",
+        "Interference: Flinch",
         "SyncMovePhysical",
-        "Terrain",
+        "Terrain: Psychic",
         "isWoman"
       ]
     },
@@ -48779,7 +49711,8 @@
         "AttackMoveSpecial",
         "AttackMoveStatus",
         "Buddy Move",
-        "Rebuff",
+        "Interference: Confusion",
+        "Rebuff: Dark",
         "SyncMoveSpecial",
         "isMan"
       ]
@@ -48867,8 +49800,9 @@
         "AttackMoveSpecial",
         "Buddy Move",
         "Grid5",
+        "Status: Poison",
         "SyncMoveSpecial",
-        "Wish Zone",
+        "Zone: Ground",
         "isWoman"
       ]
     },
@@ -49009,10 +49943,11 @@
         "AttackMovePhysical",
         "AttackMoveSpecial",
         "Buddy Move",
+        "EX Zone: Ground",
+        "Interference: Flinch",
+        "Interference: Trap",
         "Paradox",
         "SyncMovePhysical",
-        "Wish Zone",
-        "Wish ZoneEX",
         "isWoman"
       ]
     },
@@ -49095,9 +50030,10 @@
         "AttackMoveStatus",
         "Buddy Move",
         "Shiny",
+        "Status: Badly Poison",
         "SyncMoveSpecial",
         "Unique Costume",
-        "Wish Zone",
+        "Zone: Ground",
         "isWoman"
       ]
     },
@@ -49184,6 +50120,7 @@
         "AttackMoveStatus",
         "Buddy Move",
         "Grid5",
+        "Status: Paralysis",
         "SyncMovePhysical",
         "isWoman"
       ]
@@ -49250,10 +50187,11 @@
         "AttackMovePhysical",
         "AttackMoveSpecial",
         "Buddy Move",
+        "EX Zone: Steel",
+        "Interference: Confusion",
+        "Interference: Flinch",
         "Paradox",
         "SyncMoveSpecial",
-        "Wish Zone",
-        "Wish ZoneEX",
         "isWoman"
       ]
     },
@@ -49342,11 +50280,12 @@
         "AttackMovePhysical",
         "Buddy Move",
         "GridMega",
+        "Interference: Flinch",
         "ItemBerry",
         "Shiny",
         "SyncMovePhysical",
         "Unique Costume",
-        "Wish Zone",
+        "Zone: Steel",
         "isWoman"
       ]
     },
@@ -49431,9 +50370,12 @@
         "AttackMovePhysical",
         "Buddy Move",
         "Grid5",
-        "Rebuff",
+        "Interference: Trap",
+        "Rebuff: Normal",
+        "Rebuff: Weakness",
+        "Status: Paralysis",
         "SyncMovePhysical",
-        "Wish Zone",
+        "Zone: Normal",
         "isMan"
       ]
     },
@@ -49592,9 +50534,10 @@
         "AttackMoveSpecial",
         "AttackMoveStatus",
         "Buddy Move",
+        "Interference: Flinch",
         "SyncMoveSpecial",
         "Unique Costume",
-        "Wish Zone",
+        "Zone: Flying",
         "isMan"
       ]
     },
@@ -49662,11 +50605,11 @@
         "AttackMoveSpecial",
         "AttackMoveStatus",
         "Buddy Move",
-        "Region Circle",
+        "Circle: Special",
+        "EX Zone: Normal",
+        "Status: Sleep",
         "SyncMoveSpecial",
         "Unique Costume",
-        "Wish Zone",
-        "Wish ZoneEX",
         "isMan"
       ]
     },
@@ -49752,8 +50695,9 @@
         "AttackMoveStatus",
         "Buddy Move",
         "Grid5",
+        "Interference: Flinch",
         "SyncMovePhysical",
-        "Wish Zone",
+        "Zone: Normal",
         "isWoman"
       ]
     },
@@ -49839,8 +50783,11 @@
         "AttackMoveSpecial",
         "AttackMoveStatus",
         "Buddy Move",
+        "Circle: Defensive",
         "Grid5",
-        "Region Circle",
+        "Interference: Confusion",
+        "Move Break: Physical",
+        "Move Break: Special",
         "SyncMoveSpecial",
         "isWoman"
       ]
@@ -49975,10 +50922,12 @@
       "tags": [
         "AttackMovePhysical",
         "Buddy Move",
+        "Circle: Physical",
         "Grid5",
-        "Region Circle",
+        "Interference: Confusion",
+        "Move Break: Physical",
         "SyncMovePhysical",
-        "Wish Zone",
+        "Zone: Ground",
         "isWoman"
       ]
     },
@@ -50063,6 +51012,7 @@
         "AttackMovePhysical",
         "Buddy Move",
         "Grid5",
+        "Interference: Flinch",
         "ItemBerry",
         "SyncMovePhysical",
         "isMan"
@@ -50222,9 +51172,13 @@
       "tags": [
         "AttackMovePhysical",
         "AttackMoveSpecial",
-        "Region Circle",
+        "Circle: Defensive",
+        "Interference: Confusion",
+        "Interference: Flinch",
+        "Interference: Trap",
+        "Status: Paralysis",
         "SyncMovePhysical",
-        "Wish Zone",
+        "Zone: Normal",
         "isMan"
       ]
     },
@@ -50305,10 +51259,12 @@
       "tags": [
         "AttackMoveSpecial",
         "Buddy Move",
+        "Interference: Flinch",
         "ItemBerry",
+        "Status: Burn",
         "SyncMoveSpecial",
         "Unique Costume",
-        "Weather",
+        "Weather: Sunny",
         "isMan"
       ]
     },
@@ -50395,7 +51351,7 @@
         "Grid5",
         "Starter",
         "SyncMovePhysical",
-        "Weather",
+        "Weather: Rainy",
         "isMan"
       ]
     },
@@ -50560,8 +51516,9 @@
       "tags": [
         "AttackMoveSpecial",
         "Buddy Move",
+        "Circle: Special",
         "Grid5",
-        "Region Circle",
+        "Status: Burn",
         "SyncMoveSpecial",
         "isWoman"
       ]
@@ -50648,6 +51605,8 @@
         "AttackMovePhysical",
         "Buddy Move",
         "Grid5",
+        "Interference: Confusion",
+        "Interference: Flinch",
         "SyncMovePhysical",
         "isMan"
       ]
@@ -50735,7 +51694,9 @@
         "AttackMoveSpecial",
         "Buddy Move",
         "Grid5",
-        "Rebuff",
+        "Interference: Flinch",
+        "Rebuff: Poison",
+        "Status: Badly Poison",
         "SyncMovePhysical",
         "isMan"
       ]
@@ -50821,11 +51782,11 @@
         "AttackMoveSpecial",
         "AttackMoveStatus",
         "Buddy Move",
+        "Circle: Defensive",
         "Grid5",
-        "Rebuff",
-        "Region Circle",
         "SyncMovePhysical",
-        "Wish Zone",
+        "Up Rebuff: Fire",
+        "Zone: Fairy",
         "isMan"
       ]
     },
@@ -50910,8 +51871,8 @@
       "tags": [
         "AttackMovePhysical",
         "Buddy Move",
+        "Circle: Defensive",
         "Grid5",
-        "Region Circle",
         "SyncMovePhysical",
         "isWoman"
       ]
@@ -50997,11 +51958,12 @@
         "AttackMovePhysical",
         "AttackMoveStatus",
         "Buddy Move",
+        "EX Zone: Dragon",
         "Grid5",
-        "Region Circle",
+        "Interference: Confusion",
+        "Interference: Flinch",
+        "Interference: Trap",
         "SyncMovePhysical",
-        "Wish Zone",
-        "Wish ZoneEX",
         "isMan"
       ]
     },
@@ -51098,8 +52060,64 @@
         "AttackMoveStatus",
         "Buddy Move",
         "Grid5",
+        "Status: Poison",
         "SyncMovePhysical",
-        "Wish Zone",
+        "Zone: Poison",
+        "isWoman"
+      ]
+    },
+    {
+      "pairId": "10336000001",
+      "trainerId": "ch0336_00_mimoza",
+      "pokemonId": "pm0871_00_00_bachinuni",
+      "trainerName": "Miriam",
+      "pokemonName": "Pincurchin",
+      "trainerNameZh": "米莫莎",
+      "pokemonNameZh": "啪嚓海膽",
+      "type": "electric",
+      "region": null,
+      "group": null,
+      "basePotential": 4,
+      "exMode": 0,
+      "role": "ROLE_002",
+      "roleAsset": "ROLE_002",
+      "exRole": null,
+      "change": "NONE",
+      "forms": [],
+      "moveTypes": [
+        "electric"
+      ],
+      "pairKind": "none",
+      "hasSixEx": false,
+      "hasExRole": false,
+      "hasAwakening": false,
+      "pokemonImagePath": "/reference/pokemon/pm0871_00_00_bachinuni_128.png",
+      "pokemonImageUrl": "https://pokemon.brybry.ch/masters/data/actor/Monster/pm0871_00_00_bachinuni/pm0871_00_00_bachinuni_128.png",
+      "formId": null,
+      "trainerImagePath": "/reference/trainer/ch0336_00_mimoza_128.png",
+      "trainerImageUrl": "https://pokemon.brybry.ch/masters/data/actor/Trainer/ch0336_00_mimoza/ch0336_00_mimoza_128.png",
+      "hasExStyle": false,
+      "exDataSource": "none",
+      "releaseDate": "2026-12-01",
+      "series": "upcoming",
+      "verifiedSources": [],
+      "confirm": {},
+      "tera": false,
+      "imageAvailable": true,
+      "sharedKit": false,
+      "suspectImpurity": true,
+      "releaseDateUncertain": true,
+      "weakType": "ground",
+      "themes": [
+        "Grown Woman",
+        "Sweet Tooth"
+      ],
+      "tags": [
+        "AttackMovePhysical",
+        "AttackMoveStatus",
+        "Status: Paralysis",
+        "SyncMovePhysical",
+        "Terrain: Electric",
         "isWoman"
       ]
     },
@@ -51197,10 +52215,14 @@
         "AttackMovePhysical",
         "Buddy Move",
         "Grid5",
-        "Rebuff",
+        "Interference: Confusion",
+        "Interference: Flinch",
+        "Move Break: Physical",
+        "Rebuff: Grass",
+        "Rebuff: Rock",
         "SyncMovePhysical",
-        "Terrain",
-        "Wish Zone",
+        "Terrain: Grassy",
+        "Zone: Rock",
         "isMan"
       ]
     },
@@ -51284,10 +52306,10 @@
         "AttackMovePhysical",
         "AttackMoveStatus",
         "Buddy Move",
+        "EX Zone: Rock",
         "Grid5",
-        "Region Circle",
+        "Interference: Flinch",
         "SyncMovePhysical",
-        "Wish ZoneEX",
         "isWoman"
       ]
     },
@@ -51369,10 +52391,11 @@
       "tags": [
         "AttackMovePhysical",
         "Buddy Move",
-        "Region Circle",
+        "Circle: Physical",
+        "Interference: Flinch",
         "SyncMovePhysical",
         "Unique Costume",
-        "Wish Zone",
+        "Zone: Flying",
         "isWoman"
       ]
     },
@@ -51427,8 +52450,11 @@
         "AttackMoveSpecial",
         "Buddy Move",
         "Grid5",
+        "Interference: Flinch",
+        "Interference: Trap",
+        "Status: Paralysis",
         "SyncMoveSpecial",
-        "Wish Zone",
+        "Zone: Fighting",
         "isWoman"
       ]
     },
@@ -51495,8 +52521,10 @@
         "AttackMoveStatus",
         "Buddy Move",
         "Grid5",
+        "Interference: Confusion",
+        "Status: Badly Poison",
         "SyncMoveSpecial",
-        "Wish Zone",
+        "Zone: Ghost",
         "isWoman"
       ]
     },
@@ -51565,6 +52593,7 @@
       "tags": [
         "AttackMoveSpecial",
         "AttackMoveStatus",
+        "Status: Sleep",
         "SyncMoveSpecial",
         "isWoman"
       ]
@@ -51642,16 +52671,16 @@
       "sharedKit": false,
       "weakType": "steel",
       "themes": [
+        "Blueberry Academy",
         "Elite Four",
         "Fancy Lady"
       ],
       "tags": [
         "AttackMoveSpecial",
         "Buddy Move",
+        "EX Zone: Fairy",
         "Grid5",
         "SyncMoveSpecial",
-        "Wish Zone",
-        "Wish ZoneEX",
         "isWoman"
       ]
     },
@@ -51720,6 +52749,7 @@
       "sharedKit": false,
       "weakType": "poison",
       "themes": [
+        "Blueberry Academy",
         "Elite Four",
         "Fancy Lady"
       ],
@@ -51820,9 +52850,13 @@
         "AttackMoveSpecial",
         "AttackMoveStatus",
         "Buddy Move",
+        "Interference: Confusion",
+        "Interference: Flinch",
+        "Interference: Trap",
+        "Status: Badly Poison",
         "SyncMoveSpecial",
         "Unique Costume",
-        "Wish Zone",
+        "Zone: Dark",
         "isWoman"
       ]
     },
@@ -51913,16 +52947,19 @@
       "weakType": "fire",
       "themes": [
         "Battle Partner",
+        "Blueberry Academy",
         "Rival"
       ],
       "tags": [
         "AttackMovePhysical",
         "AttackMoveSpecial",
         "AttackMoveStatus",
+        "Circle: Defensive",
         "Grid5",
-        "Region Circle",
+        "Interference: Flinch",
+        "Status: Burn",
         "SyncMoveSpecial",
-        "Terrain",
+        "Terrain: Grassy",
         "isWoman"
       ]
     },
@@ -51993,6 +53030,7 @@
       "weakType": "fire",
       "themes": [
         "Battle Partner",
+        "Blueberry Academy",
         "Rival"
       ],
       "tags": [
@@ -52071,19 +53109,23 @@
       "sharedKit": false,
       "weakType": "psychic",
       "themes": [
+        "Blueberry Academy",
         "Rival",
         "Sygna Suit"
       ],
       "tags": [
         "AttackMoveSpecial",
         "Buddy Move",
+        "Circle: Special",
         "Grid5",
+        "Interference: Confusion",
+        "Interference: Flinch",
         "Master Passive",
         "Mythical",
-        "Region Circle",
+        "Status: Badly Poison",
         "SyncMoveSpecial",
         "Unique Costume",
-        "Wish Zone",
+        "Zone: Poison",
         "isWoman"
       ]
     },
@@ -52148,11 +53190,14 @@
       "tags": [
         "AttackMovePhysical",
         "Buddy Move",
+        "Circle: Physical",
         "Grid5",
-        "Region Circle",
+        "Interference: Confusion",
+        "Interference: Flinch",
+        "Move Break: Physical",
         "SyncMovePhysical",
         "Unique Costume",
-        "Wish Zone",
+        "Zone: Dark",
         "isWoman"
       ]
     },
@@ -52238,6 +53283,7 @@
       "sharedKit": false,
       "weakType": "flying",
       "themes": [
+        "Blueberry Academy",
         "Champion",
         "Rival"
       ],
@@ -52246,10 +53292,11 @@
         "AttackMoveStatus",
         "Buddy Move",
         "Grid5",
+        "Interference: Trap",
         "Master Passive Flag Bearer",
         "SyncMovePhysical",
-        "Weather",
-        "Wish Zone",
+        "Weather: Sunny",
+        "Zone: Fighting",
         "isMan"
       ]
     },
@@ -52314,12 +53361,15 @@
       "tags": [
         "AttackMoveSpecial",
         "Buddy Move",
+        "Circle: Special",
         "Grid5",
+        "Interference: Confusion",
         "Master Passive",
-        "Region Circle",
+        "Move Break: Special",
+        "Status: Freeze",
         "SyncMoveSpecial",
         "Unique Costume",
-        "Wish Zone",
+        "Zone: Ice",
         "isMan"
       ]
     },
@@ -52401,6 +53451,10 @@
         "AttackMoveSpecial",
         "AttackMoveStatus",
         "Buddy Move",
+        "Interference: Confusion",
+        "Interference: Flinch",
+        "Interference: Trap",
+        "Status: Poison",
         "SyncMoveSpecial",
         "isMan"
       ]
@@ -52482,13 +53536,16 @@
         "AttackMovePhysical",
         "AttackMoveSpecial",
         "Buddy Move",
+        "EX Zone: Ghost",
         "Grid5",
+        "Interference: Confusion",
+        "Interference: Flinch",
+        "Interference: Trap",
         "Legendary",
         "Master Passive",
-        "Rebuff",
+        "Rebuff: Ghost",
         "SyncMovePhysical",
         "Unique Costume",
-        "Wish ZoneEX",
         "isMan"
       ]
     },
@@ -52554,10 +53611,15 @@
         "AttackMoveSpecial",
         "AttackMoveStatus",
         "Buddy Move",
+        "Circle: Special",
         "Grid5",
-        "Region Circle",
+        "Interference: Confusion",
+        "Interference: Flinch",
+        "Interference: Trap",
+        "Move Break: Special",
+        "Status: Paralysis",
         "SyncMoveSpecial",
-        "Wish Zone",
+        "Zone: Dragon",
         "isMan"
       ]
     },
@@ -52626,8 +53688,9 @@
       "tags": [
         "AttackMoveSpecial",
         "AttackMoveStatus",
+        "Interference: Trap",
         "SyncMoveSpecial",
-        "Wish Zone",
+        "Zone: Fairy",
         "isWoman"
       ]
     },
@@ -52785,11 +53848,15 @@
       "tags": [
         "AttackMoveSpecial",
         "Buddy Move",
+        "Circle: Defensive",
+        "Circle: Physical",
+        "Circle: Special",
         "Grid5",
+        "Interference: Flinch",
         "Master Passive",
-        "Region Circle",
+        "Status: Paralysis",
         "SyncMoveSpecial",
-        "Terrain",
+        "Terrain: Electric",
         "Unique Costume",
         "isMan"
       ]
@@ -52831,7 +53898,7 @@
       "exRoleName": "Physical Strike",
       "exDataSource": "wiki",
       "releaseDate": "2026-08-14",
-      "series": "upcoming",
+      "series": "general",
       "verifiedSources": [
         "wiki"
       ],
@@ -52855,9 +53922,10 @@
       "tags": [
         "AttackMovePhysical",
         "Buddy Move",
+        "Circle: Physical",
         "Grid5",
         "GridMega",
-        "Region Circle",
+        "Move Break: Physical",
         "Starter",
         "SyncMovePhysical",
         "isWoman"
@@ -52900,7 +53968,7 @@
       "exRoleName": "Tech",
       "exDataSource": "wiki",
       "releaseDate": "2026-08-16",
-      "series": "upcoming",
+      "series": "general",
       "verifiedSources": [
         "wiki"
       ],
@@ -52924,12 +53992,13 @@
       "tags": [
         "AttackMoveSpecial",
         "Buddy Move",
+        "Circle: Special",
         "Grid5",
         "GridMega",
-        "Region Circle",
+        "Interference: Flinch",
         "Starter",
         "SyncMoveSpecial",
-        "Terrain",
+        "Terrain: Grassy",
         "isMan"
       ]
     },
@@ -52991,7 +54060,72 @@
       "tags": [
         "AttackMovePhysical",
         "AttackMoveStatus",
+        "Interference: Flinch",
+        "Status: Freeze",
         "SyncMovePhysical",
+        "isMan"
+      ]
+    },
+    {
+      "pairId": "10368000000",
+      "trainerId": "ch0368_00_kyoya",
+      "pokemonId": "pm0500_00_enbuoh",
+      "trainerName": "Paxton",
+      "pokemonName": "Emboar",
+      "trainerNameZh": "共熙",
+      "pokemonNameZh": "炎武王",
+      "type": "fire",
+      "region": null,
+      "group": null,
+      "basePotential": 5,
+      "exMode": 1,
+      "role": "ROLE_008",
+      "roleAsset": "ROLE_008",
+      "exRole": "ROLE_002",
+      "change": "NONE",
+      "forms": [],
+      "moveTypes": [
+        "fire"
+      ],
+      "pairKind": "none",
+      "hasSixEx": true,
+      "hasExRole": true,
+      "hasAwakening": true,
+      "pokemonImagePath": "/reference/pokemon/pm0500_00_enbuoh_128.png",
+      "pokemonImageUrl": "https://pokemon.brybry.ch/masters/data/actor/Monster/pm0500_00_enbuoh/pm0500_00_enbuoh_128.png",
+      "formId": null,
+      "trainerImagePath": "/reference/trainer/ch0368_00_kyoya_128.png",
+      "trainerImageUrl": "https://pokemon.brybry.ch/masters/data/actor/Trainer/ch0368_00_kyoya/ch0368_00_kyoya_128.png",
+      "hasExStyle": false,
+      "exDataSource": "none",
+      "releaseDate": "2026-11-28",
+      "series": "upcoming",
+      "verifiedSources": [],
+      "confirm": {},
+      "tera": false,
+      "imageAvailable": true,
+      "sharedKit": false,
+      "suspectImpurity": true,
+      "releaseDateUncertain": true,
+      "weakType": "flying",
+      "themes": [
+        "Knowledgeable",
+        "Lumiose City",
+        "Main Character"
+      ],
+      "tags": [
+        "AttackMovePhysical",
+        "AttackMoveStatus",
+        "Buddy Move",
+        "Circle: Physical",
+        "Grid5",
+        "GridMega",
+        "Interference: Trap",
+        "Move Break: Physical",
+        "Starter",
+        "Status: Burn",
+        "SyncMovePhysical",
+        "Weather: Sunny",
         "isMan"
       ]
     },
@@ -53128,6 +54262,7 @@
       "tags": [
         "AttackMovePhysical",
         "AttackMoveSpecial",
+        "Status: Paralysis",
         "SyncMoveSpecial",
         "isWoman"
       ]
@@ -53266,6 +54401,7 @@
         "AttackMoveSpecial",
         "AttackMoveStatus",
         "Eeveelution",
+        "Interference: Confusion",
         "SyncMoveSpecial",
         "isWoman"
       ]
@@ -53332,6 +54468,7 @@
       "themes": [],
       "tags": [
         "AttackMoveSpecial",
+        "Status: Paralysis",
         "SyncMoveSpecial",
         "isMan"
       ]
@@ -53401,6 +54538,7 @@
       "tags": [
         "AttackMoveSpecial",
         "AttackMoveStatus",
+        "Interference: Confusion",
         "SyncMoveSpecial",
         "isWoman"
       ]
@@ -53817,6 +54955,7 @@
       "tags": [
         "AttackMovePhysical",
         "AttackMoveSpecial",
+        "Interference: Confusion",
         "SyncMoveSpecial"
       ]
     },
@@ -53993,6 +55132,7 @@
       "tags": [
         "AttackMoveSpecial",
         "AttackMoveStatus",
+        "Interference: Confusion",
         "Legendary",
         "Master Passive Teamwork",
         "SyncMoveSpecial"
@@ -54064,6 +55204,7 @@
       ],
       "tags": [
         "AttackMoveSpecial",
+        "Status: Paralysis",
         "SyncMoveSpecial"
       ]
     },
@@ -54119,6 +55260,7 @@
         "AttackMoveSpecial",
         "AttackMoveStatus",
         "Master Passive Teamwork",
+        "Status: Badly Poison",
         "SyncMoveSpecial",
         "Ultra Beast"
       ]
@@ -54178,8 +55320,10 @@
       "tags": [
         "AttackMovePhysical",
         "AttackMoveSpecial",
+        "Interference: Flinch",
         "Legendary",
         "Master Passive Teamwork",
+        "Status: Paralysis",
         "SyncMovePhysical"
       ]
     },
@@ -54430,10 +55574,11 @@
         "AttackMovePhysical",
         "AttackMoveSpecial",
         "Starter",
+        "Status: Burn",
         "SyncMovePhysical"
       ]
     }
   ],
   "source": "brybry",
-  "generatedAt": "2026-10-30T06:31:04.012Z"
+  "generatedAt": "2026-11-27T00:45:52.941Z"
 }
