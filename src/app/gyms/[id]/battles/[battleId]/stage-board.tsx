@@ -868,7 +868,7 @@ function StageCard({
                   ・{roundListLabel(unloggedHidden)} 沒有紀錄
                 </span>
               ) : null}{" "}
-              — 點開查看
+              <span className="whitespace-nowrap">— 點開查看</span>
             </button>
           ) : null}
           {showAllRounds && allRounds.length > 3 ? (
