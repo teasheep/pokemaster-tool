@@ -55,6 +55,7 @@ import {
   type TemplateStageRules,
 } from "@/lib/gym/battle-templates";
 import { reportBattleLog } from "@/lib/gym/battle-log";
+import { boardRounds, roundListLabel } from "@/lib/gym/board-rounds";
 import { pairName } from "@/lib/pairs/name";
 import { cn } from "@/lib/utils";
 import { useUrlState } from "@/lib/use-url-state";
@@ -441,18 +442,20 @@ function StageCard({
   );
 
   /**
-   * 要顯示的輪次: R1-R3 固定 + 有紀錄的 Ex 輪 + 有說明的輪次 + 目前輪 + 下一輪,
+   * 要顯示的輪次: R1 到下一輪**每一輪都列** (沒有紀錄的也要, 見 boardRounds) + 有說明的輪次,
    * 開了「關卡規則」再加上**模板的每一輪** (2026-09-28 使用者:「把 R1~R15 都列出來」):
    * 只列到「下一輪」的話, 後面那幾輪的限制要等打到才看得到 —— 那正是排隊伍時最需要提前知道的。
    * 開關關著時不列, 否則每關平白多出十幾列空白的輪次。
    */
-  const allRounds = useMemo(() => {
-    const set = new Set<number>([1, 2, 3, round, round + 1]);
-    for (const l of allStageLogs) if (l.round) set.add(l.round);
-    for (const r of stageNotes.keys()) set.add(r);
-    for (const r of templateRounds?.keys() ?? []) set.add(r);
-    return [...set].filter((r) => r >= 1 && r <= 20).sort((a, b) => a - b);
-  }, [allStageLogs, round, stageNotes, templateRounds]);
+  const allRounds = useMemo(
+    () =>
+      boardRounds(round, [
+        ...allStageLogs.flatMap((l) => (l.round ? [l.round] : [])),
+        ...stageNotes.keys(),
+        ...(templateRounds?.keys() ?? []),
+      ]),
+    [allStageLogs, round, stageNotes, templateRounds]
+  );
 
   /**
    * 預設只展開「目前輪/下一輪」— 推到 Ex10 時一關會有 13+ 行,
@@ -474,6 +477,13 @@ function StageCard({
         s + allStageLogs.filter((l) => (l.round ?? 0) === r).reduce((x, l) => x + l.tickets_used, 0),
       0
     );
+  /**
+   * 收起來的輪次裡, 這一關一筆紀錄都沒有的 —— 遊戲裡一定打過 (8 關全過才進下一輪), 是**還沒登記**,
+   * 收合那一行直接點名, 不用八關一張一張點開找哪裡要補。
+   */
+  const unloggedHidden = allRounds.filter(
+    (r) => !visibleRounds.includes(r) && !allStageLogs.some((l) => (l.round ?? 0) === r)
+  );
 
   /** 拍組 → 角色 (吃糖補寶數用哪一種角色糖) */
   const roleOf = useMemo(
@@ -852,7 +862,13 @@ function StageCard({
               onClick={() => setShowAllRounds(true)}
               className="w-full rounded-md px-1.5 py-1 text-left text-xs text-muted-foreground transition-colors hover:bg-accent/50 pointer-coarse:min-h-11"
             >
-              前 {hiddenRounds} 輪已完成 ✓ 共 {hiddenTickets} 張 — 點開查看
+              前 {hiddenRounds} 輪已完成 ✓ 共 {hiddenTickets} 張
+              {unloggedHidden.length > 0 ? (
+                <span className="font-medium text-amber-700 dark:text-amber-300">
+                  ・{roundListLabel(unloggedHidden)} 沒有紀錄
+                </span>
+              ) : null}{" "}
+              — 點開查看
             </button>
           ) : null}
           {showAllRounds && allRounds.length > 3 ? (
