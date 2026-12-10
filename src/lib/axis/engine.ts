@@ -27,7 +27,7 @@ export type EngineRpc = {
 export type EngineRunBody = {
   dcId: string; stage: number; gear: AxisDoc["teamGear"];
   team: { id: string; state: EnginePair["state"] & { targetOrder?: number }; potential: number | null; grid: string[]; noGrid: boolean; gear?: NonNullable<AxisDoc["team"][number]["gear"]> }[];
-  script: AxisDoc["script"]; carry?: AxisDoc["carry"]; cheer?: boolean; enemy?: AxisDoc["enemy"]; spans?: AxisDoc["spans"]; mult?: boolean; range?: boolean;
+  script: AxisDoc["script"]; carry?: AxisDoc["carry"]; cheer?: boolean; enemy?: AxisDoc["enemy"]; enemyEdit?: AxisDoc["enemyEdit"]; spans?: AxisDoc["spans"]; mult?: boolean; range?: boolean;
 };
 
 // 本機開發才會看到的兩種錯誤 (線上照原文): 引擎沒開 / 引擎重開過 (next dev 手上的連線是舊的, 要重開 next dev)
@@ -71,6 +71,8 @@ export function toRunBody(doc: AxisDoc, pairs: EnginePair[]): EngineRunBody | nu
     })),
     script: doc.script,
     ...(doc.dcId.startsWith("gvg-") ? { carry: doc.carry ?? null, cheer: !!doc.cheer, ...(doc.enemy?.length ? { enemy: doc.enemy } : {}) } : {}),
+    // 敵方: 影片的時間軸 (enemy) 與使用者改的那幾次 (enemyEdit) 不能同時帶 —— 有影片以影片為準 (sim-ntd7)
+    ...(!doc.enemy?.length && doc.enemyEdit?.length ? { enemyEdit: doc.enemyEdit } : {}),
     ...(doc.spans.length ? { spans: doc.spans } : {}),
     mult: true,
   };
@@ -86,6 +88,7 @@ export async function runDoc(doc: AxisDoc): Promise<{ pairs: EnginePair[]; resul
     ...(p.state ? { state: { bonusLevel: p.state.bonusLevel, ...(p.state.syncGrid != null ? { syncGrid: p.state.syncGrid } : {}) } } : {}),
   })));
   const body = toRunBody(doc, pairs);
-  if (!body || !doc.script.length) return { pairs, result: null };
+  // 還沒出招也算一次: 要的是開場的狀態 (result.start = 拍招倒數 / 計量槽 / 能按什麼; sim-ntd7), 出招鍵照它亮 / 暗
+  if (!body) return { pairs, result: null };
   return { pairs, result: await e.run(body) };
 }

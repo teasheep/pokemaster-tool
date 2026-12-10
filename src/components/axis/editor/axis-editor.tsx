@@ -1,12 +1,14 @@
 "use client";
 
-// 排軸頁本體 (2026-12-10, gym): 持有一份 AxisDoc —— 隊伍 (lamb 的 TeamBuilder) / 出招表 + 逐招微調 / 出招鍵 / 分享
+// 排軸頁本體 (2026-12-10, gym): 持有一份 AxisDoc
+//   版面照遊戲 (使用者 12/10 重做): 上面一整塊是「戰鬥畫面」—— 關卡卡片 + 分數 / 出招列表 / 出招鍵 (三對 + 計量槽), 剛好一個螢幕高
+//   往下滑 (桌機: 右欄) 才是隊伍設定 (lamb 的 TeamBuilder, 石盤 / 潛能 / 練度 / 裝備) 與分享
 //   改了就重算 (/api/axis/run, 300ms 合併), 自己的軸自動存檔 (700ms 合併; 離開分頁前立刻存)
 //   別人的軸只能看, 想改就「複製一份」(使用者:「不要同時可以改的功能」)
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Copy, ExternalLink, Link2, Loader2, Redo2, Trash2, Undo2 } from "lucide-react";
+import { Copy, ExternalLink, Link2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { useFullCatalog } from "@/components/axis/team/data";
@@ -19,9 +21,9 @@ import { createAxis, deleteAxis, updateAxis, VISIBILITY_LABELS, type AxisRow, ty
 import { insertCmd, removePair, replacePair } from "@/lib/axis/spans";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
-import { wan } from "./format";
-import { MovePad } from "./move-pad";
-import { ScriptTable } from "./script-table";
+import { AxisList } from "./axis-list";
+import { BattlePad, type PadState } from "./battle-pad";
+import { StageHero, type StageHeroData } from "./stage-hero";
 
 type Computed = { pairs: EnginePair[]; result: EngineResult | null; error?: string };
 /** 復原最多幾步 */
@@ -30,11 +32,12 @@ const HISTORY = 100;
 type Meta = { title: string; visibility: AxisVisibility; gymId: string | null; note: string; videoUrl: string | null };
 
 export function AxisEditor({
-  row, stageLabel, initial, gyms, loggedIn,
+  row, stageLabel, hero, initial, gyms, loggedIn,
 }: {
   row: AxisRow;
+  /** 關卡的預設標題 (沒取名字 = 這一句) */
   stageLabel: string;
-  weakId: number | null;
+  hero: StageHeroData;
   initial: Computed;
   gyms: { id: string; name: string }[];
   loggedIn: boolean;
@@ -44,6 +47,12 @@ export function AxisEditor({
   const editable = row.mine;
   const [doc, setDoc] = useState<AxisDoc>(row.doc);
   const [sel, setSel] = useState<number | null>(null);
+  /** 出招鍵現在展開哪一對 (= 下面隊伍設定攤開的那一對) */
+  const [active, setActive] = useState(0);
+  /** 出招鍵上點了空的拍組格 → 隊伍那一塊打開挑拍組 */
+  const [pickReq, setPickReq] = useState<{ k: number; n: number } | undefined>(undefined);
+  /** 剛加進來的那一招 (列表滑進來 + 捲過去) */
+  const [flash, setFlash] = useState<{ i: number; n: number } | null>(null);
   // ── 復原 / 重做: 每一次修改都經過 edit() ──
   //   docRef 同步更新 → 同一個 tick 裡連續好幾次修改會一個接一個疊上去 (隊伍的「帶入我的練度」一次改三對), 而且只算一步
   //   touched = 使用者動過 (沒動過就不重算、不存檔; 第一次的結果是 server 算好的)
@@ -185,10 +194,30 @@ export function AxisEditor({
 
   const pairsOk = calc.pairs.length === doc.team.length && calc.pairs.every((p, k) => p.id === doc.team[k].id);
 
+  // 下一招接在哪裡 + 那一刻的狀態 (出招鍵照這個亮 / 暗、寫倒數)
+  const at = sel == null ? doc.script.length : Math.min(sel + 1, doc.script.length);
+  const pad = useMemo<PadState>(() => {
+    const r = calc.result;
+    const rowAt = r?.rows.find((x) => x.i === at) ?? null;
+    const atEnd = at >= doc.script.length;
+    const avail = rowAt?.avail ?? (atEnd ? (doc.script.length ? r?.end.avail : r?.start) : null) ?? null;
+    const used = new Map<string, number>();
+    for (const c of doc.script.slice(0, at)) if (!c.sync && c.moveId != null) used.set(`${c.actor}:${c.moveId}`, (used.get(`${c.actor}:${c.moveId}`) ?? 0) + 1);
+    return {
+      avail,
+      cd: avail?.cd ?? rowAt?.cd ?? (atEnd ? r?.end.cd ?? null : null),
+      gauge: avail?.gauge ?? rowAt?.gauge ?? (atEnd ? r?.end.gauge ?? null : null),
+      used,
+      t: avail?.t ?? rowAt?.t ?? null,
+      limit: r?.limit ?? 180_000,
+      stale: computing,
+    };
+  }, [calc.result, at, doc.script, computing]);
+
   const add = (cmd: Cmd) => {
-    const at = sel == null ? doc.script.length : sel + 1;
     edit((d) => insertCmd(d, at, cmd));
-    if (sel != null) setSel(sel + 1);
+    if (sel != null) setSel(at);
+    setFlash((f) => ({ i: at, n: (f?.n ?? 0) + 1 }));
   };
 
   const fork = async () => {
@@ -201,183 +230,164 @@ export function AxisEditor({
     }
   };
 
-  const nFoes = info?.nFoes ?? calc.result?.foes.reduce((m, f) => Math.max(m, f.foe + 1), 1) ?? 1;
+
+  const customTitle = meta.title.trim() && meta.title.trim() !== stageLabel ? meta.title.trim() : "";
+  const cur = Math.min(active, Math.max(0, doc.team.length - 1));
 
   return (
-    <div className="space-y-3 sm:space-y-4">
-      {/* 標題列 */}
-      <div className="flex flex-wrap items-start gap-x-3 gap-y-1">
-        <div className="min-w-0 flex-1">
-          {editable ? (
-            <input
-              value={meta.title}
-              onChange={(e) => changeMeta({ title: e.target.value.slice(0, 60) })}
-              placeholder={stageLabel}
-              className="w-full rounded-md border border-transparent bg-transparent px-1 text-xl font-bold tracking-tight outline-none hover:border-border focus:border-border sm:text-2xl"
-              aria-label="標題"
-            />
-          ) : (
-            <h1 className="px-1 text-xl font-bold tracking-tight sm:text-2xl">{meta.title || stageLabel}</h1>
-          )}
-          {/* 標題沒改過 = 就是關卡名 (首頁新增的預設標題也是), 不要同一句寫兩次 */}
-          {meta.title.trim() && meta.title.trim() !== stageLabel && <p className="px-1 text-xs text-muted-foreground">{stageLabel}</p>}
-        </div>
-        <div className="flex shrink-0 items-center gap-2 pt-1 text-xs text-muted-foreground">
-          {editable ? (
-            <>
-              <button type="button" onClick={() => travel(-1)} disabled={!steps.undo} title="復原 (Ctrl+Z)" aria-label="復原" className="grid size-8 place-items-center rounded-md hover:bg-accent disabled:opacity-30 max-sm:size-11">
-                <Undo2 className="size-4" />
-              </button>
-              <button type="button" onClick={() => travel(1)} disabled={!steps.redo} title="重做 (Ctrl+Shift+Z)" aria-label="重做" className="grid size-8 place-items-center rounded-md hover:bg-accent disabled:opacity-30 max-sm:size-11">
-                <Redo2 className="size-4" />
-              </button>
-              <span className={cn("min-w-[3.5em] text-right", save === "error" && "text-destructive")}>{save === "saving" ? "儲存中…" : save === "error" ? "沒存到" : "已儲存"}</span>
-            </>
-          ) : (
+    <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(24rem,28rem)] lg:items-start lg:gap-5">
+      {/* 戰鬥畫面: 一個螢幕高 (手機扣掉上面的頁首與下面的分頁列), 出招列表在裡面自己捲, 出招鍵永遠在底下 */}
+      <section
+        aria-label="排軸"
+        className="flex h-[calc(100dvh-8.5rem-env(safe-area-inset-bottom))] min-h-[30rem] flex-col gap-2 sm:h-[calc(100dvh-6.5rem)] lg:sticky lg:top-[4.5rem] lg:h-[calc(100dvh-5.5rem)]"
+      >
+        <StageHero hero={hero} title={customTitle} result={calc.result} error={calc.error} computing={computing} doc={doc} catalogById={catalogById}>
+          {!editable && (
             <Button size="sm" onClick={fork}>
               <Copy className="mr-1 size-4" />
               複製一份
             </Button>
           )}
-        </div>
-      </div>
+        </StageHero>
 
-      {!editable && row.author && (
-        <div className="flex items-center gap-2 px-1 text-sm">
-          <MemberAvatar member={{ id: row.id, displayName: row.author.displayName, lineName: row.author.lineName, avatarUrl: row.author.avatarUrl }} size="sm" />
-          <span>{memberLabel({ displayName: row.author.displayName, lineName: row.author.lineName })}</span>
-          {meta.videoUrl && (
-            <a href={meta.videoUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline">
-              影片 <ExternalLink className="size-3.5" />
-            </a>
-          )}
-        </div>
-      )}
-      {!editable && meta.note && <p className="whitespace-pre-wrap px-1 text-sm">{meta.note}</p>}
+        {!editable && (row.author || meta.videoUrl) && (
+          <div className="flex shrink-0 items-center gap-2 px-1 text-sm">
+            {row.author && (
+              <>
+                <MemberAvatar member={{ id: row.id, displayName: row.author.displayName, lineName: row.author.lineName, avatarUrl: row.author.avatarUrl }} size="sm" />
+                <span className="min-w-0 truncate">{memberLabel({ displayName: row.author.displayName, lineName: row.author.lineName })}</span>
+              </>
+            )}
+            {meta.videoUrl && (
+              <a href={meta.videoUrl} target="_blank" rel="noreferrer" className="ml-auto inline-flex shrink-0 items-center gap-1 text-primary hover:underline">
+                看影片 <ExternalLink className="size-3.5" />
+              </a>
+            )}
+          </div>
+        )}
 
-      <Summary result={calc.result} error={calc.error} computing={computing} enemyFromVideo={!!doc.enemy?.length} />
-
-      <TeamBuilder
-        dcId={doc.dcId}
-        stage={doc.stage}
-        info={info}
-        team={doc.team}
-        orders={doc.orders}
-        teamGear={doc.teamGear}
-        pairs={pairsOk ? calc.pairs : null}
-        readOnly={!editable}
-        onPick={(k, id) => edit((d) => (k >= d.team.length ? (d.team.length >= 3 ? d : { ...d, team: [...d.team, { id, state: null, grid: null, gear: null }], orders: [] }) : replacePair(d, k, id)))}
-        onRemove={(k) => edit((d) => removePair(d, k))}
-        onPair={(k, patch) => edit((d) => ({ ...d, team: d.team.map((p, i) => (i === k ? ({ ...p, ...patch } as AxisPair) : p)) }))}
-        onOrder={(k) =>
-          edit((d) => {
-            const n = d.team.length;
-            const cur = d.orders.length === n ? d.orders : defaultOrders(n);
-            const rest = cur.map((o, i) => [o, i] as const).filter(([, i]) => i !== k).sort((a, b) => a[0] - b[0]);
-            const next = Array.from({ length: n }, () => 1);
-            rest.forEach(([, i], r) => (next[i] = r + 2));
-            return { ...d, orders: next };
-          })
-        }
-        onTeamGear={(g: TeamGear) => edit((d) => ({ ...d, teamGear: g }))}
-      />
-
-      <div className={cn("grid grid-cols-[minmax(0,1fr)] gap-3", editable && doc.team.length > 0 && "lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start")}>
-        <div className="min-w-0">
+        <div className="min-h-0 flex-1 overflow-y-auto px-0.5 [scrollbar-gutter:stable]">
           {doc.script.length ? (
-            <ScriptTable
+            <AxisList
               doc={doc}
               pairs={pairsOk ? calc.pairs : []}
               result={calc.result}
+              info={info}
               stale={computing}
               catalogById={catalogById}
               editable={editable}
-              nFoes={nFoes}
               sel={sel}
               onSel={setSel}
               onDoc={edit}
+              flash={flash}
             />
           ) : (
-            doc.team.length > 0 && <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">{editable ? "點出招鍵開始排" : "還沒有出招"}</div>
+            <div className="grid h-full min-h-32 place-items-center rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
+              {!editable ? "還沒有出招" : doc.team.length ? "點下面的招式, 一招一招排出來" : "先在下面挑三對拍組"}
+            </div>
           )}
         </div>
-        {editable && doc.team.length > 0 && (
-          <div className="sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom)+0.5rem)] z-20 min-w-0 sm:bottom-2 lg:top-20 lg:bottom-auto">
-            <MovePad doc={doc} pairs={pairsOk ? calc.pairs : []} catalogById={catalogById} after={sel} onAdd={add} onClearAfter={() => setSel(null)} />
+
+        {editable && (
+          <div className="shrink-0 rounded-2xl border bg-card/95 px-2 pb-2 shadow-sm backdrop-blur supports-[backdrop-filter]:bg-card/85">
+            <BattlePad
+              doc={doc}
+              pairs={pairsOk ? calc.pairs : []}
+              catalogById={catalogById}
+              active={cur}
+              onActive={setActive}
+              state={pad}
+              after={sel}
+              onClearAfter={() => setSel(null)}
+              onAdd={add}
+              onEmpty={(k) => setPickReq((r) => ({ k, n: (r?.n ?? 0) + 1 }))}
+              undo={steps.undo}
+              redo={steps.redo}
+              onUndo={() => travel(-1)}
+              onRedo={() => travel(1)}
+              save={save}
+            />
           </div>
         )}
-      </div>
+      </section>
 
-      {editable && (
-        <ShareBox
-          id={row.id}
-          meta={meta}
-          gyms={gyms}
-          onMeta={changeMeta}
-          onDelete={async () => {
-            pending.current = null;
-            await deleteAxis(sb, row.id);
-            router.push("/axes");
-          }}
+      {/* 往下滑 (桌機: 右欄) = 隊伍設定 + 分享 */}
+      <div className="mt-6 space-y-4 lg:mt-0">
+        {!editable && meta.note && <p className="whitespace-pre-wrap rounded-xl border bg-card px-3 py-2 text-sm">{meta.note}</p>}
+        <TeamBuilder
+          dcId={doc.dcId}
+          stage={doc.stage}
+          info={info}
+          team={doc.team}
+          orders={doc.orders}
+          teamGear={doc.teamGear}
+          pairs={pairsOk ? calc.pairs : null}
+          readOnly={!editable}
+          inline
+          active={cur}
+          onActive={setActive}
+          share={calc.result && calc.result.score > 0 ? calc.result.perActor.map((x) => x / calc.result!.score) : undefined}
+          gridIssues={calc.result?.gridIssues}
+          requestPick={pickReq}
+          onPick={(k, id) => edit((d) => (k >= d.team.length ? (d.team.length >= 3 ? d : { ...d, team: [...d.team, { id, state: null, grid: null, gear: null }], orders: [] }) : replacePair(d, k, id)))}
+          onRemove={(k) => edit((d) => removePair(d, k))}
+          onPair={(k, patch) => edit((d) => ({ ...d, team: d.team.map((p, i) => (i === k ? ({ ...p, ...patch } as AxisPair) : p)) }))}
+          onOrder={(k) =>
+            edit((d) => {
+              const n = d.team.length;
+              const cur = d.orders.length === n ? d.orders : defaultOrders(n);
+              const rest = cur.map((o, i) => [o, i] as const).filter(([, i]) => i !== k).sort((a, b) => a[0] - b[0]);
+              const next = Array.from({ length: n }, () => 1);
+              rest.forEach(([, i], r) => (next[i] = r + 2));
+              return { ...d, orders: next };
+            })
+          }
+          onTeamGear={(g: TeamGear) => edit((d) => ({ ...d, teamGear: g }))}
         />
-      )}
-      {!loggedIn && (
-        <p className="px-1 text-center text-sm text-muted-foreground">
-          <Link href={`/login?redirect=/axes/${row.id}`} className="text-primary hover:underline">登入</Link>
-          後可以複製一份自己改
-        </p>
-      )}
-    </div>
-  );
-}
 
-/** 總傷害 / 道館戰的剩餘 HP / 分數 */
-function Summary({ result, error, computing, enemyFromVideo }: { result: EngineResult | null; error?: string; computing: boolean; enemyFromVideo: boolean }) {
-  if (error) return <div className="rounded-xl border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm text-destructive">{error}</div>;
-  if (!result) return null;
-  const g = result.gym;
-  return (
-    <div className={cn("flex flex-wrap items-end gap-x-5 gap-y-2 rounded-xl border bg-card px-3 py-2 transition-opacity", computing && "opacity-60")}>
-      <div>
-        <div className="text-[11px] text-muted-foreground">總傷害</div>
-        <div className="text-2xl font-bold tabular-nums">{wan(result.score)}</div>
+        {editable && (
+          <ShareBox
+            id={row.id}
+            meta={meta}
+            stageLabel={stageLabel}
+            gyms={gyms}
+            onMeta={changeMeta}
+            onDelete={async () => {
+              pending.current = null;
+              await deleteAxis(sb, row.id);
+              router.push("/axes");
+            }}
+          />
+        )}
+        {!loggedIn && (
+          <p className="px-1 text-center text-sm text-muted-foreground">
+            <Link href={`/login?redirect=/axes/${row.id}`} className="text-primary hover:underline">登入</Link>
+            後可以複製一份自己改
+          </p>
+        )}
       </div>
-      {result.range && (
-        <div className="text-xs tabular-nums text-muted-foreground">
-          {wan(result.range.p10)} – {wan(result.range.p90)}
-        </div>
-      )}
-      {g && (
-        <>
-          {g.hpMax.map((hp, f) =>
-            hp > 0 ? (
-              <div key={f} className="min-w-24">
-                <div className="text-[11px] text-muted-foreground">{["中", "右", "左"][f]} 剩 {wan(g.hpLeft[f])}</div>
-                <div className="mt-0.5 h-1.5 w-24 overflow-hidden rounded-full bg-muted">
-                  <div className="h-full bg-rose-500" style={{ width: `${Math.max(0, Math.min(100, (g.hpLeft[f] / hp) * 100))}%` }} />
-                </div>
-              </div>
-            ) : null,
-          )}
-          <div>
-            <div className="text-[11px] text-muted-foreground">{g.cleared ? "打倒" : "沒打倒"}</div>
-            {g.points != null && <div className="text-sm font-semibold tabular-nums">{g.points.toLocaleString("en-US")} 分</div>}
-          </div>
-        </>
-      )}
-      {computing && <Loader2 className="ml-auto size-4 animate-spin text-muted-foreground" />}
-      {enemyFromVideo && <span className="ml-auto rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground" title="改了出招之後, 敵方改照 AI">敵方出招照影片</span>}
     </div>
   );
 }
 
-/** 分享: 只有自己 / 道館成員可以看 / 有連結就能看 + 影片連結 + 備註 + 刪除 */
-function ShareBox({ id, meta, gyms, onMeta, onDelete }: { id: string; meta: Meta; gyms: { id: string; name: string }[]; onMeta: (p: Partial<Meta>) => void; onDelete: () => Promise<void> }) {
+/** 名稱 (選填) + 分享: 只有自己 / 道館成員可以看 / 有連結就能看 + 影片連結 + 備註 + 刪除 */
+function ShareBox({ id, meta, stageLabel, gyms, onMeta, onDelete }: { id: string; meta: Meta; stageLabel: string; gyms: { id: string; name: string }[]; onMeta: (p: Partial<Meta>) => void; onDelete: () => Promise<void> }) {
   const [confirm, setConfirm] = useState(false);
   const [video, setVideo] = useState(meta.videoUrl ?? "");
   const vis: AxisVisibility[] = ["private", "gym", "link"];
   return (
     <section className="space-y-3 rounded-xl border bg-card p-3 text-sm">
+      <div className="flex items-center gap-1.5">
+        <span className="w-9 shrink-0 text-xs text-muted-foreground">名稱</span>
+        {/* 沒取名字 = 關卡名 (卡片上就寫關卡); 清空 = 回到關卡名 */}
+        <input
+          value={meta.title === stageLabel ? "" : meta.title}
+          onChange={(e) => onMeta({ title: e.target.value.slice(0, 60) || stageLabel })}
+          placeholder="選填, 例如「無降抗版」"
+          className="h-9 min-w-0 flex-1 rounded-md border bg-background px-2 text-sm max-sm:h-11"
+          aria-label="名稱"
+        />
+      </div>
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="w-9 shrink-0 text-xs text-muted-foreground">分享</span>
         {vis.map((v) => (

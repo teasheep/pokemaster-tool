@@ -108,15 +108,26 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   線上走同帳號 Worker 的 service binding `ENGINE`, 本機開發打 sim 的本機 wrangler (`ENGINE_DEV_URL`, 預設 8795)。
   前端只打 `/api/axis/<op>`, 不要直接打引擎; 白名單外的東西 (推薦 / 計算佇列 / 機率樹…) 不接。
   `lib/axis/doc.ts` 與 `lib/axis/engine-types.ts` **不可以標 "use client"** (server 端也 import)。
-  排軸頁 (`/axes/[id]`, `components/axis/editor/`) 六件事:
-  1. **微調 = 效果區間 (spans) 一個 key 整條釘下來** (`lib/axis/spans.ts`, 有測試): 動了某一格, 那個效果全部照使用者的;
-     沒動過的照引擎。欄頭 = 回到自動判斷。欄的 id **不要用控制字元當分隔** (寫進 data-col, SSR 會被換掉, 拖曳整個失靈)。
+  排軸頁 (`/axes/[id]`, `components/axis/editor/`) **照遊戲的戰鬥畫面** (2026-12-10 使用者重做:「手機板想要直接比照遊戲介面 下面三支拍組 然後按技能
+  然後就會把軸打出來」「是不是沒有一定需要時間軸 因為只要套用就好」): 上面一整塊剛好一個螢幕高 = 關卡卡片 + 分數 (`stage-hero`) /
+  出招列表 (`axis-list`, 我方與敵方照時間排) / 出招鍵 (`battle-pad`: 手機只展開一對 —— 四招在四角、中間拍招六角 + 倒數, 另外兩對收成小卡;
+  桌機三對都展開; 最下面計量槽)。往下滑 (桌機: 右欄) 才是隊伍設定 (TeamBuilder `inline`, `active` 跟出招鍵同一個選擇)。
+  **不要把時間軸 / 直的效果欄長回來** (使用者否決過)。九件事:
+  1. **微調 = 效果區間 (spans) 一個 key 整條釘下來** (`lib/axis/spans.ts`, 有測試): 動了某一招, 那個效果全部照使用者的;
+     沒動過的照引擎。每一招底下列「吃到的效果」(點 = 不套用) + 「差 X 秒」(效果前後 3 秒內, 點 = 套用); 展開那一招的「已關」= 回到自動判斷。
+     ⚠ **「本來會不會吃到」對釘過的效果要看 `result.windows` 不是 `result.spans`** —— 引擎回的 spans 已經是使用者的, 拿它比會讓關掉的那一顆直接消失。
+     效果的 id **不要用控制字元當分隔** (寫進 DOM 屬性, SSR 會被換掉)。
   2. **所有修改都經過 `edit()`** (復原 / 重做的唯一入口; 同一個 tick 的好幾次 = 一步)。直接 setDoc 的話那一下復原不了。
   3. **沒動過就不重算、不存檔**: 第一次的結果是 server 算好的 (有連結就能看的訪客叫不了 /api/axis, 要靠這一份)。
   4. **引擎 RPC 回來的東西一律過一次 JSON** (`engine()` 裡做了): 那不是普通物件, 直接傳給 Client Component 整頁掛掉。
   5. **公開的只有 `/axes/<id>`** (proxy.ts 的 `PUBLIC_CHILDREN`), `/axes` 首頁要登入 —— 公開的話訪客會先串流骨架再被導走。
      middleware 排除 `catalog/` (整本圖鑑的靜態資產; 線上本來就不經過 middleware, 本機不排除的話訪客畫不出卡片)。
   6. 別人的軸只能看 + 「複製一份」(`forked_from`); 影片軸複製帶著 `video_url`。本機引擎重開過 (8796) 要重開 next dev。
+  7. **能不能按一律照引擎** (`avail`, sim-ntd7): 每一列的 `avail` = 輪到它那一刻、`result.end.avail` = 接在最後、`result.start` = 還沒出招
+     (所以空的軸也要叫一次 run)。不能按的鍵**點了要說為什麼** (toast 引擎的 why), 不要自己猜規則; 計量槽不夠**不擋** (遊戲裡就是等槽滿再按)。
+  8. **敵方的行動可以改, 但只給那一刻真的可能的** (`enemyRows[].avail`, sim-e72l): 那一關牠會的招 / 麻痺沒動 / 畏縮沒動 / 照 AI。
+     存在 `doc.enemyEdit` (第幾隻的第幾次), 跟影片的 `doc.enemy` 不會同時送 (有影片以影片為準)。
+  9. **全站字型**: globals.css 的 `--font-sans` 要指到 `--font-geist-sans` —— 原本寫成指自己, 全站英數字一直是 Times New Roman (排軸頁標題抓到)。
 - **`/pairs` 兩個子分頁 + 一個開關 (使用者指定)**: 道館重點拍組 / 所有遊戲拍組,
   右側「顯示全部 / 只看我持有的」(預設顯示全部, 沒有的是灰卡)。**這頁只有自己的資料** — 別人的持有在道館的成員頁看,
   不要再把成員切換器放回來; 匯出 CSV / 分享連結屬於頁面層級動作, 放標題列不要塞進篩選列。

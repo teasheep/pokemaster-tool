@@ -49,6 +49,8 @@ export type EngineStageInfo = {
   potentials: PotentialOpt[];
   gear?: GearMeta;
   gym?: GymStageInfo;
+  /** 每一隻敵人 (引擎的順序: 中 / 右 / 左) 在這一關會用的招 (sim-e72l; 舊版引擎沒有) */
+  foeMoves?: FoeMoves[];
 };
 /** 道館戰延續的狀態 (上一位留下的: HP / 能力階段 / 屬性抵抗 / 異常) */
 export type GymCarry = { hpPct?: number; ranks?: Partial<Record<"atk" | "def" | "spa" | "spd" | "spe", number>>; rebuffs?: Record<string, number>; statuses?: string[] };
@@ -75,7 +77,32 @@ export type Row = {
   input?: number; hitAt?: number;
   per?: number[]; perLo?: (number | null)[]; perHi?: (number | null)[];
   mult?: Mult;
+  /** 輪到這一招、準備按下去那一刻的狀態 (sim-ntd7): 出招鍵照這份亮 / 暗 */
+  avail?: Avail;
+  /** 拍招倒數還沒到, 引擎等到歸零才放 (那一列照樣有出手) */
+  defer?: string;
 };
+/** 某一刻「能按什麼」(sim-ntd7, 12/10): ok = 放在這裡引擎會出這一招 —— 計量槽不夠不算不行 (遊戲裡就是等槽滿再按); why = 中文原因 */
+export type MoveAvail = { ok: boolean; why?: string; left: number | null; cost: number };
+export type Avail = {
+  t: number; cd: number; gauge: number;
+  /** 每一對現在能不能放拍招 / 不能的原因 */
+  sync: boolean[]; syncWhy: (string | null)[];
+  max?: boolean[];
+  /** [actor][moveId] (拍招不在這裡, 看 sync) */
+  moves: Record<number, Record<number, MoveAvail>>;
+};
+/** 敵方的一次行動 (sim-e72l): n = 那一隻的第幾次 (0 起; 拍招 / 待機 / 被取消的也佔一格)
+ *  skipped = 這一格沒動的原因 (麻痺 / 畏縮 / 睡眠…); cancel = 排好的招被取消; edited = 使用者改的有吃到
+ *  avail = 這一格「那一刻真的可能」改成什麼: moves = 還有次數的招 / para = 牠麻痺中 / flinch = 前面我方有一招擲過畏縮沒中 */
+export type EnemyRow = {
+  foe: number; n: number; t: number; moveId: number | null; name: string; sync?: boolean; skipped?: string; cancel?: boolean; edited?: boolean;
+  avail: { moves: number[]; para: boolean; flinch: boolean };
+};
+/** 使用者改的敵方行動: 第 foe 隻的第 n 次改用這一招 / 麻痺沒動 / 畏縮沒動 (時間照引擎排; 不可能的改法引擎直接忽略) */
+export type EnemyEdit = { foe: number; n: number; moveId: number } | { foe: number; n: number; skip: "para" | "flinch" };
+/** 一隻敵人在這一關會用的招 (stage().foeMoves) */
+export type FoeMoves = { moves: { moveId: number; name: string; uses: number | null; trainer?: true }[]; sync: { moveId: number; name: string } | null };
 export type FoeRow = { t: number; foe: number; pos: string; move: string; sync: boolean; ms: number };
 export type CancelRow = { t: number; foe: number; pos: string; why: string };
 export type GymRun = {
@@ -90,7 +117,11 @@ export type EngineResult = {
   spans?: Span[];
   score: number; perActor: number[]; rows: Row[]; foes: FoeRow[]; cancels?: CancelRow[]; limit: number;
   opening: number | null;
-  end: { t: number; gauge: number | null; cd: number | null };
+  end: { t: number; gauge: number | null; cd: number | null; avail?: Avail };
+  /** 第一招之前 (開場) 的狀態; script 空的時候也有 */
+  start?: Avail;
+  /** 敵方每一次出手 (含當下能改成什麼); 有 doc.enemy (影片) 時照影片, 沒有這一欄 */
+  enemyRows?: EnemyRow[];
   range: { n: number; p10: number; median: number; p90: number; clearRate?: number; koRate?: number[] } | null;
   gym?: GymRun;
   perFoe?: number[];

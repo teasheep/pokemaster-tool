@@ -68,7 +68,7 @@
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
+  --font-sans: var(--font-geist-sans); /* 原本寫成 var(--font-sans) 自己指自己 = 無效 → 全站英數字退回 Times New Roman (2026-12-10 排軸頁標題抓到) */
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);

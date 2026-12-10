@@ -1,7 +1,7 @@
 // 排軸工具 (2026-12-10 使用者定案, 規格 C:\code\team\axis-tool\SPEC.md): 一份軸 = 這個檔的 AxisDoc
 //   存在 Supabase axes.doc (jsonb); 送給引擎算的內容由 toEngineBody() 轉 —— 引擎只認它自己的格式, 這份是我們的
 //   這個檔不可以標 "use client" (server 的 route handler / page.tsx 也會 import; 從 use client 的檔 import 到的是 client reference)
-import type { Cmd, EnemyCmd, GymCarry, PairGear, PairState, Span, TeamGear, VideoAxis } from "./engine-types";
+import type { Cmd, EnemyCmd, EnemyEdit, GymCarry, PairGear, PairState, Span, TeamGear, VideoAxis } from "./engine-types";
 
 /** 關卡的種類: 道館戰 / 傷害挑戰 (每週) / 激鬥訓練 / 自訂關卡 —— 由引擎的關卡代號決定, 不另外存 */
 export type AxisMode = "gvg" | "dc" | "strong" | "custom";
@@ -36,6 +36,8 @@ export type AxisDoc = {
   cheer?: boolean;
   /** 影片上敵方的出招 (從影片軸複製來、出招還沒改過才有; 改了出招就拿掉 = 敵方照 AI —— sim 網站同一條規則) */
   enemy?: EnemyCmd[];
+  /** 使用者改過的敵方出手 (第幾隻的第幾次改成什麼 / 麻痺沒動); 跟 enemy (影片) 不會同時有 —— 有影片時以影片為準 */
+  enemyEdit?: EnemyEdit[];
 };
 
 export const emptyDoc = (dcId: string, stage: number): AxisDoc => ({ v: 1, dcId, stage, team: [], orders: [], teamGear: "type", script: [], spans: [] });
@@ -56,6 +58,9 @@ export function normalizeDoc(x: unknown): AxisDoc | null {
     orders: Array.isArray(d.orders) && d.orders.length === team.length ? d.orders.map(Number) : [], teamGear, script, spans,
     ...(d.carry !== undefined ? { carry: d.carry } : {}), ...(d.cheer ? { cheer: true } : {}),
     ...(Array.isArray(d.enemy) && d.enemy.length ? { enemy: d.enemy.filter((e): e is EnemyCmd => !!e && Number.isFinite(e.t) && Number.isInteger(e.foe)).slice(0, 300) } : {}),
+    ...(Array.isArray(d.enemyEdit) && d.enemyEdit.length
+      ? { enemyEdit: d.enemyEdit.filter((e): e is EnemyEdit => !!e && Number.isInteger(e.foe) && Number.isInteger(e.n) && e.n >= 0 && ("moveId" in e ? Number.isInteger(e.moveId) : "skip" in e && (e.skip === "para" || e.skip === "flinch"))).slice(0, 200) }
+      : {}),
   };
 }
 
