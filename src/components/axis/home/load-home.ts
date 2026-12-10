@@ -68,7 +68,8 @@ export async function loadAxesHome(userId: string, { demo = false }: { demo?: bo
     author: r.mine ? null : r.author,
     channel: null,
     visibility: r.visibility,
-    gymName: multiGym && r.gymId ? (gymName.get(r.gymId) ?? null) : null,
+    // 分享到哪幾館 (我看得到的那幾館; 只有一館的人不寫, 寫了也都是同一館)
+    gymName: multiGym && r.visibility !== "private" ? r.shares.map((s) => gymName.get(s.gymId)).filter(Boolean).join("、") || null : null,
     videoUrl: r.videoUrl,
   });
   // RLS 只回「自己的 + 分享到我道館的」, 所以不是我的 = 道館成員分享的

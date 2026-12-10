@@ -103,6 +103,13 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   大家自己排軸 —— 選關卡 (道館戰 / 傷害挑戰 / 激鬥訓練) → 挑三對 + 練度 → 一招一招排。**不 AI、不自動排、不出現「我們算好的」隊伍或出招**。
   招式效果、被動、天氣 / 場地 / 領域 / 鬥陣、異常這些不會變的由引擎判斷好當預設; **只有「時間上吃不吃得到」讓使用者逐招微調**
   (例: 引擎判這招吃不到領域, 但時間其實來得及)。權限三選一: 只有自己 / 道館成員可以看 / 有連結就能看 (唯讀); **沒有共同編輯**, 想改就複製一份。
+  **分享到哪幾館是另一張表 `axis_shares`** (0092, 同日使用者:「顧問可以分享他的軸 反正分享跟權限你可以做細一點」):
+  一館一列, 可以好幾館; 每一館的 `advisors` 決定那一館的顧問看不看得到 (預設看得到; 關掉 = 只有正式成員, `is_gym_editor`)。
+  顧問也可以分享自己的軸 (分享只要 `is_gym_member`, 待確認不算)。切回「只有自己」時分享列留著不刪, 但一律不生效 (判斷都看 visibility)。
+  ⚠ axes 與 axis_shares 的 policy **不可以互查** (無限遞迴), 一律走 security definer 的 `axis_is_mine` / `axis_shared_with_me`。
+  寫入走 `setAxisShares` (先 upsert, **成功了才**刪不在清單裡的)。證明: `npm run qa:axes` (65 條), 乾跑 `scripts/dev/dryrun-0092.node.mjs`。
+  **線上導覽列先不掛入口** (同日使用者:「部署但不要直接出現在工具上 … 我用url進去測就好」): `lib/axis/nav.ts` 的 `AXES_IN_NAV`
+  (production = false, next dev 照樣看得到), SiteHeader 與 MobileTabBar 兩邊都吃它; 要正式開放就改那一個值。
   公開的「影片軸」一定要有公開影片連結。
   ⚠ **引擎不在這個 repo** (這是公開 repo; 引擎在 poma-sim, 不開源): 一律經過 `lib/axis/engine.ts` ——
   線上走同帳號 Worker 的 service binding `ENGINE`, 本機開發打 sim 的本機 wrangler (`ENGINE_DEV_URL`, 預設 8795)。

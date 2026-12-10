@@ -14,6 +14,7 @@ import { usePathname } from "next/navigation";
 import { BookOpen, Backpack, ListOrdered, Shield, type LucideIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { AXES_IN_NAV } from "@/lib/axis/nav";
 
 type Tab = {
   href: string;
@@ -28,7 +29,8 @@ type Tab = {
 const TABS: Tab[] = [
   { href: "/pairs", label: "拍組", Icon: BookOpen, guest: true, tour: "nav-pairs" },
   { href: "/gyms", label: "道館", Icon: Shield, tour: "nav-gyms" },
-  { href: "/axes", label: "排軸工具", Icon: ListOrdered, tour: "nav-axes" },
+  // 線上先藏入口 (lib/axis/nav.ts)
+  ...(AXES_IN_NAV ? [{ href: "/axes", label: "排軸工具", Icon: ListOrdered, tour: "nav-axes" }] : []),
   { href: "/resources", label: "我的背包", Icon: Backpack, tour: "nav-resources" },
 ];
 

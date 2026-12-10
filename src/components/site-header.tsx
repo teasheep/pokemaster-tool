@@ -8,6 +8,7 @@ import { HeaderSignIn } from "@/components/header-sign-in";
 import { ShellRow } from "@/components/page-shell";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { UserMenu } from "@/components/user-menu";
+import { AXES_IN_NAV } from "@/lib/axis/nav";
 
 export async function SiteHeader() {
   const user = await getSessionUser();
@@ -50,13 +51,15 @@ export async function SiteHeader() {
                   <span className="hidden sm:inline">道館</span>
                 </Link>
               </Button>
-              {/* 排軸工具 (2026-12-10 使用者:「就長出新分頁 叫排軸工具」) */}
-              <Button asChild variant="ghost" size="sm">
-                <Link href="/axes" title="排軸工具" data-tour="nav-axes">
-                  <ListOrdered className="h-4 w-4 sm:mr-1" />
-                  <span className="hidden sm:inline">排軸工具</span>
-                </Link>
-              </Button>
+              {/* 排軸工具 (2026-12-10 使用者:「就長出新分頁 叫排軸工具」); 線上先藏入口 (lib/axis/nav.ts) */}
+              {AXES_IN_NAV && (
+                <Button asChild variant="ghost" size="sm">
+                  <Link href="/axes" title="排軸工具" data-tour="nav-axes">
+                    <ListOrdered className="h-4 w-4 sm:mr-1" />
+                    <span className="hidden sm:inline">排軸工具</span>
+                  </Link>
+                </Button>
+              )}
               {/* 糖果之類的個人資源 — 原本擠在拍組頁上方, 卡片牆被壓得很難看 */}
               <Button asChild variant="ghost" size="sm">
                 <Link href="/resources" title="我的背包" data-tour="nav-resources">

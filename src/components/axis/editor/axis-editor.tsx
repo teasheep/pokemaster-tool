@@ -17,7 +17,7 @@ import { MemberAvatar, memberLabel } from "@/components/gym/member-card";
 import { Button } from "@/components/ui/button";
 import { defaultOrders, type AxisDoc, type AxisPair } from "@/lib/axis/doc";
 import type { Cmd, EnginePair, EngineResult, EngineStageInfo, TeamGear } from "@/lib/axis/engine-types";
-import { createAxis, deleteAxis, updateAxis, VISIBILITY_LABELS, type AxisRow, type AxisVisibility } from "@/lib/axis/rows";
+import { createAxis, deleteAxis, setAxisShares, updateAxis, VISIBILITY_LABELS, type AxisRow, type AxisShare, type AxisVisibility } from "@/lib/axis/rows";
 import { insertCmd, removePair, replacePair } from "@/lib/axis/spans";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
@@ -29,7 +29,7 @@ type Computed = { pairs: EnginePair[]; result: EngineResult | null; error?: stri
 /** 復原最多幾步 */
 const HISTORY = 100;
 
-type Meta = { title: string; visibility: AxisVisibility; gymId: string | null; note: string; videoUrl: string | null };
+type Meta = { title: string; visibility: AxisVisibility; shares: AxisShare[]; note: string; videoUrl: string | null };
 
 export function AxisEditor({
   row, stageLabel, hero, initial, gyms, loggedIn,
@@ -110,7 +110,7 @@ export function AxisEditor({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [row.mine, travel]);
-  const [meta, setMeta] = useState<Meta>({ title: row.title, visibility: row.visibility, gymId: row.gymId, note: row.note, videoUrl: row.videoUrl });
+  const [meta, setMeta] = useState<Meta>({ title: row.title, visibility: row.visibility, shares: row.shares, note: row.note, videoUrl: row.videoUrl });
   const [calc, setCalc] = useState<Computed>(initial);
   const [computing, setComputing] = useState(false);
   const [info, setInfo] = useState<EngineStageInfo | null>(null);
@@ -160,6 +160,7 @@ export function AxisEditor({
   // ── 自動存檔 (只有自己的) ──
   const [save, setSave] = useState<"saved" | "saving" | "error">("saved");
   const pending = useRef<null | (() => Promise<void>)>(null);
+  const savedShares = useRef(JSON.stringify(row.shares));
   const score = calc.result?.score ?? null;
   const fp = calc.result?.engine ?? null;
   useEffect(() => {
@@ -168,7 +169,13 @@ export function AxisEditor({
       pending.current = null;
       setSave("saving");
       try {
-        await updateAxis(sb, row.id, { doc, title: meta.title, visibility: meta.visibility, gymId: meta.gymId, note: meta.note, videoUrl: meta.videoUrl, score, engine: fp });
+        await updateAxis(sb, row.id, { doc, title: meta.title, visibility: meta.visibility, note: meta.note, videoUrl: meta.videoUrl, score, engine: fp });
+        // 分享到哪幾館另外一張表 (0092), 有改才送
+        const k = JSON.stringify(meta.shares);
+        if (k !== savedShares.current) {
+          await setAxisShares(sb, row.id, meta.shares);
+          savedShares.current = k;
+        }
         setSave("saved");
       } catch (e) {
         setSave("error");
@@ -370,6 +377,46 @@ export function AxisEditor({
   );
 }
 
+/** 分享到哪幾館 (0092): 一館一顆, 勾了的那一館旁邊再一顆「含顧問」(預設含)。
+ *  「道館成員可以看」至少要一館 (最後一館拿不掉); 「有連結就能看」可以一館都不勾 (= 只靠連結, 不上任何一館的清單)。
+ *  已經離開的館 (gyms 裡沒有) 照樣列出來給他收回 —— 名字讀不到 (gyms 的 RLS), 寫「已離開的道館」 */
+function GymShares({ meta, gyms, onMeta }: { meta: Meta; gyms: { id: string; name: string }[]; onMeta: (p: Partial<Meta>) => void }) {
+  const list = [...gyms, ...meta.shares.filter((s) => !gyms.some((g) => g.id === s.gymId)).map((s) => ({ id: s.gymId, name: "已離開的道館" }))];
+  const on = (id: string) => meta.shares.find((s) => s.gymId === id);
+  const toggle = (id: string) => {
+    if (on(id)) {
+      if (meta.visibility === "gym" && meta.shares.length === 1) return toast.error("道館成員可以看: 至少要分享到一館");
+      onMeta({ shares: meta.shares.filter((s) => s.gymId !== id) });
+    } else onMeta({ shares: [...meta.shares, { gymId: id, advisors: true }] });
+  };
+  return (
+    <div className="flex flex-wrap items-center gap-1.5">
+      <span className="w-9 shrink-0 text-xs text-muted-foreground">道館</span>
+      {list.map((g) => {
+        const s = on(g.id);
+        return (
+          <span key={g.id} className={cn("inline-flex items-center overflow-hidden rounded-full border text-xs", s ? "border-primary bg-primary/10" : "text-muted-foreground")}>
+            <button type="button" onClick={() => toggle(g.id)} aria-pressed={!!s} className={cn("max-w-40 truncate px-3 py-1 max-sm:min-h-11", s ? "font-medium" : "hover:bg-accent")}>
+              {g.name}
+            </button>
+            {s && (
+              <label className="flex cursor-pointer items-center gap-1 border-l border-primary/30 py-1 pl-2 pr-2.5 max-sm:min-h-11">
+                <input
+                  type="checkbox"
+                  checked={s.advisors}
+                  onChange={(e) => onMeta({ shares: meta.shares.map((x) => (x.gymId === g.id ? { ...x, advisors: e.target.checked } : x)) })}
+                  className="size-3.5 accent-primary"
+                />
+                含顧問
+              </label>
+            )}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
 /** 名稱 (選填) + 分享: 只有自己 / 道館成員可以看 / 有連結就能看 + 影片連結 + 備註 + 刪除 */
 function ShareBox({ id, meta, stageLabel, gyms, onMeta, onDelete }: { id: string; meta: Meta; stageLabel: string; gyms: { id: string; name: string }[]; onMeta: (p: Partial<Meta>) => void; onDelete: () => Promise<void> }) {
   const [confirm, setConfirm] = useState(false);
@@ -395,19 +442,13 @@ function ShareBox({ id, meta, stageLabel, gyms, onMeta, onDelete }: { id: string
             key={v}
             type="button"
             disabled={v === "gym" && !gyms.length}
-            onClick={() => onMeta({ visibility: v, gymId: v === "gym" ? meta.gymId ?? gyms[0]?.id ?? null : v === "link" ? meta.gymId : null })}
+            // 切到「道館成員可以看」時一館都沒勾 → 先勾第一館 (勾過的館切回「只有自己」也留著, 那時不生效)
+            onClick={() => onMeta(v === "gym" && !meta.shares.length && gyms[0] ? { visibility: v, shares: [{ gymId: gyms[0].id, advisors: true }] } : { visibility: v })}
             className={cn("rounded-full border px-3 py-1 text-xs max-sm:min-h-11", meta.visibility === v ? "border-primary bg-primary/10 font-medium" : "text-muted-foreground hover:bg-accent", v === "gym" && !gyms.length && "opacity-40")}
           >
             {VISIBILITY_LABELS[v]}
           </button>
         ))}
-        {meta.visibility === "gym" && gyms.length > 1 && (
-          <select value={meta.gymId ?? ""} onChange={(e) => onMeta({ gymId: e.target.value })} className="h-8 rounded-md border bg-background px-2 text-xs max-sm:h-11" aria-label="哪一館">
-            {gyms.map((g) => (
-              <option key={g.id} value={g.id}>{g.name}</option>
-            ))}
-          </select>
-        )}
         {meta.visibility === "link" && (
           <Button
             size="sm"
@@ -419,6 +460,7 @@ function ShareBox({ id, meta, stageLabel, gyms, onMeta, onDelete }: { id: string
           </Button>
         )}
       </div>
+      {meta.visibility !== "private" && (gyms.length > 0 || meta.shares.length > 0) && <GymShares meta={meta} gyms={gyms} onMeta={onMeta} />}
       <div className="flex items-center gap-1.5">
         <span className="w-9 shrink-0 text-xs text-muted-foreground">影片</span>
         <input

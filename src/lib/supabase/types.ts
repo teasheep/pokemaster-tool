@@ -780,7 +780,8 @@ export type Database = {
         };
         Relationships: [];
       };
-      // 0091 排軸工具的軸: 只有建立的人改得動; visibility = private / gym (gym_id 那一館看得到) / link (get_link_axis 免登入讀)
+      // 0091 排軸工具的軸: 只有建立的人改得動; visibility = private / gym (axis_shares 那幾館看得到) / link (get_link_axis 免登入讀)
+      // 0092: gym_id 拿掉了, 分享到哪幾館在 axis_shares
       axes: {
         Row: {
           id: string;
@@ -790,7 +791,6 @@ export type Database = {
           stage: number;
           doc: Json;
           visibility: "private" | "gym" | "link";
-          gym_id: string | null;
           note: string;
           video_url: string | null;
           forked_from: string | null;
@@ -807,7 +807,6 @@ export type Database = {
           stage?: number;
           doc: Json;
           visibility?: "private" | "gym" | "link";
-          gym_id?: string | null;
           note?: string;
           video_url?: string | null;
           forked_from?: string | null;
@@ -824,7 +823,6 @@ export type Database = {
           stage?: number;
           doc?: Json;
           visibility?: "private" | "gym" | "link";
-          gym_id?: string | null;
           note?: string;
           video_url?: string | null;
           forked_from?: string | null;
@@ -833,6 +831,13 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
         };
+        Relationships: [];
+      };
+      // 0092 軸分享到哪幾館 (一館一列); advisors = 那一館的顧問看不看得到。只有作者改得動
+      axis_shares: {
+        Row: { axis_id: string; gym_id: string; advisors: boolean; created_at: string };
+        Insert: { axis_id: string; gym_id: string; advisors?: boolean; created_at?: string };
+        Update: { axis_id?: string; gym_id?: string; advisors?: boolean; created_at?: string };
         Relationships: [];
       };
       // 0087 試排: 一份一列, 整份內容 (PlanDoc) 存在 plan; 只有建立的人讀寫得到

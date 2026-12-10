@@ -15,7 +15,7 @@ function row(o: {
   const stage = o.stage ?? 0;
   return {
     id: o.id, title: o.title, dcId: o.dcId, stage, doc: { ...emptyDoc(o.dcId, stage), team: o.team },
-    visibility: o.visibility, gymId: o.gymId, note: "", videoUrl: o.videoUrl ?? null, forkedFrom: null,
+    visibility: o.visibility, shares: o.gymId ? [{ gymId: o.gymId, advisors: true }] : [], note: "", videoUrl: o.videoUrl ?? null, forkedFrom: null,
     score: o.score, engine: null, createdAt: at, updatedAt: at, mine: o.mine, author: o.author ?? null,
   };
 }
