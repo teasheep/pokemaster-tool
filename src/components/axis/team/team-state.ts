@@ -24,17 +24,21 @@ export function gradeText(bonusLevel: number): string {
   return bonusLevel > 5 ? `超覺醒${Math.min(5, bonusLevel - 5)}` : `寶${Math.max(1, bonusLevel)}`;
 }
 /** 寶數下拉: 寶1-5, 能超覺醒的再加超覺醒1-5 (排軸一定是有這一對, 沒有「未持有」) */
-export function gradeOptions(p: PairMeta): number[] {
-  return [1, 2, 3, 4, 5, ...(p.hasAwakening ? [6, 7, 8, 9, 10] : [])];
+/** current = 現在的值 (引擎的預設 / 別人的軸): 圖鑑說到不了、但引擎給了的也列出來 —— 不然下拉是一片空白 (Radix Select 找不到值),
+ *  而且改別的欄位時 nextState 會把它悄悄夾掉 (例: 可爾妮 & 豪力 圖鑑 hasSixEx=false, 引擎預設 6★EX) */
+export function gradeOptions(p: PairMeta, current?: number): number[] {
+  const top = Math.max(p.hasAwakening ? 10 : 5, Math.min(10, current ?? 0));
+  return Array.from({ length: top }, (_, i) => i + 1);
 }
 /** 原始星級 (3-5) */
 export function baseStarOf(p: PairMeta): number {
   return Math.max(3, Math.min(5, p.basePotential ?? 5));
 }
 /** 星數只能從原始星級升到 5★, 能 6★EX 的再加 6 */
-export function starOptions(p: PairMeta): number[] {
+export function starOptions(p: PairMeta, current?: number): number[] {
   const out: number[] = [];
-  for (let s = baseStarOf(p); s <= (p.hasSixEx ? 6 : 5); s++) out.push(s);
+  const top = Math.max(p.hasSixEx ? 6 : 5, Math.min(6, current ?? 0));
+  for (let s = Math.min(baseStarOf(p), Math.max(3, current ?? 5)); s <= top; s++) out.push(s);
   return out;
 }
 /** 等級: 全站的合法值 (140/150/180/200; Lv1 是收藏的「未設定」, 排軸不用)。
@@ -67,9 +71,9 @@ export function effPotential(p: AxisPair | undefined, e: EnginePair | null | und
 /** 改一個欄位 → 一份完整、遊戲裡成立的練度 (寶數往下調時石盤夾回來; EX 體系要 6★EX 而且這一對有) */
 export function nextState(cur: PairState, change: Partial<PairState>, p: PairMeta): PairState {
   const s = { ...cur, ...change };
-  const stars = starOptions(p);
+  const stars = starOptions(p, cur.currentRarity);
   s.currentRarity = Math.max(stars[0]!, Math.min(stars[stars.length - 1]!, s.currentRarity));
-  s.bonusLevel = Math.max(1, Math.min(p.hasAwakening ? 10 : 5, s.bonusLevel));
+  s.bonusLevel = Math.max(1, Math.min(gradeOptions(p, cur.bonusLevel).length, s.bonusLevel));
   s.exRoleEnabled = !!p.hasExRole && s.currentRarity >= 6 && s.exRoleEnabled;
   if (s.syncGrid != null) s.syncGrid = Math.max(0, Math.min(gridMaxOf(s.bonusLevel), s.syncGrid));
   return s;

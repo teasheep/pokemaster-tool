@@ -7,6 +7,7 @@
 //   ⚠ onPair 可能在同一個 tick 對好幾對各呼叫一次 (「帶入我的練度」): 接的那一邊要用 functional setState
 //   每一格上面寫位置 (左翼 / 中鋒 / 右翼, 遊戲編隊的叫法; 迎擊順位另外一顆), 下面一條這一對打了幾成 (share, 排軸頁算好給)
 //   requestPick: 排軸頁的戰鬥畫面點了空的拍組格 → 這裡打開挑拍組並捲過來 (n 每次 +1 = 每點一次都要開)
+//   inline (排軸頁): 選中那一對的設定直接攤在三張卡下面 (桌機 / 手機都是, 不開側板); 選哪一對 = active (跟戰鬥畫面的出招鍵同一個選擇)
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Download, Plus, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
@@ -48,6 +49,12 @@ export type TeamBuilderProps = {
   gridIssues?: GridIssue[];
   /** 排軸頁要求打開挑拍組 (戰鬥畫面上點了空的拍組格): k = 第幾格 (>= team.length = 加一對), n 每次 +1 */
   requestPick?: { k: number; n: number };
+  /** 設定直接攤在三張卡下面 (排軸頁; 桌機 / 手機都是), 不開側板 */
+  inline?: boolean;
+  /** 現在選哪一對 (戰鬥畫面的出招鍵同一個選擇); 沒給 = 自己管 */
+  active?: number;
+  /** 點了某一對的卡片 (或 ⚠) */
+  onActive?: (k: number) => void;
   /** k >= team.length = 加一對; k < team.length = 換掉那一對 */
   onPick: (k: number, id: string) => void;
   onRemove: (k: number) => void;
@@ -64,7 +71,7 @@ const SLOT = ["左翼", "中鋒", "右翼"] as const;
 /** picking 的「加拍組」(不是某一格: 加完一對之後 team.length 會變, 存索引會變成「換掉那一對」) */
 const ADD = -1;
 
-export function TeamBuilder({ info, team, orders, teamGear, pairs, readOnly, share, gridIssues, requestPick, onPick, onRemove, onPair, onOrder, onTeamGear }: TeamBuilderProps) {
+export function TeamBuilder({ info, team, orders, teamGear, pairs, readOnly, share, gridIssues, requestPick, inline, active, onActive, onPick, onRemove, onPair, onOrder, onTeamGear }: TeamBuilderProps) {
   const catalog = useFullCatalog();
   const byId = useMemo(() => new Map(catalog.map((p) => [p.pairId, p])), [catalog]);
   const general = useGeneralPotentials();
@@ -74,6 +81,17 @@ export function TeamBuilder({ info, team, orders, teamGear, pairs, readOnly, sha
   const [panel, setPanel] = useState<number | null>(null);
   const [importing, setImporting] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  const settingsRef = useRef<HTMLElement>(null);
+  /** 選中的那一對 (inline 時下面攤開的就是它): 排軸頁給了 active 就照它 */
+  const [selOwn, setSelOwn] = useState(0);
+  const shown = inline && team.length ? Math.max(0, Math.min(active ?? selOwn, team.length - 1)) : null;
+  /** 點卡片: inline = 換下面攤開的那一對; 否則開側板 */
+  function openPair(k: number, scroll = false) {
+    onActive?.(k);
+    if (!inline) return setPanel(k);
+    setSelOwn(k);
+    if (scroll) settingsRef.current?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+  }
 
   // 排軸頁要求挑拍組: n 變了才開 (掛上來那一下不開); 「上一次的 props」那個寫法, 不在 effect 裡 setState
   const [seenReq, setSeenReq] = useState(requestPick?.n);
@@ -201,7 +219,7 @@ export function TeamBuilder({ info, team, orders, teamGear, pairs, readOnly, sha
             <div key={`${i}:${p.id}`} className="flex min-w-0 flex-col items-center gap-1">
               <SlotLabel i={i}>
                 {issue ? (
-                  <button type="button" onClick={() => setPanel(i)}
+                  <button type="button" onClick={() => openPair(i, true)}
                     title={`石盤不合目前練度, 分數偏高 —— 點開看是哪幾格${issue.used > issue.energy ? `\n能量 ${issue.used} / ${issue.energy}` : ""}`}
                     aria-label="石盤不合目前練度"
                     className="relative grid h-5 w-5 place-items-center rounded-full text-amber-600 after:absolute after:-inset-3 after:content-[''] hover:bg-accent dark:text-amber-400">
@@ -210,8 +228,8 @@ export function TeamBuilder({ info, team, orders, teamGear, pairs, readOnly, sha
                 ) : null}
               </SlotLabel>
               {rec ? (
-                <button type="button" onClick={() => setPanel(i)} title="練度 / 潛能 / 裝備"
-                  className={cn("block rounded-xl transition-transform hover:-translate-y-0.5 active:scale-95", (panel === i || picking === i) && "ring-2 ring-primary ring-offset-2 ring-offset-background")}>
+                <button type="button" onClick={() => openPair(i)} title="練度 / 潛能 / 裝備" aria-pressed={inline ? shown === i : undefined}
+                  className={cn("block rounded-xl transition-transform hover:-translate-y-0.5 active:scale-95", ((inline ? shown === i : panel === i) || picking === i) && "ring-2 ring-primary ring-offset-2 ring-offset-background")}>
                   <SyncPairCard pair={rec} size="sm" showName={false} minimal eager
                     promotion={st?.currentRarity}
                     potential={st ? Math.min(5, st.bonusLevel) : undefined}
@@ -291,7 +309,17 @@ export function TeamBuilder({ info, team, orders, teamGear, pairs, readOnly, sha
         )
       ) : null}
 
-      <SidePanel open={panel != null && !!panelPair && !!panelRec} onClose={() => setPanel(null)} title={panelRec ? pairName(panelRec) : undefined}>
+      {inline && shown != null && byId.get(team[shown]!.id) ? (
+        <section ref={settingsRef} className="scroll-mt-16 rounded-xl border bg-background p-3 sm:p-4" aria-label="這一對的設定">
+          <PairSettings key={`${shown}:${team[shown]!.id}`} inline rec={byId.get(team[shown]!.id)!} axis={team[shown]!} engine={enginePairs?.[shown] ?? null}
+            common={common} general={general} gearMeta={info?.gear} teamGear={teamGear} firstType={firstType} editable={editable}
+            onPair={(patch) => onPair(shown, patch)}
+            onReplace={() => setPicking(shown)}
+            onRemove={() => onRemove(shown)} />
+        </section>
+      ) : null}
+
+      <SidePanel open={!inline && panel != null && !!panelPair && !!panelRec} onClose={() => setPanel(null)} title={panelRec ? pairName(panelRec) : undefined}>
         {panel != null && panelPair && panelRec ? (
           <PairSettings key={`${panel}:${panelPair.id}`} rec={panelRec} axis={panelPair} engine={enginePairs?.[panel] ?? null}
             common={common} general={general} gearMeta={info?.gear} teamGear={teamGear} firstType={firstType} editable={editable}

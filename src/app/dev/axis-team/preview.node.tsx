@@ -23,6 +23,9 @@ export function AxisTeamPreview() {
   const [demo, setDemo] = useState(false);
   const [req, setReq] = useState<{ k: number; n: number } | undefined>(undefined);
   const [w, setW] = useState("max-w-xl");
+  // 排軸頁的版面: 設定攤在卡片下面 + 出招鍵選哪一對 (active 由「排軸頁」持有)
+  const [inline, setInline] = useState(true);
+  const [active, setActive] = useState(0);
 
   useEffect(() => {
     let on = true;
@@ -63,6 +66,10 @@ export function AxisTeamPreview() {
         <label className="flex items-center gap-1"><input type="checkbox" checked={readOnly} onChange={(e) => setReadOnly(e.target.checked)} />唯讀</label>
         <label className="flex items-center gap-1"><input type="checkbox" checked={demo} onChange={(e) => setDemo(e.target.checked)} />假的傷害佔比 / 石盤 ⚠</label>
         <button type="button" className="h-9 rounded-md border px-2" onClick={() => setReq((r) => ({ k: doc.team.length, n: (r?.n ?? 0) + 1 }))}>戰鬥畫面點空格</button>
+        <label className="flex items-center gap-1"><input type="checkbox" checked={inline} onChange={(e) => setInline(e.target.checked)} />攤開 (排軸頁)</label>
+        <select className="h-9 rounded-md border bg-background px-2" value={active} onChange={(e) => setActive(Number(e.target.value))} aria-label="出招鍵選第幾對">
+          {[0, 1, 2].map((k) => <option key={k} value={k}>出招鍵: 第 {k + 1} 對</option>)}
+        </select>
         <select className="h-9 rounded-md border bg-background px-2" value={w} onChange={(e) => setW(e.target.value)} aria-label="寬度">
           <option value="max-w-xl">36rem</option><option value="max-w-[30rem]">30rem</option><option value="max-w-[26rem]">26rem</option>
         </select>
@@ -72,6 +79,7 @@ export function AxisTeamPreview() {
           share={demo ? [0.62, 0.3, 0.08].slice(0, doc.team.length) : undefined}
           gridIssues={demo && doc.team.length > 1 ? [{ actor: 1, used: 59, energy: 62, errors: ["寶數不夠 1030200213"] }] : undefined}
           requestPick={req}
+          inline={inline} active={active} onActive={setActive}
           onPick={(k, id) => setDoc((d) => { const team = [...d.team]; if (k >= team.length) team.push(blank(id)); else team[k] = blank(id); return { ...d, team, orders: [], script: [] }; })}
           onRemove={(k) => setDoc((d) => ({ ...d, team: d.team.filter((_, i) => i !== k), orders: [], script: [] }))}
           onPair={(k, patch) => setDoc((d) => ({ ...d, team: d.team.map((p, i) => { if (i !== k) return p; const next = { ...p, ...patch }; if ("potential" in patch && patch.potential === undefined) delete next.potential; return next; }) }))}

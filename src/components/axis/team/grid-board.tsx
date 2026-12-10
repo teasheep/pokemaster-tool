@@ -30,7 +30,10 @@ const hexPoints = (r: number) =>
 const HEX = hexPoints(R * 0.93);
 const HEX_RING = hexPoints(R * 0.99);
 
-export function GridBoardView({ cells, picked, bonusLevel, cap, editable, onChange }: {
+/** 能量那一條黏住的位置 + 底色: 側板裡 (預設; 抵掉側板的 padding) / 頁面上 (排軸頁直接攤開: 黏在站上 header 下面) */
+export const GRID_STICKY = { sheet: "-top-4 bg-popover sm:-top-5", page: "top-14 bg-background" } as const;
+
+export function GridBoardView({ cells, picked, bonusLevel, cap, editable, onChange, sticky = "sheet" }: {
   cells: GridCell[];
   /** 手動點的格子 (不含自動格) */
   picked: string[];
@@ -39,6 +42,7 @@ export function GridBoardView({ cells, picked, bonusLevel, cap, editable, onChan
   cap: number;
   editable: boolean;
   onChange: (picked: string[]) => void;
+  sticky?: keyof typeof GRID_STICKY;
 }) {
   const [pick, setPick] = useState<string | null>(null);
   const [why, setWhy] = useState<string | null>(null);
@@ -64,7 +68,7 @@ export function GridBoardView({ cells, picked, bonusLevel, cap, editable, onChan
 
   return (
     <div className="space-y-1.5">
-      <div className="sticky -top-4 z-10 space-y-1.5 bg-popover pt-1 pb-1.5 sm:-top-5">
+      <div className={cn("sticky z-10 space-y-1.5 pt-1 pb-1.5", GRID_STICKY[sticky])}>
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <span className="flex-1 tabular-nums">
             能量 <b className={cn("font-semibold text-foreground", used > cap && "text-destructive")}>{used}</b> / {cap}

@@ -38,6 +38,11 @@ describe("練度的選項 (跟拍組側板同一套規則)", () => {
   it("星數: 原始星級 → 5★ (能 6★EX 的才有 6)", () => {
     expect(starOptions(three)).toEqual([3, 4, 5]);
     expect(starOptions(five)).toEqual([5, 6]);
+    // 圖鑑說到不了、但引擎 / 別人的軸給了: 照實列出來 (不然下拉空白, 改別的欄位還會被夾掉)
+    expect(starOptions(three, 6)).toEqual([3, 4, 5, 6]);
+    expect(starOptions(five, 4)).toEqual([4, 5, 6]);
+    expect(gradeOptions(three, 8)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(nextState({ level: 200, bonusLevel: 5, currentRarity: 6, exRoleEnabled: false }, { bonusLevel: 3 }, three).currentRarity).toBe(6);
   });
   it("等級: 全站的合法值 (不含收藏的「未設定」Lv1); 清單外的值照實列出來", () => {
     expect(levelOptions(200)).toEqual(LEVEL_OPTIONS.filter((n) => n > 1));
@@ -59,7 +64,8 @@ describe("nextState: 改一個欄位之後還是遊戲裡成立的練度", () =>
     expect(nextState({ ...def, currentRarity: 5 }, { exRoleEnabled: true }, three).exRoleEnabled).toBe(false);
   });
   it("不能超覺醒的拍組寶數夾在 5", () => {
-    expect(nextState({ ...def, currentRarity: 5 }, { bonusLevel: 10 }, three).bonusLevel).toBe(5);
+    // 往上調不能超過圖鑑 (現在的值本來就在圖鑑外的, 見 starOptions 那一條)
+    expect(nextState({ ...def, currentRarity: 5, bonusLevel: 5 }, { bonusLevel: 10 }, three).bonusLevel).toBe(5);
   });
 });
 

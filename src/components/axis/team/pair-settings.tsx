@@ -1,6 +1,7 @@
 "use client";
 
-// 排軸工具 · 一對的設定 (側板內容; 手機 = bottom sheet): 練度 / 潛能 / 裝備 + 換掉 / 拿掉
+// 排軸工具 · 一對的設定: 練度 / 石盤 / 潛能 / 裝備 + 換掉 / 拿掉
+//   兩個地方用: 側板 (預覽頁; 手機 = bottom sheet) / inline = 排軸頁直接攤在三張卡下面 (桌機 / 手機都是, 往下滑就是)
 //   練度的欄位與下拉照拍組側板 (components/pair-edit-panel.tsx) —— 寶數與超覺醒同一個下拉、星數從原始星級升到 6★EX、
 //   等級 / 拍檔石盤 / EX 體系; 石盤格子 (點了哪幾格) 在「石盤」那一段, 沒改過 = 引擎的預設 (pairs[k].grid)
 //   值一律「使用者改過的 > 引擎預設」; 改過的那一段標題旁邊有「預設」可以退回去
@@ -13,6 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ROLE_LABELS, roleAssetToRole } from "@/data/sync-pairs";
 import type { AxisPair } from "@/lib/axis/doc";
 import type { EnginePair, GearMeta, PairState, PotentialGroup, PotentialOpt, TeamGear } from "@/lib/axis/engine-types";
+import { pairName } from "@/lib/pairs/name";
 import type { ClientPairRecord } from "@/lib/pairs/types";
 import { cn } from "@/lib/utils";
 import { PairGearEditor, pairGearLabel, teamGearLabel } from "./gear";
@@ -64,7 +66,7 @@ function NumSelect({ value, options, onChange, disabled, label, text }: {
   );
 }
 
-export function PairSettings({ rec, axis, engine, common, general, gearMeta, teamGear, firstType, editable, onPair, onReplace, onRemove }: {
+export function PairSettings({ rec, axis, engine, common, general, gearMeta, teamGear, firstType, editable, inline, onPair, onReplace, onRemove }: {
   rec: ClientPairRecord;
   axis: AxisPair;
   /** 引擎回的這一對 (預設練度 / 潛能 / 專屬潛能); 還在讀 = null */
@@ -75,6 +77,8 @@ export function PairSettings({ rec, axis, engine, common, general, gearMeta, tea
   teamGear: TeamGear;
   firstType: number | null;
   editable: boolean;
+  /** 攤在頁面上 (不在側板裡) */
+  inline?: boolean;
   onPair: (patch: Partial<Omit<AxisPair, "id">>) => void;
   onReplace: () => void;
   onRemove: () => void;
@@ -88,6 +92,21 @@ export function PairSettings({ rec, axis, engine, common, general, gearMeta, tea
 
   return (
     <div className="space-y-4">
+      {inline ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <h3 className="min-w-0 flex-1 text-base font-semibold">{pairName(rec)}</h3>
+          {editable ? (
+            <>
+              <Button variant="outline" size="sm" className="pointer-coarse:min-h-11" onClick={onReplace}>
+                <Repeat className="h-4 w-4" />換一對
+              </Button>
+              <Button variant="outline" size="sm" className="text-muted-foreground hover:text-destructive pointer-coarse:min-h-11" onClick={onRemove}>
+                <Trash2 className="h-4 w-4" />拿掉
+              </Button>
+            </>
+          ) : null}
+        </div>
+      ) : (
       <div className="flex items-center gap-3">
         <SyncPairCard pair={rec} size="sm" showName={false} minimal eager
           promotion={state?.currentRarity}
@@ -105,16 +124,17 @@ export function PairSettings({ rec, axis, engine, common, general, gearMeta, tea
           </div>
         ) : null}
       </div>
+      )}
 
       <Section title="練度" onReset={editable && axis.state ? () => onPair({ state: null }) : undefined}>
         {state ? (
           <div className="grid grid-cols-2 gap-3">
             <Field label="寶數 / 超覺醒">
-              <NumSelect label="寶數 / 超覺醒" value={state.bonusLevel} options={gradeOptions(rec)} text={gradeText} disabled={!editable}
+              <NumSelect label="寶數 / 超覺醒" value={state.bonusLevel} options={gradeOptions(rec, state.bonusLevel)} text={gradeText} disabled={!editable}
                 onChange={(v) => setState({ bonusLevel: v })} />
             </Field>
             <Field label="星數">
-              <NumSelect label="星數" value={state.currentRarity} options={starOptions(rec)} text={(n) => (n >= 6 ? "6★ EX" : `${n}★`)} disabled={!editable}
+              <NumSelect label="星數" value={state.currentRarity} options={starOptions(rec, state.currentRarity)} text={(n) => (n >= 6 ? "6★ EX" : `${n}★`)} disabled={!editable}
                 onChange={(v) => setState({ currentRarity: v })} />
             </Field>
             <Field label="等級">
@@ -152,7 +172,7 @@ export function PairSettings({ rec, axis, engine, common, general, gearMeta, tea
 
       <Section title="石盤" onReset={editable && axis.grid ? () => onPair({ grid: null }) : undefined}>
         {state && grid.board ? (
-          <GridBoardView cells={grid.board.cells} bonusLevel={state.bonusLevel} cap={gridCap(gridOf(state))} editable={editable}
+          <GridBoardView cells={grid.board.cells} bonusLevel={state.bonusLevel} cap={gridCap(gridOf(state))} editable={editable} sticky={inline ? "page" : "sheet"}
             picked={manualOf(grid.board.cells, axis.grid ?? engine?.grid ?? [])}
             onChange={(g) => onPair({ grid: g })} />
         ) : grid.error ? (
