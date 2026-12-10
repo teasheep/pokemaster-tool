@@ -1,0 +1,57 @@
+// 排軸工具 (2026-12-10 使用者定案, 規格 C:\code\team\axis-tool\SPEC.md): 一份軸 = 這個檔的 AxisDoc
+//   存在 Supabase axes.doc (jsonb); 送給引擎算的內容由 toEngineBody() 轉 —— 引擎只認它自己的格式, 這份是我們的
+//   這個檔不可以標 "use client" (server 的 route handler / page.tsx 也會 import; 從 use client 的檔 import 到的是 client reference)
+import type { Cmd, GymCarry, PairGear, PairState, Span, TeamGear } from "./engine-types";
+
+/** 關卡的種類: 道館戰 / 傷害挑戰 (每週) / 激鬥訓練 / 自訂關卡 —— 由引擎的關卡代號決定, 不另外存 */
+export type AxisMode = "gvg" | "dc" | "strong" | "custom";
+export const AXIS_MODE_LABELS: Record<AxisMode, string> = { gvg: "道館戰", dc: "傷害挑戰", strong: "激鬥訓練", custom: "自訂關卡" };
+/** gvg-<期>-<關>-<輪>-<券>[-r<規則>] / cyc-<編號> / 數字 (激鬥) / custom-… */
+export function modeOf(dcId: string): AxisMode {
+  if (dcId.startsWith("gvg-")) return "gvg";
+  if (dcId.startsWith("cyc-")) return "dc";
+  if (dcId.startsWith("custom-")) return "custom";
+  return "strong";
+}
+
+/** 一對拍組。state / potential / grid 是 null 或沒給 = 用引擎的預設 (使用者沒改過);
+ *  potential: undefined = 預設, null = 不裝潛能 */
+export type AxisPair = { id: string; state: PairState | null; potential?: number | null; grid: string[] | null; gear: PairGear | null };
+
+export type AxisDoc = {
+  v: 1;
+  /** 引擎的關卡代號 + 第幾關 */
+  dcId: string;
+  stage: number;
+  /** 0..3 對; 順序 = 遊戲編制的順序 (script 的 actor 指的是這裡的序號) */
+  team: AxisPair[];
+  /** 迎擊順位 (1 = 敵方單體攻擊先打這一對); 長度跟 team 不一樣 = 遊戲預設 */
+  orders: number[];
+  teamGear: TeamGear;
+  script: Cmd[];
+  /** 使用者微調過的效果區間 —— 只放動過的效果, 沒動過的照引擎 */
+  spans: Span[];
+  /** 道館戰: 上一位留下的狀態 + 聲援 */
+  carry?: GymCarry[] | null;
+  cheer?: boolean;
+};
+
+export const emptyDoc = (dcId: string, stage: number): AxisDoc => ({ v: 1, dcId, stage, team: [], orders: [], teamGear: "type", script: [], spans: [] });
+/** 遊戲預設的迎擊順位 (中鋒 1 / 左翼 2 / 右翼 3) */
+export const defaultOrders = (n: number) => (n >= 3 ? [2, 1, 3] : n === 2 ? [1, 2] : [1]);
+
+/** 存進資料庫之前 / 讀回來之後: 形狀不保證 (別人的舊版 / 手改的), 讀不懂的丟掉 */
+export function normalizeDoc(x: unknown): AxisDoc | null {
+  if (!x || typeof x !== "object") return null;
+  const d = x as Partial<AxisDoc>;
+  if (typeof d.dcId !== "string" || !Number.isInteger(d.stage)) return null;
+  const team = Array.isArray(d.team) ? d.team.filter((p): p is AxisPair => !!p && typeof p.id === "string").slice(0, 3) : [];
+  const script = Array.isArray(d.script) ? d.script.filter((c): c is Cmd => !!c && Number.isInteger(c.actor) && c.actor >= 0 && c.actor < team.length).slice(0, 400) : [];
+  const spans = Array.isArray(d.spans) ? d.spans.filter((s): s is Span => !!s && typeof s.effect === "string" && Number.isInteger(s.from) && Number.isInteger(s.to)).slice(0, 200) : [];
+  const teamGear: TeamGear = d.teamGear === "none" || (typeof d.teamGear === "string" && /^type(:([1-9]|1[0-8]))?$/.test(d.teamGear)) ? d.teamGear : "type";
+  return {
+    v: 1, dcId: d.dcId, stage: d.stage!, team: team.map((p) => ({ id: String(p.id), state: p.state ?? null, ...(p.potential !== undefined ? { potential: p.potential } : {}), grid: Array.isArray(p.grid) ? p.grid.map(String) : null, gear: p.gear ?? null })),
+    orders: Array.isArray(d.orders) && d.orders.length === team.length ? d.orders.map(Number) : [], teamGear, script, spans,
+    ...(d.carry !== undefined ? { carry: d.carry } : {}), ...(d.cheer ? { cheer: true } : {}),
+  };
+}

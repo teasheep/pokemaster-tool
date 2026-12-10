@@ -1,0 +1,107 @@
+// 排軸工具 (2026-12-10): 引擎回來的資料形狀 —— 照 poma-sim 的 site/web/src/lib/lab.ts 抄過來 (只有型別, 引擎本身不在這個 repo)
+//   ⚠ 這份是「引擎那一邊」的形狀, 改的時候對照 sim 交的版本 (C:\code\team\axis-tool\SPEC.md); 推薦 / 計算佇列那些欄位刻意不抄 (排軸工具不出現我們算好的東西)
+//   這個檔不可以標 "use client" (server 的 route handler 與 page.tsx 都會 import)
+
+export type ChipKind = "boost" | "stat" | "field" | "cd" | "gauge" | "uses" | "hex" | "none" | "other" | "opens" | "break";
+export type Chip = { k: ChipKind; s: string; note: string | null };
+export type EngineMove = {
+  moveId: number; name: string; typeId: number; power: number; gauge: number; uses: number | null; trainer: boolean;
+  category: "physical" | "special" | "status"; target: string; ally: boolean; role: "主力" | "大招" | "trainer" | "status";
+  scoring: boolean | null; charge: boolean; unlock: string | null; chips: Chip[]; desc: string;
+  /** 招式欄以外的招 (太晶招式 / 極巨化 / 超級進化之後換上來的招) */
+  extra?: boolean;
+  /** 極巨化: 倒數歸零時取代拍招, 一場一次 */
+  max?: boolean;
+};
+/** 練度。syncGrid = 石盤力量上限的段數 (0..5 → 60..70; 沒給 = 寶數允許的上限) */
+export type PairState = { level: number; bonusLevel: number; currentRarity: number; exRoleEnabled: boolean; syncGrid?: number };
+export type PotentialOpt = { id: number; name: string; desc: string };
+export type SpecialPotentials = { kind: "exclusive" | "tower1" | "tower2" | "gym" | "other"; label: string; options: PotentialOpt[] }[];
+export type PotentialGroup = { key: string; label: string; cookie: string; options: PotentialOpt[] };
+/** 引擎看到的一對拍組: 招式 + 預設練度 / 潛能 / 石盤 (使用者沒改過的就用這份) */
+export type EnginePair = {
+  id: string; name: string; role: number; attacker: boolean; state: PairState; potential: number | null;
+  grid: string[]; gridFrom: string; sync: { name: string; typeId: number | null; desc: string }; moves: EngineMove[];
+  /** 引擎還沒模擬的句子 */
+  gaps?: { kind: string; name: string; text: string }[];
+  special?: SpecialPotentials;
+};
+export type GearSlot = "Bracelet" | "Bandana" | "Pin";
+export type SkillPiece = { stats?: Partial<Record<string, number>>; skills?: number[]; match?: boolean; tags?: number[] };
+/** 一對自己的裝備; null = 跟整隊 (teamGear) */
+export type PairGear = { kind: "none" } | { kind: "type"; type: number | "own"; rarity?: number } | { kind: "skill"; slots: Partial<Record<GearSlot, SkillPiece>> };
+/** 整隊的裝備: none = 沒穿 / type = 跟第一對同屬性 ★3 / type:<屬性> */
+export type TeamGear = "none" | "type" | `type:${number}`;
+export type GearMeta = { slots: Record<GearSlot, { stat: string; max: number; guaranteed: boolean }[]>; skills: { id: number; name: string }[] };
+
+/** 道館戰這一輪: 規則 / 券 / 三隻 HP */
+export type GymStageInfo = {
+  edition: { id: string; nth: number; title: string[]; provisional: boolean }; stage: number; weak: string; leader: string;
+  round: number; roundLabel: string; rounds: number; tickets: number; timeLimitSec: number; syncBuffInit: number;
+  rules: string[]; warnings: string[]; foes: { trainer: string; pokemon: string; weak: string; hp: number }[];
+  score?: number | null; scoreGuess?: boolean;
+};
+/** 一關的資訊 (引擎 stage(); 推薦清單不會出現在這裡) */
+export type EngineStageInfo = {
+  dcId: string; stage: number; weak: number; nFoes: number; nonWeak: boolean;
+  potentials: PotentialOpt[];
+  gear?: GearMeta;
+  gym?: GymStageInfo;
+};
+/** 道館戰延續的狀態 (上一位留下的: HP / 能力階段 / 屬性抵抗 / 異常) */
+export type GymCarry = { hpPct?: number; ranks?: Partial<Record<"atk" | "def" | "spa" | "spd" | "spe", number>>; rebuffs?: Record<string, number>; statuses?: string[] };
+
+/** 一招指令。sync = 拍招 (wait = 倒數沒到就等); target = 打第幾隻; allyTarget = 給哪一位隊友;
+ *  waitUntil (戰鬥秒) = 刻意等到這個時間才按; passiveProcs = 這一招的機率效果當作有發生; paraSkip = 這一招麻痺不動 */
+export type Cmd = { actor: number; sync?: true; wait?: true; auto?: true; moveId?: number; target?: number; allyTarget?: number; waitUntil?: number; try?: true; waitFoe?: true; passiveProcs?: true; paraSkip?: true };
+/** 有時間長度的效果「蓋到第幾招」(script 序號, 頭尾都含) —— 使用者微調的單位; value false = 這個效果整個拿掉 */
+export type Span = { effect: string; value: string | number | boolean; ex?: boolean; label?: string; from: number; to: number };
+
+export type MultSrc = { n: string; v: string; a?: number };
+export type MultZone = { k: string; x: number; note?: string; src?: MultSrc[] };
+export type Mult = { crit: number; isCrit: boolean; base: { power: number; atk: number; def: number; dmg: number }; z: MultZone[]; hi: number | null };
+/** 算完的一招 */
+export type Row = {
+  i: number; actor: number; sync: boolean; moveId: number | null; t: number | null; wall: number | null;
+  dmg: number; lo: number | null; hi: number | null; crit: number | null; miss: boolean; late: boolean; lock: number | null;
+  gauge: number | null; cd: number | null; skip: string | null; passives: string[];
+  charge?: true; release?: number; capped?: true;
+  per?: number[]; perLo?: (number | null)[]; perHi?: (number | null)[];
+  mult?: Mult;
+};
+export type FoeRow = { t: number; foe: number; pos: string; move: string; sync: boolean; ms: number };
+export type CancelRow = { t: number; foe: number; pos: string; why: string };
+export type GymRun = {
+  tickets: number; timeLimitSec: number; syncBuffInit: number; hpMax: number[]; hpLeft: number[]; dealt: number[]; koT: (number | null)[]; cleared: boolean;
+  points?: number; pointsBase?: number; hpFull?: number[];
+};
+export type EngineResult = {
+  /** 每一招算傷害時生效的效果 → 連續區間 (沒微調的照引擎, 微調過的照使用者) */
+  spans?: Span[];
+  score: number; perActor: number[]; rows: Row[]; foes: FoeRow[]; cancels?: CancelRow[]; limit: number;
+  opening: number | null;
+  end: { t: number; gauge: number | null; cd: number | null };
+  range: { n: number; p10: number; median: number; p90: number; clearRate?: number; koRate?: number[] } | null;
+  gym?: GymRun;
+  perFoe?: number[];
+  /** 引擎指紋 (存軸時記下來; 引擎改版後要重算) */
+  engine?: string;
+};
+
+/** 關卡清單 (選關卡用) */
+export type EngineStage = { i: number; weak: string; weakId: number; npcs: number; theme: string; enemy: string; foes: { monster: string; name: string; weakId?: number; stat?: number[] }[] };
+export type EngineStages = {
+  dcs: { id: string; title: string; start: string; end: string; stages: EngineStage[] }[];
+  gvg?: { id: string; nth: number; title: string; start: string; end: string; provisional: boolean; stages: (EngineStage & { leader: string; rounds: number; dataRounds?: number })[] }[];
+};
+export type EngineEventIndex = { events: { dcId: string; title: string; start: string; end: string }[] };
+
+/** 公開影片的軸 (軸庫; 只收有影片連結的) —— hits = 影片上每一發的數字對引擎區間 */
+export type AxisHit = { row: number; seen: number; lo: number; hi: number; ok: boolean };
+export type VideoAxis = {
+  id: string; title: string; mode: string | null; modeLabel: string; site: { dcId: string; stage: number } | null;
+  source: { url: string; author?: string | null; date?: string | null }; score: number | null; status: string; notes: string;
+  team: { id: string; name: string; state: PairState; potential: number | null; grid: string[] | null; gear: PairGear | null }[];
+  script: (Cmd & { t?: number })[]; spans: Span[]; hits: AxisHit[];
+  gym?: { carry: GymCarry[] | null; cheer: boolean; enemy?: { t: number; foe: number; moveId?: number; sync?: boolean }[] };
+};
