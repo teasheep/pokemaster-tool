@@ -5,7 +5,8 @@
 //   格子的顏色 = 遊戲裡格子的種類色; 格子上只寫能量 (手機上六角很小, 名稱放在下面那一行, 點一格就看得到)
 //   唯讀: 點一格只看內容
 //   能量 / 點到的那一格 / 按鈕黏在上面 (sticky): 盤在手機上比 bottom sheet 還高, 點下面的格子時才看得到說明與「點不了」的原因
-import { useState } from "react";
+//   學院拍組: 整盤 0 能量 (花寶珠, 上限是推測 → 不擋), 上面改寫「點了 N 格」; 盤大很多, 觸控裝置上格子至少 ~0.6 倍大 (橫捲, 一開始置中)
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -33,7 +34,10 @@ const HEX_RING = hexPoints(R * 0.99);
 /** 能量那一條黏住的位置 + 底色: 側板裡 (預設; 抵掉側板的 padding) / 頁面上 (排軸頁直接攤開: 黏在站上 header 下面) */
 export const GRID_STICKY = { sheet: "-top-4 bg-popover sm:-top-5", page: "top-14 bg-background" } as const;
 
-export function GridBoardView({ cells, picked, bonusLevel, cap, editable, onChange, sticky = "sheet" }: {
+/** 觸控裝置上格子最小的縮放 (R=30 → 六角寬約 33px 以上; 一般拍組的盤本來就到不了這麼小, 只有學院那種大盤會橫捲) */
+const MIN_TOUCH_SCALE = 0.6;
+
+export function GridBoardView({ cells, picked, bonusLevel, cap, editable, onChange, sticky = "sheet", academy }: {
   cells: GridCell[];
   /** 手動點的格子 (不含自動格) */
   picked: string[];
@@ -43,6 +47,8 @@ export function GridBoardView({ cells, picked, bonusLevel, cap, editable, onChan
   editable: boolean;
   onChange: (picked: string[]) => void;
   sticky?: keyof typeof GRID_STICKY;
+  /** 學院拍組 (花寶珠不花能量) */
+  academy?: boolean;
 }) {
   const [pick, setPick] = useState<string | null>(null);
   const [why, setWhy] = useState<string | null>(null);
@@ -56,12 +62,19 @@ export function GridBoardView({ cells, picked, bonusLevel, cap, editable, onChan
   const pts = [{ px: 0, py: 0 }, ...cells.map((c) => hexPos(c, R))];
   const minX = Math.min(...pts.map((p) => p.px)) - R, maxX = Math.max(...pts.map((p) => p.px)) + R;
   const minY = Math.min(...pts.map((p) => p.py)) - R, maxY = Math.max(...pts.map((p) => p.py)) + R;
+  // 盤比框寬 (觸控裝置上的大盤) → 一開始捲到中心
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const centerAt = -minX / (maxX - minX);
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (el && el.scrollWidth > el.clientWidth) el.scrollLeft = el.scrollWidth * centerAt - el.clientWidth / 2;
+  }, [centerAt]);
 
   function tap(c: GridCell) {
     setPick(c.cellId);
     setWhy(null);
     if (!editable) return;
-    const r = toggleCell(cells, picked, c.cellId, { bonusLevel, cap });
+    const r = toggleCell(cells, picked, c.cellId, { bonusLevel, cap, academy });
     if (r.ok) onChange(r.picked);
     else if (!c.free) setWhy(r.why);
   }
@@ -70,10 +83,16 @@ export function GridBoardView({ cells, picked, bonusLevel, cap, editable, onChan
     <div className="space-y-1.5">
       <div className={cn("sticky z-10 space-y-1.5 pt-1 pb-1.5", GRID_STICKY[sticky])}>
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          <span className="flex-1 tabular-nums">
-            能量 <b className={cn("font-semibold text-foreground", used > cap && "text-destructive")}>{used}</b> / {cap}
-            {probs.over > 0 ? <span className="ml-1.5 text-destructive">超過 {probs.over}</span> : null}
-          </span>
+          {academy ? (
+            <span className="flex-1 tabular-nums" title="學院拍組的石盤花寶珠, 不花能量">
+              點了 <b className="font-semibold text-foreground">{picked.length}</b> 格
+            </span>
+          ) : (
+            <span className="flex-1 tabular-nums">
+              能量 <b className={cn("font-semibold text-foreground", used > cap && "text-destructive")}>{used}</b> / {cap}
+              {probs.over > 0 ? <span className="ml-1.5 text-destructive">超過 {probs.over}</span> : null}
+            </span>
+          )}
           {editable && picked.length ? (
             <button type="button" onClick={() => { onChange([]); setWhy(null); }} title="只留自動點亮的格子, 從頭點"
               className="rounded-md px-2 py-1 hover:bg-accent hover:text-foreground pointer-coarse:min-h-11">
@@ -107,8 +126,10 @@ export function GridBoardView({ cells, picked, bonusLevel, cap, editable, onChan
         ) : null}
       </div>
 
+      <div ref={scrollRef} className="overflow-x-auto overscroll-x-contain">
       <svg viewBox={`${minX} ${minY} ${maxX - minX} ${maxY - minY}`} role="img" aria-label="拍檔石盤"
-        className="mx-auto block h-auto w-full touch-manipulation select-none" style={{ maxWidth: Math.round(maxX - minX) }}>
+        className="mx-auto block h-auto w-full touch-manipulation select-none pointer-coarse:min-w-(--grid-min)"
+        style={{ maxWidth: Math.round(maxX - minX), "--grid-min": `${Math.round((maxX - minX) * MIN_TOUCH_SCALE)}px` } as CSSProperties}>
         {/* 中心 = 起點 (不是格子) */}
         <circle cx={0} cy={0} r={R * 0.42} className="fill-muted-foreground/40" />
         {cells.map((c) => {
@@ -136,6 +157,7 @@ export function GridBoardView({ cells, picked, bonusLevel, cap, editable, onChan
           );
         })}
       </svg>
+      </div>
     </div>
   );
 }

@@ -172,7 +172,7 @@ export function PairSettings({ rec, axis, engine, common, general, gearMeta, tea
 
       <Section title="石盤" onReset={editable && axis.grid ? () => onPair({ grid: null }) : undefined}>
         {state && grid.board ? (
-          <GridBoardView cells={grid.board.cells} bonusLevel={state.bonusLevel} cap={gridCap(gridOf(state))} editable={editable} sticky={inline ? "page" : "sheet"}
+          <GridBoardView cells={grid.board.cells} bonusLevel={state.bonusLevel} cap={gridCap(gridOf(state))} editable={editable} sticky={inline ? "page" : "sheet"} academy={grid.board.academy}
             picked={manualOf(grid.board.cells, axis.grid ?? engine?.grid ?? [])}
             onChange={(g) => onPair({ grid: g })} />
         ) : grid.error ? (

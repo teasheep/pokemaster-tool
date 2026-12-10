@@ -53,6 +53,13 @@ describe("點一格", () => {
     expect(toggleCell(cells, ["B", "C"], "B", opt)).toMatchObject({ ok: false });
     expect(toggleCell(cells, ["B", "C"], "C", opt)).toEqual({ ok: true, picked: ["B"] });
   });
+  it("學院拍組: 引擎整盤標 selectable=false 也照樣點得到 (只看相鄰)", () => {
+    const X = cell("X", 1, 0, 0, 1, { selectable: false });
+    const Y = cell("Y", 3, 0, 0, 1, { selectable: false });
+    expect(toggleCell([X, Y], [], "X", opt)).toMatchObject({ ok: false, why: "這一格不能點" });
+    expect(toggleCell([X, Y], [], "X", { ...opt, academy: true })).toEqual({ ok: true, picked: ["X"] });
+    expect(toggleCell([X, Y], [], "Y", { ...opt, academy: true })).toMatchObject({ ok: false, why: "要先點旁邊的格子" });
+  });
   it("自動格不能動", () => {
     expect(toggleCell(cells, [], "A", opt).ok).toBe(false);
   });

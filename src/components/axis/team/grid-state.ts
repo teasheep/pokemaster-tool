@@ -83,7 +83,8 @@ function touches(cells: GridCell[], lit: ReadonlySet<string>, c: GridCell): bool
 export type ToggleResult = { ok: true; picked: string[] } | { ok: false; why: string };
 
 /** 點一格: 亮的 → 拿掉 (會斷開別格就不行); 暗的 → 點亮 (寶數 / 相鄰 / 能量都要過) */
-export function toggleCell(cells: GridCell[], picked: readonly string[], cellId: string, opt: { bonusLevel: number; cap: number }): ToggleResult {
+/** opt.academy: 學院拍組 —— 引擎把整盤標成 selectable=false (花寶珠, 上限是推測; sim: 不擋), 所以不看 selectable, 只看相鄰 */
+export function toggleCell(cells: GridCell[], picked: readonly string[], cellId: string, opt: { bonusLevel: number; cap: number; academy?: boolean }): ToggleResult {
   const c = cells.find((x) => x.cellId === cellId);
   if (!c) return { ok: false, why: "沒有這一格" };
   if (c.free) return { ok: false, why: "自動點亮的格子" };
@@ -96,7 +97,7 @@ export function toggleCell(cells: GridCell[], picked: readonly string[], cellId:
   }
   const lv = Math.min(5, Math.max(1, opt.bonusLevel));
   if (c.level > lv) return { ok: false, why: `寶${c.level} 才能點` };
-  if (c.selectable === false) return { ok: false, why: "這一格不能點" };
+  if (c.selectable === false && !opt.academy) return { ok: false, why: "這一格不能點" };
   if (!touches(cells, lit, c)) return { ok: false, why: "要先點旁邊的格子" };
   const used = usedEnergy(cells, lit);
   if (used + c.energy > opt.cap) return { ok: false, why: `能量不夠 (剩 ${opt.cap - used}, 這一格要 ${c.energy})` };
