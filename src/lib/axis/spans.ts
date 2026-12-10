@@ -12,7 +12,7 @@ import type { Cmd, Span } from "./engine-types";
 /** 一欄 = 一個效果的一種值 (例: 領域 = 龍之領域 / EX 大地領域 是兩欄) */
 export type SpanCol = { id: string; effect: string; value: Span["value"]; ex: boolean; label: string; lane: "field" | "circle" | "foe" | "ally" | "other" };
 
-// ⚠ 不要用 \u0000 之類的控制字元當分隔: 這個 id 會寫進 data-col, SSR 出來的屬性會被 HTML parser 換掉, 跟 JS 裡的對不上 (拖曳整個失靈)
+// ⚠ 不要用 \u0000 之類的控制字元當分隔: 這個 id 會寫進 DOM 屬性, SSR 出來的屬性會被 HTML parser 換掉, 跟 JS 裡的對不上
 export const colId = (effect: string, value: Span["value"], ex?: boolean) => `${effect}|${JSON.stringify(value)}|${ex ? 1 : 0}`;
 const spanCol = (s: Span) => colId(s.effect, s.value, s.ex);
 
