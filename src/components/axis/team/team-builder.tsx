@@ -132,7 +132,8 @@ export function TeamBuilder({ info, team, orders, teamGear, pairs, readOnly, onP
   const panelRec = panelPair ? byId.get(panelPair.id) : undefined;
 
   return (
-    <div className="space-y-3">
+    // 桌機的排軸頁是整頁寬: 三對拉滿會散成三個角落, 收成一塊置中 (像遊戲的編隊畫面)
+    <div className="space-y-3 sm:mx-auto sm:max-w-xl">
       <div className="flex flex-wrap items-center gap-2">
         <TeamGearSelect value={teamGear} onChange={onTeamGear} firstType={firstType} disabled={!editable} />
         {editable ? (
@@ -201,7 +202,8 @@ export function TeamBuilder({ info, team, orders, teamGear, pairs, readOnly, onP
               <button type="button" disabled={!editable || ord[i] === 1} onClick={() => onOrder(i)}
                 title={ord[i] === 1 ? "敵方單體攻擊先打這一對" : "點一下設為迎擊 1"}
                 className={cn(
-                  "rounded-full border px-2.5 py-0.5 text-xs tabular-nums transition-colors pointer-coarse:min-h-11 disabled:cursor-default",
+                  // mt-auto: 有一對自己穿裝備時多一行, 三顆迎擊還是對齊在同一條線上
+                  "mt-auto rounded-full border px-2.5 py-0.5 text-xs tabular-nums transition-colors pointer-coarse:min-h-11 disabled:cursor-default",
                   ord[i] === 1 ? "border-primary bg-primary/10 font-semibold" : "text-muted-foreground hover:bg-accent hover:text-foreground"
                 )}>
                 迎擊 {ord[i]}
