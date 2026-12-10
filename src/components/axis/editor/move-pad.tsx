@@ -23,7 +23,7 @@ export function MovePad({
 }) {
   if (!doc.team.length) return null;
   return (
-    <div className="space-y-1.5 rounded-xl border bg-card/95 p-2 shadow-sm backdrop-blur supports-[backdrop-filter]:bg-card/85">
+    <div data-axis="move-pad" className="space-y-1.5 rounded-xl border bg-card/95 p-2 shadow-sm backdrop-blur supports-[backdrop-filter]:bg-card/85">
       {after != null && (
         <button type="button" onClick={onClearAfter} className="flex w-full items-center gap-1 rounded-md px-1 text-xs text-muted-foreground hover:bg-accent" title="改成加在最後">
           加在第 {after + 1} 招後面
@@ -41,7 +41,7 @@ export function MovePad({
             ) : (
               <span className="size-9 shrink-0 rounded-md bg-muted" />
             )}
-            <div className="flex min-w-0 flex-1 gap-1 overflow-x-auto pb-0.5 [scrollbar-width:thin]">
+            <div className="flex min-w-0 flex-1 gap-1 overflow-x-auto pb-0.5 [scrollbar-width:thin] lg:flex-wrap lg:overflow-visible">
               {e ? (
                 <>
                   {e.moves.map((m) => (

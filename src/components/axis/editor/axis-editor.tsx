@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Copy, ExternalLink, Link2, Loader2, Trash2 } from "lucide-react";
+import { Copy, ExternalLink, Link2, Loader2, Redo2, Trash2, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { useFullCatalog } from "@/components/axis/team/data";
@@ -19,11 +19,14 @@ import { createAxis, deleteAxis, updateAxis, VISIBILITY_LABELS, type AxisRow, ty
 import { insertCmd, removePair, replacePair } from "@/lib/axis/spans";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
-import { clock, wan } from "./format";
+import { wan } from "./format";
 import { MovePad } from "./move-pad";
 import { ScriptTable } from "./script-table";
 
 type Computed = { pairs: EnginePair[]; result: EngineResult | null; error?: string };
+/** 復原最多幾步 */
+const HISTORY = 100;
+
 type Meta = { title: string; visibility: AxisVisibility; gymId: string | null; note: string; videoUrl: string | null };
 
 export function AxisEditor({
@@ -40,24 +43,80 @@ export function AxisEditor({
   const sb = useMemo(() => createClient(), []);
   const editable = row.mine;
   const [doc, setDoc] = useState<AxisDoc>(row.doc);
+  const [sel, setSel] = useState<number | null>(null);
+  // ── 復原 / 重做: 每一次修改都經過 edit() ──
+  //   docRef 同步更新 → 同一個 tick 裡連續好幾次修改會一個接一個疊上去 (隊伍的「帶入我的練度」一次改三對), 而且只算一步
+  //   touched = 使用者動過 (沒動過就不重算、不存檔; 第一次的結果是 server 算好的)
+  const docRef = useRef(row.doc);
+  const hist = useRef<{ past: AxisDoc[]; future: AxisDoc[]; batching: boolean }>({ past: [], future: [], batching: false });
+  const touched = useRef(false);
+  const [steps, setSteps] = useState({ undo: 0, redo: 0 });
+  const apply = useCallback((n: AxisDoc) => {
+    docRef.current = n;
+    touched.current = true;
+    setDoc(n);
+    setSteps({ undo: hist.current.past.length, redo: hist.current.future.length });
+  }, []);
+  const edit = useCallback(
+    (f: (d: AxisDoc) => AxisDoc) => {
+      const cur = docRef.current;
+      const n = f(cur);
+      if (n === cur) return;
+      const h = hist.current;
+      if (!h.batching) {
+        h.past.push(cur);
+        if (h.past.length > HISTORY) h.past.shift();
+        h.batching = true;
+        queueMicrotask(() => (h.batching = false));
+      }
+      h.future = [];
+      apply(n);
+    },
+    [apply],
+  );
+  const travel = useCallback(
+    (dir: -1 | 1) => {
+      const h = hist.current;
+      const [from, to] = dir < 0 ? [h.past, h.future] : [h.future, h.past];
+      const n = from.pop();
+      if (!n) return;
+      to.push(docRef.current);
+      h.batching = false;
+      apply(n);
+      setSel((x) => (x != null && x >= n.script.length ? null : x));
+    },
+    [apply],
+  );
+  useEffect(() => {
+    if (!row.mine) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+      if ((e.target as HTMLElement | null)?.closest("input, textarea, select, [contenteditable=true]")) return;
+      const k = e.key.toLowerCase();
+      if (k === "z" || k === "y") {
+        e.preventDefault();
+        travel(k === "y" || e.shiftKey ? 1 : -1);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [row.mine, travel]);
   const [meta, setMeta] = useState<Meta>({ title: row.title, visibility: row.visibility, gymId: row.gymId, note: row.note, videoUrl: row.videoUrl });
   const [calc, setCalc] = useState<Computed>(initial);
   const [computing, setComputing] = useState(false);
-  const [sel, setSel] = useState<number | null>(null);
   const [info, setInfo] = useState<EngineStageInfo | null>(null);
+  const changeMeta = (p: Partial<Meta>) => {
+    touched.current = true;
+    setMeta((m) => ({ ...m, ...p }));
+  };
 
   const catalog = useFullCatalog();
   const catalogById = useMemo(() => new Map(catalog.map((p) => [p.pairId, p])), [catalog]);
 
   // ── 重算 ──
-  const first = useRef(true);
   const seq = useRef(0);
   useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
-    if (!loggedIn) return;
+    if (!touched.current || !loggedIn) return;
     const my = ++seq.current;
     setComputing(true);
     const t = setTimeout(async () => {
@@ -94,13 +153,8 @@ export function AxisEditor({
   const pending = useRef<null | (() => Promise<void>)>(null);
   const score = calc.result?.score ?? null;
   const fp = calc.result?.engine ?? null;
-  const firstSave = useRef(true);
   useEffect(() => {
-    if (!editable) return;
-    if (firstSave.current) {
-      firstSave.current = false;
-      return;
-    }
+    if (!editable || !touched.current) return;
     const run = async () => {
       pending.current = null;
       setSave("saving");
@@ -129,12 +183,11 @@ export function AxisEditor({
     };
   }, []);
 
-  const onDoc = useCallback((f: (d: AxisDoc) => AxisDoc) => setDoc(f), []);
   const pairsOk = calc.pairs.length === doc.team.length && calc.pairs.every((p, k) => p.id === doc.team[k].id);
 
   const add = (cmd: Cmd) => {
     const at = sel == null ? doc.script.length : sel + 1;
-    setDoc((d) => insertCmd(d, at, cmd));
+    edit((d) => insertCmd(d, at, cmd));
     if (sel != null) setSel(sel + 1);
   };
 
@@ -149,7 +202,6 @@ export function AxisEditor({
   };
 
   const nFoes = info?.nFoes ?? calc.result?.foes.reduce((m, f) => Math.max(m, f.foe + 1), 1) ?? 1;
-  const limit = calc.result?.limit ?? 180000;
 
   return (
     <div className="space-y-3 sm:space-y-4">
@@ -159,7 +211,7 @@ export function AxisEditor({
           {editable ? (
             <input
               value={meta.title}
-              onChange={(e) => setMeta((m) => ({ ...m, title: e.target.value.slice(0, 60) }))}
+              onChange={(e) => changeMeta({ title: e.target.value.slice(0, 60) })}
               placeholder={stageLabel}
               className="w-full rounded-md border border-transparent bg-transparent px-1 text-xl font-bold tracking-tight outline-none hover:border-border focus:border-border sm:text-2xl"
               aria-label="標題"
@@ -171,7 +223,15 @@ export function AxisEditor({
         </div>
         <div className="flex shrink-0 items-center gap-2 pt-1 text-xs text-muted-foreground">
           {editable ? (
-            <span className={cn(save === "error" && "text-destructive")}>{save === "saving" ? "儲存中…" : save === "error" ? "沒存到" : "已儲存"}</span>
+            <>
+              <button type="button" onClick={() => travel(-1)} disabled={!steps.undo} title="復原 (Ctrl+Z)" aria-label="復原" className="grid size-8 place-items-center rounded-md hover:bg-accent disabled:opacity-30 max-sm:size-11">
+                <Undo2 className="size-4" />
+              </button>
+              <button type="button" onClick={() => travel(1)} disabled={!steps.redo} title="重做 (Ctrl+Shift+Z)" aria-label="重做" className="grid size-8 place-items-center rounded-md hover:bg-accent disabled:opacity-30 max-sm:size-11">
+                <Redo2 className="size-4" />
+              </button>
+              <span className={cn("min-w-[3.5em] text-right", save === "error" && "text-destructive")}>{save === "saving" ? "儲存中…" : save === "error" ? "沒存到" : "已儲存"}</span>
+            </>
           ) : (
             <Button size="sm" onClick={fork}>
               <Copy className="mr-1 size-4" />
@@ -205,11 +265,11 @@ export function AxisEditor({
         teamGear={doc.teamGear}
         pairs={pairsOk ? calc.pairs : null}
         readOnly={!editable}
-        onPick={(k, id) => setDoc((d) => (k >= d.team.length ? (d.team.length >= 3 ? d : { ...d, team: [...d.team, { id, state: null, grid: null, gear: null }], orders: [] }) : replacePair(d, k, id)))}
-        onRemove={(k) => setDoc((d) => removePair(d, k))}
-        onPair={(k, patch) => setDoc((d) => ({ ...d, team: d.team.map((p, i) => (i === k ? ({ ...p, ...patch } as AxisPair) : p)) }))}
+        onPick={(k, id) => edit((d) => (k >= d.team.length ? (d.team.length >= 3 ? d : { ...d, team: [...d.team, { id, state: null, grid: null, gear: null }], orders: [] }) : replacePair(d, k, id)))}
+        onRemove={(k) => edit((d) => removePair(d, k))}
+        onPair={(k, patch) => edit((d) => ({ ...d, team: d.team.map((p, i) => (i === k ? ({ ...p, ...patch } as AxisPair) : p)) }))}
         onOrder={(k) =>
-          setDoc((d) => {
+          edit((d) => {
             const n = d.team.length;
             const cur = d.orders.length === n ? d.orders : defaultOrders(n);
             const rest = cur.map((o, i) => [o, i] as const).filter(([, i]) => i !== k).sort((a, b) => a[0] - b[0]);
@@ -218,7 +278,7 @@ export function AxisEditor({
             return { ...d, orders: next };
           })
         }
-        onTeamGear={(g: TeamGear) => setDoc((d) => ({ ...d, teamGear: g }))}
+        onTeamGear={(g: TeamGear) => edit((d) => ({ ...d, teamGear: g }))}
       />
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
@@ -234,15 +294,10 @@ export function AxisEditor({
               nFoes={nFoes}
               sel={sel}
               onSel={setSel}
-              onDoc={onDoc}
+              onDoc={edit}
             />
           ) : (
             doc.team.length > 0 && <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">{editable ? "點出招鍵開始排" : "還沒有出招"}</div>
-          )}
-          {calc.result && doc.script.length > 0 && (
-            <p className="mt-1.5 px-1 text-right text-xs tabular-nums text-muted-foreground">
-              結束 {clock(limit, calc.result.end.t)}
-            </p>
           )}
         </div>
         {editable && doc.team.length > 0 && (
@@ -257,7 +312,7 @@ export function AxisEditor({
           id={row.id}
           meta={meta}
           gyms={gyms}
-          onMeta={(p) => setMeta((m) => ({ ...m, ...p }))}
+          onMeta={changeMeta}
           onDelete={async () => {
             pending.current = null;
             await deleteAxis(sb, row.id);
