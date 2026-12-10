@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useCatalogWithFullFallback } from "@/components/gym/pair-picker";
 import { CATALOG_VERSION } from "@/data/catalog-version";
 import type { PotentialGroup } from "@/lib/axis/engine-types";
+import { loadPotentials } from "@/lib/pairs/potentials";
 import { createClient } from "@/lib/supabase/client";
 import type { ClientPairRecord } from "@/lib/pairs/types";
 import type { GridBoard } from "./grid-state";
@@ -22,15 +23,27 @@ export function useFullCatalog(): ClientPairRecord[] {
   return useCatalogWithFullFallback(NO_SUBSET, NEED_ALL);
 }
 
+/**
+ * 訪客 (沒登入, /api/axis 叫不到) 的退路: 站上自己的潛能資料 (src/data/pair-potentials.json, 跟引擎同一套潛能 id, 官方繁中名)。
+ * 只用來「認得名字」(看別人的軸時卡片寫得出他帶了什麼潛能); 挑潛能本來就要登入。走 loadPotentials 的 dynamic import, 登入的人不會載
+ */
+async function sitePotentials(): Promise<PotentialGroup[]> {
+  const d = await loadPotentials();
+  return d.general.map((g) => ({
+    key: g.key, label: g.label, cookie: g.key,
+    options: g.skills.flatMap((id) => (d.skills[id] ? [{ id: Number(id), name: d.skills[id][0], desc: d.skills[id][1] }] : [])),
+  }));
+}
+
 let potCache: Promise<PotentialGroup[]> | null = null;
-/** 一般潛能 (引擎認得的; GET /api/axis/potentials) —— 同分頁只抓一次, 失敗下次再試 */
+/** 一般潛能 (引擎認得的; GET /api/axis/potentials) —— 同分頁只抓一次, 失敗下次再試; 沒登入 (訪客) = 站上自己的那一份 */
 export function useGeneralPotentials(enabled = true): PotentialGroup[] | null {
   const [data, setData] = useState<PotentialGroup[] | null>(null);
   useEffect(() => {
     if (!enabled) return;
     let alive = true;
-    potCache ??= fetch("/api/axis/potentials")
-      .then((r) => (r.ok ? (r.json() as Promise<PotentialGroup[]>) : Promise.reject(new Error(String(r.status)))))
+    potCache ??= fetch("/api/axis/potentials", { redirect: "manual" })
+      .then((r) => (r.type === "opaqueredirect" || r.status === 401 ? sitePotentials() : r.ok ? (r.json() as Promise<PotentialGroup[]>) : Promise.reject(new Error(String(r.status)))))
       .catch((e: unknown) => {
         potCache = null;
         throw e;
@@ -47,7 +60,8 @@ const gridCache = new Map<string, Promise<GridBoard>>();
 export type GridLoad = { board: GridBoard | null; error: string | null };
 /**
  * 一對的整張石盤 (GET /api/axis/grid?id=&b=): 自動格 / 可點的格子跟著寶數變 (超覺醒一律當寶5), 所以 key = 拍組 + 寶數。
- * 同分頁快取, 失敗下次再試。沒登入 (別人用連結打開的唯讀軸) 會是 401 → error
+ * 同分頁快取, 失敗下次再試。沒登入 (訪客用連結打開的唯讀軸): middleware 把 /api/axis 307 到 /login →
+ *   redirect: "manual" 不跟過去 (不然會抓一整頁登入頁的 HTML 回來, 再說「石盤讀不到」), 直接說要登入
  */
 export function useGridBoard(pairId: string, bonusLevel: number | null): GridLoad {
   const b = bonusLevel == null ? null : Math.min(5, Math.max(1, bonusLevel));
@@ -58,9 +72,10 @@ export function useGridBoard(pairId: string, bonusLevel: number | null): GridLoa
     let alive = true;
     let p = gridCache.get(key);
     if (!p) {
-      p = fetch(`/api/axis/grid?id=${encodeURIComponent(pairId)}&b=${b}`).then(async (r) => {
+      p = fetch(`/api/axis/grid?id=${encodeURIComponent(pairId)}&b=${b}`, { redirect: "manual" }).then(async (r) => {
+        if (r.type === "opaqueredirect" || r.status === 401) throw new Error("登入後才看得到石盤");
         const j = (await r.json().catch(() => null)) as (GridBoard & { error?: string }) | null;
-        if (!r.ok || !j || !Array.isArray(j.cells)) throw new Error(r.status === 401 ? "登入後才看得到石盤" : (j?.error ?? "石盤讀不到"));
+        if (!r.ok || !j || !Array.isArray(j.cells)) throw new Error(j?.error ?? "石盤讀不到");
         return j;
       });
       p.catch(() => gridCache.delete(key));

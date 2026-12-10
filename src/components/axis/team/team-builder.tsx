@@ -242,7 +242,7 @@ export function TeamBuilder({ info, team, orders, teamGear, pairs, readOnly, sha
               <span className="line-clamp-2 h-[2.5em] w-full text-center text-[11px] leading-tight">{rec ? pairName(rec) : ""}</span>
               {/* 潛能 (一行); 這一對自己穿了裝備才多一行 */}
               <span className="flex h-4 w-full min-w-0 items-center justify-center gap-1 text-[10px] text-muted-foreground" title={potInfo?.o.desc}>
-                {eng == null ? (
+                {eng == null || (pot != null && !potInfo && general == null) ? (
                   <Sk className="h-2.5 w-16" />
                 ) : potInfo ? (
                   <>
@@ -250,7 +250,7 @@ export function TeamBuilder({ info, team, orders, teamGear, pairs, readOnly, sha
                     <span className="truncate">{potInfo.o.name}</span>
                   </>
                 ) : (
-                  <span className="truncate">不帶潛能</span>
+                  <span className="truncate">{pot != null ? `潛能 ${pot}` : "不帶潛能"}</span>
                 )}
               </span>
               {p.gear ? (
