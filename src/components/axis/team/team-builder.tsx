@@ -2,8 +2,28 @@
 
 // 排軸工具: 隊伍 (挑三對 + 每一對的練度 / 潛能 / 石盤 / 裝備 / 迎擊順位) —— **lamb 負責** (規格 C:\code\team\axis-tool\SPEC.md)
 //   狀態不在這裡: 排軸頁 (gym) 持有 AxisDoc, 這裡只畫 + 把使用者的動作丟回去 (換掉 / 拿掉一對時, 那一對的出招由排軸頁處理)
+//   挑拍組 = 站上的搜尋面板 (PairSearchPanel, 跟隊伍庫同一個), 候選是整本圖鑑, 預設篩這一關的弱點屬性
+//   一對的設定 = 側板 (SidePanel, 手機 bottom sheet), 內容在 pair-settings.tsx
+//   ⚠ onPair 可能在同一個 tick 對好幾對各呼叫一次 (「帶入我的練度」): 接的那一邊要用 functional setState
+import { useMemo, useState } from "react";
+import { Download, Plus } from "lucide-react";
+import { toast } from "sonner";
+
+import { PairSearchPanel } from "@/components/gym/pair-picker";
+import { CookieIcon } from "@/components/potential-picker";
+import { Sk } from "@/components/skeletons";
+import { SyncPairCard } from "@/components/sync-pair-card";
+import { Button } from "@/components/ui/button";
+import { SidePanel } from "@/components/ui/side-panel";
 import type { AxisPair } from "@/lib/axis/doc";
 import type { EnginePair, EngineStageInfo, TeamGear } from "@/lib/axis/engine-types";
+import { pairName } from "@/lib/pairs/name";
+import { cn } from "@/lib/utils";
+import { readMyCollection, useFullCatalog, useGeneralPotentials } from "./data";
+import { TeamGearSelect, pairGearLabel, teamGearLabel } from "./gear";
+import { PairSettings } from "./pair-settings";
+import { potentialIndex } from "./potential-select";
+import { effPotential, effState, idOfType, ordersOf, potentialFromCollection, stateFromCollection, typeOfId } from "./team-state";
 
 export type TeamBuilderProps = {
   /** 引擎的關卡代號 + 第幾關 (候選拍組預設篩這一關的弱點屬性) */
@@ -30,6 +50,201 @@ export type TeamBuilderProps = {
   onTeamGear: (g: TeamGear) => void;
 };
 
-export function TeamBuilder(_props: TeamBuilderProps) {
-  return <div className="rounded-xl border border-dashed p-6 text-sm text-muted-foreground">隊伍 (施工中)</div>;
+const MAX = 3;
+/** picking 的「加拍組」(不是某一格: 加完一對之後 team.length 會變, 存索引會變成「換掉那一對」) */
+const ADD = -1;
+
+export function TeamBuilder({ info, team, orders, teamGear, pairs, readOnly, onPick, onRemove, onPair, onOrder, onTeamGear }: TeamBuilderProps) {
+  const catalog = useFullCatalog();
+  const byId = useMemo(() => new Map(catalog.map((p) => [p.pairId, p])), [catalog]);
+  const general = useGeneralPotentials();
+  /** 正在挑拍組: ADD = 加 (連選到滿); 0..2 = 換掉第 k 對; null = 沒在挑 */
+  const [picking, setPicking] = useState<number | null>(null);
+  /** 側板開著的那一對 */
+  const [panel, setPanel] = useState<number | null>(null);
+  const [importing, setImporting] = useState(false);
+
+  /** 引擎回的跟現在的隊伍對得上才用 (換拍組後還在重讀的那一下 = 當作還沒讀到) */
+  const enginePairs = pairs && pairs.length === team.length && pairs.every((e, k) => e.id === team[k]!.id) ? pairs : null;
+  const common = info?.potentials ?? [];
+  const weakType = typeOfId(info?.weak);
+  const firstType = team[0] ? idOfType(byId.get(team[0].id)?.type) : null;
+  const ord = ordersOf(orders, team.length);
+  const chosen = useMemo(() => new Set(team.map((p) => p.id)), [team]);
+  const editable = !readOnly;
+
+  const adding = picking === ADD;
+  function togglePick(id: string) {
+    if (picking == null) return;
+    if (adding) {
+      const at = team.findIndex((p) => p.id === id);
+      if (at >= 0) {
+        onRemove(at); // 搜尋面板的手勢: 再點一次 = 拿掉
+        return;
+      }
+      if (team.length >= MAX) return;
+      onPick(team.length, id);
+      if (team.length + 1 >= MAX) setPicking(null); // 選滿就收起
+      return;
+    }
+    if (team[picking]?.id !== id) {
+      if (chosen.has(id)) {
+        toast.info("這一對已經在隊伍裡了");
+        return;
+      }
+      onPick(picking, id);
+    }
+    setPicking(null);
+  }
+
+  async function importMine() {
+    if (!enginePairs || !team.length) return;
+    setImporting(true);
+    try {
+      const mine = await readMyCollection(team.map((p) => p.id));
+      const missing: string[] = [];
+      let n = 0;
+      team.forEach((p, k) => {
+        const rec = byId.get(p.id);
+        const eng = enginePairs[k]!;
+        const e = mine.get(p.id);
+        const st = e && rec ? stateFromCollection(e, rec, eng.state) : null;
+        if (!e || !st) {
+          missing.push(rec ? pairName(rec) : p.id);
+          return;
+        }
+        const known = new Set(potentialIndex(common, eng.special, general).keys());
+        const pot = potentialFromCollection(e.luckySkills, eng.potential, known);
+        onPair(k, { state: st, ...(pot !== undefined ? { potential: pot } : {}) });
+        n++;
+      });
+      if (n) toast.success(`帶入 ${n} 對的練度`, missing.length ? { description: `收藏裡沒有：${missing.join("、")}` } : undefined);
+      else toast.info("收藏裡沒有這幾對");
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "";
+      toast.error("帶入失敗", { description: /[\u4e00-\u9fff]/.test(msg) ? msg : "網路或連線問題, 請再試一次" });
+    } finally {
+      setImporting(false);
+    }
+  }
+
+  const panelPair = panel != null ? team[panel] : undefined;
+  const panelRec = panelPair ? byId.get(panelPair.id) : undefined;
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <TeamGearSelect value={teamGear} onChange={onTeamGear} firstType={firstType} disabled={!editable} />
+        {editable ? (
+          <Button variant="outline" size="sm" className="ml-auto h-9 pointer-coarse:min-h-11" disabled={!enginePairs || !team.length || importing}
+            title="照我在「拍組」頁記的寶數 / 星數 / 等級 / 石盤 / EX 體系 / 潛能" onClick={importMine}>
+            <Download className="h-4 w-4" />
+            {importing ? "讀取中…" : "帶入我的練度"}
+          </Button>
+        ) : null}
+      </div>
+
+      <div className="grid grid-cols-3 gap-3">
+        {Array.from({ length: MAX }, (_, i) => {
+          const p = team[i];
+          if (!p) {
+            return (
+              <button key={i} type="button" disabled={!editable} onClick={() => setPicking(ADD)}
+                className={cn(
+                  "mx-auto flex aspect-square w-24 flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed text-muted-foreground transition-all",
+                  "hover:border-primary/60 hover:bg-accent/40 hover:text-foreground active:scale-95 disabled:pointer-events-none disabled:opacity-40",
+                  adding && i === team.length && "border-primary bg-accent/50 text-foreground"
+                )}>
+                <Plus className="h-5 w-5" />
+                <span className="text-[11px]">加拍組</span>
+              </button>
+            );
+          }
+          const rec = byId.get(p.id);
+          const eng = enginePairs?.[i] ?? null;
+          const st = effState(p, eng);
+          const pot = eng ? effPotential(p, eng) : undefined;
+          const potInfo = pot != null ? potentialIndex(common, eng?.special, general).get(pot) : null;
+          return (
+            <div key={`${i}:${p.id}`} className="flex min-w-0 flex-col items-center gap-1">
+              {rec ? (
+                <button type="button" onClick={() => setPanel(i)} title="練度 / 潛能 / 裝備"
+                  className={cn("block rounded-xl transition-transform hover:-translate-y-0.5 active:scale-95", (panel === i || picking === i) && "ring-2 ring-primary ring-offset-2 ring-offset-background")}>
+                  <SyncPairCard pair={rec} size="sm" showName={false} minimal eager
+                    promotion={st?.currentRarity}
+                    potential={st ? Math.min(5, st.bonusLevel) : undefined}
+                    superAwakening={st && st.bonusLevel > 5 ? st.bonusLevel - 5 : 0}
+                    awakenable={rec.hasAwakening} exRoleUnlocked={st?.exRoleEnabled} level={st?.level} />
+                </button>
+              ) : (
+                <Sk className="h-24 w-24 rounded-xl" />
+              )}
+              <span className="line-clamp-2 h-[2.5em] w-full text-center text-[11px] leading-tight">{rec ? pairName(rec) : ""}</span>
+              {/* 潛能 (一行); 這一對自己穿了裝備才多一行 */}
+              <span className="flex h-4 w-full min-w-0 items-center justify-center gap-1 text-[10px] text-muted-foreground" title={potInfo?.o.desc}>
+                {eng == null ? (
+                  <Sk className="h-2.5 w-16" />
+                ) : potInfo ? (
+                  <>
+                    <CookieIcon src={potInfo.icon} className="h-4 w-4" />
+                    <span className="truncate">{potInfo.o.name}</span>
+                  </>
+                ) : (
+                  <span className="truncate">不帶潛能</span>
+                )}
+              </span>
+              {p.gear ? (
+                <span className="w-full truncate text-center text-[10px] text-muted-foreground">
+                  {pairGearLabel(p.gear, teamGearLabel(teamGear, firstType), rec ? idOfType(rec.type) : null)}
+                </span>
+              ) : null}
+              <button type="button" disabled={!editable || ord[i] === 1} onClick={() => onOrder(i)}
+                title={ord[i] === 1 ? "敵方單體攻擊先打這一對" : "點一下設為迎擊 1"}
+                className={cn(
+                  "rounded-full border px-2.5 py-0.5 text-xs tabular-nums transition-colors pointer-coarse:min-h-11 disabled:cursor-default",
+                  ord[i] === 1 ? "border-primary bg-primary/10 font-semibold" : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                )}>
+                迎擊 {ord[i]}
+              </button>
+            </div>
+          );
+        })}
+      </div>
+
+      {picking != null && editable ? (
+        catalog.length ? (
+          <PairSearchPanel
+            key={`${picking}:${weakType ?? "all"}`}
+            className="bg-muted/30"
+            catalog={catalog}
+            chosen={chosen}
+            full={adding && team.length >= MAX}
+            countLabel={adding ? `已選 ${team.length}/${MAX}` : "換一對"}
+            onToggle={togglePick}
+            onClose={() => setPicking(null)}
+            filterType={weakType ?? undefined}
+          />
+        ) : (
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(6rem,1fr))] gap-2 rounded-xl border p-2.5" aria-busy>
+            {Array.from({ length: 12 }, (_, i) => (
+              <div key={i} className="flex flex-col items-center gap-0.5 p-1">
+                <Sk className="h-24 w-24 rounded-xl" delay={i * 100} />
+                <Sk className="mt-0.5 h-2 w-20" delay={i * 100} />
+              </div>
+            ))}
+          </div>
+        )
+      ) : null}
+
+      <SidePanel open={panel != null && !!panelPair && !!panelRec} onClose={() => setPanel(null)} title={panelRec ? pairName(panelRec) : undefined}>
+        {panel != null && panelPair && panelRec ? (
+          <PairSettings key={`${panel}:${panelPair.id}`} rec={panelRec} axis={panelPair} engine={enginePairs?.[panel] ?? null}
+            common={common} general={general} gearMeta={info?.gear} teamGear={teamGear} firstType={firstType} editable={editable}
+            onPair={(patch) => onPair(panel, patch)}
+            onReplace={() => { setPanel(null); setPicking(panel); }}
+            onRemove={() => { setPanel(null); onRemove(panel); }} />
+        ) : null}
+      </SidePanel>
+    </div>
+  );
 }
