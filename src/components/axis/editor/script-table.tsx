@@ -4,7 +4,7 @@
 //   每一列 = 一招 (誰 / 什麼招 / 倒數 / 傷害); 右邊每一欄 = 一個效果 (領域 / 天氣 / 鬥陣 / 對手異常…), 色塊 = 這一招吃得到
 //   微調: 點一格 = 這一招開 / 關; 按住拖 = 一次蓋一段 (效果條蓋到哪一招); 點一列 = 展開這一招的細節 (旗標 / 效果開關 / 傷害怎麼來的)
 //   規則都在 lib/axis/spans.ts (動一格 = 整個 key 釘下來, 沒動的照引擎)
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, RotateCcw, Trash2 } from "lucide-react";
 
 import { cardImageUrl } from "@/components/sync-pair-card";
@@ -52,8 +52,20 @@ export function ScriptTable({ doc, pairs, result, stale, catalogById, editable, 
     setDrag(null);
     edit((doc) => ({ ...doc, spans: paint(doc.spans, engineSpans, d.col, d.from, d.to, d.on, doc.script.length) }));
   };
+  // 手指: 在效果欄上滑 = 捲頁面 (不是塗色), 點一下 = 這一格開 / 關; 滑鼠 / 筆: 按住拖 = 一次蓋一段
+  const tap = useRef<{ id: number; col: SpanCol; i: number; x: number; y: number } | null>(null);
+  const onCellUp = (e: React.PointerEvent) => {
+    const t = tap.current;
+    tap.current = null;
+    if (!t || t.id !== e.pointerId || Math.hypot(e.clientX - t.x, e.clientY - t.y) > 10) return;
+    edit((doc) => ({ ...doc, spans: paint(doc.spans, engineSpans, t.col, t.i, t.i, !covers(eff, t.col, t.i), doc.script.length) }));
+  };
   const onCellDown = (e: React.PointerEvent, col: SpanCol, i: number) => {
     if (!editable) return;
+    if (e.pointerType === "touch") {
+      tap.current = { id: e.pointerId, col, i, x: e.clientX, y: e.clientY };
+      return;
+    }
     e.preventDefault();
     (e.currentTarget as HTMLElement).releasePointerCapture?.(e.pointerId);
     setDrag({ col, from: i, to: i, on: !covers(eff, col, i) });
@@ -89,7 +101,10 @@ export function ScriptTable({ doc, pairs, result, stale, catalogById, editable, 
         onPointerMove={onGridMove}
         onPointerUp={commit}
         onPointerLeave={() => drag && commit()}
-        onPointerCancel={() => setDrag(null)}
+        onPointerCancel={() => {
+          tap.current = null;
+          setDrag(null);
+        }}
       >
         {/* 表頭: 效果欄的名字直寫 */}
         <div className="flex items-end border-b px-3 py-1.5 text-xs text-muted-foreground">出招</div>
@@ -128,7 +143,8 @@ export function ScriptTable({ doc, pairs, result, stale, catalogById, editable, 
                     data-col={c.id}
                     data-row={i}
                     onPointerDown={(e) => onCellDown(e, c, i)}
-                    className={cn("relative flex justify-center border-l", open ? "bg-accent/60" : "", editable && "cursor-pointer touch-none hover:bg-accent")}
+                    onPointerUp={onCellUp}
+                    className={cn("relative flex justify-center border-l", open ? "bg-accent/60" : "", editable && "cursor-pointer hover:bg-accent")}
                     title={`${c.label}: ${on ? "吃得到" : "吃不到"}`}
                   >
                     {on && (
