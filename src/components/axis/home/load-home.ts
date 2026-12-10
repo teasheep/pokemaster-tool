@@ -1,0 +1,121 @@
+import "server-only";
+
+// 排軸工具首頁的資料 (mango, 2026-12-10): 我的軸 / 道館成員分享的軸 (axes 表) + 影片軸 (引擎的軸庫)
+//   axes 表一律走 lib/axis/rows.ts 的 listAxes (gym 的; 首頁與排軸頁共用一份查詢, 不另寫)
+//   一律不丟例外 —— 引擎沒開 / 表讀不到時, 那一塊空著, 頁面照樣畫得出來
+import type { EngineStages, VideoAxis } from "@/lib/axis/engine-types";
+import { engine } from "@/lib/axis/engine";
+import { listAxes, type AxisRow } from "@/lib/axis/rows";
+import { getMyGyms } from "@/lib/gym/queries";
+import { loadPairsForClient } from "@/lib/pairs/loader";
+import type { ClientPairRecord } from "@/lib/pairs/types";
+import { createClient } from "@/lib/supabase/server";
+
+import { docFaces, videoFaces, type AxisCardData } from "./card-data";
+import { stageText, type TrainerNames } from "./stage-text";
+
+export type AxesHomeData = {
+  mine: AxisCardData[];
+  shared: AxisCardData[];
+  videos: AxisCardData[];
+  /** 卡片上用到的拍組 (圖鑑子集) */
+  catalog: ClientPairRecord[];
+  /** 頭目訓練家 actorId → 名字 (選關卡用; 圖鑑查得到的才有) */
+  trainerNames: TrainerNames;
+  /** 有沒有加入道館 (沒有就不畫「道館成員分享的軸」) */
+  hasGym: boolean;
+};
+
+/** @param demo 本機看版面: 我的軸 / 道館的軸換成 demo.ts 的假資料 (影片軸照樣是引擎的) */
+export async function loadAxesHome(userId: string, { demo = false }: { demo?: boolean } = {}): Promise<AxesHomeData> {
+  const supabase = await createClient();
+  const [eng, real, gyms, fullCatalog] = await Promise.all([
+    engine()
+      .then(async (e) => {
+        const [sf, vids] = await Promise.all([e.stages().catch(() => null), e.videos().catch(() => null)]);
+        return { sf, vids };
+      })
+      .catch(() => ({ sf: null, vids: null })),
+    demo
+      ? ([] as AxisRow[])
+      : listAxes(supabase, userId).catch((err) => {
+          console.error("[axes] listAxes:", (err as Error)?.message ?? err);
+          return [] as AxisRow[];
+        }),
+    getMyGyms().catch(() => []),
+    loadPairsForClient().catch(() => [] as ClientPairRecord[]),
+  ]);
+  const rows = demo ? (await import("./demo")).demoRows(gyms[0]?.id ?? "demo-gym") : real;
+  const sf: EngineStages | null = eng.sf;
+  const videoList: VideoAxis[] = (eng.vids?.axes ?? []).filter((v) => v.site && /^https?:\/\//.test(v.source?.url ?? ""));
+  // 軸庫自己帶的期別 (關卡清單已經拿掉的舊一期每週傷害挑戰; 沒帶就退回只寫種類)
+  const videoDcs = ((eng.vids as { dcs?: EngineStages["dcs"] } | null)?.dcs ?? []).filter((d) => d && Array.isArray(d.stages));
+
+  const trainerNames = namesOf(fullCatalog, sf);
+  const gymName = new Map(gyms.map((g) => [g.id, g.name]));
+  const multiGym = gyms.length > 1;
+  const fromRow = (r: AxisRow): AxisCardData => ({
+    key: r.id,
+    kind: r.mine ? "mine" : "shared",
+    id: r.id,
+    videoId: null,
+    dcId: r.dcId,
+    stage: r.stage,
+    label: stageText(r.dcId, r.stage, sf, trainerNames, videoDcs),
+    title: r.title,
+    score: r.score,
+    faces: docFaces(r.doc),
+    author: r.mine ? null : r.author,
+    channel: null,
+    visibility: r.visibility,
+    gymName: multiGym && r.gymId ? (gymName.get(r.gymId) ?? null) : null,
+    videoUrl: r.videoUrl,
+  });
+  // RLS 只回「自己的 + 分享到我道館的」, 所以不是我的 = 道館成員分享的
+  const mine = rows.filter((r) => r.mine).map(fromRow);
+  const shared = rows.filter((r) => !r.mine).map(fromRow);
+  const videos: AxisCardData[] = videoList.map((v) => ({
+    key: `video:${v.id}`,
+    kind: "video",
+    id: null,
+    videoId: v.id,
+    dcId: v.site!.dcId,
+    stage: v.site!.stage,
+    label: stageText(v.site!.dcId, v.site!.stage, sf, trainerNames, videoDcs),
+    title: v.title,
+    score: v.score,
+    faces: videoFaces(v),
+    author: null,
+    channel: v.source.author?.trim() || null,
+    visibility: null,
+    gymName: null,
+    videoUrl: v.source.url,
+  }));
+
+  const used = new Set([...mine, ...shared, ...videos].flatMap((c) => c.faces.map((f) => f.pairId)));
+  return {
+    mine,
+    shared,
+    videos,
+    catalog: fullCatalog.filter((p) => used.has(p.pairId)),
+    trainerNames,
+    hasGym: gyms.length > 0 || demo,
+  };
+}
+
+/** 關卡清單上出現的頭目訓練家 → 圖鑑裡最常見的那個名字 (同一個 actorId 的拍組多半同名; 變體名不會贏) */
+function namesOf(catalog: ClientPairRecord[], sf: EngineStages | null): TrainerNames {
+  if (!sf) return {};
+  const want = new Set<string>();
+  for (const d of [...sf.dcs, ...(sf.gvg ?? [])]) for (const st of d.stages) for (const f of st.foes as { trainer?: string | null }[]) if (f.trainer) want.add(f.trainer);
+  const votes = new Map<string, Map<string, number>>();
+  for (const p of catalog) {
+    if (!want.has(p.trainerId) || !p.trainerNameZh) continue;
+    const m = votes.get(p.trainerId) ?? new Map<string, number>();
+    m.set(p.trainerNameZh, (m.get(p.trainerNameZh) ?? 0) + 1);
+    votes.set(p.trainerId, m);
+  }
+  const out: TrainerNames = {};
+  for (const [actor, m] of votes) out[actor] = [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].length - b[0].length)[0][0];
+  return out;
+}

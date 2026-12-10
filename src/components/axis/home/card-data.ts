@@ -1,0 +1,42 @@
+// 排軸工具首頁: 一份軸 = 一張卡要的資料 (mango, 2026-12-10)
+//   我的軸 / 道館成員分享的軸 (axes 表, 讀寫一律 lib/axis/rows.ts) 與影片軸 (引擎的軸庫) 長相一樣,
+//   都先轉成 AxisCardData 再畫 —— 只送卡片用得到的, 整份 doc (出招最多 400 招) 不進 client
+//   ⚠ 這個檔不可以標 "use client": server 的 load-home.ts 用它組卡片
+import type { AxisDoc } from "@/lib/axis/doc";
+import type { PairState, VideoAxis } from "@/lib/axis/engine-types";
+import type { AxisRow, AxisVisibility } from "@/lib/axis/rows";
+import type { StageText } from "./stage-text";
+
+/** 卡片上的一對拍組: 這份軸的練度 (沒改過 = 引擎預設, 卡片上不標寶數與星數) */
+export type AxisFace = { pairId: string; grade: number | null; star: number | null };
+
+export type AxisCardData = {
+  key: string;
+  kind: "mine" | "shared" | "video";
+  /** axes.id (影片軸沒有: 點了 = 複製一份變成自己的) */
+  id: string | null;
+  /** 影片軸在引擎軸庫裡的 id */
+  videoId: string | null;
+  dcId: string;
+  stage: number;
+  label: StageText;
+  title: string;
+  score: number | null;
+  faces: AxisFace[];
+  /** 道館成員分享的軸: 誰建的 */
+  author: AxisRow["author"];
+  /** 影片軸: 影片是誰的 (頻道名; 不是道館成員, 不畫頭像) */
+  channel: string | null;
+  visibility: AxisVisibility | null;
+  /** 分享到哪一館 (加入不只一館時才寫) */
+  gymName: string | null;
+  videoUrl: string | null;
+};
+
+/** 引擎的 bonusLevel 跟站上的寶數同一條軸: 1-5 = 寶1-5, 6-10 = 超覺醒1-5 (components/axis/team/team-state.ts) */
+export function faceOf(id: string, state: PairState | null | undefined): AxisFace {
+  return { pairId: String(id), grade: state?.bonusLevel ?? null, star: state?.currentRarity ?? null };
+}
+
+export const docFaces = (doc: AxisDoc): AxisFace[] => doc.team.slice(0, 3).map((p) => faceOf(p.id, p.state));
+export const videoFaces = (v: VideoAxis): AxisFace[] => v.team.slice(0, 3).map((p) => faceOf(p.id, p.state));
