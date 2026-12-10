@@ -5,8 +5,10 @@
 //   挑拍組 = 站上的搜尋面板 (PairSearchPanel, 跟隊伍庫同一個), 候選是整本圖鑑, 預設篩這一關的弱點屬性
 //   一對的設定 = 側板 (SidePanel, 手機 bottom sheet), 內容在 pair-settings.tsx
 //   ⚠ onPair 可能在同一個 tick 對好幾對各呼叫一次 (「帶入我的練度」): 接的那一邊要用 functional setState
-import { useMemo, useState } from "react";
-import { Download, Plus } from "lucide-react";
+//   每一格上面寫位置 (左翼 / 中鋒 / 右翼, 遊戲編隊的叫法; 迎擊順位另外一顆), 下面一條這一對打了幾成 (share, 排軸頁算好給)
+//   requestPick: 排軸頁的戰鬥畫面點了空的拍組格 → 這裡打開挑拍組並捲過來 (n 每次 +1 = 每點一次都要開)
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Download, Plus, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
 
 import { PairSearchPanel } from "@/components/gym/pair-picker";
@@ -16,7 +18,7 @@ import { SyncPairCard } from "@/components/sync-pair-card";
 import { Button } from "@/components/ui/button";
 import { SidePanel } from "@/components/ui/side-panel";
 import type { AxisPair } from "@/lib/axis/doc";
-import type { EnginePair, EngineStageInfo, TeamGear } from "@/lib/axis/engine-types";
+import type { EnginePair, EngineStageInfo, GridIssue, TeamGear } from "@/lib/axis/engine-types";
 import { pairName } from "@/lib/pairs/name";
 import { cn } from "@/lib/utils";
 import { readMyCollection, useFullCatalog, useGeneralPotentials } from "./data";
@@ -40,6 +42,12 @@ export type TeamBuilderProps = {
   pairs: EnginePair[] | null;
   /** 別人的軸 / 影片軸: 只能看 */
   readOnly?: boolean;
+  /** 每一對打出幾成傷害 (0..1, 索引 = team 的順序); 還沒算出來 = 不給 */
+  share?: number[];
+  /** 引擎回的「石盤不合目前練度」(result.gridIssues): 那一對標 ⚠, 點了開側板 (盤上會標是哪幾格) */
+  gridIssues?: GridIssue[];
+  /** 排軸頁要求打開挑拍組 (戰鬥畫面上點了空的拍組格): k = 第幾格 (>= team.length = 加一對), n 每次 +1 */
+  requestPick?: { k: number; n: number };
   /** k >= team.length = 加一對; k < team.length = 換掉那一對 */
   onPick: (k: number, id: string) => void;
   onRemove: (k: number) => void;
@@ -51,10 +59,12 @@ export type TeamBuilderProps = {
 };
 
 const MAX = 3;
+/** 位置 (遊戲編隊的叫法, 跟 sim 的 SLOT_ZH 同一套) */
+const SLOT = ["左翼", "中鋒", "右翼"] as const;
 /** picking 的「加拍組」(不是某一格: 加完一對之後 team.length 會變, 存索引會變成「換掉那一對」) */
 const ADD = -1;
 
-export function TeamBuilder({ info, team, orders, teamGear, pairs, readOnly, onPick, onRemove, onPair, onOrder, onTeamGear }: TeamBuilderProps) {
+export function TeamBuilder({ info, team, orders, teamGear, pairs, readOnly, share, gridIssues, requestPick, onPick, onRemove, onPair, onOrder, onTeamGear }: TeamBuilderProps) {
   const catalog = useFullCatalog();
   const byId = useMemo(() => new Map(catalog.map((p) => [p.pairId, p])), [catalog]);
   const general = useGeneralPotentials();
@@ -63,6 +73,22 @@ export function TeamBuilder({ info, team, orders, teamGear, pairs, readOnly, onP
   /** 側板開著的那一對 */
   const [panel, setPanel] = useState<number | null>(null);
   const [importing, setImporting] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  // 排軸頁要求挑拍組: n 變了才開 (掛上來那一下不開); 「上一次的 props」那個寫法, 不在 effect 裡 setState
+  const [seenReq, setSeenReq] = useState(requestPick?.n);
+  if (requestPick && requestPick.n !== seenReq) {
+    setSeenReq(requestPick.n);
+    if (!readOnly) setPicking(requestPick.k < team.length ? requestPick.k : ADD);
+  }
+  const scrolledReq = useRef(requestPick?.n);
+  useEffect(() => {
+    if (!requestPick || requestPick.n === scrolledReq.current) return;
+    scrolledReq.current = requestPick.n;
+    if (readOnly) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    rootRef.current?.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" });
+  }, [requestPick, readOnly]);
 
   /** 引擎回的跟現在的隊伍對得上才用 (換拍組後還在重讀的那一下 = 當作還沒讀到) */
   const enginePairs = pairs && pairs.length === team.length && pairs.every((e, k) => e.id === team[k]!.id) ? pairs : null;
@@ -133,7 +159,7 @@ export function TeamBuilder({ info, team, orders, teamGear, pairs, readOnly, onP
 
   return (
     // 桌機的排軸頁是整頁寬: 三對拉滿會散成三個角落, 收成一塊置中 (像遊戲的編隊畫面)
-    <div className="space-y-3 sm:mx-auto sm:max-w-xl">
+    <div ref={rootRef} className="scroll-mt-4 space-y-3 sm:mx-auto sm:max-w-xl">
       <div className="flex flex-wrap items-center gap-2">
         <TeamGearSelect value={teamGear} onChange={onTeamGear} firstType={firstType} disabled={!editable} />
         {editable ? (
@@ -150,15 +176,18 @@ export function TeamBuilder({ info, team, orders, teamGear, pairs, readOnly, onP
           const p = team[i];
           if (!p) {
             return (
-              <button key={i} type="button" disabled={!editable} onClick={() => setPicking(ADD)}
-                className={cn(
-                  "mx-auto flex aspect-square w-24 flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed text-muted-foreground transition-all",
-                  "hover:border-primary/60 hover:bg-accent/40 hover:text-foreground active:scale-95 disabled:pointer-events-none disabled:opacity-40",
-                  adding && i === team.length && "border-primary bg-accent/50 text-foreground"
-                )}>
-                <Plus className="h-5 w-5" />
-                <span className="text-[11px]">加拍組</span>
-              </button>
+              <div key={i} className="flex min-w-0 flex-col items-center gap-1">
+                <SlotLabel i={i} />
+                <button type="button" disabled={!editable} onClick={() => setPicking(ADD)}
+                  className={cn(
+                    "flex aspect-square w-24 flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed text-muted-foreground transition-all",
+                    "hover:border-primary/60 hover:bg-accent/40 hover:text-foreground active:scale-95 disabled:pointer-events-none disabled:opacity-40",
+                    adding && i === team.length && "border-primary bg-accent/50 text-foreground"
+                  )}>
+                  <Plus className="h-5 w-5" />
+                  <span className="text-[11px]">加拍組</span>
+                </button>
+              </div>
             );
           }
           const rec = byId.get(p.id);
@@ -166,8 +195,20 @@ export function TeamBuilder({ info, team, orders, teamGear, pairs, readOnly, onP
           const st = effState(p, eng);
           const pot = eng ? effPotential(p, eng) : undefined;
           const potInfo = pot != null ? potentialIndex(common, eng?.special, general).get(pot) : null;
+          const issue = gridIssues?.find((g) => g.actor === i);
+          const sh = share?.[i];
           return (
             <div key={`${i}:${p.id}`} className="flex min-w-0 flex-col items-center gap-1">
+              <SlotLabel i={i}>
+                {issue ? (
+                  <button type="button" onClick={() => setPanel(i)}
+                    title={`石盤不合目前練度, 分數偏高 —— 點開看是哪幾格${issue.used > issue.energy ? `\n能量 ${issue.used} / ${issue.energy}` : ""}`}
+                    aria-label="石盤不合目前練度"
+                    className="relative grid h-5 w-5 place-items-center rounded-full text-amber-600 after:absolute after:-inset-3 after:content-[''] hover:bg-accent dark:text-amber-400">
+                    <TriangleAlert className="h-3.5 w-3.5" />
+                  </button>
+                ) : null}
+              </SlotLabel>
               {rec ? (
                 <button type="button" onClick={() => setPanel(i)} title="練度 / 潛能 / 裝備"
                   className={cn("block rounded-xl transition-transform hover:-translate-y-0.5 active:scale-95", (panel === i || picking === i) && "ring-2 ring-primary ring-offset-2 ring-offset-background")}>
@@ -208,6 +249,18 @@ export function TeamBuilder({ info, team, orders, teamGear, pairs, readOnly, onP
                 )}>
                 迎擊 {ord[i]}
               </button>
+              {/* 打了幾成 (還沒算出來也留著這一行, 算好時底下才不會跳一下) */}
+              <div className="flex h-4 w-full items-center gap-1.5 px-1" title={sh != null ? `這一對打了全隊的 ${Math.round(sh * 100)}%` : undefined}>
+                {sh != null ? (
+                  <>
+                    <div className="h-[3px] min-w-0 flex-1 overflow-hidden rounded-full bg-muted">
+                      <div className="h-full w-full origin-left rounded-full bg-foreground/70 transition-transform duration-500 motion-reduce:transition-none"
+                        style={{ transform: `scaleX(${Math.max(0.02, Math.min(1, sh))})` }} />
+                    </div>
+                    <span className="w-8 shrink-0 text-right text-[10px] tabular-nums text-muted-foreground">{Math.round(sh * 100)}%</span>
+                  </>
+                ) : null}
+              </div>
             </div>
           );
         })}
@@ -247,6 +300,16 @@ export function TeamBuilder({ info, team, orders, teamGear, pairs, readOnly, onP
             onRemove={() => { setPanel(null); onRemove(panel); }} />
         ) : null}
       </SidePanel>
+    </div>
+  );
+}
+
+/** 一格上面的位置 (左翼 / 中鋒 / 右翼); children = 右邊的小標記 (石盤 ⚠) */
+function SlotLabel({ i, children }: { i: number; children?: ReactNode }) {
+  return (
+    <div className="relative flex h-5 w-full items-center justify-center">
+      <span className="text-[11px] font-medium tracking-widest text-muted-foreground">{SLOT[i]}</span>
+      {children ? <span className="absolute right-0 top-0">{children}</span> : null}
     </div>
   );
 }

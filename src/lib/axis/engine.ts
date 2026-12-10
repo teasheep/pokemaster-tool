@@ -18,7 +18,8 @@ export type EngineRpc = {
   videos(): Promise<{ axes: VideoAxis[]; dcs?: EngineStages["dcs"] }>;
   stage(dcId: string, stage: number): Promise<EngineStageInfo>;
   potentials(): Promise<PotentialGroup[]>;
-  team(dcId: string, stage: number, team: { id: string; potential?: number | null; grid?: string[] }[]): Promise<EnginePair[]>;
+  /** state = 使用者改過的寶數 / 段數 (sim d43573ec / sim-e5dk): 預設石盤照這個練度配 (寶數不夠的不點、能量不超過上限); 沒給 = 引擎的預設練度 */
+  team(dcId: string, stage: number, team: { id: string; potential?: number | null; grid?: string[]; state?: { bonusLevel?: number; syncGrid?: number } }[]): Promise<EnginePair[]>;
   run(body: EngineRunBody): Promise<EngineResult>;
   /** 一對的整張石盤 (隊伍側板自己點格子; sim 2ac6ce9c / sim-fwyc): bonusLevel 1..10, syncGrid 0..5 (null = 寶數允許的最高段); 不帶高手石盤 */
   grid(pairId: string, bonusLevel: number, syncGrid?: number | null): Promise<GridBoard>;
@@ -79,7 +80,11 @@ export function toRunBody(doc: AxisDoc, pairs: EnginePair[]): EngineRunBody | nu
 export async function runDoc(doc: AxisDoc): Promise<{ pairs: EnginePair[]; result: EngineResult | null }> {
   if (!doc.team.length) return { pairs: [], result: null };
   const e = await engine();
-  const pairs = await e.team(doc.dcId, doc.stage, doc.team.map((p) => ({ id: p.id, ...(p.potential !== undefined ? { potential: p.potential } : {}), ...(p.grid ? { grid: p.grid } : {}) })));
+  // 使用者改過練度就帶寶數 / 段數: 沒改過石盤時, 預設石盤要跟著練度 (不然降了寶數還在用寶5 / 70 的格子, 分數偏高)
+  const pairs = await e.team(doc.dcId, doc.stage, doc.team.map((p) => ({
+    id: p.id, ...(p.potential !== undefined ? { potential: p.potential } : {}), ...(p.grid ? { grid: p.grid } : {}),
+    ...(p.state ? { state: { bonusLevel: p.state.bonusLevel, ...(p.state.syncGrid != null ? { syncGrid: p.state.syncGrid } : {}) } } : {}),
+  })));
   const body = toRunBody(doc, pairs);
   if (!body || !doc.script.length) return { pairs, result: null };
   return { pairs, result: await e.run(body) };

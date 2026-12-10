@@ -96,7 +96,11 @@ export type EngineResult = {
   perFoe?: number[];
   /** 引擎指紋 (存軸時記下來; 引擎改版後要重算) */
   engine?: string;
+  /** 使用者自己點的石盤不合這一對的練度 (寶數不夠 / 能量超過 / 沒連到中心): 引擎照樣算 (不偷砍) → 分數偏高; 全部合規則就沒有這個欄位 (sim d43573ec) */
+  gridIssues?: GridIssue[];
 };
+/** actor = 第幾對 (0..2); used / energy = 用了 / 上限; errors = 繁中 (「寶數不夠 <格子 id>」「能量超過上限 68/66」「沒有連到中心 <格子 id>」) */
+export type GridIssue = { actor: number; used: number; energy: number; errors: string[] };
 
 /** 關卡清單 (選關卡用) */
 export type EngineStage = { i: number; weak: string; weakId: number; npcs: number; theme: string; enemy: string; foes: { monster: string; name: string; weakId?: number; stat?: number[] }[] };
