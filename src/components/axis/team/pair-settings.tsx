@@ -2,7 +2,7 @@
 
 // 排軸工具 · 一對的設定 (側板內容; 手機 = bottom sheet): 練度 / 潛能 / 裝備 + 換掉 / 拿掉
 //   練度的欄位與下拉照拍組側板 (components/pair-edit-panel.tsx) —— 寶數與超覺醒同一個下拉、星數從原始星級升到 6★EX、
-//   等級 / 拍檔石盤 / EX 體系; 石盤格子先不給編 (用引擎預設 pairs[k].grid)
+//   等級 / 拍檔石盤 / EX 體系; 石盤格子 (點了哪幾格) 在「石盤」那一段, 沒改過 = 引擎的預設 (pairs[k].grid)
 //   值一律「使用者改過的 > 引擎預設」; 改過的那一段標題旁邊有「預設」可以退回去
 import { Repeat, RotateCcw, Trash2 } from "lucide-react";
 
@@ -16,6 +16,9 @@ import type { EnginePair, GearMeta, PairState, PotentialGroup, PotentialOpt, Tea
 import type { ClientPairRecord } from "@/lib/pairs/types";
 import { cn } from "@/lib/utils";
 import { PairGearEditor, pairGearLabel, teamGearLabel } from "./gear";
+import { useGridBoard } from "./data";
+import { GridBoardView } from "./grid-board";
+import { gridCap, manualOf } from "./grid-state";
 import { PotentialSelect } from "./potential-select";
 import { Sk } from "@/components/skeletons";
 import { effPotential, gradeOptions, gradeText, gridLabel, gridMaxOf, gridOf, idOfType, levelOptions, nextState, starOptions } from "./team-state";
@@ -81,6 +84,7 @@ export function PairSettings({ rec, axis, engine, common, general, gearMeta, tea
   const pairType = idOfType(rec.type);
   const exRoleKey = roleAssetToRole(rec.exRole);
   const teamLabel = teamGearLabel(teamGear, firstType);
+  const grid = useGridBoard(rec.pairId, state?.bonusLevel ?? null);
 
   return (
     <div className="space-y-4">
@@ -143,6 +147,18 @@ export function PairSettings({ rec, axis, engine, common, general, gearMeta, tea
           <div className="grid grid-cols-2 gap-3">
             {Array.from({ length: 4 }, (_, i) => <Sk key={i} className="h-14 rounded-md" delay={i * 80} />)}
           </div>
+        )}
+      </Section>
+
+      <Section title="石盤" onReset={editable && axis.grid ? () => onPair({ grid: null }) : undefined}>
+        {state && grid.board ? (
+          <GridBoardView cells={grid.board.cells} bonusLevel={state.bonusLevel} cap={gridCap(gridOf(state))} editable={editable}
+            picked={manualOf(grid.board.cells, axis.grid ?? engine?.grid ?? [])}
+            onChange={(g) => onPair({ grid: g })} />
+        ) : grid.error ? (
+          <p className="text-xs text-muted-foreground">{grid.error}</p>
+        ) : (
+          <Sk className="mx-auto aspect-square w-full max-w-xs rounded-xl" />
         )}
       </Section>
 

@@ -1,5 +1,5 @@
 // 排軸工具: 前端拿引擎資料的唯一入口 (/api/axis/<op>) —— 引擎本身在 sim 那邊 (lib/axis/engine.ts)
-//   GET  stages / index / videos / potentials / stage?dc=&s=
+//   GET  stages / index / videos / potentials / stage?dc=&s= / grid?id=&b=&s= (一對的整張石盤, s = 石盤段數 0..5 可省)
 //   POST team { dcId, stage, team: [{ id, potential?, grid? }] } → 三對的招式與預設練度
 //   POST run  { doc: AxisDoc }                                    → { pairs, result } (沒改過的練度 / 潛能 / 石盤用引擎預設)
 //   授權: 要登入 (不在 middleware 的 PUBLIC_ROUTES; 這裡自己再擋一次, AGENTS「middleware 樂觀放行」)
@@ -29,6 +29,12 @@ export async function GET(req: Request, ctx: { params: Promise<{ op: string }> }
       const dc = url.searchParams.get("dc"), s = Number(url.searchParams.get("s") ?? 0);
       if (!dc || !Number.isInteger(s) || s < 0 || s > 20) return bad("關卡不對");
       return ok(await e.stage(dc, s), "private, max-age=300");
+    }
+    if (op === "grid") {
+      const id = url.searchParams.get("id") ?? "", b = Number(url.searchParams.get("b") ?? 5), s = url.searchParams.get("s");
+      if (!/^\d{6,14}$/.test(id) || !Number.isInteger(b) || b < 1 || b > 10) return bad("拍組 / 寶數不對");
+      if (s != null && !/^[0-5]$/.test(s)) return bad("石盤段數不對");
+      return ok(await e.grid(id, b, s == null ? null : Number(s)), "private, max-age=3600");
     }
     return bad("沒有這個資料", 404);
   } catch (err) {

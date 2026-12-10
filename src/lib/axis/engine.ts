@@ -8,6 +8,7 @@
 import type { AxisDoc } from "./doc";
 import { defaultOrders } from "./doc";
 import type { EngineEventIndex, EnginePair, EngineResult, EngineStageInfo, EngineStages, PotentialGroup, VideoAxis } from "./engine-types";
+import type { GridBoard } from "@/components/axis/team/grid-state";
 
 /** sim 的 poma-engine RPC 入口 (WorkerEntrypoint) 的方法 —— 跟 sim 約好的名字, 改要兩邊一起改 */
 export type EngineRpc = {
@@ -19,6 +20,8 @@ export type EngineRpc = {
   potentials(): Promise<PotentialGroup[]>;
   team(dcId: string, stage: number, team: { id: string; potential?: number | null; grid?: string[] }[]): Promise<EnginePair[]>;
   run(body: EngineRunBody): Promise<EngineResult>;
+  /** 一對的整張石盤 (隊伍側板自己點格子; sim 2ac6ce9c / sim-fwyc): bonusLevel 1..10, syncGrid 0..5 (null = 寶數允許的最高段); 不帶高手石盤 */
+  grid(pairId: string, bonusLevel: number, syncGrid?: number | null): Promise<GridBoard>;
 };
 export type EngineRunBody = {
   dcId: string; stage: number; gear: AxisDoc["teamGear"];
@@ -51,7 +54,7 @@ export async function engine(): Promise<EngineRpc> {
         throw new Error(msg);
       }
     }) as EngineRpc[K];
-  return { stages: wrap("stages"), index: wrap("index"), videos: wrap("videos"), stage: wrap("stage"), potentials: wrap("potentials"), team: wrap("team"), run: wrap("run") };
+  return { stages: wrap("stages"), index: wrap("index"), videos: wrap("videos"), stage: wrap("stage"), potentials: wrap("potentials"), team: wrap("team"), run: wrap("run"), grid: wrap("grid") };
 }
 
 /** 一份軸 → 引擎要的格式 (沒改過的練度 / 潛能 / 石盤用引擎的預設) */

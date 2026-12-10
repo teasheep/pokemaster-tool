@@ -8,6 +8,7 @@ import { CATALOG_VERSION } from "@/data/catalog-version";
 import type { PotentialGroup } from "@/lib/axis/engine-types";
 import { createClient } from "@/lib/supabase/client";
 import type { ClientPairRecord } from "@/lib/pairs/types";
+import type { GridBoard } from "./grid-state";
 import type { CollectionPick } from "./team-state";
 
 const NO_SUBSET: ClientPairRecord[] = [];
@@ -40,6 +41,40 @@ export function useGeneralPotentials(enabled = true): PotentialGroup[] | null {
     };
   }, [enabled]);
   return data;
+}
+
+const gridCache = new Map<string, Promise<GridBoard>>();
+export type GridLoad = { board: GridBoard | null; error: string | null };
+/**
+ * 一對的整張石盤 (GET /api/axis/grid?id=&b=): 自動格 / 可點的格子跟著寶數變 (超覺醒一律當寶5), 所以 key = 拍組 + 寶數。
+ * 同分頁快取, 失敗下次再試。沒登入 (別人用連結打開的唯讀軸) 會是 401 → error
+ */
+export function useGridBoard(pairId: string, bonusLevel: number | null): GridLoad {
+  const b = bonusLevel == null ? null : Math.min(5, Math.max(1, bonusLevel));
+  const key = b == null ? "" : `${pairId}:${b}`;
+  const [got, setGot] = useState<{ key: string } & GridLoad>({ key: "", board: null, error: null });
+  useEffect(() => {
+    if (!key) return;
+    let alive = true;
+    let p = gridCache.get(key);
+    if (!p) {
+      p = fetch(`/api/axis/grid?id=${encodeURIComponent(pairId)}&b=${b}`).then(async (r) => {
+        const j = (await r.json().catch(() => null)) as (GridBoard & { error?: string }) | null;
+        if (!r.ok || !j || !Array.isArray(j.cells)) throw new Error(r.status === 401 ? "登入後才看得到石盤" : (j?.error ?? "石盤讀不到"));
+        return j;
+      });
+      p.catch(() => gridCache.delete(key));
+      gridCache.set(key, p);
+    }
+    p.then(
+      (board) => alive && setGot({ key, board, error: null }),
+      (e: unknown) => alive && setGot({ key, board: null, error: e instanceof Error ? e.message : "石盤讀不到" })
+    );
+    return () => {
+      alive = false;
+    };
+  }, [key, pairId, b]);
+  return got.key === key ? got : { board: null, error: null };
 }
 
 /**
