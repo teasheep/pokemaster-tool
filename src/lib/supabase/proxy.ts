@@ -17,6 +17,9 @@ const PUBLIC_ROUTES = [
   "/pairs",
   "/welcome",
   "/api/export",
+  // 排軸工具: 「有連結就能看」的軸要免登入打得開 (/axes/<id>)。兩頁都自己擋 —— 首頁沒登入就導去 /login,
+  // 排軸頁只給讀得到的軸 (RLS + get_link_axis), 引擎的 /api/axis 仍然要登入 (不在這份清單)
+  "/axes",
   // 法遵頁。**一定要公開** —— Google OAuth 審核會去打這兩個網址, 被登入牆擋住就過不了
   // (審核端沒有 session, 看到的會是 /login)。內容本來也就是公開文件。
   "/privacy",

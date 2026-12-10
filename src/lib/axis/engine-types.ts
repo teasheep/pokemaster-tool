@@ -6,7 +6,9 @@ export type ChipKind = "boost" | "stat" | "field" | "cd" | "gauge" | "uses" | "h
 export type Chip = { k: ChipKind; s: string; note: string | null };
 export type EngineMove = {
   moveId: number; name: string; typeId: number; power: number; gauge: number; uses: number | null; trainer: boolean;
-  category: "physical" | "special" | "status"; target: string; ally: boolean; role: "主力" | "大招" | "trainer" | "status";
+  category: "physical" | "special" | "status";
+  /** 引擎的目標代號: 2 = 對手單體 / 3 = 對手全體 / 0 = 自己 (ally = 給隊友) … */
+  target: number; ally: boolean; role: "主力" | "大招" | "trainer" | "status";
   scoring: boolean | null; charge: boolean; unlock: string | null; chips: Chip[]; desc: string;
   /** 招式欄以外的招 (太晶招式 / 極巨化 / 超級進化之後換上來的招) */
   extra?: boolean;

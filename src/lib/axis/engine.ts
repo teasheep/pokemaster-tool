@@ -26,20 +26,22 @@ export type EngineRunBody = {
 };
 
 const DEV_HINT = "本機引擎沒開: cd C:\code\poma-sim-axis\site && npm run dev:engine";
-/** 線上與本機都是 binding (wrangler.jsonc 的 services); 本機叫不到 = sim 的 poma-engine 沒開, 換成看得懂的錯誤 */
+/** 線上與本機都是 binding (wrangler.jsonc 的 services); 本機叫不到 = sim 的 poma-engine 沒開, 換成看得懂的錯誤
+ *  ⚠ RPC 回來的東西不是普通物件 (傳給 Client Component 會整頁掛掉: "Only plain objects…"), 一律過一次 JSON 變成普通物件 */
 export async function engine(): Promise<EngineRpc> {
   const { getCloudflareContext } = await import("@opennextjs/cloudflare");
   const env = (await getCloudflareContext({ async: true })).env as unknown as { ENGINE?: EngineRpc };
   if (!env.ENGINE) throw new Error("ENGINE binding 沒有設定");
-  if (process.env.NODE_ENV === "production") return env.ENGINE;
   const rpc = env.ENGINE;
+  const dev = process.env.NODE_ENV !== "production";
   const wrap = <K extends keyof EngineRpc>(k: K) =>
     (async (...args: unknown[]) => {
       try {
-        return await (rpc[k] as (...a: unknown[]) => Promise<unknown>)(...args);
+        const out = await (rpc[k] as (...a: unknown[]) => Promise<unknown>)(...args);
+        return out == null ? out : JSON.parse(JSON.stringify(out));
       } catch (err) {
         const msg = String((err as Error)?.message ?? err);
-        throw new Error(/local dev session|Couldn.t find|not running|No such|fetch failed/i.test(msg) ? DEV_HINT : msg);
+        throw new Error(dev && /local dev session|Couldn.t find|not running|No such|fetch failed/i.test(msg) ? DEV_HINT : msg);
       }
     }) as EngineRpc[K];
   return { stages: wrap("stages"), index: wrap("index"), videos: wrap("videos"), stage: wrap("stage"), potentials: wrap("potentials"), team: wrap("team"), run: wrap("run") };
@@ -61,4 +63,14 @@ export function toRunBody(doc: AxisDoc, pairs: EnginePair[]): EngineRunBody | nu
     ...(doc.spans.length ? { spans: doc.spans } : {}),
     mult: true,
   };
+}
+
+/** 算一份軸 (route handler 與排軸頁的 server 端共用): 先問引擎這三對的預設, 再照軸跑 */
+export async function runDoc(doc: AxisDoc): Promise<{ pairs: EnginePair[]; result: EngineResult | null }> {
+  if (!doc.team.length) return { pairs: [], result: null };
+  const e = await engine();
+  const pairs = await e.team(doc.dcId, doc.stage, doc.team.map((p) => ({ id: p.id, ...(p.potential !== undefined ? { potential: p.potential } : {}), ...(p.grid ? { grid: p.grid } : {}) })));
+  const body = toRunBody(doc, pairs);
+  if (!body || !doc.script.length) return { pairs, result: null };
+  return { pairs, result: await e.run(body) };
 }

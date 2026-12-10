@@ -7,7 +7,7 @@
 import { NextResponse } from "next/server";
 
 import { normalizeDoc } from "@/lib/axis/doc";
-import { engine, toRunBody } from "@/lib/axis/engine";
+import { engine, runDoc } from "@/lib/axis/engine";
 import { getSessionUser } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -51,11 +51,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ op: string }> 
     if (op === "run") {
       const doc = normalizeDoc(body.doc);
       if (!doc) return bad("軸的格式不對");
-      if (!doc.team.length) return ok({ pairs: [], result: null });
-      const pairs = await e.team(doc.dcId, doc.stage, doc.team.map((p) => ({ id: p.id, ...(p.potential !== undefined ? { potential: p.potential } : {}), ...(p.grid ? { grid: p.grid } : {}) })));
-      const runBody = toRunBody(doc, pairs);
-      if (!runBody || !doc.script.length) return ok({ pairs, result: null });
-      return ok({ pairs, result: await e.run(runBody) });
+      return ok(await runDoc(doc));
     }
     return bad("沒有這個動作", 404);
   } catch (err) {

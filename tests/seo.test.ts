@@ -17,7 +17,7 @@ import sitemap from "@/app/sitemap";
 import { NOINDEX, SITE_URL } from "@/lib/site";
 
 /** 絕對不能被爬的 (內容外洩 / 金鑰在網址裡) */
-const MUST_DISALLOW = ["/share/", "/api/"];
+const MUST_DISALLOW = ["/share/", "/api/", "/axes"];
 
 /** 需要登入或沒有內容的路徑 —— 不該出現在 sitemap */
 const MUST_NOT_BE_IN_SITEMAP = [
@@ -33,6 +33,7 @@ const MUST_NOT_BE_IN_SITEMAP = [
   "/resources",
   "/inventory",
   "/upload",
+  "/axes",
 ];
 
 describe("robots.txt", () => {

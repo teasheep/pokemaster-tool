@@ -37,6 +37,8 @@ export default function robots(): MetadataRoute.Robots {
           "/connect",
           "/profile",
           "/resources",
+          // 排軸工具: 「有連結就能看」的軸網址是半秘密 (跟 /share/ 同一類)
+          "/axes",
           "/inventory",
           "/upload",
         ],
