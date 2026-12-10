@@ -142,7 +142,6 @@ export function AxisCard({
       ) : card.id ? (
         <Link
           href={`/axes/${card.id}`}
-          prefetch={false}
           className="stretch truncate text-sm font-semibold after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
         >
           {title}

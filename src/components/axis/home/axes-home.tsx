@@ -3,7 +3,7 @@
 // 排軸工具首頁 (mango, 2026-12-10; 規格 C:\code\team\axis-tool\SPEC.md)
 //   三塊: 我的軸 (可以改名 / 刪) / 道館成員分享的軸 / 影片軸 (只收有公開影片的)
 //   「新增軸」= 我的軸的第一格 → 選關卡側板 (?new=1) → createAxis (只有自己看得到) → /axes/<id>
-//   影片軸沒有 id: 點了 = 複製一份變成自己的 (docFromVideo, forkedFrom = v:<id>) → /axes/<id>
+//   影片軸沒有 id: 點了 = 複製一份變成自己的 (docFromVideo, forkedFrom = v:<id>, 影片連結跟著帶) → /axes/<id>
 //   寫入一律走 lib/axis/rows.ts (gym 的), 不另寫查詢
 import { startTransition, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -103,7 +103,7 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, trainerNam
           toast(card.title, { description: `${doc.team.length} 對 · ${doc.script.length} 招` });
           return;
         }
-        open(await createAxis(supabase, doc, { title: v.title, forkedFrom: `v:${v.id}` }));
+        open(await createAxis(supabase, doc, { title: v.title, forkedFrom: `v:${v.id}`, videoUrl: v.source.url }));
       } catch (err) {
         toast.error("複製失敗", { description: errText(err) });
       }
