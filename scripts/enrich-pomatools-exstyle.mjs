@@ -111,7 +111,33 @@ for (const rec of records) {
   }
 }
 
+// ── 6★EX 第二個來源: www.pomatools.site 的 sync_meta_list.json (每一對一個 hasEX)
+//    2026-12-10 sim / lamb 回報: 只靠 wiki 會漏 —— 每月新的 4★ wiki 還沒收 (沒對上 = 預設 false),
+//    小菊兒 (合眾) / 勇仁 (登山男) wiki 寫 false 但遊戲裡可以 (小菊兒連 EX 體系都有, 而 EX 體系只有 6★EX 才有)。
+//    全圖鑑比過: 657 對一致, 反方向 (那邊說不行、wiki 說可以) 0 對 → 只拿它把 false 補成 true, 絕不往回改。
+//    ⚠ 不要改用 pairs/<id>.json 的 date.exStartDate: NPC 拍組 (長袖和服少女 / 寶可夢小朋友) 也填了日期, 但 hasEX 是 false。
+//    抓不到 (斷網 / 改版) 就沿用 wiki 的結果, 這一階不因此失敗。
+let sixExFromMeta = [];
+try {
+  const res = await fetch("https://www.pomatools.site/data/sync_meta_list.json");
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const raw = await res.json();
+  const hasEx = new Map((Array.isArray(raw) ? raw : Object.values(raw)).map((e) => e?.meta ?? e).filter((m) => m?.id).map((m) => [String(m.id), m.hasEX === true]));
+  if (hasEx.size < 500) throw new Error(`只有 ${hasEx.size} 筆, 形狀可能改了`);
+  for (const rec of records) {
+    if (!rec.hasSixEx && hasEx.get(String(rec.pairId))) {
+      rec.hasSixEx = true;
+      rec.sixExSource = "pomatools-site";
+      sixExFromMeta.push(`${rec.trainerNameZh ?? rec.trainerName} & ${rec.pokemonNameZh ?? rec.pokemonName}`);
+    }
+  }
+} catch (e) {
+  console.warn(`(pomatools.site sync_meta_list 抓不到, hasSixEx 只照 wiki: ${e.message})`);
+  sixExFromMeta = null;
+}
+
 writeFileSync(join(dataDir, "pomatools-pairs.json"), JSON.stringify(pomaFile, null, 2));
+if (sixExFromMeta) console.log(`hasSixEx 由 pomatools.site 補成 true: ${sixExFromMeta.length}${sixExFromMeta.length ? ` (${sixExFromMeta.join(" / ")})` : ""}`);
 
 const stillNone = records.filter((r) => r.exDataSource === "none").length;
 console.log(`pomatools 紀錄總數     : ${records.length}`);

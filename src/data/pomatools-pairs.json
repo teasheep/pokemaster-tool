@@ -3984,7 +3984,7 @@
         "fighting"
       ],
       "pairKind": "none",
-      "hasSixEx": false,
+      "hasSixEx": true,
       "hasExRole": false,
       "hasAwakening": false,
       "pokemonImagePath": "/reference/pokemon/pm0067_00_goriky_128.png",
@@ -4013,7 +4013,8 @@
         "Status: Paralysis",
         "SyncMovePhysical",
         "isWoman"
-      ]
+      ],
+      "sixExSource": "pomatools-site"
     },
     {
       "pairId": "10012100000",
@@ -20362,7 +20363,7 @@
         "electric"
       ],
       "pairKind": "none",
-      "hasSixEx": false,
+      "hasSixEx": true,
       "hasExRole": true,
       "hasAwakening": true,
       "pokemonImagePath": "/reference/pokemon/pm0587_00_00_emonga_128.png",
@@ -20420,7 +20421,8 @@
         "Terrain: Electric",
         "Unique Costume",
         "isWoman"
-      ]
+      ],
+      "sixExSource": "pomatools-site"
     },
     {
       "pairId": "10107000000",
@@ -41840,7 +41842,7 @@
         "psychic"
       ],
       "pairKind": "none",
-      "hasSixEx": false,
+      "hasSixEx": true,
       "hasExRole": false,
       "hasAwakening": false,
       "pokemonImagePath": "/reference/pokemon/pm0857_00_00_tebrim_128.png",
@@ -41870,7 +41872,8 @@
         "SyncMoveSpecial",
         "Terrain: Psychic",
         "isMan"
-      ]
+      ],
+      "sixExSource": "pomatools-site"
     },
     {
       "pairId": "10246100000",
@@ -52088,7 +52091,7 @@
         "electric"
       ],
       "pairKind": "none",
-      "hasSixEx": false,
+      "hasSixEx": true,
       "hasExRole": false,
       "hasAwakening": false,
       "pokemonImagePath": "/reference/pokemon/pm0871_00_00_bachinuni_128.png",
@@ -52119,7 +52122,8 @@
         "SyncMovePhysical",
         "Terrain: Electric",
         "isWoman"
-      ]
+      ],
+      "sixExSource": "pomatools-site"
     },
     {
       "pairId": "10337000000",
@@ -53725,7 +53729,7 @@
         "ground"
       ],
       "pairKind": "none",
-      "hasSixEx": false,
+      "hasSixEx": true,
       "hasExRole": false,
       "hasAwakening": false,
       "pokemonImagePath": "/reference/pokemon/pm0953_00_00_shigaroko_rare_128.png",
@@ -53763,7 +53767,8 @@
         "Shiny",
         "SyncMovePhysical",
         "isMan"
-      ]
+      ],
+      "sixExSource": "pomatools-site"
     },
     {
       "pairId": "10365000000",

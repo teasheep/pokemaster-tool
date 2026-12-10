@@ -1403,6 +1403,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - **超覺醒的唯一權威是 `TrainerSpecialAwaking.json`** (datamine, 124 筆), scrape 直接寫進 `hasAwakening`;
   pomatools 的 `dateAwakening` 會落後 → reconcile 的 FILL_FIELDS **不准**再放 hasAwakening
   (前科: 杜若 & 鋁鋼橋龍 明明能超覺醒卻被洗成 false)。
+- **6★EX (`hasSixEx`) = wiki 說可以, 或 www.pomatools.site `sync_meta_list.json` 的 `hasEX`** (2026-12-10, `enrich-pomatools-exstyle.mjs` 最後一段):
+  只靠 wiki 會漏每月新的 4★ (wiki 還沒收 = 預設 false) 與 wiki 寫錯的 (小菊兒合眾連 EX 體系都有)。全圖鑑比過 657 一致、反方向 0 →
+  **只把 false 補成 true** (`sixExSource: "pomatools-site"`), 抓不到就照 wiki。不要改用 `pairs/<id>.json` 的 `exStartDate` (NPC 拍組也有日期但不能 6★EX)。
 - **`number === 111` 是劇情/NPC 版**, scrape 直接跳過 — 它們跟真正可抽的 `_01` 拍組同名
   (鎯琊 & 胡帕 曾同時存在三筆, 還留錯成 NPC 那筆)。
 - **pairId 換掉時要跑 `scripts/remap-pair-ids.mjs`** (預設 dry-run, `--apply` 才寫雲端):
