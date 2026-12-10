@@ -592,7 +592,9 @@ export function MembersClient({
           外面這層 `member-picker` 是**只有手機看得見**的教學目標: 教學「點任何一位成員」
           那一步框的 member-row 在手機是收在這個 sheet 裡的, 沒開就框不到任何東西
           (findTarget 只挑看得見的, 桌機這層是 lg:hidden 所以量到 0 高度會被跳過)。 */}
-      <div className="lg:hidden" data-tour="member-picker">
+      {/* min-w-0: 這一層是外面 grid 的子項, 少了它名字不會 truncate, 而是把欄寬撐到名字全長
+          (手機 360 / 375 上名字長一點的成員一被選到, 整頁就能左右滑 —— 2026-12-10 量到線上有 3-4 位) */}
+      <div className="min-w-0 lg:hidden" data-tour="member-picker">
       <button
         type="button"
         onClick={() => setPickerOpen(true)}

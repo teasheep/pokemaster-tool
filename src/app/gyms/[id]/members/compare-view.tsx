@@ -727,16 +727,19 @@ export function CompareView({
         </PickRow>
       </div>
 
-      <div className="flex items-end gap-2 border-b">
+      {/* 放不下的時候右邊那組工具換到上面一行, 分頁照樣貼著底線 (flex-wrap-reverse: 第一行在最下面;
+          wrap-reverse 的 items-start = 貼底)。分頁字不折行 —— 手機卡片模式 / 有排序 / 360 寬時,
+          「所有遊戲拍組」原本會被擠成「所有遊戲拍 / 組」。nav 不加 min-w-0, 它的最小寬 = 兩個分頁的字寬, 擠不下就換行 */}
+      <div className="flex flex-wrap-reverse items-start gap-x-2 gap-y-1 border-b">
         {/* 範圍只管屬性表 (指定拍組與資源表都不吃它) —— 沒選屬性就不擺一組按了沒反應的分頁 */}
-        <nav className="flex min-w-0 flex-1 gap-1">
+        <nav className="flex flex-1 gap-1">
           {(types.length > 0 ? (["gym", "all"] as const) : []).map((v) => (
             <button
               key={v}
               type="button"
               onClick={() => setScope(v)}
               className={cn(
-                "-mb-px inline-flex min-h-11 flex-1 items-center justify-center gap-1 border-b-2 px-2 text-sm transition-colors",
+                "-mb-px inline-flex min-h-11 flex-1 items-center justify-center gap-1 whitespace-nowrap border-b-2 px-2 text-sm transition-colors",
                 "sm:min-h-0 sm:flex-none sm:px-4 sm:py-2",
                 scope === v
                   ? "border-primary font-medium text-foreground"
@@ -747,7 +750,7 @@ export function CompareView({
             </button>
           ))}
         </nav>
-        <div className="flex shrink-0 items-center gap-1 pb-1">
+        <div className="ml-auto flex shrink-0 items-center gap-1 pb-1">
           {activeSort.length > 0 ? (
             <button
               type="button"
@@ -1224,7 +1227,9 @@ function ItemTable({
                 return (
                   <td
                     key={t}
-                    className="h-9 px-0 text-center align-middle text-xs font-semibold tabular-nums sm:text-sm"
+                    // 手機一欄只有 32px (ITEM_W): 12px 的「9999」寬 30px, 隔壁也是 4 位數就黏成「99999999」。
+                    // 11px + tracking-tight = 26px, 兩數之間留 6px; 欄寬不動 (動了糖果那一組在 390 就放不下七欄)
+                    className="h-9 px-0 text-center align-middle text-[11px] font-semibold tabular-nums tracking-tight sm:text-sm sm:tracking-normal"
                     data-compare-cell={m.id}
                   >
                     {n === null ? (
