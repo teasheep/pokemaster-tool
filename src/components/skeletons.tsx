@@ -59,7 +59,7 @@ export function PageHeadingSkeleton({
   actions?: number;
 }) {
   return (
-    <div className="mb-5 flex flex-wrap items-end justify-between gap-2">
+    <div className="mb-3 flex flex-wrap items-end justify-between gap-2 sm:mb-5">
       <Sk className={cn("h-7 sm:h-8", width)} />
       {actions > 0 ? (
         <div className="flex items-center gap-2">
