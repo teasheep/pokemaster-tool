@@ -230,7 +230,7 @@ function ScriptRowView({
           <span className="size-8 shrink-0 rounded-md bg-muted" />
         )}
         <span className="min-w-0 flex-1">
-          <span className={cn("block truncate text-sm", cmd.sync && "font-semibold")}>{name}</span>
+          <span className={cn("line-clamp-2 break-all text-sm leading-snug sm:line-clamp-1", cmd.sync && "font-semibold")} title={name}>{name}</span>
           <span className="flex flex-wrap items-center gap-x-1.5 text-[11px] leading-tight text-muted-foreground">
             <span className="tabular-nums" title={sec(hit)}>{clock(limit, hit)}</span>
             {r?.skip && <span className="text-destructive">{r.skip}</span>}
