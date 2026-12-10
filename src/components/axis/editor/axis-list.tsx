@@ -253,10 +253,10 @@ function MoveLine({
           </span>
           {(bad || r?.defer || flags.length > 0) && (
             <span className="mt-0.5 flex flex-wrap items-center gap-1 text-[11px] leading-tight">
-              {bad && <span className="text-destructive">{bad}</span>}
+              {bad && <span className="text-destructive dark:text-red-400">{bad}</span>}
               {r?.defer && <span className="text-amber-700 dark:text-amber-400">{r.defer}</span>}
               {flags.map((f) => (
-                <span key={f} className="rounded bg-primary/10 px-1 text-primary">{f}</span>
+                <span key={f} className="rounded bg-primary/10 px-1 text-amber-800 dark:text-amber-300">{f}</span>
               ))}
             </span>
           )}
@@ -317,7 +317,8 @@ function EffectChips({
         >
           <span className={cn("size-1.5 shrink-0 rounded-full", state === "on" || state === "manual" ? LANE_FILL[c.lane] : "bg-muted-foreground/40")} />
           <span className="max-w-[9rem] truncate">{shortLabel(c.label)}</span>
-          {state === "manual" && <span className="text-[10px] text-primary">手動</span>}
+          {/* 不用 text-primary: 淺色模式琥珀字疊琥珀底只有 1.62 的對比 (lamb 12/10 量的) */}
+          {state === "manual" && <span className="text-[10px] font-medium text-amber-800 dark:text-amber-300">手動</span>}
           {note && <span className="font-semibold tabular-nums">{note}</span>}
         </button>
       ))}

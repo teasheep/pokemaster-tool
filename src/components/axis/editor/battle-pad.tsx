@@ -211,7 +211,7 @@ function Collapsed({ k, rec, e, state, onClick }: { k: number; rec: ClientPairRe
       <span className="grid grid-cols-2 gap-1 p-1.5">
         {base.map((m) => {
           const s = moveOk(state, k, m);
-          return <span key={m.moveId} className={cn("aspect-square rounded-full", s.ok ? (m.trainer ? "bg-foreground/25" : "bg-foreground/40") : "bg-muted")} />;
+          return <span key={m.moveId} className={cn("aspect-square rounded-full", s.ok ? (m.trainer ? "bg-foreground/25" : "bg-foreground/40") : "bg-muted dark:bg-foreground/15")} />;
         })}
       </span>
       <Face rec={rec} className="mt-auto h-20 w-full" />
