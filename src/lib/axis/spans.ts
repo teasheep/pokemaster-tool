@@ -48,7 +48,7 @@ export function columnsOf(engine: Span[], user: Span[], known: SpanCol[] = []): 
   for (const s of user) add(s, s.from);
   for (const c of known) if (!out.has(c.id)) out.set(c.id, { ...c, first: Number.MAX_SAFE_INTEGER });
   const order = { field: 0, circle: 1, ally: 2, foe: 3, other: 4 };
-  return [...out.values()].sort((a, b) => order[a.lane] - order[b.lane] || a.first - b.first || a.label.localeCompare(b.label)).map(({ first: _f, ...c }) => c);
+  return [...out.values()].sort((a, b) => order[a.lane] - order[b.lane] || a.first - b.first || a.label.localeCompare(b.label)).map((c) => ({ id: c.id, effect: c.effect, value: c.value, ex: c.ex, label: c.label, lane: c.lane }));
 }
 
 /** 第 i 招有沒有吃到這一欄 */
@@ -87,6 +87,12 @@ export function paint(user: Span[], engine: Span[], col: SpanCol, a: number, b: 
 export const resetEffect = (user: Span[], effect: string) => user.filter((s) => s.effect !== effect);
 
 // ── 出招 ──
+/** 出招一改, 影片上的敵方出招就對不上了 → 拿掉 (敵方改照 AI) */
+function dropEnemy(doc: AxisDoc): Omit<AxisDoc, "enemy"> {
+  const rest: AxisDoc = { ...doc };
+  delete rest.enemy;
+  return rest;
+}
 //   出招一改: 區間跟著位置挪 (效果是看時間的, 位置 ≈ 時間); 影片上的敵方出招拿掉 (對不上了, 敵方改照 AI —— sim 網站同一條規則)
 
 /** 在第 k 招前面插一招 (k = 長度 = 加在最後); 加在最後時, 一路蓋到最後一招的效果會延伸到新的這一招 */
@@ -95,7 +101,7 @@ export function insertCmd(doc: AxisDoc, k: number, cmd: Cmd): AxisDoc {
   const spans = doc.spans.map((s) =>
     at === n ? (s.to === n - 1 ? { ...s, to: n } : s) : { ...s, from: s.from >= at ? s.from + 1 : s.from, to: s.to >= at ? s.to + 1 : s.to },
   );
-  const { enemy: _e, ...rest } = doc;
+  const rest = dropEnemy(doc);
   return { ...rest, script: [...doc.script.slice(0, at), cmd, ...doc.script.slice(at)], spans };
 }
 
@@ -106,7 +112,7 @@ export function removeCmd(doc: AxisDoc, k: number): AxisDoc {
     .map((s) => ({ ...s, from: s.from > k ? s.from - 1 : s.from, to: s.to >= k ? s.to - 1 : s.to }))
     .filter((s) => s.to >= s.from && n > 0)
     .map((s) => ({ ...s, to: Math.min(s.to, n - 1) }));
-  const { enemy: _e, ...rest } = doc;
+  const rest = dropEnemy(doc);
   return { ...rest, script: doc.script.filter((_, i) => i !== k), spans };
 }
 
@@ -117,7 +123,7 @@ export function moveCmd(doc: AxisDoc, a: number, b: number): AxisDoc {
   const s = [...doc.script];
   const [c] = s.splice(a, 1);
   s.splice(b, 0, c);
-  const { enemy: _e, ...rest } = doc;
+  const rest = dropEnemy(doc);
   return { ...rest, script: s };
 }
 
@@ -129,7 +135,7 @@ export function patchCmd(doc: AxisDoc, k: number, patch: Partial<Record<keyof Cm
     if (v === undefined || v === null || (v === false && key !== "crit")) delete c[key];
     else c[key] = v;
   }
-  const { enemy: _e, ...rest } = doc;
+  const rest = dropEnemy(doc);
   return { ...rest, script: doc.script.map((x, i) => (i === k ? (c as Cmd) : x)) };
 }
 
