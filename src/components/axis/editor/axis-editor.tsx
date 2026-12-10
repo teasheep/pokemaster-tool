@@ -281,7 +281,7 @@ export function AxisEditor({
         onTeamGear={(g: TeamGear) => edit((d) => ({ ...d, teamGear: g }))}
       />
 
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+      <div className={cn("grid grid-cols-[minmax(0,1fr)] gap-3", editable && doc.team.length > 0 && "lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start")}>
         <div className="min-w-0">
           {doc.script.length ? (
             <ScriptTable

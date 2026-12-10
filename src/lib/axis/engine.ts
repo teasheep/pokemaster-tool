@@ -13,7 +13,8 @@ import type { EngineEventIndex, EnginePair, EngineResult, EngineStageInfo, Engin
 export type EngineRpc = {
   stages(): Promise<EngineStages>;
   index(): Promise<EngineEventIndex>;
-  videos(): Promise<{ axes: VideoAxis[] }>;
+  /** dcs = 影片軸用到、但不在 stages() 裡的傷害挑戰 (sim b05803fa; 形狀跟 stages().dcs 一樣) */
+  videos(): Promise<{ axes: VideoAxis[]; dcs?: EngineStages["dcs"] }>;
   stage(dcId: string, stage: number): Promise<EngineStageInfo>;
   potentials(): Promise<PotentialGroup[]>;
   team(dcId: string, stage: number, team: { id: string; potential?: number | null; grid?: string[] }[]): Promise<EnginePair[]>;
@@ -25,7 +26,9 @@ export type EngineRunBody = {
   script: AxisDoc["script"]; carry?: AxisDoc["carry"]; cheer?: boolean; enemy?: AxisDoc["enemy"]; spans?: AxisDoc["spans"]; mult?: boolean; range?: boolean;
 };
 
-const DEV_HINT = "本機引擎沒開: cd C:\code\poma-sim-axis\site && npm run dev:engine";
+// 本機開發才會看到的兩種錯誤 (線上照原文): 引擎沒開 / 引擎重開過 (next dev 手上的連線是舊的, 要重開 next dev)
+const DEV_HINT = "本機引擎沒開: 到 sim 的 site 資料夾跑 npm run dev:engine (poma-engine, port 8796)";
+const DEV_STALE = "本機引擎重開過, 這邊的連線還是舊的: 重開 next dev (npm run dev)";
 /** 線上與本機都是 binding (wrangler.jsonc 的 services); 本機叫不到 = sim 的 poma-engine 沒開, 換成看得懂的錯誤
  *  ⚠ RPC 回來的東西不是普通物件 (傳給 Client Component 會整頁掛掉: "Only plain objects…"), 一律過一次 JSON 變成普通物件 */
 export async function engine(): Promise<EngineRpc> {
@@ -41,6 +44,7 @@ export async function engine(): Promise<EngineRpc> {
         return out == null ? out : JSON.parse(JSON.stringify(out));
       } catch (err) {
         const msg = String((err as Error)?.message ?? err);
+        if (dev && /Network connection lost/i.test(msg)) throw new Error(DEV_STALE);
         throw new Error(dev && /local dev session|Couldn.t find|not running|No such|fetch failed/i.test(msg) ? DEV_HINT : msg);
       }
     }) as EngineRpc[K];

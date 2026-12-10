@@ -17,14 +17,19 @@ const PUBLIC_ROUTES = [
   "/pairs",
   "/welcome",
   "/api/export",
-  // 排軸工具: 「有連結就能看」的軸要免登入打得開 (/axes/<id>)。兩頁都自己擋 —— 首頁沒登入就導去 /login,
-  // 排軸頁只給讀得到的軸 (RLS + get_link_axis), 引擎的 /api/axis 仍然要登入 (不在這份清單)
-  "/axes",
   // 法遵頁。**一定要公開** —— Google OAuth 審核會去打這兩個網址, 被登入牆擋住就過不了
   // (審核端沒有 session, 看到的會是 /login)。內容本來也就是公開文件。
   "/privacy",
   "/terms",
 ];
+
+/**
+ * 只公開「底下那一層」、本身不公開的路徑 (前綴比對, 不含它自己)。
+ * 排軸工具: 「有連結就能看」的軸要免登入打得開 (/axes/<id>), 排軸頁自己擋 (RLS + get_link_axis);
+ * /axes 首頁本身不公開 —— 公開的話訪客會先串流出骨架才被頁面導去登入 (AGENTS「redirect + loading.tsx」)。
+ * 引擎的 /api/axis 仍然要登入 (不在這兩份清單)。
+ */
+const PUBLIC_CHILDREN = ["/axes/"];
 
 // cookie 的判讀與「這一趟要不要打網路」的決定都在 session-cookie.ts (純函式, 有測試)。
 // hasSupabaseAuthCookie 從這裡再匯出一次 —— server.ts 一直是從 proxy 匯入它的。
@@ -35,9 +40,9 @@ let warnedMissingEnv = false;
 export async function proxySupabase(request: NextRequest) {
   const { pathname } = request.nextUrl;
   // 根路徑不做前綴比對 —— `"/" + "/"` 會讓所有 `//foo` 開頭的路徑都算公開
-  const isPublic = PUBLIC_ROUTES.some(
-    (route) => pathname === route || (route !== "/" && pathname.startsWith(`${route}/`))
-  );
+  const isPublic =
+    PUBLIC_ROUTES.some((route) => pathname === route || (route !== "/" && pathname.startsWith(`${route}/`))) ||
+    PUBLIC_CHILDREN.some((p) => pathname.startsWith(p) && pathname.length > p.length);
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;

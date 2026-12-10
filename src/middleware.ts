@@ -15,9 +15,12 @@ export async function middleware(request: NextRequest) {
  * **路由**, 不是靜態檔, 所以不會被下面的副檔名規則擋掉。忘了排除的症狀是:
  * 爬蟲拿到的不是 robots.txt 而是 `302 → /login?redirect=%2Frobots.txt`
  * (2026-09-03 實測到才發現)。這兩個網址對誰都一樣, 本來也沒有理由跑一次登入判定。
+ *
+ * catalog/ = public/catalog/<指紋>.json (整本圖鑑的靜態資產)。線上由 Workers Assets 直送, 根本不經過這裡, 訪客也抓得到;
+ * 本機 next dev 會經過 middleware → 訪客被導去 /login, 「有連結就能看」的排軸頁在本機就畫不出卡片 (2026-12-10)。排除掉 = 本機跟線上一樣。
  */
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!_next/static|_next/image|catalog/|favicon.ico|robots.txt|sitemap.xml|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };
