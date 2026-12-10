@@ -32,6 +32,8 @@
     "directory": ".open-next/assets",
     "binding": "ASSETS"
   },
+  // 排軸工具的引擎 (sim 的 poma-engine, 沒有網址): 一定要先部署 poma-engine 才部署得了這邊 (lib/axis/engine.ts)
+  "services": [{ "binding": "ENGINE", "service": "poma-engine", "entrypoint": "Engine" }],
   "observability": {
     "enabled": true
   }

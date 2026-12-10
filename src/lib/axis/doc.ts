@@ -1,7 +1,7 @@
 // 排軸工具 (2026-12-10 使用者定案, 規格 C:\code\team\axis-tool\SPEC.md): 一份軸 = 這個檔的 AxisDoc
 //   存在 Supabase axes.doc (jsonb); 送給引擎算的內容由 toEngineBody() 轉 —— 引擎只認它自己的格式, 這份是我們的
 //   這個檔不可以標 "use client" (server 的 route handler / page.tsx 也會 import; 從 use client 的檔 import 到的是 client reference)
-import type { Cmd, GymCarry, PairGear, PairState, Span, TeamGear } from "./engine-types";
+import type { Cmd, EnemyCmd, GymCarry, PairGear, PairState, Span, TeamGear, VideoAxis } from "./engine-types";
 
 /** 關卡的種類: 道館戰 / 傷害挑戰 (每週) / 激鬥訓練 / 自訂關卡 —— 由引擎的關卡代號決定, 不另外存 */
 export type AxisMode = "gvg" | "dc" | "strong" | "custom";
@@ -34,6 +34,8 @@ export type AxisDoc = {
   /** 道館戰: 上一位留下的狀態 + 聲援 */
   carry?: GymCarry[] | null;
   cheer?: boolean;
+  /** 影片上敵方的出招 (從影片軸複製來、出招還沒改過才有; 改了出招就拿掉 = 敵方照 AI —— sim 網站同一條規則) */
+  enemy?: EnemyCmd[];
 };
 
 export const emptyDoc = (dcId: string, stage: number): AxisDoc => ({ v: 1, dcId, stage, team: [], orders: [], teamGear: "type", script: [], spans: [] });
@@ -53,5 +55,19 @@ export function normalizeDoc(x: unknown): AxisDoc | null {
     v: 1, dcId: d.dcId, stage: d.stage!, team: team.map((p) => ({ id: String(p.id), state: p.state ?? null, ...(p.potential !== undefined ? { potential: p.potential } : {}), grid: Array.isArray(p.grid) ? p.grid.map(String) : null, gear: p.gear ?? null })),
     orders: Array.isArray(d.orders) && d.orders.length === team.length ? d.orders.map(Number) : [], teamGear, script, spans,
     ...(d.carry !== undefined ? { carry: d.carry } : {}), ...(d.cheer ? { cheer: true } : {}),
+    ...(Array.isArray(d.enemy) && d.enemy.length ? { enemy: d.enemy.filter((e): e is EnemyCmd => !!e && Number.isFinite(e.t) && Number.isInteger(e.foe)).slice(0, 300) } : {}),
   };
+}
+
+/** 影片軸 → 一份自己的軸 (複製; 敵方出招照影片) */
+export function docFromVideo(v: VideoAxis): AxisDoc | null {
+  if (!v.site) return null;
+  return normalizeDoc({
+    v: 1, dcId: v.site.dcId, stage: v.site.stage,
+    team: v.team.map((p) => ({ id: p.id, state: p.state, potential: p.potential, grid: p.grid, gear: p.gear })),
+    orders: [], teamGear: "type",
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    script: v.script.map(({ t, ...c }) => c), spans: v.spans,
+    ...(v.gym ? { carry: v.gym.carry, cheer: v.gym.cheer, ...(v.gym.enemy?.length ? { enemy: v.gym.enemy } : {}) } : {}),
+  });
 }

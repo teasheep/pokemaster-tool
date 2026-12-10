@@ -52,8 +52,11 @@ export type EngineStageInfo = {
 export type GymCarry = { hpPct?: number; ranks?: Partial<Record<"atk" | "def" | "spa" | "spd" | "spe", number>>; rebuffs?: Record<string, number>; statuses?: string[] };
 
 /** 一招指令。sync = 拍招 (wait = 倒數沒到就等); target = 打第幾隻; allyTarget = 給哪一位隊友;
- *  waitUntil (戰鬥秒) = 刻意等到這個時間才按; passiveProcs = 這一招的機率效果當作有發生; paraSkip = 這一招麻痺不動 */
-export type Cmd = { actor: number; sync?: true; wait?: true; auto?: true; moveId?: number; target?: number; allyTarget?: number; waitUntil?: number; try?: true; waitFoe?: true; passiveProcs?: true; paraSkip?: true };
+ *  waitUntil (戰鬥秒) = 刻意等到這個時間才按; passiveProcs = 這一招的機率效果當作有發生; paraSkip = 這一招麻痺不動;
+ *  crit = 這一招要害 (true) / 不要害 (false) / 沒寫 = 照機率 (sim 12/10 cfbb27b3) */
+export type Cmd = { actor: number; sync?: true; wait?: true; auto?: true; moveId?: number; target?: number; allyTarget?: number; waitUntil?: number; try?: true; waitFoe?: true; passiveProcs?: true; paraSkip?: true; crit?: boolean };
+/** 影片上敵方什麼時候出什麼招 (影片軸才有; 使用者自己排的不帶 = 敵方照 AI) */
+export type EnemyCmd = { t: number; foe: number; moveId?: number; sync?: boolean };
 /** 有時間長度的效果「蓋到第幾招」(script 序號, 頭尾都含) —— 使用者微調的單位; value false = 這個效果整個拿掉 */
 export type Span = { effect: string; value: string | number | boolean; ex?: boolean; label?: string; from: number; to: number };
 
@@ -66,6 +69,8 @@ export type Row = {
   dmg: number; lo: number | null; hi: number | null; crit: number | null; miss: boolean; late: boolean; lock: number | null;
   gauge: number | null; cd: number | null; skip: string | null; passives: string[];
   charge?: true; release?: number; capped?: true;
+  /** 按下去的時間 / 打中的時間 (ms) */
+  input?: number; hitAt?: number;
   per?: number[]; perLo?: (number | null)[]; perHi?: (number | null)[];
   mult?: Mult;
 };
@@ -75,7 +80,10 @@ export type GymRun = {
   tickets: number; timeLimitSec: number; syncBuffInit: number; hpMax: number[]; hpLeft: number[]; dealt: number[]; koT: (number | null)[]; cleared: boolean;
   points?: number; pointsBase?: number; hpFull?: number[];
 };
+/** 有時間長度的效果在戰鬥時間上的區間 (ms; 引擎算的, 畫時間軸用) */
+export type EffectWindow = { key: string; value: string | number | boolean; ex: boolean; from: number; to: number; end: string; lane: "field" | "circle" | "foe" | "ally" | string; kind: string; name: string; foe?: number; pos?: string; plus?: number };
 export type EngineResult = {
+  windows?: EffectWindow[];
   /** 每一招算傷害時生效的效果 → 連續區間 (沒微調的照引擎, 微調過的照使用者) */
   spans?: Span[];
   score: number; perActor: number[]; rows: Row[]; foes: FoeRow[]; cancels?: CancelRow[]; limit: number;
@@ -103,5 +111,5 @@ export type VideoAxis = {
   source: { url: string; author?: string | null; date?: string | null }; score: number | null; status: string; notes: string;
   team: { id: string; name: string; state: PairState; potential: number | null; grid: string[] | null; gear: PairGear | null }[];
   script: (Cmd & { t?: number })[]; spans: Span[]; hits: AxisHit[];
-  gym?: { carry: GymCarry[] | null; cheer: boolean; enemy?: { t: number; foe: number; moveId?: number; sync?: boolean }[] };
+  gym?: { carry: GymCarry[] | null; cheer: boolean; enemy?: EnemyCmd[] };
 };
