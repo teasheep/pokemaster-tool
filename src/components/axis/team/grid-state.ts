@@ -5,6 +5,7 @@
 //     - 寶數不夠的格子點不了
 //     - 自動格 (free) 引擎本來就點亮, 不花能量, 也拿不掉
 //     - 拿掉會讓別的格子跟中心斷開的不能拿 (一條路長出去的)
+//     - 學院拍組: 整盤花寶珠不花能量, 學招格 (learn) 最多 3 格 (招式欄 4 格, sim-apfr: 確定的); 各色寶珠的上限是推測, 不擋
 //   AxisPair.grid 存「手動點的格子」(不含自動格: 自動格跟著寶數變, 引擎自己會點)
 import { SYNC_GRID_CAPS } from "@/lib/collection-entry";
 
@@ -82,9 +83,11 @@ function touches(cells: GridCell[], lit: ReadonlySet<string>, c: GridCell): bool
 
 export type ToggleResult = { ok: true; picked: string[] } | { ok: false; why: string };
 
-/** 點一格: 亮的 → 拿掉 (會斷開別格就不行); 暗的 → 點亮 (寶數 / 相鄰 / 能量都要過) */
-/** opt.academy: 學院拍組 —— 引擎把整盤標成 selectable=false (花寶珠, 上限是推測; sim: 不擋), 所以不看 selectable, 只看相鄰 */
-export function toggleCell(cells: GridCell[], picked: readonly string[], cellId: string, opt: { bonusLevel: number; cap: number; academy?: boolean }): ToggleResult {
+/** 學院拍組的學招格最多幾格 */
+export const MAX_LEARN_CELLS = 3;
+
+/** 點一格: 亮的 → 拿掉 (會斷開別格就不行); 暗的 → 點亮 (寶數 / 引擎的 selectable / 相鄰 / 學招格數 / 能量都要過) */
+export function toggleCell(cells: GridCell[], picked: readonly string[], cellId: string, opt: { bonusLevel: number; cap: number }): ToggleResult {
   const c = cells.find((x) => x.cellId === cellId);
   if (!c) return { ok: false, why: "沒有這一格" };
   if (c.free) return { ok: false, why: "自動點亮的格子" };
@@ -97,8 +100,10 @@ export function toggleCell(cells: GridCell[], picked: readonly string[], cellId:
   }
   const lv = Math.min(5, Math.max(1, opt.bonusLevel));
   if (c.level > lv) return { ok: false, why: `寶${c.level} 才能點` };
-  if (c.selectable === false && !opt.academy) return { ok: false, why: "這一格不能點" };
+  if (c.selectable === false) return { ok: false, why: "這一格不能點" };
   if (!touches(cells, lit, c)) return { ok: false, why: "要先點旁邊的格子" };
+  if (c.kind === "learn" && cells.filter((o) => o.kind === "learn" && lit.has(o.cellId)).length >= MAX_LEARN_CELLS)
+    return { ok: false, why: `學招格最多 ${MAX_LEARN_CELLS} 格` };
   const used = usedEnergy(cells, lit);
   if (used + c.energy > opt.cap) return { ok: false, why: `能量不夠 (剩 ${opt.cap - used}, 這一格要 ${c.energy})` };
   lit.add(cellId);

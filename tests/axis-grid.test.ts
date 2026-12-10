@@ -53,12 +53,16 @@ describe("點一格", () => {
     expect(toggleCell(cells, ["B", "C"], "B", opt)).toMatchObject({ ok: false });
     expect(toggleCell(cells, ["B", "C"], "C", opt)).toEqual({ ok: true, picked: ["B"] });
   });
-  it("學院拍組: 引擎整盤標 selectable=false 也照樣點得到 (只看相鄰)", () => {
+  it("引擎標 selectable=false 的格子點不了", () => {
     const X = cell("X", 1, 0, 0, 1, { selectable: false });
-    const Y = cell("Y", 3, 0, 0, 1, { selectable: false });
-    expect(toggleCell([X, Y], [], "X", opt)).toMatchObject({ ok: false, why: "這一格不能點" });
-    expect(toggleCell([X, Y], [], "X", { ...opt, academy: true })).toEqual({ ok: true, picked: ["X"] });
-    expect(toggleCell([X, Y], [], "Y", { ...opt, academy: true })).toMatchObject({ ok: false, why: "要先點旁邊的格子" });
+    expect(toggleCell([X], [], "X", opt)).toMatchObject({ ok: false, why: "這一格不能點" });
+  });
+  it("學院拍組: 學招格最多 3 格 (第 4 格擋下; 拿掉一格就又能點)", () => {
+    const L = (id: string, x: number) => ({ ...cell(id, x, 0, 0, 1), kind: "learn" as const });
+    const ls = [L("L1", 1), L("L2", 2), L("L3", 3), L("L4", 4)];
+    expect(toggleCell(ls, ["L1", "L2", "L3"], "L4", opt)).toMatchObject({ ok: false, why: "學招格最多 3 格" });
+    expect(toggleCell(ls, ["L1", "L2", "L3"], "L3", opt)).toEqual({ ok: true, picked: ["L1", "L2"] });
+    expect(toggleCell(ls, ["L1", "L2"], "L3", opt)).toEqual({ ok: true, picked: ["L1", "L2", "L3"] });
   });
   it("自動格不能動", () => {
     expect(toggleCell(cells, [], "A", opt).ok).toBe(false);

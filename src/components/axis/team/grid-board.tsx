@@ -74,7 +74,7 @@ export function GridBoardView({ cells, picked, bonusLevel, cap, editable, onChan
     setPick(c.cellId);
     setWhy(null);
     if (!editable) return;
-    const r = toggleCell(cells, picked, c.cellId, { bonusLevel, cap, academy });
+    const r = toggleCell(cells, picked, c.cellId, { bonusLevel, cap });
     if (r.ok) onChange(r.picked);
     else if (!c.free) setWhy(r.why);
   }
