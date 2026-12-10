@@ -219,7 +219,8 @@ export function AxisEditor({
           ) : (
             <h1 className="px-1 text-xl font-bold tracking-tight sm:text-2xl">{meta.title || stageLabel}</h1>
           )}
-          <p className="px-1 text-xs text-muted-foreground">{stageLabel}</p>
+          {/* 標題沒改過 = 就是關卡名 (首頁新增的預設標題也是), 不要同一句寫兩次 */}
+          {meta.title.trim() && meta.title.trim() !== stageLabel && <p className="px-1 text-xs text-muted-foreground">{stageLabel}</p>}
         </div>
         <div className="flex shrink-0 items-center gap-2 pt-1 text-xs text-muted-foreground">
           {editable ? (

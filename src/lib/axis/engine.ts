@@ -28,6 +28,8 @@ export type EngineRunBody = {
 
 // 本機開發才會看到的兩種錯誤 (線上照原文): 引擎沒開 / 引擎重開過 (next dev 手上的連線是舊的, 要重開 next dev)
 const DEV_HINT = "本機引擎沒開: 到 sim 的 site 資料夾跑 npm run dev:engine (poma-engine, port 8796)";
+const OFFLINE = "計算引擎暫時連不上, 稍後再試";
+const UNREACHABLE = /Network connection lost|Worker "[^"]*" not found|local dev session|Couldn.t find|not running|No such|fetch failed/i;
 const DEV_STALE = "本機引擎重開過, 這邊的連線還是舊的: 重開 next dev (npm run dev)";
 /** 線上與本機都是 binding (wrangler.jsonc 的 services); 本機叫不到 = sim 的 poma-engine 沒開, 換成看得懂的錯誤
  *  ⚠ RPC 回來的東西不是普通物件 (傳給 Client Component 會整頁掛掉: "Only plain objects…"), 一律過一次 JSON 變成普通物件 */
@@ -44,8 +46,9 @@ export async function engine(): Promise<EngineRpc> {
         return out == null ? out : JSON.parse(JSON.stringify(out));
       } catch (err) {
         const msg = String((err as Error)?.message ?? err);
-        if (dev && /Network connection lost/i.test(msg)) throw new Error(DEV_STALE);
-        throw new Error(dev && /local dev session|Couldn.t find|not running|No such|fetch failed/i.test(msg) ? DEV_HINT : msg);
+        // 叫不到引擎 (sim 正在更新 poma-engine 的那幾分鐘也是): 使用者看到的是中文, 本機另外告訴你怎麼修
+        if (UNREACHABLE.test(msg)) throw new Error(dev ? (/Network connection lost/i.test(msg) ? DEV_STALE : DEV_HINT) : OFFLINE);
+        throw new Error(msg);
       }
     }) as EngineRpc[K];
   return { stages: wrap("stages"), index: wrap("index"), videos: wrap("videos"), stage: wrap("stage"), potentials: wrap("potentials"), team: wrap("team"), run: wrap("run") };
