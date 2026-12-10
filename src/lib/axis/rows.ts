@@ -1,0 +1,105 @@
+// 排軸工具: axes 表 (0091) 的讀寫 —— 首頁清單 (mango) 與排軸頁 (gym) 共用這一份, 不要各寫各的查詢
+//   權限在 RLS: 自己的全部 + 分享到我道館的 (visibility gym / link 且 gym_id 是我在的館); 有連結就能看的走 get_link_axis
+//   這個檔不可以標 "use client" (server 的 page.tsx 也會用; supabase client 由呼叫端傳進來, server / browser 都可以)
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+import type { Database, Json } from "@/lib/supabase/types";
+import { fetchAllRows } from "@/lib/supabase/fetch-all";
+import { emptyDoc, normalizeDoc, type AxisDoc } from "./doc";
+
+type Db = SupabaseClient<Database>;
+export type AxisVisibility = "private" | "gym" | "link";
+export const VISIBILITY_LABELS: Record<AxisVisibility, string> = { private: "只有自己", gym: "道館成員可以看", link: "有連結就能看" };
+
+/** 清單 / 排軸頁用的一份軸 (doc 已經過 normalizeDoc) */
+export type AxisRow = {
+  id: string;
+  title: string;
+  dcId: string;
+  stage: number;
+  doc: AxisDoc;
+  visibility: AxisVisibility;
+  gymId: string | null;
+  note: string;
+  videoUrl: string | null;
+  forkedFrom: string | null;
+  /** 存檔時算的分數 (engine 指紋不同 = 引擎改版過, 畫面要重算) */
+  score: number | null;
+  engine: string | null;
+  createdAt: string;
+  updatedAt: string;
+  /** 是不是我建的 (= 我改得動) */
+  mine: boolean;
+  /** 建立者 (畫面用 memberLabel({ displayName, lineName }) 組名字) */
+  author: { displayName: string; lineName: string | null; avatarUrl: string | null } | null;
+};
+
+const COLS = "id, user_id, title, dc_id, stage, doc, visibility, gym_id, note, video_url, forked_from, score, engine, created_at, updated_at";
+type Raw = Database["public"]["Tables"]["axes"]["Row"];
+const toRow = (r: Raw, me: string | null, author: AxisRow["author"] = null): AxisRow => ({
+  id: r.id, title: r.title, dcId: r.dc_id, stage: r.stage, doc: normalizeDoc(r.doc) ?? emptyDoc(r.dc_id, r.stage),
+  visibility: r.visibility, gymId: r.gym_id, note: r.note, videoUrl: r.video_url, forkedFrom: r.forked_from,
+  score: r.score, engine: r.engine, createdAt: r.created_at, updatedAt: r.updated_at, mine: !!me && r.user_id === me, author,
+});
+
+/** 我看得到的全部軸 (自己的 + 分享到我道館的), 新的在前; mine 分兩塊由畫面決定 */
+export async function listAxes(sb: Db, me: string): Promise<AxisRow[]> {
+  const raws = await fetchAllRows<Raw>((from, to) => sb.from("axes").select(COLS).order("updated_at", { ascending: false }).order("id").range(from, to));
+  const others = raws.filter((r) => r.user_id !== me).map((r) => r.id);
+  const authors = new Map<string, AxisRow["author"]>();
+  if (others.length) {
+    const { data } = await sb.rpc("axis_authors", { p_ids: others });
+    for (const a of data ?? []) authors.set(a.axis_id, { displayName: a.author_name, lineName: a.author_line, avatarUrl: a.author_avatar });
+  }
+  return raws.map((r) => toRow(r, me, authors.get(r.id) ?? null));
+}
+
+/** 一份軸: 先照 RLS 讀 (自己的 / 分享到我道館的), 讀不到再試「有連結就能看」 */
+export async function getAxis(sb: Db, id: string, me: string | null): Promise<AxisRow | null> {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+  if (me) {
+    const { data } = await sb.from("axes").select(COLS).eq("id", id).maybeSingle();
+    if (data) {
+      let author: AxisRow["author"] = null;
+      if (data.user_id !== me) {
+        const { data: a } = await sb.rpc("axis_authors", { p_ids: [id] });
+        if (a?.[0]) author = { displayName: a[0].author_name, lineName: a[0].author_line, avatarUrl: a[0].author_avatar };
+      }
+      return toRow(data, me, author);
+    }
+  }
+  const { data: j } = await sb.rpc("get_link_axis", { p_id: id });
+  if (!j || typeof j !== "object") return null;
+  const o = j as Record<string, unknown>;
+  return { ...toRow({ ...(o as unknown as Raw), user_id: "" }, null, { displayName: String(o.author_name ?? ""), lineName: (o.author_line as string | null) ?? null, avatarUrl: (o.author_avatar as string | null) ?? null }), mine: !!o.mine };
+}
+
+/** 新增一份 (只有自己看得到) → 回 id; forkedFrom = 從哪一份複製的 (別人的軸 id / 影片軸 `v:<id>`) */
+export async function createAxis(sb: Db, doc: AxisDoc, opts: { title?: string; forkedFrom?: string | null; videoUrl?: string | null; note?: string } = {}): Promise<string> {
+  const { data, error } = await sb.from("axes").insert({
+    title: (opts.title ?? "").slice(0, 60), dc_id: doc.dcId, stage: doc.stage, doc: doc as unknown as Json,
+    forked_from: opts.forkedFrom ?? null, video_url: opts.videoUrl ?? null, note: (opts.note ?? "").slice(0, 2000),
+  }).select("id").single();
+  if (error || !data) throw new Error(error?.message ?? "建立失敗");
+  return data.id;
+}
+
+/** 改自己的軸 (只送改到的欄位) */
+export async function updateAxis(sb: Db, id: string, patch: Partial<{ title: string; doc: AxisDoc; visibility: AxisVisibility; gymId: string | null; note: string; videoUrl: string | null; score: number | null; engine: string | null }>) {
+  const row: Database["public"]["Tables"]["axes"]["Update"] = {};
+  if (patch.title !== undefined) row.title = patch.title.slice(0, 60);
+  if (patch.doc !== undefined) { row.doc = patch.doc as unknown as Json; row.dc_id = patch.doc.dcId; row.stage = patch.doc.stage; }
+  if (patch.visibility !== undefined) row.visibility = patch.visibility;
+  if (patch.gymId !== undefined) row.gym_id = patch.gymId;
+  if (patch.note !== undefined) row.note = patch.note.slice(0, 2000);
+  if (patch.videoUrl !== undefined) row.video_url = patch.videoUrl;
+  if (patch.score !== undefined) row.score = patch.score == null ? null : Math.round(patch.score);
+  if (patch.engine !== undefined) row.engine = patch.engine;
+  const { error } = await sb.from("axes").update(row).eq("id", id);
+  if (error) throw new Error(error.message);
+}
+
+export async function deleteAxis(sb: Db, id: string) {
+  const { error } = await sb.from("axes").delete().eq("id", id);
+  if (error) throw new Error(error.message);
+}

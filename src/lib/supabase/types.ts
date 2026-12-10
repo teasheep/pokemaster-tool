@@ -780,6 +780,61 @@ export type Database = {
         };
         Relationships: [];
       };
+      // 0091 排軸工具的軸: 只有建立的人改得動; visibility = private / gym (gym_id 那一館看得到) / link (get_link_axis 免登入讀)
+      axes: {
+        Row: {
+          id: string;
+          user_id: string;
+          title: string;
+          dc_id: string;
+          stage: number;
+          doc: Json;
+          visibility: "private" | "gym" | "link";
+          gym_id: string | null;
+          note: string;
+          video_url: string | null;
+          forked_from: string | null;
+          score: number | null;
+          engine: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string;
+          title?: string;
+          dc_id: string;
+          stage?: number;
+          doc: Json;
+          visibility?: "private" | "gym" | "link";
+          gym_id?: string | null;
+          note?: string;
+          video_url?: string | null;
+          forked_from?: string | null;
+          score?: number | null;
+          engine?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          title?: string;
+          dc_id?: string;
+          stage?: number;
+          doc?: Json;
+          visibility?: "private" | "gym" | "link";
+          gym_id?: string | null;
+          note?: string;
+          video_url?: string | null;
+          forked_from?: string | null;
+          score?: number | null;
+          engine?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       // 0087 試排: 一份一列, 整份內容 (PlanDoc) 存在 plan; 只有建立的人讀寫得到
       battle_plan_drafts: {
         Row: {
@@ -896,6 +951,16 @@ export type Database = {
           sync_grid: number;
           ex_role_unlocked: boolean;
         }[];
+      };
+      /** 0091 有連結就能看的軸 (免登入; 不含 user_id) —— visibility 不是 link 回 null */
+      get_link_axis: {
+        Args: { p_id: string };
+        Returns: Json | null;
+      };
+      /** 0091 清單上的作者 (只回我看得到的那幾份軸) */
+      axis_authors: {
+        Args: { p_ids: string[] };
+        Returns: { axis_id: string; author_name: string; author_line: string | null; author_avatar: string | null }[];
       };
       /** 分享頁的公開擁有者資訊 (RLS 讀不到 profiles, 走 security definer) */
       get_share_meta: {
