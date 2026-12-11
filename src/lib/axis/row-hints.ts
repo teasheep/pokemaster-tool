@@ -1,6 +1,7 @@
 // 排軸頁出招列表: 一招「到底有沒有這種可能」(2026-12-11 使用者:「很多效果如果拍組沒有不需要顯示讓他加」
 //   「對面麻痺不能動那要先前面有某一張讓他麻痺才可以」)
 //   - 機率效果: 引擎給 rows[i].procs 就照它 (招式本身的 + 被動的, sim ec576aff); 舊版引擎沒有這一欄 → 讀招式說明裡的「有 X% 的機率會…」(遊戲文字固定是這個句型)
+//   - 麻痺: 道館戰這類模式引擎只給提示 (rows[i].paraP = 可能麻痺中的機率, paraBy = 誰的哪一招), 開關只在這種時候 (或已經勾了) 出現
 //   - 天氣 / 場地 / 領域 / 鬥陣: rows[i].fx 翻成一句話 (不寫秒數) —— 使用者問的「一般的重開就會重算 / EX 的情況下繼續開就會加算」就是 refresh / exExtend
 //   這個檔不可以標 "use client" (測試會 import)
 import type { Row, RowFx, RowProc } from "./engine-types";
@@ -50,6 +51,21 @@ export function procsOf(r: Pick<Row, "procs"> | null | undefined, desc: string |
 /** 開關上的字: 「畏縮 30%」/「畏縮 30% · 防禦↓ 20%」(同名同機率的併成一個) */
 export function procLabel(ps: Proc[]): string {
   return [...new Set(ps.map((x) => `${x.name} ${Math.round(x.p * 100)}%`))].join(" · ");
+}
+
+export type ParaHint = { label: string; p: number; foe?: number; move?: string; tMs?: number };
+
+/** 麻痺的提示 (只有引擎給 paraP 的模式): 「可能麻痺 30%」/「麻痺中」; 真的會麻痺的模式 (沒有 paraP) 回 null */
+export function paraHint(r: Pick<Row, "para" | "paraP" | "paraBy"> | null | undefined): ParaHint | null {
+  if (!r?.para || r.paraP == null || !Number.isFinite(r.paraP) || r.paraP <= 0) return null;
+  const p = Math.min(1, r.paraP);
+  const pct = Math.min(99, Math.max(1, Math.round(p * 100)));
+  const by = r.paraBy;
+  return {
+    label: p >= 1 ? "麻痺中" : `可能麻痺 ${pct}%`,
+    p,
+    ...(by ? { foe: by.foe, move: by.move, tMs: Number.isFinite(by.t) ? by.t * 1000 : undefined } : {}),
+  };
 }
 
 /** 這一招讓天氣 / 場地 / 領域 / 鬥陣怎麼了 (不寫秒數; name 本來就帶「EX」) */

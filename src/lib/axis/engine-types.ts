@@ -90,8 +90,12 @@ export type Row = {
   /** 這一下真的會擲骰的機率效果: 招式本身的 { name: "對手畏縮", p } / 被動的 { name: 被動名, effect: "對手畏縮", p, passive: true }; 100% 的不列 */
   procs?: RowProc[];
   /** 輪到這一招時這一對麻痺中, 而且這一招會因為麻痺失敗 (寶可夢招式; 拍招 / 訓練家招式 / 極巨化 / 蓄力放出不算)
-   *  ⚠ 道館戰 / 傷害挑戰 / 激鬥目前一律 false (引擎不讓我方中異常) */
+   *  道館戰 / 傷害挑戰 / 激鬥: 引擎不讓我方真的中異常, 但敵方會麻痺的招打中過這一對 (還沒被解除) 時也是 true, 外加 paraP (sim 963381dc) */
   para?: boolean;
+  /** 只是提示 (不擲骰、不改分數): 這一對輪到這一招時可能麻痺中的機率 0..1 (1 = 一定); 真的會麻痺的模式沒有這一欄 */
+  paraP?: number;
+  /** 讓它可能麻痺的那一下 (上次解除之後的第一發): 第幾隻 (0 = 中) / 招式 / 戰鬥第幾秒 */
+  paraBy?: { foe: number; moveId?: number; move: string; t: number };
 };
 export type RowProc = { name: string; effect?: string; p: number; passive?: boolean };
 /** open = 開 (一般 → EX 也算) / refresh = 同一種重新計時 / keep = 同一種但原本剩得比較久, 沒變 / exExtend = EX 期間補同一種的一般版 → EX 延長 /

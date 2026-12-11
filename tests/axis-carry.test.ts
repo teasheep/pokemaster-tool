@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { ALL_CARRY_STATUSES, CARRY_STATS, CARRY_TYPE_ZH, cleanCarry, foeCarryParts, setFoeCarry, toggleStatus } from "@/lib/axis/carry";
-import { fxText, fxWhy, procLabel, procsFromDesc, procsOf } from "@/lib/axis/row-hints";
+import { fxText, fxWhy, paraHint, procLabel, procsFromDesc, procsOf } from "@/lib/axis/row-hints";
 import { TYPE_LABELS, ALL_TYPES } from "@/data/sync-pairs";
 
 describe("開場狀態 (carry)", () => {
@@ -74,6 +74,15 @@ describe("出招列表: 機率效果 / 場地", () => {
     expect(procsOf({ procs: [{ name: "驅勁能量：招式後招式次數回復2", effect: "追加效果", p: 0.3, passive: true }] }, "")[0]!.name).toBe("招式後招式次數回復2");
     expect(procsOf({ procs: [] }, "有30%的機率會讓對手陷入畏縮狀態")).toEqual([]);
     expect(procsOf({}, "有30%的機率會讓對手陷入畏縮狀態")).toEqual([{ name: "畏縮", p: 0.3 }]);
+  });
+
+  it("可能麻痺: 只有引擎給 paraP 才是提示; 真的會麻痺的模式 (沒有 paraP) 不出提示", () => {
+    expect(paraHint({ para: true, paraP: 0.3, paraBy: { foe: 0, moveId: 1, move: "放電", t: 40.3 } })).toEqual({ label: "可能麻痺 30%", p: 0.3, foe: 0, move: "放電", tMs: 40300 });
+    expect(paraHint({ para: true, paraP: 1 })?.label).toBe("麻痺中");
+    expect(paraHint({ para: true, paraP: 0.996 })?.label).toBe("可能麻痺 99%");
+    expect(paraHint({ para: true })).toBeNull();
+    expect(paraHint({ para: false, paraP: 0.5 })).toBeNull();
+    expect(paraHint(null)).toBeNull();
   });
 
   it("場地 / 領域的一句話不寫秒數", () => {
