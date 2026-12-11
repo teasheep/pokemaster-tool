@@ -4,13 +4,14 @@
 //   一列一招, 照時間排: 我方的招 + 敵方的出手 (插在中間, 跟遊戲裡看到的順序一樣)
 //   2026-12-11 使用者:「不要那麼多框框」「整個頁面不要那麼多資訊 排軸的軸要簡單易懂 隨機RNG的部分要標清楚」→
 //   - 一列沒有框: 時間 / 頭像 / 招式 / 傷害, 選中那一列才有底色
-//   - 收起來的一列只寫「跟引擎不一樣的」效果: 差一點點沒吃到的 (差 X 秒, 點 = 套用) 與自己動過的 (手動 / 關掉);
+//   - 收起來的一列只寫「跟引擎不一樣的」效果: 差一點點沒吃到的 (點 = 套用) 與自己動過的 (手動 / 關掉);
 //     照引擎吃到的效果點開那一列才列 (點 = 這一招不套用) —— 規則都在 lib/axis/spans.ts (動一招 = 那個效果整條釘下來, 沒動的照引擎)
 //   - 會隨機的一律掛骰子 (要害的機率 / 指定要害 / 機率效果當作發生 / 麻痺不能動); 點開那一列, 隨機的開關收在同一區
 //   2026-12-11 使用者:「每一招的廢話太多了 還要輸入幾秒 … 使用者不可能知道幾秒 … 系統怎麼算 就幫他排動就好」
 //   「很多效果如果拍組沒有不需要顯示讓他加 … 對面麻痺不能動那要先前面有某一張讓他麻痺才可以」→
 //   - 不給輸入秒數 (「倒數幾秒才按」拿掉; 影片軸帶進來的 waitUntil 只寫「照影片晚按」, 可以拿掉); 時間欄只到秒、灰色, 只拿來看順序
-//   - 「差一點」不寫差幾秒; 點了就當作來得及 (引擎照樣算時間, 使用者只決定吃不吃得到)
+//   - 「差一點」不寫差幾秒, 寫「晚一點才開始 / 剛結束」(使用者看不懂「中麻痺 差一點」); 點了就當作吃到 (引擎照樣算時間, 使用者只決定吃不吃得到)
+//     只對引擎說會影響這一招的效果出 (rows[i].uses, sim 8d867ead); 點開那一招的「吃到的效果」也一樣
 //   - 開關只在「這一招真的可能」時出現 (lib/axis/row-hints.ts): 要害 = 有機率才給; 機率效果 = 這一招 (或它的被動) 有機率效果才給, 上面寫是什麼;
 //     麻痺不能動 = 引擎說輪到這一招時這一對麻痺中 (或可能麻痺中) 才給 (rows[i].para); 道館戰這類只有提示的模式, 收著那一列灰字寫「可能麻痺 30%」(滑過去 = 誰的哪一招)
 //   - 天氣 / 場地 / 領域 / 鬥陣: 引擎給 rows[i].fx 就寫在那一列 (開 / 重新計時 / EX 延長 / 沒開成) —— 一般版重開 = 重新計時, EX 期間補同屬性的一般版 = 延長
@@ -23,7 +24,7 @@ import { cardImageUrl } from "@/components/sync-pair-card";
 import type { AxisDoc } from "@/lib/axis/doc";
 import type { CancelRow, Cmd, EffectWindow, EnemyEdit, EnemyRow, EnginePair, EngineResult, EngineStageInfo, FoeRow, Row, Span } from "@/lib/axis/engine-types";
 import { colId, columnsOf, covers, effectiveSpans, isPinned, moveCmd, paint, patchCmd, removeCmd, resetEffect, type SpanCol } from "@/lib/axis/spans";
-import { fxText, fxWhy, paraHint, procLabel, procsOf, type ParaHint, type Proc } from "@/lib/axis/row-hints";
+import { fxText, fxWhy, paraHint, procLabel, procsOf, usesEffect, type ParaHint, type Proc } from "@/lib/axis/row-hints";
 import type { ClientPairRecord } from "@/lib/pairs/types";
 import { cn } from "@/lib/utils";
 import { HEX_POINTS } from "./battle-pad";
@@ -160,6 +161,7 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
             engineSpans={engineSpans}
             userSpans={doc.spans}
             windowsOf={windowsOf}
+            uses={r?.uses}
             limit={limit}
             editable={editable}
             onPaint={(c, on) => edit((d) => ({ ...d, spans: paint(d.spans, engineSpans, c, i, i, on, d.script.length) }))}
@@ -342,16 +344,20 @@ function MoveLine({
   );
 }
 
-/** 這一招的效果。all = 點開那一列: 全部列 (吃到的點 = 不套用); 收起來: 只列跟引擎不一樣的 (差一點點 / 手動 / 關掉) */
+/** 這一招的效果。all = 點開那一列: 全部列 (吃到的點 = 不套用); 收起來: 只列跟引擎不一樣的 (差一點點 / 手動 / 關掉)
+ *  uses = 引擎說會影響這一招的效果 (rows[i].uses): 一律只列這些 —— 輔助招吃到晴天、沒有麻痺加成的招差一點吃到麻痺, 都沒意義;
+ *  手動 / 關掉的也一樣 (引擎是把「命中時生效的 + 使用者釘的 + 前後幾秒內的」逐一開關重算出 uses, 不在裡面 = 開或關分數都一樣;
+ *  沒出手的那一招 (麻痺不能動) 原本會把整條釘下來的效果全列成「手動」) */
 function EffectChips({
-  i, all, hit, cols, eff, engineSpans, userSpans, windowsOf, editable, onPaint,
+  i, all, hit, cols, eff, engineSpans, userSpans, windowsOf, uses, editable, onPaint,
 }: {
   i: number; all: boolean; hit: number | null; cols: SpanCol[]; eff: Span[]; engineSpans: Span[]; userSpans: Span[]; windowsOf: Map<string, EffectWindow[]>;
-  limit?: number; editable: boolean; onPaint: (c: SpanCol, on: boolean) => void;
+  uses: string[] | undefined; limit?: number; editable: boolean; onPaint: (c: SpanCol, on: boolean) => void;
 }) {
   const chips: { c: SpanCol; state: "on" | "manual" | "off" | "near"; note?: string; title?: string }[] = [];
   const onEffects = new Set(cols.filter((c) => covers(eff, c, i)).map((c) => c.effect));
   for (const c of cols) {
+    if (!usesEffect(uses, c.effect)) continue;
     const on = covers(eff, c, i);
     // 「本來會不會吃到」: 沒動過的效果照引擎的 spans; 動過的 (整條釘下來了) 引擎回的 spans 已經是使用者的 → 改看引擎算的時間區間
     const engOn = isPinned(userSpans, c.effect) ? hit != null && (windowsOf.get(c.id) ?? []).some((w) => w.from <= hit && hit <= w.to) : covers(engineSpans, c, i);
@@ -362,7 +368,7 @@ function EffectChips({
     } else if (engOn) chips.push({ c, state: "off", title: "你關掉的 —— 點一下: 套用" });
     else if (hit != null && !onEffects.has(c.effect)) {
       const near = nearMiss(windowsOf.get(c.id), hit);
-      if (near) chips.push({ c, state: "near", note: "差一點", title: `${near.text}\n點一下: 當作來得及` });
+      if (near) chips.push({ c, state: "near", note: near.late ? "晚一點才開始" : "剛結束", title: `差一點就吃到了: 這一招打中的時候${shortLabel(c.label)}${near.late ? "還沒開始" : "已經結束"}\n點一下: 當作有吃到` });
     }
   }
   if (!chips.length) return all ? <span className="text-xs text-muted-foreground">沒有</span> : null;
@@ -399,15 +405,15 @@ function EffectChips({
 const shortLabel = (s: string) => s.replace(/[（(]([^）)]+)[）)]/g, " $1").trim();
 
 /** 差一點點: 效果在這一招之後 3 秒內才開始, 或這一招之前 3 秒內才結束 (被別的蓋掉的不算 —— 延長不了) */
-function nearMiss(ws: EffectWindow[] | undefined, hit: number): { gap: number; text: string } | null {
-  let best: { gap: number; text: string } | null = null;
+function nearMiss(ws: EffectWindow[] | undefined, hit: number): { gap: number; late: boolean } | null {
+  let best: { gap: number; late: boolean } | null = null;
   for (const w of ws ?? []) {
     if (hit < w.from && w.from - hit <= NEAR_MS) {
       const gap = w.from - hit;
-      if (!best || gap < best.gap) best = { gap, text: `${w.name} 晚一點才開, 這一招先打中了` };
+      if (!best || gap < best.gap) best = { gap, late: true };
     } else if (hit > w.to && hit - w.to <= NEAR_MS && w.end !== "replaced") {
       const gap = hit - w.to;
-      if (!best || gap < best.gap) best = { gap, text: `${w.name} 剛好先結束了` };
+      if (!best || gap < best.gap) best = { gap, late: false };
     }
   }
   return best;

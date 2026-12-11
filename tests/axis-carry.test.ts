@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { ALL_CARRY_STATUSES, CARRY_STATS, CARRY_TYPE_ZH, cleanCarry, foeCarryParts, setFoeCarry, toggleStatus } from "@/lib/axis/carry";
-import { fxText, fxWhy, paraHint, procLabel, procsFromDesc, procsOf } from "@/lib/axis/row-hints";
+import { fxText, fxWhy, paraHint, procLabel, procsFromDesc, procsOf, usesEffect } from "@/lib/axis/row-hints";
 import { TYPE_LABELS, ALL_TYPES } from "@/data/sync-pairs";
 
 describe("開場狀態 (carry)", () => {
@@ -83,6 +83,14 @@ describe("出招列表: 機率效果 / 場地", () => {
     expect(paraHint({ para: true })).toBeNull();
     expect(paraHint({ para: false, paraP: 0.5 })).toBeNull();
     expect(paraHint(null)).toBeNull();
+  });
+
+  it("跟這一招沒關係的效果不列 (rows[i].uses); 舊引擎沒這一欄 = 全列", () => {
+    expect(usesEffect(undefined, "abnormal:0")).toBe(true);
+    expect(usesEffect(null, "zone")).toBe(true);
+    expect(usesEffect([], "zone")).toBe(false);
+    expect(usesEffect(["abnormal:0", "circle:神奧:物理", "zone"], "abnormal:0")).toBe(true);
+    expect(usesEffect(["zone"], "weather")).toBe(false);
   });
 
   it("場地 / 領域的一句話不寫秒數", () => {

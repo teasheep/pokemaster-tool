@@ -53,6 +53,11 @@ export function procLabel(ps: Proc[]): string {
   return [...new Set(ps.map((x) => `${x.name} ${Math.round(x.p * 100)}%`))].join(" · ");
 }
 
+/** 這個效果跟這一招有沒有關係 (rows[i].uses; 沒有這一欄 = 舊引擎, 一律當作有關) —— 沒關係的「差一點」/「吃到的效果」不列 */
+export function usesEffect(uses: readonly string[] | null | undefined, effect: string): boolean {
+  return !uses || uses.includes(effect);
+}
+
 export type ParaHint = { label: string; p: number; foe?: number; move?: string; tMs?: number };
 
 /** 麻痺的提示 (只有引擎給 paraP 的模式): 「可能麻痺 30%」/「麻痺中」; 真的會麻痺的模式 (沒有 paraP) 回 null */

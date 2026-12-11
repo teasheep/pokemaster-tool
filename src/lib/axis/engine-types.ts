@@ -96,6 +96,9 @@ export type Row = {
   paraP?: number;
   /** 讓它可能麻痺的那一下 (上次解除之後的第一發): 第幾隻 (0 = 中) / 招式 / 戰鬥第幾秒 */
   paraBy?: { foe: number; moveId?: number; move: string; t: number };
+  /** 會影響這一招結果 (傷害 / 追加效果 / 被動條件) 的效果 key (跟 windows / spans 同一套; sim 8d867ead, 引擎開關一個一個重算比出來的)。
+   *  沒出手 / 變化招多半是 []。舊引擎沒有這一欄 = 全部當作有關 */
+  uses?: string[];
 };
 export type RowProc = { name: string; effect?: string; p: number; passive?: boolean };
 /** open = 開 (一般 → EX 也算) / refresh = 同一種重新計時 / keep = 同一種但原本剩得比較久, 沒變 / exExtend = EX 期間補同一種的一般版 → EX 延長 /
