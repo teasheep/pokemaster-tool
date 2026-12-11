@@ -20,7 +20,6 @@ import type { Avail, Cmd, EngineMove, EnginePair } from "@/lib/axis/engine-types
 import type { ClientPairRecord } from "@/lib/pairs/types";
 import { cn } from "@/lib/utils";
 import { typeOfId } from "../team/team-state";
-import { clock } from "./format";
 
 /** 下一招要接的那個位置的狀態 (axis-editor 算好給) */
 export type PadState = {
@@ -80,7 +79,7 @@ export function BattlePad({
 
   return (
     <div data-axis="move-pad" className="relative select-none">
-      {/* 上面一條: 復原 / 重做 · 接在哪裡 (大約幾秒) · 存檔 */}
+      {/* 上面一條: 復原 / 重做 · 接在哪裡 · 存檔 (不寫幾秒: 2026-12-11 使用者「不用讓使用者知道幾秒」) */}
       <div className="flex h-9 items-center gap-0.5 text-xs text-muted-foreground">
         <IconBtn label="復原 (Ctrl+Z)" disabled={!undo} onClick={onUndo}>
           <Undo2 className="size-4" />
@@ -96,7 +95,6 @@ export function BattlePad({
         ) : (
           <span className="ml-1 truncate">接在最後</span>
         )}
-        {state.t != null && <span className="shrink-0 tabular-nums">· {clock(state.limit, state.t)}</span>}
         <span className={cn("ml-auto shrink-0 pr-1", save === "error" && "text-destructive")}>{save === "saving" ? "儲存中…" : save === "error" ? "沒存到" : "已儲存"}</span>
       </div>
 

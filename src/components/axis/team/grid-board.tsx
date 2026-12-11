@@ -5,8 +5,11 @@
 //   格子的顏色 = 遊戲裡格子的種類色; 格子上只寫能量 (手機上六角很小, 名稱放在下面那一行, 點一格就看得到)
 //   唯讀: 點一格只看內容
 //   能量 / 點到的那一格 / 按鈕黏在上面 (sticky): 盤在手機上比 bottom sheet 還高, 點下面的格子時才看得到說明與「點不了」的原因
+//   modal 裡 (sticky="dialog", 2026-12-11): 點到的那一格改成黏在 modal 最下面、點了才出現 —— 上面保留空位的話沒點的時候是一大塊空白 (截圖抓到);
+//     放在盤的後面所以出現的時候盤不會往下跳; 能量那一行的右邊可以塞別的按鈕 (aside = 「預設」)
 //   學院拍組: 整盤 0 能量 (花寶珠, 上限是推測 → 不擋), 上面改寫「點了 N 格」; 盤大很多, 觸控裝置上格子至少 ~0.6 倍大 (橫捲, 一開始置中)
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -32,12 +35,12 @@ const HEX = hexPoints(R * 0.93);
 const HEX_RING = hexPoints(R * 0.99);
 
 /** 能量那一條黏住的位置 + 底色: 側板裡 (預設; 抵掉側板的 padding) / 頁面上 (排軸頁直接攤開: 黏在站上 header 下面) */
-export const GRID_STICKY = { sheet: "-top-4 bg-popover sm:-top-5", page: "top-14 bg-background" } as const;
+export const GRID_STICKY = { sheet: "-top-4 bg-popover sm:-top-5", page: "top-14 bg-background", dialog: "top-0 bg-popover" } as const;
 
 /** 觸控裝置上格子最小的縮放 (R=30 → 六角寬約 33px 以上; 一般拍組的盤本來就到不了這麼小, 只有學院那種大盤會橫捲) */
 const MIN_TOUCH_SCALE = 0.6;
 
-export function GridBoardView({ cells, picked, bonusLevel, cap, editable, onChange, sticky = "sheet", academy }: {
+export function GridBoardView({ cells, picked, bonusLevel, cap, editable, onChange, sticky = "sheet", academy, aside }: {
   cells: GridCell[];
   /** 手動點的格子 (不含自動格) */
   picked: string[];
@@ -49,6 +52,8 @@ export function GridBoardView({ cells, picked, bonusLevel, cap, editable, onChan
   sticky?: keyof typeof GRID_STICKY;
   /** 學院拍組 (花寶珠不花能量) */
   academy?: boolean;
+  /** 能量那一行右邊多放的東西 (modal 裡的「預設」) */
+  aside?: ReactNode;
 }) {
   const [pick, setPick] = useState<string | null>(null);
   const [why, setWhy] = useState<string | null>(null);
@@ -58,6 +63,7 @@ export function GridBoardView({ cells, picked, bonusLevel, cap, editable, onChan
   const probs = gridProblems(cells, picked, { bonusLevel, cap });
   const bad = new Set([...probs.locked, ...probs.cut]);
   const cur = pick ? cells.find((c) => c.cellId === pick) : null;
+  const atBottom = sticky === "dialog";
 
   const pts = [{ px: 0, py: 0 }, ...cells.map((c) => hexPos(c, R))];
   const minX = Math.min(...pts.map((p) => p.px)) - R, maxX = Math.max(...pts.map((p) => p.px)) + R;
@@ -79,6 +85,26 @@ export function GridBoardView({ cells, picked, bonusLevel, cap, editable, onChan
     else if (!c.free) setWhy(r.why);
   }
 
+  const info = (
+    <>
+      {why ? (
+        <p className="pt-0.5 font-medium text-destructive">{why}</p>
+      ) : cur ? (
+        <>
+          <p className="text-sm">
+            {cur.name}
+            <span className="ml-1.5 text-xs text-muted-foreground">
+              {kindOf(cur).label}
+              {cur.free ? " · 自動點亮" : cur.energy ? ` · 能量 ${cur.energy}` : ""}
+              {cur.level > lv ? ` · 寶${cur.level} 才能點` : cur.level > 1 ? ` · 寶${cur.level}` : ""}
+            </span>
+          </p>
+          {cur.desc ? <p className="mt-0.5 leading-relaxed text-muted-foreground">{cur.desc}</p> : null}
+        </>
+      ) : null}
+    </>
+  );
+
   return (
     <div className="space-y-1.5">
       <div className={cn("sticky z-10 space-y-1.5 pt-1 pb-1.5", GRID_STICKY[sticky])}>
@@ -93,6 +119,7 @@ export function GridBoardView({ cells, picked, bonusLevel, cap, editable, onChan
               {probs.over > 0 ? <span className="ml-1.5 text-destructive">超過 {probs.over}</span> : null}
             </span>
           )}
+          {aside}
           {editable && picked.length ? (
             <button type="button" onClick={() => { onChange([]); setWhy(null); }} title="只留自動點亮的格子, 從頭點"
               className="rounded-md px-2 py-1 hover:bg-accent hover:text-foreground pointer-coarse:min-h-11">
@@ -101,23 +128,7 @@ export function GridBoardView({ cells, picked, bonusLevel, cap, editable, onChan
           ) : null}
         </div>
         {/* 點到的那一格 (手機沒有 hover, 名稱與說明寫在這裡) */}
-        <div className={cn("min-h-[3.25rem] rounded-md px-2.5 py-1.5 text-xs", (why || cur) && "border")}>
-          {why ? (
-            <p className="pt-0.5 font-medium text-destructive">{why}</p>
-          ) : cur ? (
-            <>
-              <p className="text-sm">
-                {cur.name}
-                <span className="ml-1.5 text-xs text-muted-foreground">
-                  {kindOf(cur).label}
-                  {cur.free ? " · 自動點亮" : cur.energy ? ` · 能量 ${cur.energy}` : ""}
-                  {cur.level > lv ? ` · 寶${cur.level} 才能點` : cur.level > 1 ? ` · 寶${cur.level}` : ""}
-                </span>
-              </p>
-              {cur.desc ? <p className="mt-0.5 leading-relaxed text-muted-foreground">{cur.desc}</p> : null}
-            </>
-          ) : null}
-        </div>
+        {!atBottom && <div className={cn("min-h-[3.25rem] rounded-md px-2.5 py-1.5 text-xs", (why || cur) && "border")}>{info}</div>}
         {editable && bad.size ? (
           <Button variant="outline" size="sm" className="w-full text-destructive pointer-coarse:min-h-11" onClick={() => onChange(fixGrid(cells, picked, { bonusLevel, cap }))}
             title="寶數不夠或跟中心斷開的格子 (虛線框的那幾格)">
@@ -158,6 +169,15 @@ export function GridBoardView({ cells, picked, bonusLevel, cap, editable, onChan
         })}
       </svg>
       </div>
+      {atBottom && (why || cur) ? (
+        <div className="sticky -bottom-5 z-10 -mx-4 flex items-start gap-2 border-t bg-popover px-4 pt-2.5 pb-5 text-xs shadow-[0_-6px_12px_-10px_rgb(0_0_0/0.35)]">
+          <div className="min-w-0 flex-1">{info}</div>
+          <button type="button" onClick={() => { setPick(null); setWhy(null); }} aria-label="收起"
+            className="-mr-1.5 -mt-1 grid size-7 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground pointer-coarse:size-10">
+            <X className="size-3.5" />
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 }

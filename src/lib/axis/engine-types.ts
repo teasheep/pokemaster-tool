@@ -53,12 +53,16 @@ export type EngineStageInfo = {
   foeMoves?: FoeMoves[];
 };
 /** 道館戰延續的狀態 (上一位留下的: HP / 能力階段 / 屬性抵抗 / 異常) */
-export type GymCarry = { hpPct?: number; ranks?: Partial<Record<"atk" | "def" | "spa" | "spd" | "spe", number>>; rebuffs?: Record<string, number>; statuses?: string[] };
+/** 能力階段的 key (引擎 cleanCarry 的 CARRY_STATS; ct = 要害階段) */
+export type CarryStat = "atk" | "def" | "spa" | "spd" | "spe" | "acc" | "eva" | "ct";
+/** rebuffs 的 key = 屬性的繁中名 (「電」), 值 −1..−3; statuses = 引擎的名字 (灼傷 / 麻痺 / … / 物理爆傷 / 特殊爆傷 / 拍招爆傷) */
+export type GymCarry = { hpPct?: number; ranks?: Partial<Record<CarryStat, number>>; rebuffs?: Record<string, number>; statuses?: string[] };
 
 /** 一招指令。sync = 拍招 (wait = 倒數沒到就等); target = 打第幾隻; allyTarget = 給哪一位隊友;
- *  waitUntil (戰鬥秒) = 刻意等到這個時間才按; passiveProcs = 這一招的機率效果當作有發生; paraSkip = 這一招麻痺不動;
+ *  waitUntil (戰鬥秒) = 刻意等到這個時間才按; passiveProcs = 這一招「被動的」機率效果當作有發生; procs = 這一招「招式本身的」機率效果當作有發生
+ *  (排軸頁一個開關兩個一起設; procs 要引擎的 checkLab 放行才有作用, sim 12/11); paraSkip = 這一招麻痺不動;
  *  crit = 這一招要害 (true) / 不要害 (false) / 沒寫 = 照機率 (sim 12/10 cfbb27b3) */
-export type Cmd = { actor: number; sync?: true; wait?: true; auto?: true; moveId?: number; target?: number; allyTarget?: number; waitUntil?: number; try?: true; waitFoe?: true; passiveProcs?: true; paraSkip?: true; crit?: boolean };
+export type Cmd = { actor: number; sync?: true; wait?: true; auto?: true; moveId?: number; target?: number; allyTarget?: number; waitUntil?: number; try?: true; waitFoe?: true; passiveProcs?: true; procs?: true; paraSkip?: true; crit?: boolean };
 /** 影片上敵方什麼時候出什麼招 (影片軸才有; 使用者自己排的不帶 = 敵方照 AI) */
 export type EnemyCmd = { t: number; foe: number; moveId?: number; sync?: boolean };
 /** 有時間長度的效果「蓋到第幾招」(script 序號, 頭尾都含) —— 使用者微調的單位; value false = 這個效果整個拿掉 */
@@ -81,6 +85,22 @@ export type Row = {
   avail?: Avail;
   /** 拍招倒數還沒到, 引擎等到歸零才放 (那一列照樣有出手) */
   defer?: string;
+  /** 這一招 (含它觸發的被動 / 延遲生效的) 對天氣 / 場地 / 領域 / 鬥陣做了什麼 (sim ec576aff; 新版引擎每一列都有, 舊版沒有這一欄) */
+  fx?: RowFx[];
+  /** 這一下真的會擲骰的機率效果: 招式本身的 { name: "對手畏縮", p } / 被動的 { name: 被動名, effect: "對手畏縮", p, passive: true }; 100% 的不列 */
+  procs?: RowProc[];
+  /** 輪到這一招時這一對麻痺中, 而且這一招會因為麻痺失敗 (寶可夢招式; 拍招 / 訓練家招式 / 極巨化 / 蓄力放出不算)
+   *  ⚠ 道館戰 / 傷害挑戰 / 激鬥目前一律 false (引擎不讓我方中異常) */
+  para?: boolean;
+};
+export type RowProc = { name: string; effect?: string; p: number; passive?: boolean };
+/** open = 開 (一般 → EX 也算) / refresh = 同一種重新計時 / keep = 同一種但原本剩得比較久, 沒變 / exExtend = EX 期間補同一種的一般版 → EX 延長 /
+ *  extend = 6★EX 首次拍招延長剩下的 / replace = 換成別種 (from = 原本的) / fail = 沒開成 (why: "ex" = EX 期間放別種一般版, "locked" = 禁止變更)
+ *  name 跟 spans 的 label 同一套 (「EX 大地領域」「天氣：晴天」「關都鬥陣（物理）」) */
+export type RowFx = {
+  key: string; value?: string | number | boolean; name: string; ex: boolean;
+  op: "open" | "refresh" | "keep" | "exExtend" | "extend" | "replace" | "fail";
+  from?: string; why?: "ex" | "locked" | string;
 };
 /** 某一刻「能按什麼」(sim-ntd7, 12/10): ok = 放在這裡引擎會出這一招 —— 計量槽不夠不算不行 (遊戲裡就是等槽滿再按); why = 中文原因 */
 export type MoveAvail = { ok: boolean; why?: string; left: number | null; cost: number };

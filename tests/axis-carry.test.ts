@@ -1,0 +1,101 @@
+// 排軸頁 · 道館戰的開場狀態 (lib/axis/carry.ts) 與出招列表的「有沒有這種可能」(lib/axis/row-hints.ts)
+//   2026-12-11 使用者:「道館戰可以預先輸入敵人的狀態」「很多效果如果拍組沒有不需要顯示讓他加」
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+
+import { ALL_CARRY_STATUSES, CARRY_STATS, CARRY_TYPE_ZH, cleanCarry, foeCarryParts, setFoeCarry, toggleStatus } from "@/lib/axis/carry";
+import { fxText, fxWhy, procLabel, procsFromDesc, procsOf } from "@/lib/axis/row-hints";
+import { TYPE_LABELS, ALL_TYPES } from "@/data/sync-pairs";
+
+describe("開場狀態 (carry)", () => {
+  it("沒設定 = null (doc 裡不留空物件)", () => {
+    expect(cleanCarry([{}, {}, {}], 3)).toBeNull();
+    expect(cleanCarry([{ hpPct: 100, ranks: { def: 0 }, rebuffs: { 電: 0 }, statuses: [] }], 1)).toBeNull();
+    expect(cleanCarry(null, 3)).toBeNull();
+  });
+
+  it("值域照引擎: HP 0..100, 能力 ±6, 抵抗 −1..−3, 不認得的丟掉", () => {
+    const out = cleanCarry([{ hpPct: 150, ranks: { def: -9, atk: 7, zzz: 2 } as never, rebuffs: { 電: -5, 火: 2, 不存在: -1 }, statuses: ["麻痺", "亂寫"] }], 1);
+    expect(out).toEqual([{ ranks: { def: -6, atk: 6 }, rebuffs: { 電: -3 }, statuses: ["麻痺"] }]);
+    expect(cleanCarry([{ hpPct: 40 }], 1)).toEqual([{ hpPct: 40 }]);
+  });
+
+  it("異常只留一種 (後面的蓋掉前面的), 妨害 / 爆擊可以同時", () => {
+    expect(cleanCarry([{ statuses: ["灼傷", "混亂", "麻痺", "物理爆傷"] }], 1)).toEqual([{ statuses: ["麻痺", "混亂", "物理爆傷"] }]);
+    expect(toggleStatus(["灼傷", "混亂"], "麻痺")).toEqual(["麻痺", "混亂"]);
+    expect(toggleStatus(["麻痺", "混亂"], "麻痺")).toEqual(["混亂"]);
+    expect(toggleStatus(["混亂"], "束縛")).toEqual(["混亂", "束縛"]);
+  });
+
+  it("改一隻不動到其他隻; 全部清掉 = null", () => {
+    const a = setFoeCarry(null, 3, 1, { hpPct: 50 });
+    expect(a).toEqual([{}, { hpPct: 50 }, {}]);
+    expect(setFoeCarry(a, 3, 1, {})).toBeNull();
+  });
+
+  it("屬性名 = 站上的 TYPE_LABELS (引擎的 rebuffs key 是繁中名)", () => {
+    expect(CARRY_TYPE_ZH.slice(1)).toEqual(ALL_TYPES.map((t) => TYPE_LABELS[t]));
+  });
+
+  it("跟引擎的 cleanCarry 同一份清單 (poma-sim 在這台電腦上才比得到)", () => {
+    let src = "";
+    try {
+      src = readFileSync(join("C:/code/poma-sim/src/modes/gym-battle.js"), "utf8");
+    } catch {
+      return; // 別台電腦 / CI 沒有引擎
+    }
+    const stats = src.match(/const CARRY_STATS = \[([^\]]+)\]/)?.[1] ?? "";
+    for (const [k] of CARRY_STATS) expect(stats).toContain(`"${k}"`);
+    const sts = src.match(/const CARRY_STATUSES = new Set\(\[([^\]]+)\]\)/)?.[1] ?? "";
+    for (const s of ALL_CARRY_STATUSES) expect(sts).toContain(`"${s}"`);
+  });
+
+  it("摘要不寫滿血與 0 階", () => {
+    expect(foeCarryParts({ hpPct: 60, statuses: ["麻痺", "特殊爆傷"], ranks: { def: -2 }, rebuffs: { 電: -3 } })).toEqual(["60%", "麻痺", "特殊爆擊", "防禦−2", "電抵抗−3"]);
+    expect(foeCarryParts({ hpPct: 100 })).toEqual([]);
+    expect(foeCarryParts({ hpPct: 0 })).toEqual(["倒下"]);
+  });
+});
+
+describe("出招列表: 機率效果 / 場地", () => {
+  it("讀招式說明的「有 X% 的機率會…」", () => {
+    expect(procsFromDesc("給予對手傷害。有30%的機率會讓對手陷入畏縮狀態。")).toEqual([{ name: "畏縮", p: 0.3 }]);
+    expect(procsFromDesc("有10%的機率會降低對手的特防1階段。")).toEqual([{ name: "特防↓", p: 0.1 }]);
+    expect(procsFromDesc("給予對手傷害。")).toEqual([]);
+    expect(procLabel([{ name: "畏縮", p: 0.3 }, { name: "防禦↓", p: 0.2 }])).toBe("畏縮 30% · 防禦↓ 20%");
+  });
+
+  it("引擎有給 procs 就照引擎 (含被動), 空陣列 = 沒有 (不退回讀說明)", () => {
+    expect(procsOf({ procs: [{ name: "對手麻痺", p: 0.5 }] }, "有30%的機率會讓對手陷入畏縮狀態")).toEqual([{ name: "麻痺", p: 0.5 }]);
+    // 被動: 寫它做什麼, 被動名留著 (開關的 title 用)
+    expect(procsOf({ procs: [{ name: "呼喚幸福的七彩翅膀", effect: "對手畏縮", p: 0.5, passive: true }] }, "")).toEqual([{ name: "畏縮", p: 0.5, passive: true, source: "呼喚幸福的七彩翅膀" }]);
+    // effect 只是泛稱「追加效果」(sim 實際回的) → 寫被動自己的名字
+    expect(procsOf({ procs: [{ name: "驅勁能量：招式後招式次數回復2", effect: "追加效果", p: 0.3, passive: true }] }, "")[0]!.name).toBe("招式後招式次數回復2");
+    expect(procsOf({ procs: [] }, "有30%的機率會讓對手陷入畏縮狀態")).toEqual([]);
+    expect(procsOf({}, "有30%的機率會讓對手陷入畏縮狀態")).toEqual([{ name: "畏縮", p: 0.3 }]);
+  });
+
+  it("場地 / 領域的一句話不寫秒數", () => {
+    // name 是引擎的 (跟 spans 的 label 同一套, EX 已經寫在名字裡)
+    expect(fxText({ key: "zone", name: "EX 大地領域", ex: true, op: "open" })).toBe("開 EX 大地領域");
+    expect(fxText({ key: "zone", name: "大地領域", ex: false, op: "refresh" })).toBe("大地領域 重新計時");
+    expect(fxText({ key: "zone", name: "EX 大地領域", ex: true, op: "exExtend" })).toBe("EX 大地領域 延長");
+    expect(fxText({ key: "zone", name: "龍之領域", ex: false, op: "fail", why: "ex" })).toBe("龍之領域 沒開成");
+    expect(fxWhy({ key: "zone", name: "龍之領域", ex: false, op: "fail", why: "ex" })).toContain("EX 期間");
+    expect(fxWhy({ key: "zone", name: "EX 大地領域", ex: true, op: "replace", from: "龍之領域" })).toBe("原本是 龍之領域");
+    for (const op of ["open", "refresh", "keep", "exExtend", "extend", "replace", "fail"] as const) {
+      expect(fxText({ key: "k", name: "x", ex: false, op })).not.toMatch(/\d/);
+      expect(fxWhy({ key: "k", name: "x", ex: false, op })).not.toMatch(/\d+\s*秒/);
+    }
+  });
+});
+
+describe("排軸頁不給輸入秒數", () => {
+  it("出招列表沒有「倒數幾秒才按」的輸入框", () => {
+    const src = readFileSync("src/components/axis/editor/axis-list.tsx", "utf8");
+    expect(src).not.toMatch(/function WaitInput/);
+    expect(src).not.toMatch(/inputMode="decimal"/);
+    expect(src).not.toMatch(/差 \$\{/);
+  });
+});

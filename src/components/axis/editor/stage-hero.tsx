@@ -5,6 +5,8 @@
 //   2026-12-11 使用者:「整個頁面不要那麼多資訊」「隨機RNG的部分要標清楚」→ 拿掉拍招順序那一串 (出招列表的拍招本來就有金色六角);
 //   分數底下那一行 = 照機率會落在的範圍 (骰子), 道館戰另外寫打倒 / 沒打倒 + 分數
 //   自己沒有框: 外面整塊「戰鬥畫面」是一張卡 (axis-editor), 這裡只用一條細線跟出招列表分開
+//   右上角 = 這份軸的動作 (自己的: 分享 modal; 別人的: 複製一份) —— 2026-12-11 使用者:「分享權限這種就應該去右上角然後跳 modal」
+//   道館戰: HP 那一排的右邊 = 開場狀態 (接力留下來的 HP / 能力 / 抵抗 / 異常 + 聲援), 點了開 modal
 import { useEffect, useRef, useState } from "react";
 import { Dices, Loader2, TriangleAlert } from "lucide-react";
 
@@ -27,7 +29,7 @@ export type StageHeroData = {
 };
 
 export function StageHero({
-  hero, title, result, error, computing, doc, children,
+  hero, title, result, error, computing, doc, action, opening,
 }: {
   hero: StageHeroData;
   /** 使用者取的名字 (沒取 = 空字串) */
@@ -36,13 +38,15 @@ export function StageHero({
   error?: string;
   computing: boolean;
   doc: AxisDoc;
-  /** 右下角 (別人的軸: 複製一份) */
-  children?: React.ReactNode;
+  /** 右上角 (自己的: 分享; 別人的: 複製一份) */
+  action?: React.ReactNode;
+  /** 道館戰: HP 那一排的右邊 (開場狀態) */
+  opening?: React.ReactNode;
 }) {
   const ty = typeOfId(hero.weakId);
   const g = result?.gym;
   const range = result?.range && result.range.p90 > result.range.p10 ? result.range : null;
-  const notes = !!(result?.gridIssues?.length || doc.enemy?.length || children);
+  const notes = !!(result?.gridIssues?.length || doc.enemy?.length);
   return (
     <header className="shrink-0 border-b px-3 pb-2.5 pt-3">
       <div className="flex items-center gap-3">
@@ -97,10 +101,11 @@ export function StageHero({
             <span className="text-xs text-muted-foreground">{doc.team.length ? "點招式開始排" : "先挑拍組"}</span>
           )}
         </div>
+        {action && <div className="-mr-1.5 -mt-1 shrink-0 self-start">{action}</div>}
       </div>
-      {g && (
+      {(g || opening) && (
         <div className="mt-2 flex items-center gap-1.5">
-          {g.hpMax.map((hp, f) =>
+          {g?.hpMax.map((hp, f) =>
             hp > 0 ? (
               <span
                 key={f}
@@ -111,6 +116,8 @@ export function StageHero({
               </span>
             ) : null,
           )}
+          {!g && <span className="min-w-0 flex-1" />}
+          {opening}
         </div>
       )}
       {notes && (
@@ -121,7 +128,6 @@ export function StageHero({
             </span>
           ) : null}
           {doc.enemy?.length ? <span className="text-muted-foreground" title="改了出招之後, 敵方改照 AI">敵方出招照影片</span> : null}
-          {children && <span className="ml-auto">{children}</span>}
         </div>
       )}
     </header>

@@ -46,15 +46,18 @@ export function potentialIndex(common: PotentialOpt[], special: SpecialPotential
 
 type Family = { family: string; desc: string; tiers: { id: number; tier: string }[] };
 
-export function PotentialSelect({ value, common, special, general, onChange, editable }: {
+export function PotentialSelect({ value, common, special, general, onChange, editable, alwaysOpen }: {
   value: number | null;
   common: PotentialOpt[];
   special: SpecialPotentials | undefined;
   general: PotentialGroup[] | null;
   onChange: (v: number | null) => void;
   editable: boolean;
+  /** 清單一直攤開 (排軸頁的潛能那一頁: 那一頁就是在挑潛能), 選了不收起 */
+  alwaysOpen?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
+  const [openOwn, setOpen] = useState(false);
+  const open = alwaysOpen || openOwn;
   const specials = useMemo(() => (special ?? []).filter((g) => g.options.length), [special]);
   const [tab, setTab] = useState<"special" | "general">("special");
   const activeTab = specials.length ? tab : "general";
@@ -94,7 +97,7 @@ export function PotentialSelect({ value, common, special, general, onChange, edi
           <span className="block text-sm">{cur ? cur.o.name : value == null ? "不帶潛能" : `潛能 ${value}`}</span>
           {cur?.o.desc ? <span className="block text-xs text-muted-foreground">{cur.o.desc}</span> : null}
         </span>
-        {editable ? (
+        {editable && !alwaysOpen ? (
           <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open}
             className="inline-flex shrink-0 items-center gap-0.5 rounded-md px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground pointer-coarse:min-h-11">
             {open ? "收起" : "換"}

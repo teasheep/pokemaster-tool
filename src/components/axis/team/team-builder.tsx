@@ -3,11 +3,11 @@
 // 排軸工具: 隊伍 (挑三對 + 每一對的練度 / 潛能 / 石盤 / 裝備 / 迎擊順位) —— **lamb 負責** (規格 C:\code\team\axis-tool\SPEC.md)
 //   狀態不在這裡: 排軸頁 (gym) 持有 AxisDoc, 這裡只畫 + 把使用者的動作丟回去 (換掉 / 拿掉一對時, 那一對的出招由排軸頁處理)
 //   挑拍組 = 站上的搜尋面板 (PairSearchPanel, 跟隊伍庫同一個), 候選是整本圖鑑, 預設篩這一關的弱點屬性
-//   一對的設定 = 側板 (SidePanel, 手機 bottom sheet), 內容在 pair-settings.tsx
+//   一對的設定 = modal (pair-settings.tsx 的 PairDialog, 分頁 練度 / 石盤 / 潛能 / 裝備; 手機從下面滑上來)
+//     點卡片 = 開「練度」; 卡片下面三個小圖示 (潛能 / 石盤能量 / 裝備) = 直接開那一頁 (2026-12-11 使用者:「裝備石盤潛能 … 新的 modal 去編輯」)
 //   ⚠ onPair 可能在同一個 tick 對好幾對各呼叫一次 (「帶入我的練度」): 接的那一邊要用 functional setState
 //   每一格上面寫位置 (左翼 / 中鋒 / 右翼, 遊戲編隊的叫法; 迎擊順位另外一顆), 下面一條這一對打了幾成 (share, 排軸頁算好給)
 //   requestPick: 排軸頁的戰鬥畫面點了空的拍組格 → 這裡打開挑拍組並捲過來 (n 每次 +1 = 每點一次都要開)
-//   inline (排軸頁): 選中那一對的設定直接攤在三張卡下面 (桌機 / 手機都是, 不開側板); 選哪一對 = active (跟戰鬥畫面的出招鍵同一個選擇)
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Download, Plus, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
@@ -16,16 +16,22 @@ import { PairSearchPanel } from "@/components/gym/pair-picker";
 import { Sk } from "@/components/skeletons";
 import { SyncPairCard } from "@/components/sync-pair-card";
 import { Button } from "@/components/ui/button";
-import { SidePanel } from "@/components/ui/side-panel";
 import type { AxisPair } from "@/lib/axis/doc";
 import type { EnginePair, EngineStageInfo, GridIssue, TeamGear } from "@/lib/axis/engine-types";
 import { pairName } from "@/lib/pairs/name";
 import { cn } from "@/lib/utils";
 import { readMyCollection, useFullCatalog, useGeneralPotentials } from "./data";
-import { TeamGearSelect } from "./gear";
-import { PairSettings } from "./pair-settings";
+import { CookieIcon } from "@/components/potential-picker";
+import { TypeIcon } from "@/components/sync-pair-badges";
+import { GEAR_ICON } from "@/lib/axis/skill-gear";
+import type { ClientPairRecord } from "@/lib/pairs/types";
+import type { PotentialGroup, PotentialOpt } from "@/lib/axis/engine-types";
+import { useGridBoard } from "./data";
+import { TeamGearSelect, pairGearLabel, teamGearLabel } from "./gear";
+import { gridCap, litOf, manualOf, usedEnergy } from "./grid-state";
+import { PairDialog, type PairTab } from "./pair-settings";
 import { potentialIndex } from "./potential-select";
-import { effState, idOfType, ordersOf, potentialFromCollection, stateFromCollection, typeOfId } from "./team-state";
+import { effPotential, effState, gridOf, idOfType, ordersOf, potentialFromCollection, stateFromCollection, typeOfId } from "./team-state";
 
 export type TeamBuilderProps = {
   /** 引擎的關卡代號 + 第幾關 (候選拍組預設篩這一關的弱點屬性) */
@@ -48,11 +54,7 @@ export type TeamBuilderProps = {
   gridIssues?: GridIssue[];
   /** 排軸頁要求打開挑拍組 (戰鬥畫面上點了空的拍組格): k = 第幾格 (>= team.length = 加一對), n 每次 +1 */
   requestPick?: { k: number; n: number };
-  /** 設定直接攤在三張卡下面 (排軸頁; 桌機 / 手機都是), 不開側板 */
-  inline?: boolean;
-  /** 現在選哪一對 (戰鬥畫面的出招鍵同一個選擇); 沒給 = 自己管 */
-  active?: number;
-  /** 點了某一對的卡片 (或 ⚠) */
+  /** 點了某一對的卡片 (或 ⚠): 排軸頁的出招鍵跟著切到那一對 */
   onActive?: (k: number) => void;
   /** k >= team.length = 加一對; k < team.length = 換掉那一對 */
   onPick: (k: number, id: string) => void;
@@ -70,27 +72,21 @@ const SLOT = ["左翼", "中鋒", "右翼"] as const;
 /** picking 的「加拍組」(不是某一格: 加完一對之後 team.length 會變, 存索引會變成「換掉那一對」) */
 const ADD = -1;
 
-export function TeamBuilder({ info, team, orders, teamGear, pairs, readOnly, share, gridIssues, requestPick, inline, active, onActive, onPick, onRemove, onPair, onOrder, onTeamGear }: TeamBuilderProps) {
+export function TeamBuilder({ info, team, orders, teamGear, pairs, readOnly, share, gridIssues, requestPick, onActive, onPick, onRemove, onPair, onOrder, onTeamGear }: TeamBuilderProps) {
   const catalog = useFullCatalog();
   const byId = useMemo(() => new Map(catalog.map((p) => [p.pairId, p])), [catalog]);
   const general = useGeneralPotentials();
   /** 正在挑拍組: ADD = 加 (連選到滿); 0..2 = 換掉第 k 對; null = 沒在挑 */
   const [picking, setPicking] = useState<number | null>(null);
-  /** 側板開著的那一對 */
-  const [panel, setPanel] = useState<number | null>(null);
+  /** modal 開著的那一對 + 哪一頁 (關起來時 open = false, 內容留著讓關閉的動畫有東西畫) */
+  const [dlg, setDlg] = useState<{ k: number; tab: PairTab; open: boolean } | null>(null);
   const [importing, setImporting] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
-  const settingsRef = useRef<HTMLElement>(null);
-  /** 選中的那一對 (inline 時下面攤開的就是它): 排軸頁給了 active 就照它 */
-  const [selOwn, setSelOwn] = useState(0);
-  const shown = inline && team.length ? Math.max(0, Math.min(active ?? selOwn, team.length - 1)) : null;
-  /** 點卡片: inline = 換下面攤開的那一對; 否則開側板 */
-  function openPair(k: number, scroll = false) {
+  function openPair(k: number, tab: PairTab = "level") {
     onActive?.(k);
-    if (!inline) return setPanel(k);
-    setSelOwn(k);
-    if (scroll) settingsRef.current?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+    setDlg({ k, tab, open: true });
   }
+  const closeDlg = () => setDlg((d) => (d ? { ...d, open: false } : d));
 
   // 排軸頁要求挑拍組: n 變了才開 (掛上來那一下不開); 「上一次的 props」那個寫法, 不在 effect 裡 setState
   const [seenReq, setSeenReq] = useState(requestPick?.n);
@@ -171,8 +167,8 @@ export function TeamBuilder({ info, team, orders, teamGear, pairs, readOnly, sha
     }
   }
 
-  const panelPair = panel != null ? team[panel] : undefined;
-  const panelRec = panelPair ? byId.get(panelPair.id) : undefined;
+  const dlgPair = dlg ? team[dlg.k] : undefined;
+  const dlgRec = dlgPair ? byId.get(dlgPair.id) : undefined;
 
   return (
     // 桌機的排軸頁是整頁寬: 三對拉滿會散成三個角落, 收成一塊置中 (像遊戲的編隊畫面)
@@ -216,7 +212,7 @@ export function TeamBuilder({ info, team, orders, teamGear, pairs, readOnly, sha
             <div key={`${i}:${p.id}`} className="flex min-w-0 flex-col items-center gap-1">
               <SlotLabel i={i}>
                 {issue ? (
-                  <button type="button" onClick={() => openPair(i, true)}
+                  <button type="button" onClick={() => openPair(i, "grid")}
                     title={`石盤不合目前練度, 分數偏高 —— 點開看是哪幾格${issue.used > issue.energy ? `\n能量 ${issue.used} / ${issue.energy}` : ""}`}
                     aria-label="石盤不合目前練度"
                     className="relative grid h-5 w-5 place-items-center rounded-full text-amber-600 after:absolute after:-inset-3 after:content-[''] hover:bg-accent dark:text-amber-400">
@@ -225,8 +221,8 @@ export function TeamBuilder({ info, team, orders, teamGear, pairs, readOnly, sha
                 ) : null}
               </SlotLabel>
               {rec ? (
-                <button type="button" onClick={() => openPair(i)} title="練度 / 潛能 / 裝備" aria-pressed={inline ? shown === i : undefined}
-                  className={cn("block rounded-xl transition-transform hover:-translate-y-0.5 active:scale-95", ((inline ? shown === i : panel === i) || picking === i) && "ring-2 ring-foreground/70 ring-offset-2 ring-offset-background")}>
+                <button type="button" onClick={() => openPair(i)} title="練度 / 石盤 / 潛能 / 裝備"
+                  className={cn("block rounded-xl transition-transform hover:-translate-y-0.5 active:scale-95", picking === i && "ring-2 ring-foreground/70 ring-offset-2 ring-offset-background")}>
                   <SyncPairCard pair={rec} size="sm" showName={false} minimal eager
                     promotion={st?.currentRarity}
                     potential={st ? Math.min(5, st.bonusLevel) : undefined}
@@ -237,7 +233,11 @@ export function TeamBuilder({ info, team, orders, teamGear, pairs, readOnly, sha
                 <Sk className="h-24 w-24 rounded-xl" />
               )}
               <span className="line-clamp-2 h-[2.5em] w-full text-center text-[11px] leading-tight">{rec ? pairName(rec) : ""}</span>
-              {/* 潛能 / 裝備不寫在卡片下面 (2026-12-11 使用者:「整個頁面不要那麼多資訊」): 點卡片, 下面攤開的設定就有 */}
+              {rec ? (
+                <PairSpecs rec={rec} axis={p} eng={eng} teamGear={teamGear} firstType={firstType} common={common} general={general} onOpen={(tab) => openPair(i, tab)} />
+              ) : (
+                <Sk className="h-7 w-20" />
+              )}
               <button type="button" disabled={!editable || ord[i] === 1} onClick={() => onOrder(i)}
                 title={ord[i] === 1 ? "敵方單體攻擊先打這一對" : "點一下設為迎擊 1"}
                 className={cn(
@@ -288,25 +288,19 @@ export function TeamBuilder({ info, team, orders, teamGear, pairs, readOnly, sha
         )
       ) : null}
 
-      {inline && shown != null && byId.get(team[shown]!.id) ? (
-        <section ref={settingsRef} className="scroll-mt-16 rounded-xl border bg-background p-3 sm:p-4" aria-label="這一對的設定">
-          <PairSettings key={`${shown}:${team[shown]!.id}`} inline rec={byId.get(team[shown]!.id)!} axis={team[shown]!} engine={enginePairs?.[shown] ?? null}
-            common={common} general={general} gearMeta={info?.gear} teamGear={teamGear} firstType={firstType} editable={editable}
-            onPair={(patch) => onPair(shown, patch)}
-            onReplace={() => setPicking(shown)}
-            onRemove={() => onRemove(shown)} />
-        </section>
+      {dlg && dlgPair && dlgRec ? (
+        <PairDialog
+          key={`${dlg.k}:${dlgPair.id}`}
+          open={dlg.open}
+          onOpenChange={(o) => (o ? setDlg({ ...dlg, open: true }) : closeDlg())}
+          tab={dlg.tab}
+          onTab={(tab) => setDlg({ ...dlg, tab })}
+          rec={dlgRec} axis={dlgPair} engine={enginePairs?.[dlg.k] ?? null}
+          common={common} general={general} gearMeta={info?.gear} teamGear={teamGear} firstType={firstType} editable={editable}
+          onPair={(patch) => onPair(dlg.k, patch)}
+          onReplace={() => { closeDlg(); setPicking(dlg.k); }}
+          onRemove={() => { closeDlg(); onRemove(dlg.k); }} />
       ) : null}
-
-      <SidePanel open={!inline && panel != null && !!panelPair && !!panelRec} onClose={() => setPanel(null)} title={panelRec ? pairName(panelRec) : undefined}>
-        {panel != null && panelPair && panelRec ? (
-          <PairSettings key={`${panel}:${panelPair.id}`} rec={panelRec} axis={panelPair} engine={enginePairs?.[panel] ?? null}
-            common={common} general={general} gearMeta={info?.gear} teamGear={teamGear} firstType={firstType} editable={editable}
-            onPair={(patch) => onPair(panel, patch)}
-            onReplace={() => { setPanel(null); setPicking(panel); }}
-            onRemove={() => { setPanel(null); onRemove(panel); }} />
-        ) : null}
-      </SidePanel>
     </div>
   );
 }
@@ -318,5 +312,56 @@ function SlotLabel({ i, children }: { i: number; children?: ReactNode }) {
       <span className="text-[11px] font-medium tracking-widest text-muted-foreground">{SLOT[i]}</span>
       {children ? <span className="absolute right-0 top-0">{children}</span> : null}
     </div>
+  );
+}
+
+/** 卡片下面三個小圖示: 潛能 (餅乾) / 石盤 (能量) / 裝備 —— 點了開那一頁 */
+function PairSpecs({ rec, axis, eng, teamGear, firstType, common, general, onOpen }: {
+  rec: ClientPairRecord; axis: AxisPair; eng: EnginePair | null; teamGear: TeamGear; firstType: number | null;
+  common: PotentialOpt[]; general: PotentialGroup[] | null; onOpen: (tab: PairTab) => void;
+}) {
+  const st = effState(axis, eng);
+  const pot = eng ? effPotential(axis, eng) : undefined;
+  const potInfo = pot != null && eng ? potentialIndex(common, eng.special, general).get(pot) : null;
+  const grid = useGridBoard(rec.pairId, st?.bonusLevel ?? null);
+  const picked = grid.board ? manualOf(grid.board.cells, axis.grid ?? eng?.grid ?? []) : null;
+  const used = grid.board && picked ? usedEnergy(grid.board.cells, litOf(grid.board.cells, picked)) : null;
+  const cap = st ? gridCap(gridOf(st)) : null;
+  const pairType = idOfType(rec.type);
+  const g = axis.gear;
+  const gearLabel = pairGearLabel(g, teamGearLabel(teamGear, firstType), pairType);
+  // 這一對實際穿的: 跟整隊 → 整隊的那一組
+  const gearType = g == null ? (teamGear === "none" ? null : typeOfId(teamGear === "type" ? firstType : Number(teamGear.slice(5)))) : g.kind === "type" ? typeOfId(g.type === "own" ? pairType : g.type) : null;
+  return (
+    <div className="flex items-center justify-center gap-0.5">
+      <Spec title={potInfo ? `潛能: ${potInfo.o.name}` : pot === null ? "潛能: 不帶" : "潛能"} onClick={() => onOpen("potential")}>
+        {eng == null ? <Sk className="size-5 rounded-full" /> : potInfo ? <CookieIcon src={potInfo.icon} className="size-5" /> : <span className="size-5 rounded-full bg-muted" />}
+      </Spec>
+      <Spec title={grid.board?.academy ? `石盤: 點了 ${picked?.length ?? 0} 格` : used != null && cap != null ? `石盤: 能量 ${used} / ${cap}` : "石盤"} onClick={() => onOpen("grid")}>
+        <svg viewBox="0 0 20 22" className="size-3.5 shrink-0 text-muted-foreground" aria-hidden>
+          <polygon points="10,1 19,6 19,16 10,21 1,16 1,6" fill="currentColor" opacity="0.35" />
+        </svg>
+        <span className={cn("text-[11px] tabular-nums", used != null && cap != null && used > cap && "text-destructive")}>{grid.board?.academy ? picked?.length : used ?? "–"}</span>
+      </Spec>
+      <Spec title={`裝備: ${gearLabel}`} onClick={() => onOpen("gear")}>
+        {g?.kind === "skill" ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={GEAR_ICON.Bracelet} alt="" className="size-5" />
+        ) : gearType ? (
+          <TypeIcon type={gearType} className="size-4" />
+        ) : (
+          <span className="text-[11px] text-muted-foreground">無</span>
+        )}
+      </Spec>
+    </div>
+  );
+}
+
+function Spec({ title, onClick, children }: { title: string; onClick: () => void; children: ReactNode }) {
+  return (
+    <button type="button" title={title} aria-label={title} onClick={onClick}
+      className="flex h-7 min-w-7 items-center justify-center gap-0.5 rounded-md px-1 transition-colors hover:bg-muted pointer-coarse:h-10 pointer-coarse:min-w-9">
+      {children}
+    </button>
   );
 }

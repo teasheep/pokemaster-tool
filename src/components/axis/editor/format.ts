@@ -16,5 +16,11 @@ export function clock(limitMs: number, ms: number | null | undefined): string {
   const s = left - m * 60;
   return `${m}:${s < 10 ? "0" : ""}${s.toFixed(1)}`;
 }
+/** 同上, 但只到秒 (m:ss) —— 出招列表的時間欄: 只拿來看順序, 不用看到小數 (2026-12-11 使用者:「不用讓使用者知道幾秒」) */
+export function clockS(limitMs: number, ms: number | null | undefined): string {
+  if (ms == null || !Number.isFinite(ms)) return "—";
+  const left = Math.floor(Math.max(0, limitMs - ms) / 1000);
+  return `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
+}
 /** 戰鬥開始後第幾秒 */
 export const sec = (ms: number | null | undefined) => (ms == null ? "—" : `${(ms / 1000).toFixed(1)} 秒`);

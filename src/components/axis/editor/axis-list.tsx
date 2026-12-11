@@ -7,25 +7,34 @@
 //   - 收起來的一列只寫「跟引擎不一樣的」效果: 差一點點沒吃到的 (差 X 秒, 點 = 套用) 與自己動過的 (手動 / 關掉);
 //     照引擎吃到的效果點開那一列才列 (點 = 這一招不套用) —— 規則都在 lib/axis/spans.ts (動一招 = 那個效果整條釘下來, 沒動的照引擎)
 //   - 會隨機的一律掛骰子 (要害的機率 / 指定要害 / 機率效果當作發生 / 麻痺不能動); 點開那一列, 隨機的開關收在同一區
+//   2026-12-11 使用者:「每一招的廢話太多了 還要輸入幾秒 … 使用者不可能知道幾秒 … 系統怎麼算 就幫他排動就好」
+//   「很多效果如果拍組沒有不需要顯示讓他加 … 對面麻痺不能動那要先前面有某一張讓他麻痺才可以」→
+//   - 不給輸入秒數 (「倒數幾秒才按」拿掉; 影片軸帶進來的 waitUntil 只寫「照影片晚按」, 可以拿掉); 時間欄只到秒、灰色, 只拿來看順序
+//   - 「差一點」不寫差幾秒; 點了就當作來得及 (引擎照樣算時間, 使用者只決定吃不吃得到)
+//   - 開關只在「這一招真的可能」時出現 (lib/axis/row-hints.ts): 要害 = 有機率才給; 機率效果 = 這一招 (或它的被動) 有機率效果才給, 上面寫是什麼;
+//     麻痺不能動 = 引擎說輪到這一招時這一對麻痺中才給 (rows[i].para)
+//   - 天氣 / 場地 / 領域 / 鬥陣: 引擎給 rows[i].fx 就寫在那一列 (開 / 重新計時 / EX 延長 / 沒開成) —— 一般版重開 = 重新計時, EX 期間補同屬性的一般版 = 延長
+//   - 招式說明與傷害怎麼算的收在「詳細」裡
 //   點一列 = 選它 (新的一招接在它後面) + 展開細節
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, ChevronDown, Dices, RotateCcw, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, Dices, RotateCcw, Trash2, X } from "lucide-react";
 
 import { cardImageUrl } from "@/components/sync-pair-card";
 import type { AxisDoc } from "@/lib/axis/doc";
 import type { CancelRow, Cmd, EffectWindow, EnemyEdit, EnemyRow, EnginePair, EngineResult, EngineStageInfo, FoeRow, Row, Span } from "@/lib/axis/engine-types";
 import { colId, columnsOf, covers, effectiveSpans, isPinned, moveCmd, paint, patchCmd, removeCmd, resetEffect, type SpanCol } from "@/lib/axis/spans";
+import { fxText, fxWhy, procLabel, procsOf, type Proc } from "@/lib/axis/row-hints";
 import type { ClientPairRecord } from "@/lib/pairs/types";
 import { cn } from "@/lib/utils";
 import { HEX_POINTS } from "./battle-pad";
-import { clock, wan } from "./format";
+import { clockS, wan } from "./format";
 
 /** 引擎的敵人順序 */
 const FOE_POS = ["中", "右", "左"];
 /** 差幾毫秒以內算「差一點點」 */
 const NEAR_MS = 3000;
 /** 一列的欄: 時間 / 頭像 / 內容 / 傷害 (敵方那一列也照這個對齊) */
-const GRID = "grid grid-cols-[3rem_2.25rem_minmax(0,1fr)_auto] items-center gap-x-2.5";
+const GRID = "grid grid-cols-[2.25rem_2.25rem_minmax(0,1fr)_auto] items-center gap-x-2.5";
 
 type Props = {
   doc: AxisDoc;
@@ -127,7 +136,7 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
         if (it.kind === "cancel")
           return (
             <li key={it.key} className={cn(GRID, "px-2 py-0.5 text-xs text-muted-foreground")}>
-              <span className="text-right tabular-nums">{clock(limit, it.t)}</span>
+              <span className="text-right text-[11px] tabular-nums">{clockS(limit, it.t)}</span>
               <FoeDot />
               <span className="col-span-2 truncate">{nFoes > 1 ? `${it.c.pos}　` : ""}{it.c.why}</span>
             </li>
@@ -167,6 +176,7 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
               limit={limit}
               stale={stale}
               open={open}
+              procs={procsOf(r, cmd.sync ? pairs[cmd.actor]?.sync.desc : pairs[cmd.actor]?.moves.find((m) => m.moveId === cmd.moveId)?.desc)}
               onClick={() => onSel(open ? null : i)}
             >
               {open ? null : chips(false)}
@@ -180,7 +190,6 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
                 pair={pairs[cmd.actor]}
                 team={doc.team.map((p, k) => pairs[k]?.name ?? catalogById.get(p.id)?.trainerNameZh ?? `第 ${k + 1} 對`)}
                 nFoes={nFoes}
-                limit={limit}
                 editable={editable}
                 offKeys={offKeys}
                 userSpans={doc.spans}
@@ -231,10 +240,10 @@ function critOdds(r: Row | null): number | null {
 
 /** 我方的一招: 遊戲時間 / 頭像 / 招式 + 隨機 + 指令 / 傷害; children = 跟引擎不一樣的效果 */
 function MoveLine({
-  i, cmd, r, pair, rec, limit, stale, open, onClick, children,
+  cmd, r, pair, rec, limit, stale, open, procs, onClick, children,
 }: {
   i: number; cmd: Cmd; r: Row | null; pair: EnginePair | undefined; rec: ClientPairRecord | undefined;
-  limit: number; stale: boolean; open: boolean; onClick: () => void; children: React.ReactNode;
+  limit: number; stale: boolean; open: boolean; procs: Proc[]; onClick: () => void; children: React.ReactNode;
 }) {
   const move = cmd.sync ? null : pair?.moves.find((m) => m.moveId === cmd.moveId);
   const name = cmd.sync ? pair?.sync.name || "拍招" : move?.name ?? `招式 ${cmd.moveId ?? "?"}`;
@@ -243,16 +252,17 @@ function MoveLine({
   if (cmd.crit === true) rng.push(<Rng key="c" fixed title="這一招指定要害 (點開可以改回照機率)">要害</Rng>);
   else if (cmd.crit === false) rng.push(<Rng key="c" fixed title="這一招指定不要害 (點開可以改回照機率)">不要害</Rng>);
   else if (odds != null) rng.push(<Rng key="c" title="要害照機率 —— 傷害寫的是平均, 下面那一行是會落在的範圍">要害 {Math.round(odds * 100)}%</Rng>);
-  if (cmd.passiveProcs) rng.push(<Rng key="p" fixed title="這一招的機率效果 (被動 / 追加效果) 當作有發生">機率效果發生</Rng>);
+  if (cmd.passiveProcs || cmd.procs) rng.push(<Rng key="p" fixed title="這一招的機率效果當作有發生">{procs.length ? `${[...new Set(procs.map((x) => x.name))].join("、")} 發生` : "機率效果發生"}</Rng>);
   if (cmd.paraSkip) rng.push(<Rng key="m" fixed title="這一招輪到時麻痺不能動">麻痺不能動</Rng>);
   const orders = [
     cmd.waitFoe && "等對面出招",
-    cmd.waitUntil != null && `等到 ${clock(limit, cmd.waitUntil * 1000)}`,
+    cmd.waitUntil != null && "照影片晚按",
     cmd.target != null && `打${FOE_POS[cmd.target] ?? cmd.target}`,
   ].filter(Boolean) as string[];
+  const fx = r?.fx ?? [];
   const t = r?.t ?? null;
   const bad = r?.skip ?? (r?.miss ? "沒打中" : r?.late ? "超時" : null);
-  const meta = bad || r?.defer || rng.length > 0 || orders.length > 0;
+  const meta = bad || r?.defer || rng.length > 0 || orders.length > 0 || fx.length > 0;
   return (
     <div
       role="button"
@@ -262,10 +272,7 @@ function MoveLine({
       aria-expanded={open}
       className={cn(GRID, "cursor-pointer rounded-xl px-2 py-1.5 transition-colors", !open && "hover:bg-muted/50", r?.skip && "opacity-60")}
     >
-      <span className="text-right leading-tight">
-        <span className="block text-sm font-semibold tabular-nums">{clock(limit, t)}</span>
-        <span className="block text-[10px] tabular-nums text-muted-foreground">#{i + 1}</span>
-      </span>
+      <span className="text-right text-[11px] tabular-nums text-muted-foreground">{clockS(limit, t)}</span>
       {rec ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={cardImageUrl(rec)} alt="" className="size-9 rounded-lg object-cover object-top" loading="lazy" draggable={false} />
@@ -285,6 +292,11 @@ function MoveLine({
           <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] leading-tight">
             {bad && <span className="text-destructive dark:text-red-400">{bad}</span>}
             {r?.defer && <span className="text-amber-800 dark:text-amber-300">{r.defer}</span>}
+            {fx.map((f, k) => (
+              <span key={`fx${k}`} title={fxWhy(f)} className={cn("whitespace-nowrap", f.op === "fail" ? "text-destructive dark:text-red-400" : f.op === "exExtend" || f.op === "extend" || f.op === "open" || f.op === "replace" ? "font-medium text-foreground" : "text-muted-foreground")}>
+                {fxText(f)}
+              </span>
+            ))}
             {rng}
             {orders.map((f) => (
               <span key={f} className="text-muted-foreground">{f}</span>
@@ -307,10 +319,10 @@ function MoveLine({
 
 /** 這一招的效果。all = 點開那一列: 全部列 (吃到的點 = 不套用); 收起來: 只列跟引擎不一樣的 (差一點點 / 手動 / 關掉) */
 function EffectChips({
-  i, all, hit, cols, eff, engineSpans, userSpans, windowsOf, limit, editable, onPaint,
+  i, all, hit, cols, eff, engineSpans, userSpans, windowsOf, editable, onPaint,
 }: {
   i: number; all: boolean; hit: number | null; cols: SpanCol[]; eff: Span[]; engineSpans: Span[]; userSpans: Span[]; windowsOf: Map<string, EffectWindow[]>;
-  limit: number; editable: boolean; onPaint: (c: SpanCol, on: boolean) => void;
+  limit?: number; editable: boolean; onPaint: (c: SpanCol, on: boolean) => void;
 }) {
   const chips: { c: SpanCol; state: "on" | "manual" | "off" | "near"; note?: string; title?: string }[] = [];
   const onEffects = new Set(cols.filter((c) => covers(eff, c, i)).map((c) => c.effect));
@@ -325,7 +337,7 @@ function EffectChips({
     } else if (engOn) chips.push({ c, state: "off", title: "你關掉的 —— 點一下: 套用" });
     else if (hit != null && !onEffects.has(c.effect)) {
       const near = nearMiss(windowsOf.get(c.id), hit);
-      if (near) chips.push({ c, state: "near", note: `差 ${(near.gap / 1000).toFixed(1)} 秒`, title: `${near.text(limit)}\n點一下: 這一招套用 (時間其實來得及)` });
+      if (near) chips.push({ c, state: "near", note: "差一點", title: `${near.text}\n點一下: 當作來得及` });
     }
   }
   if (!chips.length) return all ? <span className="text-xs text-muted-foreground">沒有</span> : null;
@@ -362,15 +374,15 @@ function EffectChips({
 const shortLabel = (s: string) => s.replace(/[（(]([^）)]+)[）)]/g, " $1").trim();
 
 /** 差一點點: 效果在這一招之後 3 秒內才開始, 或這一招之前 3 秒內才結束 (被別的蓋掉的不算 —— 延長不了) */
-function nearMiss(ws: EffectWindow[] | undefined, hit: number): { gap: number; text: (limit: number) => string } | null {
-  let best: { gap: number; text: (limit: number) => string } | null = null;
+function nearMiss(ws: EffectWindow[] | undefined, hit: number): { gap: number; text: string } | null {
+  let best: { gap: number; text: string } | null = null;
   for (const w of ws ?? []) {
     if (hit < w.from && w.from - hit <= NEAR_MS) {
       const gap = w.from - hit;
-      if (!best || gap < best.gap) best = { gap, text: (l) => `${w.name} ${clock(l, w.from)} 才開始, 這一招 ${clock(l, hit)} 就打中了` };
+      if (!best || gap < best.gap) best = { gap, text: `${w.name} 晚一點才開, 這一招先打中了` };
     } else if (hit > w.to && hit - w.to <= NEAR_MS && w.end !== "replaced") {
       const gap = hit - w.to;
-      if (!best || gap < best.gap) best = { gap, text: (l) => `${w.name} ${clock(l, w.to)} 就結束了, 這一招 ${clock(l, hit)} 才打中` };
+      if (!best || gap < best.gap) best = { gap, text: `${w.name} 剛好先結束了` };
     }
   }
   return best;
@@ -412,7 +424,7 @@ function FoeLine({
         title={canEdit ? "點一下: 改成這一刻可能的其他行動" : foeName || undefined}
         className={cn(GRID, "w-full rounded-xl px-2 py-1 text-left text-xs text-muted-foreground", canEdit ? "hover:bg-muted/50" : "cursor-default")}
       >
-        <span className="text-right tabular-nums">{clock(limit, it.t)}</span>
+        <span className="text-right text-[11px] tabular-nums">{clockS(limit, it.t)}</span>
         <FoeDot />
         <span className="flex min-w-0 items-center gap-1.5">
           {label && <span className="shrink-0 text-foreground/50">{label}</span>}
@@ -425,7 +437,7 @@ function FoeLine({
         </span>
       </button>
       {open && e && av && (
-        <div className="flex flex-wrap gap-1 px-2 pb-2 pl-[7rem]">
+        <div className="flex flex-wrap gap-1 px-2 pb-2 pl-[6.25rem] max-sm:pl-3">
           {av.moves.map((id) => (
             <Opt key={id} on={e.moveId === id && !e.skipped} onClick={() => pick({ foe: e.foe, n: e.n, moveId: id })}>
               {nameOf(id)}
@@ -453,53 +465,78 @@ function Opt({ on, onClick, children }: { on: boolean; onClick: () => void; chil
   );
 }
 
-/** 展開的一招: 往前 / 往後 / 刪 · 效果 · 隨機 (要害 / 機率效果 / 麻痺) · 時機 · 打誰 / 給誰 · 傷害怎麼算的 (收著) */
+/** 展開的一招: 往前 / 往後 / 刪 · 效果 · 隨機 (只列這一招真的可能的) · 時機 · 打誰 / 給誰 · 詳細 (招式說明 + 傷害怎麼算的, 收著) */
 function RowDetail({
-  i, n, cmd, r, pair, team, nFoes, limit, editable, offKeys, userSpans, effects, onDoc, onSel,
+  i, n, cmd, r, pair, team, nFoes, editable, offKeys, userSpans, effects, onDoc, onSel,
 }: {
   i: number; n: number; cmd: Cmd; r: Row | null; pair: EnginePair | undefined; team: string[]; nFoes: number;
-  limit: number; editable: boolean; offKeys: string[]; userSpans: Span[]; effects: React.ReactNode;
+  editable: boolean; offKeys: string[]; userSpans: Span[]; effects: React.ReactNode;
   onDoc: Props["onDoc"]; onSel: Props["onSel"];
 }) {
   const move = cmd.sync ? null : pair?.moves.find((m) => m.moveId === cmd.moveId);
   const patch = (p: Partial<Record<keyof Cmd, unknown>>) => onDoc((d) => patchCmd(d, i, p));
   const single = !cmd.sync && move && !move.ally && Number(move.target) === 2;
   const odds = critOdds(r);
+  const desc = cmd.sync ? pair?.sync.desc : move?.desc;
+  const procs = procsOf(r, desc);
+  // 要害: 有機率才給選 (一定 / 不會要害的招, 選了也沒有意義); 已經指定的照樣給 (才改得回來)
+  const showCrit = !cmd.sync && (move?.power ?? 0) > 0 && (odds != null || cmd.crit != null);
+  const procsOn = !!(cmd.passiveProcs || cmd.procs);
+  const showProcs = procs.length > 0 || procsOn;
+  // 麻痺: 引擎說這一招輪到時麻痺中才給 (寶可夢招式才會因為麻痺失敗); 已經勾了的照樣給 (才拿得掉)
+  const showPara = (r?.para === true && !cmd.sync && !move?.trainer) || !!cmd.paraSkip;
   return (
-    <div className="space-y-2 px-2 pb-2.5 pl-[7rem] text-sm max-sm:pl-3">
-      {editable && (
-        <div className="flex items-center gap-0.5">
+    <div className="space-y-2 px-2 pb-2.5 pl-[6.25rem] text-sm max-sm:pl-3">
+      <Section label="效果" aside={editable && (
+        <span className="ml-auto flex items-center gap-0.5">
           <Act label="往前" disabled={i === 0} onClick={() => { onDoc((d) => moveCmd(d, i, i - 1)); onSel(i - 1); }}><ArrowUp className="size-4" /></Act>
           <Act label="往後" disabled={i === n - 1} onClick={() => { onDoc((d) => moveCmd(d, i, i + 1)); onSel(i + 1); }}><ArrowDown className="size-4" /></Act>
           <Act label="刪掉這一招" onClick={() => { onDoc((d) => removeCmd(d, i)); onSel(i > 0 ? i - 1 : null); }}><Trash2 className="size-4" /></Act>
-        </div>
+        </span>
+      )}>{effects}</Section>
+      {(showCrit || showProcs || showPara) && (
+        <Section label={<><Dices className="size-3.5" aria-hidden />隨機</>}>
+          {showCrit && (
+            <Tri
+              value={cmd.crit}
+              labels={[odds != null ? `要害 ${Math.round(odds * 100)}%` : "要害照機率", "一定要害", "不要害"]}
+              disabled={!editable}
+              onChange={(v) => patch({ crit: v })}
+            />
+          )}
+          {showProcs && (
+            <Toggle on={procsOn} disabled={!editable} onClick={() => patch({ passiveProcs: !procsOn, procs: !procsOn })}
+              title={`這一招的機率效果當作有發生 (沒勾 = 照機率)${procs.some((x) => x.source) ? `\n被動：${[...new Set(procs.flatMap((x) => (x.source ? [x.source] : [])))].join("、")}` : ""}`}>
+              {procs.length ? `${procLabel(procs)} 發生` : "機率效果發生"}
+            </Toggle>
+          )}
+          {showPara && (
+            <Toggle on={!!cmd.paraSkip} disabled={!editable} onClick={() => patch({ paraSkip: !cmd.paraSkip })} title="這一對麻痺中: 這一招輪到時沒動 (沒勾 = 照機率, 25% 不能動)">
+              麻痺不能動
+            </Toggle>
+          )}
+        </Section>
       )}
-      {move?.desc && <p className="text-xs leading-relaxed text-muted-foreground">{move.desc}</p>}
-      <Section label="效果">{effects}</Section>
-      <Section label={<><Dices className="size-3.5" aria-hidden />隨機</>}>
-        {!cmd.sync && (move?.power ?? 0) > 0 && (
-          <Tri
-            value={cmd.crit}
-            labels={[odds != null ? `要害 ${Math.round(odds * 100)}%` : "要害照機率", "一定要害", "不要害"]}
-            disabled={!editable}
-            onChange={(v) => patch({ crit: v })}
-          />
-        )}
-        <Toggle on={!!cmd.passiveProcs} disabled={!editable} onClick={() => patch({ passiveProcs: !cmd.passiveProcs })} title="這一招的機率效果 (被動 / 追加效果, 例如讓對手畏縮) 當作有發生">
-          機率效果發生
-        </Toggle>
-        <Toggle on={!!cmd.paraSkip} disabled={!editable} onClick={() => patch({ paraSkip: !cmd.paraSkip })} title="這一招輪到時麻痺不能動">
-          麻痺不能動
-        </Toggle>
-      </Section>
-      <Section label="時機">
-        {!cmd.sync && (
-          <Toggle on={!!cmd.waitFoe} disabled={!editable} onClick={() => patch({ waitFoe: !cmd.waitFoe })} title="輪到這一招時先空等, 等對面下一次出招之後才按 (最多等 20 秒)">
-            等對面出招再按
-          </Toggle>
-        )}
-        <WaitInput value={cmd.waitUntil} limit={limit} disabled={!editable} onChange={(v) => patch({ waitUntil: v })} />
-      </Section>
+      {(!cmd.sync || cmd.waitUntil != null) && (
+        <Section label="時機">
+          {!cmd.sync && (
+            <Toggle on={!!cmd.waitFoe} disabled={!editable} onClick={() => patch({ waitFoe: !cmd.waitFoe })} title="輪到這一招時先等, 對面下一次出招之後才按">
+              等對面出招再按
+            </Toggle>
+          )}
+          {cmd.waitUntil != null && (
+            <span className="inline-flex items-center gap-0.5 rounded-full bg-background py-0.5 pl-2.5 pr-1 text-xs">
+              照影片晚按
+              {editable && (
+                <button type="button" onClick={() => patch({ waitUntil: undefined })} title="不等, 輪到就按" aria-label="不等, 輪到就按"
+                  className="grid size-5 place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground pointer-coarse:size-8">
+                  <X className="size-3" />
+                </button>
+              )}
+            </span>
+          )}
+        </Section>
+      )}
       {single && nFoes > 1 && (
         <Section label="打">
           {Array.from({ length: nFoes }, (_, f) => (
@@ -530,13 +567,14 @@ function RowDetail({
           ))}
         </Section>
       )}
-      {(!!r?.mult || !!r?.passives?.length) && (
+      {(!!desc || !!r?.mult || !!r?.passives?.length) && (
         <details className="group text-xs text-muted-foreground">
-          <summary className="flex w-fit cursor-pointer list-none items-center gap-1 py-1 hover:text-foreground [&::-webkit-details-marker]:hidden">
+          <summary className="flex w-fit cursor-pointer list-none items-center gap-1 py-1 hover:text-foreground pointer-coarse:min-h-9 [&::-webkit-details-marker]:hidden">
             <ChevronDown className="size-3.5 transition-transform group-open:rotate-180" />
-            傷害怎麼算的
+            詳細
           </summary>
-          <div className="mt-1 space-y-1 tabular-nums">
+          <div className="mt-1 space-y-1.5 tabular-nums">
+            {desc && <p className="leading-relaxed">{desc}</p>}
             {r?.mult && (
               <p className="flex flex-wrap gap-x-3 gap-y-0.5">
                 <span>威力 {r.mult.base.power} · 攻 {r.mult.base.atk} · 防 {r.mult.base.def}</span>
@@ -564,11 +602,12 @@ function Act({ label, disabled, onClick, children }: { label: string; disabled?:
   );
 }
 
-function Section({ label, children }: { label: React.ReactNode; children: React.ReactNode }) {
+function Section({ label, aside, children }: { label: React.ReactNode; aside?: React.ReactNode; children: React.ReactNode }) {
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       <span className="flex w-11 shrink-0 items-center gap-0.5 text-xs text-muted-foreground">{label}</span>
       {children}
+      {aside}
     </div>
   );
 }
@@ -604,37 +643,6 @@ function Tri({ value, labels, onChange, disabled }: { value: boolean | undefined
           {l}
         </button>
       ))}
-    </span>
-  );
-}
-
-/** 刻意等到倒數幾秒才按 (存的是戰鬥秒; 畫面用倒數) */
-function WaitInput({ value, limit, onChange, disabled }: { value: number | undefined; limit: number; onChange: (v: number | undefined) => void; disabled?: boolean }) {
-  const shown = value == null ? "" : (limit / 1000 - value).toFixed(1);
-  const [draft, setDraft] = useState<string | null>(null);
-  const done = () => {
-    if (draft == null) return;
-    const t = draft.trim();
-    setDraft(null);
-    if (!t) return onChange(undefined);
-    const left = Number(t.includes(":") ? +t.split(":")[0] * 60 + +t.split(":")[1] : t);
-    if (!Number.isFinite(left)) return;
-    onChange(Math.max(0, Math.round((limit / 1000 - left) * 10) / 10));
-  };
-  return (
-    <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-      倒數
-      <input
-        inputMode="decimal"
-        disabled={disabled}
-        value={draft ?? shown}
-        placeholder="—"
-        onChange={(e) => setDraft(e.target.value)}
-        onBlur={done}
-        onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
-        className="h-7 w-14 rounded-full bg-background px-2 text-right text-xs tabular-nums text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50 pointer-coarse:h-9"
-      />
-      秒才按
     </span>
   );
 }
