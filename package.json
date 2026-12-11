@@ -36,7 +36,8 @@
     "qa:plan": "node scripts/battle-plan-test.node.mjs",
     "qa:axes": "node scripts/axes-permission-test.node.mjs",
     "logo:font": "node scripts/fetch-logo-font.node.mjs",
-    "logo:build": "node scripts/build-logo.node.mjs"
+    "logo:build": "node scripts/build-logo.node.mjs",
+    "data:gear": "node scripts/fetch-skill-gear.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.4.1",

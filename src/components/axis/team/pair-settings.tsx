@@ -192,7 +192,7 @@ export function PairSettings({ rec, axis, engine, common, general, gearMeta, tea
       </Section>
 
       <Section title={`裝備 · ${pairGearLabel(axis.gear, teamLabel, pairType)}`}>
-        <PairGearEditor value={axis.gear} onChange={(g) => onPair({ gear: g })} meta={gearMeta} pairType={pairType} teamLabel={teamLabel} editable={editable} />
+        <PairGearEditor value={axis.gear} onChange={(g) => onPair({ gear: g })} meta={gearMeta} pairId={rec.pairId} pairType={pairType} teamLabel={teamLabel} editable={editable} />
       </Section>
     </div>
   );

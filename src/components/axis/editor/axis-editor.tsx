@@ -243,12 +243,13 @@ export function AxisEditor({
 
   return (
     <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(24rem,28rem)] lg:items-start lg:gap-5">
-      {/* 戰鬥畫面: 一個螢幕高 (手機扣掉上面的頁首與下面的分頁列), 出招列表在裡面自己捲, 出招鍵永遠在底下 */}
+      {/* 戰鬥畫面: 一個螢幕高 (手機扣掉上面的頁首與下面的分頁列), 出招列表在裡面自己捲, 出招鍵永遠在底下
+          整塊只有一張卡 (2026-12-11 使用者:「不要那麼多框框」): 關卡 / 出招列表 / 出招鍵之間用細線分開, 各自不再有框 */}
       <section
         aria-label="排軸"
-        className="flex h-[calc(100dvh-8.5rem-env(safe-area-inset-bottom))] min-h-[30rem] flex-col gap-2 sm:h-[calc(100dvh-6.5rem)] lg:sticky lg:top-[4.5rem] lg:h-[calc(100dvh-5.5rem)]"
+        className="flex h-[calc(100dvh-8.5rem-env(safe-area-inset-bottom))] min-h-[30rem] flex-col overflow-hidden rounded-2xl border bg-card sm:h-[calc(100dvh-6.5rem)] lg:sticky lg:top-[4.5rem] lg:h-[calc(100dvh-5.5rem)]"
       >
-        <StageHero hero={hero} title={customTitle} result={calc.result} error={calc.error} computing={computing} doc={doc} catalogById={catalogById}>
+        <StageHero hero={hero} title={customTitle} result={calc.result} error={calc.error} computing={computing} doc={doc}>
           {!editable && (
             <Button size="sm" onClick={fork}>
               <Copy className="mr-1 size-4" />
@@ -258,7 +259,7 @@ export function AxisEditor({
         </StageHero>
 
         {!editable && (row.author || meta.videoUrl) && (
-          <div className="flex shrink-0 items-center gap-2 px-1 text-sm">
+          <div className="flex shrink-0 items-center gap-2 border-b px-3 py-1.5 text-sm">
             {row.author && (
               <>
                 <MemberAvatar member={{ id: row.id, displayName: row.author.displayName, lineName: row.author.lineName, avatarUrl: row.author.avatarUrl }} size="sm" />
@@ -273,7 +274,7 @@ export function AxisEditor({
           </div>
         )}
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-0.5 [scrollbar-gutter:stable]">
+        <div className="min-h-0 flex-1 overflow-y-auto px-1.5 [scrollbar-gutter:stable]">
           {doc.script.length ? (
             <AxisList
               doc={doc}
@@ -289,14 +290,14 @@ export function AxisEditor({
               flash={flash}
             />
           ) : (
-            <div className="grid h-full min-h-32 place-items-center rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
+            <div className="grid h-full min-h-32 place-items-center p-6 text-center text-sm text-muted-foreground">
               {!editable ? "還沒有出招" : doc.team.length ? "點下面的招式, 一招一招排出來" : "先在下面挑三對拍組"}
             </div>
           )}
         </div>
 
         {editable && (
-          <div className="shrink-0 rounded-2xl border bg-card/95 px-2 pb-2 shadow-sm backdrop-blur supports-[backdrop-filter]:bg-card/85">
+          <div className="shrink-0 border-t px-2.5 pb-3">
             <BattlePad
               doc={doc}
               pairs={pairsOk ? calc.pairs : []}

@@ -18,20 +18,3 @@ export function clock(limitMs: number, ms: number | null | undefined): string {
 }
 /** 戰鬥開始後第幾秒 */
 export const sec = (ms: number | null | undefined) => (ms == null ? "—" : `${(ms / 1000).toFixed(1)} 秒`);
-
-/** 三對的顏色 (出招列的左邊條 / 出招鍵) —— 照編制順序 */
-export const ACTOR_BAR = ["bg-sky-500", "bg-amber-500", "bg-emerald-500"] as const;
-export const ACTOR_SOFT = [
-  "bg-sky-500/10 border-sky-500/40 hover:bg-sky-500/20",
-  "bg-amber-500/10 border-amber-500/40 hover:bg-amber-500/20",
-  "bg-emerald-500/10 border-emerald-500/40 hover:bg-emerald-500/20",
-] as const;
-
-/** 效果欄的顏色 (lane = 場地類 / 鬥陣 / 我方 / 對手) */
-export const LANE_FILL: Record<string, string> = {
-  field: "bg-amber-400",
-  circle: "bg-violet-500",
-  ally: "bg-sky-400",
-  foe: "bg-rose-500",
-  other: "bg-slate-400",
-};

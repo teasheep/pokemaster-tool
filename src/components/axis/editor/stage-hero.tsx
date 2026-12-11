@@ -1,20 +1,19 @@
 "use client";
 
-// 排軸頁最上面: 這一關 (弱點屬性 / VS 誰 / 立繪) + 分數 + 拍招順序
-//   2026-12-10 使用者:「醜 / 陽春」—— 原本是一行標題 + 一行重複的關卡名; 改成像遊戲選關卡那張卡
-//   分數改了會「跑」到新的數字 (遊戲結算的感覺; 開了減少動態就直接換)
-//   拍招順序 = 研究所那種「誰 → 誰」: 頭像 + 時間 + 傷害 (排軸的人最常對照的就是這一串)
+// 排軸頁最上面: 這一關 (弱點屬性 / VS 誰 / 立繪) + 分數
+//   2026-12-10 使用者:「醜 / 陽春」—— 改成像遊戲選關卡那張卡; 分數改了會「跑」到新的數字 (開了減少動態就直接換)
+//   2026-12-11 使用者:「整個頁面不要那麼多資訊」「隨機RNG的部分要標清楚」→ 拿掉拍招順序那一串 (出招列表的拍招本來就有金色六角);
+//   分數底下那一行 = 照機率會落在的範圍 (骰子), 道館戰另外寫打倒 / 沒打倒 + 分數
+//   自己沒有框: 外面整塊「戰鬥畫面」是一張卡 (axis-editor), 這裡只用一條細線跟出招列表分開
 import { useEffect, useRef, useState } from "react";
-import { Loader2, TriangleAlert } from "lucide-react";
+import { Dices, Loader2, TriangleAlert } from "lucide-react";
 
-import { cardImageUrl } from "@/components/sync-pair-card";
 import { typeIconUrl, TYPE_LABELS } from "@/data/sync-pairs";
 import type { AxisDoc } from "@/lib/axis/doc";
 import type { EngineResult } from "@/lib/axis/engine-types";
-import type { ClientPairRecord } from "@/lib/pairs/types";
 import { cn } from "@/lib/utils";
 import { typeOfId } from "../team/team-state";
-import { ACTOR_BAR, clock, wan } from "./format";
+import { wan } from "./format";
 
 /** 這一關 (page.tsx 從引擎的關卡清單算好) */
 export type StageHeroData = {
@@ -28,7 +27,7 @@ export type StageHeroData = {
 };
 
 export function StageHero({
-  hero, title, result, error, computing, doc, catalogById, children,
+  hero, title, result, error, computing, doc, children,
 }: {
   hero: StageHeroData;
   /** 使用者取的名字 (沒取 = 空字串) */
@@ -37,22 +36,23 @@ export function StageHero({
   error?: string;
   computing: boolean;
   doc: AxisDoc;
-  catalogById: Map<string, ClientPairRecord>;
-  /** 右上角 (別人的軸: 複製一份) */
+  /** 右下角 (別人的軸: 複製一份) */
   children?: React.ReactNode;
 }) {
   const ty = typeOfId(hero.weakId);
   const g = result?.gym;
+  const range = result?.range && result.range.p90 > result.range.p10 ? result.range : null;
+  const notes = !!(result?.gridIssues?.length || doc.enemy?.length || children);
   return (
-    <section className="shrink-0 overflow-hidden rounded-2xl border bg-card">
-      <div className="flex items-center gap-2.5 p-2.5">
+    <header className="shrink-0 border-b px-3 pb-2.5 pt-3">
+      <div className="flex items-center gap-3">
         {/* 頭目立繪 + 弱點屬性 (像選關卡那張卡); 沒有立繪 (NPC) 就只放屬性 */}
-        <span className="relative size-12 shrink-0">
+        <span className="relative size-11 shrink-0">
           {hero.art ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={`/reference/trainer/${hero.art}_128.webp`} alt="" draggable={false} className="size-12 rounded-xl bg-muted object-cover object-top" />
+            <img src={`/reference/trainer/${hero.art}_128.webp`} alt="" draggable={false} className="size-11 rounded-xl bg-muted object-cover object-top" />
           ) : (
-            <span className="block size-12 rounded-xl bg-muted" />
+            <span className="block size-11 rounded-xl bg-muted" />
           )}
           {ty && (
             // eslint-disable-next-line @next/next/no-img-element
@@ -60,27 +60,14 @@ export function StageHero({
               src={typeIconUrl(ty)}
               alt={`弱點 ${TYPE_LABELS[ty]}`}
               title={`弱點 ${TYPE_LABELS[ty]}`}
-              className={cn("absolute rounded-full bg-card", hero.art ? "-bottom-1 -right-1 size-5 ring-2 ring-card" : "inset-0 m-auto size-8")}
+              className={cn("absolute rounded-full bg-card", hero.art ? "-bottom-1 -right-1 size-5 ring-2 ring-card" : "inset-0 m-auto size-7")}
             />
           )}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[10px] text-muted-foreground sm:text-[11px]">{hero.sub}</p>
-          <h1 className="truncate text-base font-semibold leading-tight tracking-tight sm:text-lg">{hero.boss}</h1>
-          {title && <p className="truncate text-[11px] text-muted-foreground">{title}</p>}
-          {g && (
-            <div className="mt-1 flex items-center gap-2">
-              {g.hpMax.map((hp, f) =>
-                hp > 0 ? (
-                  <span key={f} className="flex min-w-0 flex-1 items-center gap-1" title={`${g.hpMax.length > 1 ? ["中", "右", "左"][f] : ""} 剩 ${wan(g.hpLeft[f])} / ${wan(hp)}`}>
-                    <span className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-muted">
-                      <span className="block h-full bg-rose-500 transition-[width] duration-500 motion-reduce:transition-none" style={{ width: `${Math.max(0, Math.min(100, (g.hpLeft[f] / hp) * 100))}%` }} />
-                    </span>
-                  </span>
-                ) : null,
-              )}
-            </div>
-          )}
+          <p className="truncate text-[11px] leading-tight text-muted-foreground">{hero.sub}</p>
+          <h1 className="truncate text-base font-semibold leading-snug tracking-tight sm:text-lg">{hero.boss}</h1>
+          {title && <p className="truncate text-[11px] leading-tight text-muted-foreground">{title}</p>}
         </div>
         <div className="shrink-0 text-right">
           {error ? (
@@ -91,15 +78,19 @@ export function StageHero({
                 {computing && <Loader2 className="size-3.5 animate-spin text-muted-foreground" />}
                 <Tween value={result.score} />
               </div>
-              <div className="mt-1 text-[10px] tabular-nums leading-tight text-muted-foreground">
-                {g ? (
-                  <>
-                    <span className={g.cleared ? "text-emerald-600 dark:text-emerald-400" : undefined}>{g.cleared ? "打倒" : "沒打倒"}</span>
+              <div className="mt-1 flex items-center justify-end gap-2 text-[11px] tabular-nums leading-tight text-muted-foreground">
+                {g && (
+                  <span>
+                    <span className={g.cleared ? "text-emerald-700 dark:text-emerald-400" : undefined}>{g.cleared ? "打倒" : "沒打倒"}</span>
                     {g.points != null && <span className="ml-1 font-semibold text-foreground">{g.points.toLocaleString("en-US")} 分</span>}
-                  </>
-                ) : result.range ? (
-                  <span title="機率事件 (要害 / 追加效果) 的區間: 十次裡有八次落在這裡">{wan(result.range.p10)}–{wan(result.range.p90)}</span>
-                ) : null}
+                  </span>
+                )}
+                {range && (
+                  <span className="inline-flex items-center gap-0.5" title="要害、追加效果這些照機率的: 十次裡有八次落在這個範圍">
+                    <Dices className="size-3" aria-label="隨機" />
+                    {wan(range.p10)}–{wan(range.p90)}
+                  </span>
+                )}
               </div>
             </>
           ) : (
@@ -107,10 +98,25 @@ export function StageHero({
           )}
         </div>
       </div>
-      {(result?.gridIssues?.length || doc.enemy?.length || children) && (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t px-2.5 py-1.5 text-[11px]">
+      {g && (
+        <div className="mt-2 flex items-center gap-1.5">
+          {g.hpMax.map((hp, f) =>
+            hp > 0 ? (
+              <span
+                key={f}
+                className="h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-muted"
+                title={`${g.hpMax.length > 1 ? ["中", "右", "左"][f] : ""} 剩 ${wan(g.hpLeft[f])} / ${wan(hp)}`}
+              >
+                <span className="block h-full bg-rose-500 transition-[width] duration-500 motion-reduce:transition-none" style={{ width: `${Math.max(0, Math.min(100, (g.hpLeft[f] / hp) * 100))}%` }} />
+              </span>
+            ) : null,
+          )}
+        </div>
+      )}
+      {notes && (
+        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px]">
           {result?.gridIssues?.length ? (
-            <span className="flex items-center gap-1 text-amber-700 dark:text-amber-400" title={result.gridIssues.map((x) => x.errors.join("\n")).join("\n")}>
+            <span className="flex items-center gap-1 text-amber-800 dark:text-amber-300" title={result.gridIssues.map((x) => x.errors.join("\n")).join("\n")}>
               <TriangleAlert className="size-3.5" />石盤不合目前練度，分數偏高
             </span>
           ) : null}
@@ -118,39 +124,7 @@ export function StageHero({
           {children && <span className="ml-auto">{children}</span>}
         </div>
       )}
-      <SyncOrder result={result} doc={doc} catalogById={catalogById} />
-    </section>
-  );
-}
-
-/** 拍招順序: 頭像 時間 傷害 → … (研究所的排法) */
-function SyncOrder({ result, doc, catalogById }: { result: EngineResult | null; doc: AxisDoc; catalogById: Map<string, ClientPairRecord> }) {
-  const syncs = (result?.rows ?? []).filter((r) => r.sync && !r.skip);
-  if (!syncs.length || !result) return null;
-  return (
-    <ol className="flex items-center gap-1 overflow-x-auto border-t px-2.5 py-1 [scrollbar-width:none]" aria-label="拍招順序">
-      {syncs.map((r, k) => {
-        const rec = catalogById.get(doc.team[r.actor]?.id ?? "");
-        return (
-          <li key={r.i} className="flex shrink-0 items-center gap-1">
-            {k > 0 && <span className="text-muted-foreground/60" aria-hidden>→</span>}
-            <span className="relative">
-              {rec ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={cardImageUrl(rec)} alt="" className="size-5 rounded object-cover object-top" draggable={false} />
-              ) : (
-                <span className="block size-5 rounded bg-muted" />
-              )}
-              <span className={cn("absolute inset-x-0.5 -bottom-0.5 h-0.5 rounded-full", ACTOR_BAR[r.actor])} />
-            </span>
-            <span className="text-[10px] tabular-nums leading-none">
-              {clock(result.limit, r.t)}
-              {r.dmg > 0 && <span className="ml-1 text-muted-foreground">{wan(r.dmg)}</span>}
-            </span>
-          </li>
-        );
-      })}
-    </ol>
+    </header>
   );
 }
 

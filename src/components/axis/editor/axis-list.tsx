@@ -2,11 +2,14 @@
 
 // 排軸頁: 出招列表 (2026-12-10 使用者:「是不是沒有一定需要時間軸 因為只要套用就好」)
 //   一列一招, 照時間排: 我方的招 + 敵方的出手 (插在中間, 跟遊戲裡看到的順序一樣)
-//   每一招底下列出「這一招吃到的效果」(領域 / 天氣 / 鬥陣 / 對手的異常…): 點一下 = 這一招不套用
-//   差一點點沒吃到的 (效果在這一招前後 3 秒內才開始 / 才結束) 寫「差 X 秒」: 點一下 = 套用 —— 這就是「時間上其實來得及」的微調
-//   規則都在 lib/axis/spans.ts (動一招 = 那個效果整條釘下來, 沒動的照引擎); 點一列 = 選它 (新的一招接在它後面) + 展開細節
+//   2026-12-11 使用者:「不要那麼多框框」「整個頁面不要那麼多資訊 排軸的軸要簡單易懂 隨機RNG的部分要標清楚」→
+//   - 一列沒有框: 時間 / 頭像 / 招式 / 傷害, 選中那一列才有底色
+//   - 收起來的一列只寫「跟引擎不一樣的」效果: 差一點點沒吃到的 (差 X 秒, 點 = 套用) 與自己動過的 (手動 / 關掉);
+//     照引擎吃到的效果點開那一列才列 (點 = 這一招不套用) —— 規則都在 lib/axis/spans.ts (動一招 = 那個效果整條釘下來, 沒動的照引擎)
+//   - 會隨機的一律掛骰子 (要害的機率 / 指定要害 / 機率效果當作發生 / 麻痺不能動); 點開那一列, 隨機的開關收在同一區
+//   點一列 = 選它 (新的一招接在它後面) + 展開細節
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, RotateCcw, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, Dices, RotateCcw, Trash2 } from "lucide-react";
 
 import { cardImageUrl } from "@/components/sync-pair-card";
 import type { AxisDoc } from "@/lib/axis/doc";
@@ -14,12 +17,15 @@ import type { CancelRow, Cmd, EffectWindow, EnemyEdit, EnemyRow, EnginePair, Eng
 import { colId, columnsOf, covers, effectiveSpans, isPinned, moveCmd, paint, patchCmd, removeCmd, resetEffect, type SpanCol } from "@/lib/axis/spans";
 import type { ClientPairRecord } from "@/lib/pairs/types";
 import { cn } from "@/lib/utils";
-import { ACTOR_BAR, LANE_FILL, clock, wan } from "./format";
+import { HEX_POINTS } from "./battle-pad";
+import { clock, wan } from "./format";
 
 /** 引擎的敵人順序 */
 const FOE_POS = ["中", "右", "左"];
 /** 差幾毫秒以內算「差一點點」 */
 const NEAR_MS = 3000;
+/** 一列的欄: 時間 / 頭像 / 內容 / 傷害 (敵方那一列也照這個對齊) */
+const GRID = "grid grid-cols-[3rem_2.25rem_minmax(0,1fr)_auto] items-center gap-x-2.5";
 
 type Props = {
   doc: AxisDoc;
@@ -102,7 +108,7 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
   const offKeys = [...new Set(doc.spans.filter((s) => s.value === false).map((s) => s.effect))].filter((k) => !cols.some((c) => c.effect === k));
 
   return (
-    <ol ref={listRef} className="relative space-y-1 pb-2" aria-label="出招">
+    <ol ref={listRef} className="relative space-y-0.5 py-1" aria-label="出招">
       {items.map((it) => {
         if (it.kind === "foe")
           return (
@@ -120,17 +126,38 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
           );
         if (it.kind === "cancel")
           return (
-            <li key={it.key} className="flex items-center gap-2 pl-1 text-xs text-muted-foreground">
-              <span className="w-14 shrink-0 text-right tabular-nums">{clock(limit, it.t)}</span>
-              <span className="rounded bg-muted px-1.5 py-0.5">{nFoes > 1 ? `${it.c.pos} ` : "對手 "}{it.c.why}</span>
+            <li key={it.key} className={cn(GRID, "px-2 py-0.5 text-xs text-muted-foreground")}>
+              <span className="text-right tabular-nums">{clock(limit, it.t)}</span>
+              <FoeDot />
+              <span className="col-span-2 truncate">{nFoes > 1 ? `${it.c.pos}　` : ""}{it.c.why}</span>
             </li>
           );
         const i = it.i;
         const cmd = doc.script[i];
         const r = rowsByI.get(i) ?? null;
         const open = sel === i;
+        const chips = (all: boolean) => (
+          <EffectChips
+            i={i}
+            all={all}
+            hit={r?.hitAt ?? r?.t ?? null}
+            cols={cols}
+            eff={eff}
+            engineSpans={engineSpans}
+            userSpans={doc.spans}
+            windowsOf={windowsOf}
+            limit={limit}
+            editable={editable}
+            onPaint={(c, on) => edit((d) => ({ ...d, spans: paint(d.spans, engineSpans, c, i, i, on, d.script.length) }))}
+          />
+        );
         return (
-          <li key={`m${i}`} data-row={i} className={cn(flash?.i === i && "animate-rise-in")} style={flash?.i === i ? { animationDuration: "0.35s" } : undefined}>
+          <li
+            key={`m${i}`}
+            data-row={i}
+            className={cn("rounded-xl", open && "bg-muted/70", flash?.i === i && "animate-rise-in")}
+            style={flash?.i === i ? { animationDuration: "0.35s" } : undefined}
+          >
             <MoveLine
               i={i}
               cmd={cmd}
@@ -142,18 +169,7 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
               open={open}
               onClick={() => onSel(open ? null : i)}
             >
-              <EffectChips
-                i={i}
-                hit={r?.hitAt ?? r?.t ?? null}
-                cols={cols}
-                eff={eff}
-                engineSpans={engineSpans}
-                userSpans={doc.spans}
-                windowsOf={windowsOf}
-                limit={limit}
-                editable={editable}
-                onPaint={(c, on) => edit((d) => ({ ...d, spans: paint(d.spans, engineSpans, c, i, i, on, d.script.length) }))}
-              />
+              {open ? null : chips(false)}
             </MoveLine>
             {open && (
               <RowDetail
@@ -168,16 +184,17 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
                 editable={editable}
                 offKeys={offKeys}
                 userSpans={doc.spans}
+                effects={chips(true)}
                 onDoc={edit}
                 onSel={onSel}
               />
             )}
             {/* 選了這一招 = 新的一招接在它後面 */}
             {open && editable && (
-              <div className="mx-2 my-1 flex items-center gap-2 text-[11px] text-primary" aria-hidden>
-                <span className="h-px flex-1 bg-primary/60" />
+              <div className="flex items-center gap-2 px-3 pb-1.5 text-[11px] text-muted-foreground" aria-hidden>
+                <span className="h-px flex-1 bg-foreground/25" />
                 新的一招接在這裡
-                <span className="h-px flex-1 bg-primary/60" />
+                <span className="h-px flex-1 bg-foreground/25" />
               </div>
             )}
           </li>
@@ -196,7 +213,23 @@ function setEnemyEdit(d: AxisDoc, e: EnemyEdit | { foe: number; n: number; clear
   return out;
 }
 
-/** 我方的一招: 遊戲時間 (大字) / 頭像 / 招式 / 傷害; children = 這一招吃到的效果 */
+/** 會隨機的東西: 骰子 + 一句話 (fixed = 使用者指定了結果; 沒指定 = 照機率) */
+function Rng({ children, fixed, title }: { children: React.ReactNode; fixed?: boolean; title?: string }) {
+  return (
+    <span className={cn("inline-flex items-center gap-0.5 whitespace-nowrap", fixed ? "font-medium text-foreground" : "text-muted-foreground")} title={title}>
+      <Dices className="size-3 shrink-0" aria-label="隨機" />
+      {children}
+    </span>
+  );
+}
+
+/** 這一招的要害機率 (0..1); 沒有傷害 / 一定要害 / 不會要害 = null (那就不是隨機) */
+function critOdds(r: Row | null): number | null {
+  if (!r || !(r.dmg > 0) || r.crit == null) return null;
+  return r.crit > 0 && r.crit < 1 ? r.crit : null;
+}
+
+/** 我方的一招: 遊戲時間 / 頭像 / 招式 + 隨機 + 指令 / 傷害; children = 跟引擎不一樣的效果 */
 function MoveLine({
   i, cmd, r, pair, rec, limit, stale, open, onClick, children,
 }: {
@@ -205,17 +238,21 @@ function MoveLine({
 }) {
   const move = cmd.sync ? null : pair?.moves.find((m) => m.moveId === cmd.moveId);
   const name = cmd.sync ? pair?.sync.name || "拍招" : move?.name ?? `招式 ${cmd.moveId ?? "?"}`;
-  const flags = [
-    cmd.crit === true && "要害",
-    cmd.crit === false && "不要害",
-    cmd.passiveProcs && "機率發生",
-    cmd.paraSkip && "麻痺",
+  const odds = critOdds(r);
+  const rng: React.ReactNode[] = [];
+  if (cmd.crit === true) rng.push(<Rng key="c" fixed title="這一招指定要害 (點開可以改回照機率)">要害</Rng>);
+  else if (cmd.crit === false) rng.push(<Rng key="c" fixed title="這一招指定不要害 (點開可以改回照機率)">不要害</Rng>);
+  else if (odds != null) rng.push(<Rng key="c" title="要害照機率 —— 傷害寫的是平均, 下面那一行是會落在的範圍">要害 {Math.round(odds * 100)}%</Rng>);
+  if (cmd.passiveProcs) rng.push(<Rng key="p" fixed title="這一招的機率效果 (被動 / 追加效果) 當作有發生">機率效果發生</Rng>);
+  if (cmd.paraSkip) rng.push(<Rng key="m" fixed title="這一招輪到時麻痺不能動">麻痺不能動</Rng>);
+  const orders = [
     cmd.waitFoe && "等對面出招",
     cmd.waitUntil != null && `等到 ${clock(limit, cmd.waitUntil * 1000)}`,
     cmd.target != null && `打${FOE_POS[cmd.target] ?? cmd.target}`,
   ].filter(Boolean) as string[];
   const t = r?.t ?? null;
   const bad = r?.skip ?? (r?.miss ? "沒打中" : r?.late ? "超時" : null);
+  const meta = bad || r?.defer || rng.length > 0 || orders.length > 0;
   return (
     <div
       role="button"
@@ -223,63 +260,56 @@ function MoveLine({
       onClick={onClick}
       onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onClick())}
       aria-expanded={open}
-      className={cn(
-        "relative cursor-pointer overflow-hidden rounded-xl border bg-card py-1.5 pl-3 pr-2 transition-colors",
-        cmd.sync && "border-amber-400/60 bg-amber-400/[0.07]",
-        open ? "ring-2 ring-primary" : "hover:bg-accent/40",
-        r?.skip && "opacity-60",
-      )}
+      className={cn(GRID, "cursor-pointer rounded-xl px-2 py-1.5 transition-colors", !open && "hover:bg-muted/50", r?.skip && "opacity-60")}
     >
-      <span className={cn("absolute inset-y-0 left-0 w-1", ACTOR_BAR[cmd.actor] ?? "bg-muted")} />
-      <div className="flex items-center gap-2">
-        <span className="w-12 shrink-0 text-right">
-          <span className="block text-[15px] font-semibold tabular-nums leading-tight">{clock(limit, t)}</span>
-          <span className="block text-[10px] tabular-nums text-muted-foreground">#{i + 1}</span>
-        </span>
-        {rec ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={cardImageUrl(rec)} alt="" className="size-9 shrink-0 rounded-lg object-cover object-top" loading="lazy" draggable={false} />
-        ) : (
-          <span className="size-9 shrink-0 rounded-lg bg-muted" />
-        )}
-        <span className="min-w-0 flex-1">
-          <span className={cn("flex items-center gap-1 text-sm leading-snug", cmd.sync && "font-semibold", r?.skip && "line-through")}>
-            {cmd.sync && (
-              <svg viewBox="0 0 100 90" className="size-3.5 shrink-0" aria-label="拍招">
-                <polygon points="26,3 74,3 97,45 74,87 26,87 3,45" className="fill-amber-400 stroke-amber-600" strokeWidth="6" />
-              </svg>
-            )}
-            <span className="line-clamp-2 break-all" title={name}>{name}</span>
-          </span>
-          {(bad || r?.defer || flags.length > 0) && (
-            <span className="mt-0.5 flex flex-wrap items-center gap-1 text-[11px] leading-tight">
-              {bad && <span className="text-destructive dark:text-red-400">{bad}</span>}
-              {r?.defer && <span className="text-amber-700 dark:text-amber-400">{r.defer}</span>}
-              {flags.map((f) => (
-                <span key={f} className="rounded bg-primary/10 px-1 text-amber-800 dark:text-amber-300">{f}</span>
-              ))}
-            </span>
+      <span className="text-right leading-tight">
+        <span className="block text-sm font-semibold tabular-nums">{clock(limit, t)}</span>
+        <span className="block text-[10px] tabular-nums text-muted-foreground">#{i + 1}</span>
+      </span>
+      {rec ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={cardImageUrl(rec)} alt="" className="size-9 rounded-lg object-cover object-top" loading="lazy" draggable={false} />
+      ) : (
+        <span className="size-9 rounded-lg bg-muted" />
+      )}
+      <span className="min-w-0">
+        <span className={cn("flex items-center gap-1 text-sm leading-snug", cmd.sync && "font-semibold", r?.skip && "line-through")}>
+          {cmd.sync && (
+            <svg viewBox="0 0 100 90" className="size-3.5 shrink-0" aria-label="拍招">
+              <polygon points={HEX_POINTS} className="fill-amber-400 stroke-amber-600" strokeWidth="6" strokeLinejoin="round" />
+            </svg>
           )}
+          <span className="truncate" title={name}>{name}</span>
         </span>
-        <span className={cn("shrink-0 text-right tabular-nums transition-opacity", stale && "opacity-40")}>
-          {r && r.dmg > 0 ? (
-            <>
-              <span className="block text-sm font-semibold">{wan(r.dmg)}</span>
-              {r.lo != null && r.hi != null && r.hi !== r.lo && <span className="block text-[10px] text-muted-foreground">{wan(r.lo)}–{wan(r.hi)}</span>}
-            </>
-          ) : null}
-        </span>
-      </div>
+        {meta && (
+          <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] leading-tight">
+            {bad && <span className="text-destructive dark:text-red-400">{bad}</span>}
+            {r?.defer && <span className="text-amber-800 dark:text-amber-300">{r.defer}</span>}
+            {rng}
+            {orders.map((f) => (
+              <span key={f} className="text-muted-foreground">{f}</span>
+            ))}
+          </span>
+        )}
+      </span>
+      <span className={cn("text-right tabular-nums leading-tight transition-opacity", stale && "opacity-40")}>
+        {r && r.dmg > 0 ? (
+          <>
+            <span className="block text-sm font-semibold">{wan(r.dmg)}</span>
+            {r.lo != null && r.hi != null && r.hi !== r.lo && <span className="block text-[10px] text-muted-foreground" title="照機率會落在的範圍">{wan(r.lo)}–{wan(r.hi)}</span>}
+          </>
+        ) : null}
+      </span>
       {children}
     </div>
   );
 }
 
-/** 這一招吃到的效果 (點 = 不套用) + 差一點點沒吃到的 (點 = 套用) */
+/** 這一招的效果。all = 點開那一列: 全部列 (吃到的點 = 不套用); 收起來: 只列跟引擎不一樣的 (差一點點 / 手動 / 關掉) */
 function EffectChips({
-  i, hit, cols, eff, engineSpans, userSpans, windowsOf, limit, editable, onPaint,
+  i, all, hit, cols, eff, engineSpans, userSpans, windowsOf, limit, editable, onPaint,
 }: {
-  i: number; hit: number | null; cols: SpanCol[]; eff: Span[]; engineSpans: Span[]; userSpans: Span[]; windowsOf: Map<string, EffectWindow[]>;
+  i: number; all: boolean; hit: number | null; cols: SpanCol[]; eff: Span[]; engineSpans: Span[]; userSpans: Span[]; windowsOf: Map<string, EffectWindow[]>;
   limit: number; editable: boolean; onPaint: (c: SpanCol, on: boolean) => void;
 }) {
   const chips: { c: SpanCol; state: "on" | "manual" | "off" | "near"; note?: string; title?: string }[] = [];
@@ -288,16 +318,19 @@ function EffectChips({
     const on = covers(eff, c, i);
     // 「本來會不會吃到」: 沒動過的效果照引擎的 spans; 動過的 (整條釘下來了) 引擎回的 spans 已經是使用者的 → 改看引擎算的時間區間
     const engOn = isPinned(userSpans, c.effect) ? hit != null && (windowsOf.get(c.id) ?? []).some((w) => w.from <= hit && hit <= w.to) : covers(engineSpans, c, i);
-    if (on) chips.push({ c, state: engOn ? "on" : "manual", title: engOn ? "點一下: 這一招不套用" : "你手動套用的 —— 點一下: 不套用" });
-    else if (engOn) chips.push({ c, state: "off", title: "你關掉的 —— 點一下: 套用" });
+    if (on) {
+      if (engOn) {
+        if (all) chips.push({ c, state: "on", title: "點一下: 這一招不套用" });
+      } else chips.push({ c, state: "manual", title: "你手動套用的 —— 點一下: 不套用" });
+    } else if (engOn) chips.push({ c, state: "off", title: "你關掉的 —— 點一下: 套用" });
     else if (hit != null && !onEffects.has(c.effect)) {
       const near = nearMiss(windowsOf.get(c.id), hit);
       if (near) chips.push({ c, state: "near", note: `差 ${(near.gap / 1000).toFixed(1)} 秒`, title: `${near.text(limit)}\n點一下: 這一招套用 (時間其實來得及)` });
     }
   }
-  if (!chips.length) return null;
+  if (!chips.length) return all ? <span className="text-xs text-muted-foreground">沒有</span> : null;
   return (
-    <div className="mt-1 flex flex-wrap gap-1 pl-14" onClick={(e) => e.stopPropagation()}>
+    <div className={cn("flex flex-wrap gap-1", !all && "col-start-3 col-end-5 mt-1")} onClick={(e) => e.stopPropagation()}>
       {chips.map(({ c, state, note, title }) => (
         <button
           key={c.id}
@@ -307,15 +340,14 @@ function EffectChips({
           onClick={() => onPaint(c, state === "off" || state === "near")}
           className={cn(
             // 觸控: 看起來 24px, 點得到的範圍上下各多 4px (一列四五顆, 撐成 44px 會把整張表撐成兩倍高)
-            "relative inline-flex h-6 items-center gap-1 rounded-full border px-1.5 text-[11px] leading-none transition-colors after:absolute after:inset-x-0 after:-inset-y-1 after:content-['']",
-            state === "on" && "border-transparent bg-muted text-foreground",
-            state === "manual" && "border-primary/50 bg-primary/10 text-foreground",
-            state === "off" && "border-dashed text-muted-foreground line-through decoration-muted-foreground/60",
-            state === "near" && "border-dashed border-amber-500/60 text-amber-800 dark:text-amber-300",
+            "relative inline-flex h-6 items-center gap-1 rounded-full px-2 text-[11px] leading-none transition-colors after:absolute after:inset-x-0 after:-inset-y-1 after:content-['']",
+            state === "on" && (all ? "bg-background text-foreground" : "bg-muted text-foreground"),
+            state === "manual" && (all ? "bg-background text-foreground" : "bg-muted text-foreground"),
+            state === "off" && "text-muted-foreground line-through decoration-muted-foreground/60",
+            state === "near" && "bg-amber-400/15 text-amber-900 dark:text-amber-200",
             editable ? "hover:bg-accent active:scale-95" : "cursor-default",
           )}
         >
-          <span className={cn("size-1.5 shrink-0 rounded-full", state === "on" || state === "manual" ? LANE_FILL[c.lane] : "bg-muted-foreground/40")} />
           <span className="max-w-[9rem] truncate">{shortLabel(c.label)}</span>
           {/* 不用 text-primary: 淺色模式琥珀字疊琥珀底只有 1.62 的對比 (lamb 12/10 量的) */}
           {state === "manual" && <span className="text-[10px] font-medium text-amber-800 dark:text-amber-300">手動</span>}
@@ -344,7 +376,12 @@ function nearMiss(ws: EffectWindow[] | undefined, hit: number): { gap: number; t
   return best;
 }
 
-/** 敵方的一次行動 (淡一點, 縮進去): 自動照 AI 排; 點了可以改 —— 只給「那一刻真的可能」的 (引擎的 avail):
+/** 敵方的記號 (頭像那一欄) */
+function FoeDot() {
+  return <span className="mx-auto grid size-6 place-items-center rounded-full bg-muted text-[10px] font-medium text-muted-foreground">敵</span>;
+}
+
+/** 敵方的一次行動 (小一號、灰的): 自動照 AI 排; 點了可以改 —— 只給「那一刻真的可能」的 (引擎的 avail):
  *  那一關牠會的招 (還有次數的) / 麻痺沒動 (牠那一刻麻痺中) / 畏縮沒動 (前面我方有一招擲過畏縮沒中) / 回到照 AI
  *  2026-12-10 使用者:「要可以編輯對面的招式 … 能編輯的範圍就是關卡有的範圍」「對方每一次都麻痺 或者畏縮到一招都沒有開出來 這種是有可能的」 */
 function FoeLine({
@@ -366,27 +403,29 @@ function FoeLine({
   };
   const what = it.skipped ? `${it.skipped}沒動` : it.sync ? `拍招・${it.name}` : it.name;
   return (
-    <li className="pl-6">
+    <li className={cn("rounded-xl", open && "bg-muted/70")}>
       <button
         type="button"
         disabled={!canEdit}
         onClick={() => setOpen((o) => !o)}
         aria-expanded={canEdit ? open : undefined}
-        title={canEdit ? "點一下: 改成這一刻可能的其他行動" : undefined}
-        className={cn(
-          "flex w-full items-center gap-2 rounded-lg border border-dashed border-rose-500/30 bg-rose-500/[0.04] px-2 py-1 text-left text-xs",
-          canEdit ? "hover:bg-rose-500/10" : "cursor-default",
-          (edited || e?.edited) && "border-solid border-rose-500/60",
-          open && "ring-1 ring-rose-500/50",
-        )}
+        title={canEdit ? "點一下: 改成這一刻可能的其他行動" : foeName || undefined}
+        className={cn(GRID, "w-full rounded-xl px-2 py-1 text-left text-xs text-muted-foreground", canEdit ? "hover:bg-muted/50" : "cursor-default")}
       >
-        <span className="w-10 shrink-0 text-right tabular-nums text-muted-foreground">{clock(limit, it.t)}</span>
-        <span className="shrink-0 rounded bg-rose-500/15 px-1 text-[10px] font-medium text-rose-700 dark:text-rose-300" title={foeName || undefined}>{label ? `敵${label}` : "敵方"}</span>
-        <span className={cn("min-w-0 flex-1 truncate", it.sync && "font-semibold", it.skipped && "text-muted-foreground")}>{what}</span>
-        {edited && <span className="shrink-0 text-[10px] text-rose-700 dark:text-rose-300">{e?.edited ? "已改" : "沒生效"}</span>}
+        <span className="text-right tabular-nums">{clock(limit, it.t)}</span>
+        <FoeDot />
+        <span className="flex min-w-0 items-center gap-1.5">
+          {label && <span className="shrink-0 text-foreground/50">{label}</span>}
+          <span className={cn("truncate", it.sync && "font-semibold text-foreground", (edited || e?.edited) && "text-foreground")}>{what}</span>
+          {it.skipped && <Dices className="size-3 shrink-0" aria-label="隨機" />}
+        </span>
+        <span className="flex items-center gap-1 text-[10px]">
+          {edited && <span className="text-foreground">{e?.edited ? "已改" : "沒生效"}</span>}
+          {canEdit && <ChevronDown className={cn("size-3.5 transition-transform", open && "rotate-180")} />}
+        </span>
       </button>
       {open && e && av && (
-        <div className="mt-1 flex flex-wrap gap-1 pl-12">
+        <div className="flex flex-wrap gap-1 px-2 pb-2 pl-[7rem]">
           {av.moves.map((id) => (
             <Opt key={id} on={e.moveId === id && !e.skipped} onClick={() => pick({ foe: e.foe, n: e.n, moveId: id })}>
               {nameOf(id)}
@@ -395,7 +434,7 @@ function FoeLine({
           {av.para && <Opt on={e.skipped === "麻痺"} onClick={() => pick({ foe: e.foe, n: e.n, skip: "para" })}>麻痺沒動</Opt>}
           {av.flinch && <Opt on={e.skipped === "畏縮"} onClick={() => pick({ foe: e.foe, n: e.n, skip: "flinch" })}>畏縮沒動</Opt>}
           {edited && (
-            <button type="button" onClick={() => pick({ foe: e.foe, n: e.n, clear: true })} className="inline-flex items-center gap-1 rounded-full border border-dashed px-2.5 py-1 text-xs text-muted-foreground hover:bg-accent pointer-coarse:min-h-9">
+            <button type="button" onClick={() => pick({ foe: e.foe, n: e.n, clear: true })} className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs text-muted-foreground hover:bg-background pointer-coarse:min-h-9">
               <RotateCcw className="size-3" />照 AI
             </button>
           )}
@@ -408,46 +447,58 @@ function FoeLine({
 function Opt({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
     <button type="button" onClick={onClick} aria-pressed={on}
-      className={cn("rounded-full border px-2.5 py-1 text-xs hover:bg-accent pointer-coarse:min-h-9", on && "border-rose-500/60 bg-rose-500/10 font-medium")}>
+      className={cn("rounded-full px-2.5 py-1 text-xs pointer-coarse:min-h-9", on ? "bg-foreground font-medium text-background" : "bg-background hover:bg-accent")}>
       {children}
     </button>
   );
 }
 
-/** 展開的一招: 往前 / 往後 / 刪 · 要害 / 機率效果 / 麻痺 / 等對面出招 / 打誰 / 等到幾秒 · 傷害怎麼來的 */
+/** 展開的一招: 往前 / 往後 / 刪 · 效果 · 隨機 (要害 / 機率效果 / 麻痺) · 時機 · 打誰 / 給誰 · 傷害怎麼算的 (收著) */
 function RowDetail({
-  i, n, cmd, r, pair, team, nFoes, limit, editable, offKeys, userSpans, onDoc, onSel,
+  i, n, cmd, r, pair, team, nFoes, limit, editable, offKeys, userSpans, effects, onDoc, onSel,
 }: {
   i: number; n: number; cmd: Cmd; r: Row | null; pair: EnginePair | undefined; team: string[]; nFoes: number;
-  limit: number; editable: boolean; offKeys: string[]; userSpans: Span[];
+  limit: number; editable: boolean; offKeys: string[]; userSpans: Span[]; effects: React.ReactNode;
   onDoc: Props["onDoc"]; onSel: Props["onSel"];
 }) {
   const move = cmd.sync ? null : pair?.moves.find((m) => m.moveId === cmd.moveId);
   const patch = (p: Partial<Record<keyof Cmd, unknown>>) => onDoc((d) => patchCmd(d, i, p));
   const single = !cmd.sync && move && !move.ally && Number(move.target) === 2;
+  const odds = critOdds(r);
   return (
-    <div className="mx-1 mt-1 space-y-2.5 rounded-xl border bg-accent/30 px-3 py-2.5 text-sm">
+    <div className="space-y-2 px-2 pb-2.5 pl-[7rem] text-sm max-sm:pl-3">
       {editable && (
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex items-center gap-0.5">
           <Act label="往前" disabled={i === 0} onClick={() => { onDoc((d) => moveCmd(d, i, i - 1)); onSel(i - 1); }}><ArrowUp className="size-4" /></Act>
           <Act label="往後" disabled={i === n - 1} onClick={() => { onDoc((d) => moveCmd(d, i, i + 1)); onSel(i + 1); }}><ArrowDown className="size-4" /></Act>
           <Act label="刪掉這一招" onClick={() => { onDoc((d) => removeCmd(d, i)); onSel(i > 0 ? i - 1 : null); }}><Trash2 className="size-4" /></Act>
-          {move?.desc && <span className="ml-1 min-w-0 flex-1 truncate text-xs text-muted-foreground" title={move.desc}>{move.desc}</span>}
         </div>
       )}
-      <Section label="這一招">
-        {!cmd.sync && <Tri value={cmd.crit} labels={["要害照機率", "要害", "不要害"]} disabled={!editable} onChange={(v) => patch({ crit: v })} />}
+      {move?.desc && <p className="text-xs leading-relaxed text-muted-foreground">{move.desc}</p>}
+      <Section label="效果">{effects}</Section>
+      <Section label={<><Dices className="size-3.5" aria-hidden />隨機</>}>
+        {!cmd.sync && (move?.power ?? 0) > 0 && (
+          <Tri
+            value={cmd.crit}
+            labels={[odds != null ? `要害 ${Math.round(odds * 100)}%` : "要害照機率", "一定要害", "不要害"]}
+            disabled={!editable}
+            onChange={(v) => patch({ crit: v })}
+          />
+        )}
         <Toggle on={!!cmd.passiveProcs} disabled={!editable} onClick={() => patch({ passiveProcs: !cmd.passiveProcs })} title="這一招的機率效果 (被動 / 追加效果, 例如讓對手畏縮) 當作有發生">
           機率效果發生
         </Toggle>
         <Toggle on={!!cmd.paraSkip} disabled={!editable} onClick={() => patch({ paraSkip: !cmd.paraSkip })} title="這一招輪到時麻痺不能動">
           麻痺不能動
         </Toggle>
+      </Section>
+      <Section label="時機">
         {!cmd.sync && (
           <Toggle on={!!cmd.waitFoe} disabled={!editable} onClick={() => patch({ waitFoe: !cmd.waitFoe })} title="輪到這一招時先空等, 等對面下一次出招之後才按 (最多等 20 秒)">
             等對面出招再按
           </Toggle>
         )}
+        <WaitInput value={cmd.waitUntil} limit={limit} disabled={!editable} onChange={(v) => patch({ waitUntil: v })} />
       </Section>
       {single && nFoes > 1 && (
         <Section label="打">
@@ -467,14 +518,11 @@ function RowDetail({
           ))}
         </Section>
       )}
-      <Section label="等到">
-        <WaitInput value={cmd.waitUntil} limit={limit} disabled={!editable} onChange={(v) => patch({ waitUntil: v })} />
-      </Section>
       {editable && offKeys.length > 0 && (
         <Section label="已關">
           {offKeys.map((k) => (
             <button key={k} type="button" onClick={() => onDoc((d) => ({ ...d, spans: resetEffect(d.spans, k) }))}
-              className="inline-flex items-center gap-1 rounded-full border border-dashed px-2 py-1 text-xs text-muted-foreground hover:bg-accent pointer-coarse:min-h-9"
+              className="inline-flex items-center gap-1 rounded-full bg-background px-2.5 py-1 text-xs text-muted-foreground hover:bg-accent pointer-coarse:min-h-9"
               title="這個效果回到自動判斷 (整場)">
               <RotateCcw className="size-3" />
               {userSpans.find((s) => s.effect === k)?.label ?? k}
@@ -482,23 +530,27 @@ function RowDetail({
           ))}
         </Section>
       )}
-      {r?.mult && (
-        <Section label="傷害">
-          <span className="text-xs tabular-nums text-muted-foreground">威力 {r.mult.base.power} · 攻 {r.mult.base.atk} · 防 {r.mult.base.def}</span>
-          {r.mult.z.map((z) => (
-            <span key={z.k} className="rounded bg-muted px-1.5 py-0.5 text-xs tabular-nums" title={[z.note, ...(z.src ?? []).map((s) => `${s.n} ${s.v}`)].filter(Boolean).join("\n") || undefined}>
-              {z.k} ×{z.x}
-            </span>
-          ))}
-        </Section>
+      {(!!r?.mult || !!r?.passives?.length) && (
+        <details className="group text-xs text-muted-foreground">
+          <summary className="flex w-fit cursor-pointer list-none items-center gap-1 py-1 hover:text-foreground [&::-webkit-details-marker]:hidden">
+            <ChevronDown className="size-3.5 transition-transform group-open:rotate-180" />
+            傷害怎麼算的
+          </summary>
+          <div className="mt-1 space-y-1 tabular-nums">
+            {r?.mult && (
+              <p className="flex flex-wrap gap-x-3 gap-y-0.5">
+                <span>威力 {r.mult.base.power} · 攻 {r.mult.base.atk} · 防 {r.mult.base.def}</span>
+                {r.mult.z.map((z) => (
+                  <span key={z.k} title={[z.note, ...(z.src ?? []).map((s) => `${s.n} ${s.v}`)].filter(Boolean).join("\n") || undefined}>
+                    {z.k} ×{z.x}
+                  </span>
+                ))}
+              </p>
+            )}
+            {r?.passives?.length ? <p>發動：{r.passives.join("、")}</p> : null}
+          </div>
+        </details>
       )}
-      {r?.passives?.length ? (
-        <Section label="發動">
-          {r.passives.map((p, k) => (
-            <span key={k} className="rounded bg-muted px-1.5 py-0.5 text-xs">{p}</span>
-          ))}
-        </Section>
-      ) : null}
     </div>
   );
 }
@@ -506,16 +558,16 @@ function RowDetail({
 function Act({ label, disabled, onClick, children }: { label: string; disabled?: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
     <button type="button" title={label} aria-label={label} disabled={disabled} onClick={onClick}
-      className="grid size-8 place-items-center rounded-md border bg-background hover:bg-accent disabled:opacity-30 pointer-coarse:size-10">
+      className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-background hover:text-foreground disabled:opacity-30 pointer-coarse:size-10">
       {children}
     </button>
   );
 }
 
-function Section({ label, children }: { label: string; children: React.ReactNode }) {
+function Section({ label, children }: { label: React.ReactNode; children: React.ReactNode }) {
   return (
     <div className="flex flex-wrap items-center gap-1.5">
-      <span className="w-10 shrink-0 text-xs text-muted-foreground">{label}</span>
+      <span className="flex w-11 shrink-0 items-center gap-0.5 text-xs text-muted-foreground">{label}</span>
       {children}
     </div>
   );
@@ -530,9 +582,10 @@ function Toggle({ on, onClick, disabled, children, title }: { on: boolean; onCli
       title={title}
       aria-pressed={on}
       className={cn(
-        "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs transition-colors pointer-coarse:min-h-9 pointer-coarse:px-3",
-        on ? "border-primary bg-primary/10 font-medium text-foreground" : "text-muted-foreground",
-        !disabled && "hover:bg-accent active:scale-95",
+        "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs transition-colors pointer-coarse:min-h-9 pointer-coarse:px-3",
+        on ? "bg-foreground font-medium text-background" : "bg-background text-muted-foreground",
+        !disabled && !on && "hover:bg-accent hover:text-foreground",
+        !disabled && "active:scale-95",
         disabled && "cursor-default",
       )}
     >
@@ -544,10 +597,10 @@ function Toggle({ on, onClick, disabled, children, title }: { on: boolean; onCli
 function Tri({ value, labels, onChange, disabled }: { value: boolean | undefined; labels: [string, string, string]; onChange: (v: boolean | undefined) => void; disabled?: boolean }) {
   const opts: [boolean | undefined, string][] = [[undefined, labels[0]], [true, labels[1]], [false, labels[2]]];
   return (
-    <span className="inline-flex overflow-hidden rounded-full border text-xs">
+    <span className="inline-flex rounded-full bg-background p-0.5 text-xs">
       {opts.map(([v, l]) => (
-        <button key={l} type="button" disabled={disabled} onClick={() => onChange(v)}
-          className={cn("px-2.5 py-1 pointer-coarse:min-h-9", value === v ? "bg-primary/10 font-medium" : "text-muted-foreground", !disabled && "hover:bg-accent")}>
+        <button key={l} type="button" disabled={disabled} onClick={() => onChange(v)} aria-pressed={value === v}
+          className={cn("rounded-full px-2.5 py-0.5 pointer-coarse:min-h-8", value === v ? "bg-foreground font-medium text-background" : "text-muted-foreground", !disabled && value !== v && "hover:text-foreground")}>
           {l}
         </button>
       ))}
@@ -579,7 +632,7 @@ function WaitInput({ value, limit, onChange, disabled }: { value: number | undef
         onChange={(e) => setDraft(e.target.value)}
         onBlur={done}
         onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
-        className="h-8 w-16 rounded-md border bg-background px-2 text-right text-sm tabular-nums text-foreground pointer-coarse:h-10"
+        className="h-7 w-14 rounded-full bg-background px-2 text-right text-xs tabular-nums text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50 pointer-coarse:h-9"
       />
       秒才按
     </span>
