@@ -3,6 +3,7 @@
 // 排軸工具 · 一對的潛能 (遊戲裡一對只帶一個) —— 長相照拍組側板的「潛能」(components/potential-picker.tsx):
 //   特殊 / 一般兩個分頁、一般潛能依餅乾分五組 + 搜尋、同一效果的各級排同一列 (級數按鈕在名稱下面另起一行)
 //   清單是引擎給的 (引擎認得的才算得出來): 常用 (stage 的 potentials) + 一般 (/api/axis/potentials) + 這一對的專屬 (team 的 special)
+//   2026-12-11 簡約化: 沒有框線 —— 現在帶的那一個就是一行字 + 右邊「換」; 清單一列不加框, 選中灰底 + 打勾 (components/axis/ui.ts)
 import { useMemo, useState } from "react";
 import { Check, ChevronDown, Search } from "lucide-react";
 
@@ -11,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import type { PotentialGroup, PotentialOpt, SpecialPotentials } from "@/lib/axis/engine-types";
 import { cookieIcon, splitTier, type GeneralCookieKey, type PotentialCookieKind } from "@/lib/pairs/potentials";
 import { cn } from "@/lib/utils";
+import { listRow, segItem, segTrack } from "../ui";
 
 const COOKIE_KINDS = new Set(["exclusive", "tower1", "tower2", "gym"]);
 const GENERAL_KEYS = new Set(["red", "blue", "yellow", "pink", "purple"]);
@@ -86,24 +88,23 @@ export function PotentialSelect({ value, common, special, general, onChange, edi
   return (
     <div className="space-y-1.5">
       {/* 現在帶的那一個 */}
-      <div className="flex items-start gap-2 rounded-md border px-2.5 py-2">
-        {cur ? <CookieIcon src={cur.icon} className="mt-0.5 h-6 w-6" /> : <span className="mt-0.5 h-6 w-6 shrink-0 rounded-full border border-dashed" />}
+      <div className="flex items-start gap-2">
+        {cur ? <CookieIcon src={cur.icon} className="mt-0.5 h-6 w-6" /> : <span className="mt-0.5 h-6 w-6 shrink-0 rounded-full bg-muted" />}
         <span className="min-w-0 flex-1">
           <span className="block text-sm">{cur ? cur.o.name : value == null ? "不帶潛能" : `潛能 ${value}`}</span>
           {cur?.o.desc ? <span className="block text-xs text-muted-foreground">{cur.o.desc}</span> : null}
         </span>
+        {editable ? (
+          <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open}
+            className="inline-flex shrink-0 items-center gap-0.5 rounded-md px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground pointer-coarse:min-h-11">
+            {open ? "收起" : "換"}
+            <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", open && "rotate-180")} />
+          </button>
+        ) : null}
       </div>
 
-      {editable ? (
-        <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open}
-          className="flex h-9 w-full items-center justify-center gap-1.5 rounded-md border border-dashed px-3 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground pointer-coarse:min-h-11">
-          <ChevronDown className={cn("h-4 w-4 transition-transform", open && "rotate-180")} />
-          {open ? "收起" : "換潛能"}
-        </button>
-      ) : null}
-
       {open && editable ? (
-        <div className="space-y-2 rounded-lg border p-2">
+        <div className="space-y-2 pt-1">
           {/* 不帶 + 常用 (要害2 / 計數加速 那幾個, 引擎 stage 給的) */}
           <div className="space-y-1">
             <OptionRow name="不帶潛能" desc="" icon={null} selected={value == null} onClick={() => pick(null)} />
@@ -112,13 +113,10 @@ export function PotentialSelect({ value, common, special, general, onChange, edi
             ))}
           </div>
 
-          <div className="flex gap-1" role="tablist">
+          <div className={segTrack} role="tablist">
             {(["special", "general"] as const).map((t) => (
               <button key={t} type="button" role="tab" aria-selected={activeTab === t} disabled={t === "special" && !specials.length} onClick={() => setTab(t)}
-                className={cn(
-                  "flex flex-1 items-center justify-center gap-1 rounded-md px-2 py-1.5 text-sm transition-colors pointer-coarse:min-h-11 disabled:opacity-40",
-                  activeTab === t ? "bg-primary font-medium text-primary-foreground" : "hover:bg-accent"
-                )}>
+                className={segItem(activeTab === t)}>
                 <CookieIcon src={iconOf(t === "special" ? (specials[0]?.kind ?? "exclusive") : "red")} className="h-5 w-5" />
                 {t === "special" ? `特殊潛能${specials.length ? "" : "（無）"}` : "一般潛能"}
               </button>
@@ -144,12 +142,12 @@ export function PotentialSelect({ value, common, special, general, onChange, edi
             <p className="px-1 py-3 text-center text-xs text-muted-foreground">載入中…</p>
           ) : (
             <div className="space-y-2">
-              <div className="grid grid-cols-5 gap-1">
+              <div className="grid grid-cols-5 gap-0.5 rounded-lg bg-muted p-0.5">
                 {groups.map((g) => {
                   const on = !q && group === g.key;
                   return (
                     <button key={g.key} type="button" aria-pressed={on} title={g.label} onClick={() => { setGroup(g.key); setQuery(""); }}
-                      className={cn("flex flex-col items-center gap-0.5 rounded-md border px-1 py-1 text-xs transition-colors", on ? "border-primary bg-primary/10 font-medium" : "hover:bg-accent")}>
+                      className={cn("flex flex-col items-center gap-0.5 rounded-md px-1 py-1 text-xs transition-colors", on ? "bg-background font-medium shadow-sm" : "text-muted-foreground hover:text-foreground")}>
                       <CookieIcon src={iconOf(g.cookie)} className="h-6 w-6" />
                       {g.label.slice(0, 2)}
                     </button>
@@ -194,7 +192,7 @@ export function PotentialSelect({ value, common, special, general, onChange, edi
 function FamilyRow({ family: f, value, onPick }: { family: Family; value: number | null; onPick: (id: number) => void }) {
   const picked = f.tiers.some((t) => t.id === value);
   return (
-    <div className={cn("space-y-1 rounded-md border px-2.5 py-1.5", picked && "border-primary bg-primary/10")}>
+    <div className={cn("space-y-1.5 rounded-lg px-2.5 py-2", picked && "bg-muted")}>
       <div>
         <p className="text-sm">{f.family}</p>
         {f.desc ? <p className="text-xs text-muted-foreground">{f.desc}</p> : null}
@@ -205,8 +203,8 @@ function FamilyRow({ family: f, value, onPick }: { family: Family; value: number
           return (
             <button key={t.id} type="button" onClick={() => onPick(t.id)} aria-pressed={on} aria-label={`${f.family}${t.tier}`}
               className={cn(
-                "min-w-8 rounded-md border px-1.5 py-1 text-xs tabular-nums transition-colors pointer-coarse:min-h-11 pointer-coarse:min-w-11",
-                on ? "border-primary bg-primary text-primary-foreground" : "bg-background hover:bg-accent"
+                "min-w-8 rounded-md px-1.5 py-1 text-xs tabular-nums transition-colors pointer-coarse:min-h-11 pointer-coarse:min-w-11",
+                on ? "bg-foreground font-medium text-background" : "text-muted-foreground ring-1 ring-inset ring-border hover:bg-accent hover:text-foreground"
               )}>
               {t.tier}
             </button>
@@ -219,16 +217,13 @@ function FamilyRow({ family: f, value, onPick }: { family: Family; value: number
 
 function OptionRow({ name, desc, icon, selected, onClick }: { name: string; desc: string; icon: string | null; selected: boolean; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} aria-pressed={selected}
-      className={cn("flex w-full items-start gap-2 rounded-md border px-2.5 py-1.5 text-left transition-colors pointer-coarse:min-h-11", selected ? "border-primary bg-primary/10" : "hover:bg-accent")}>
-      <span className={cn("mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border", selected ? "border-primary bg-primary text-primary-foreground" : "border-muted-foreground/40")}>
-        {selected ? <Check className="h-3 w-3" /> : null}
-      </span>
+    <button type="button" onClick={onClick} aria-pressed={selected} className={listRow(selected)}>
       {icon ? <CookieIcon src={icon} className="h-5 w-5" /> : null}
-      <span className="min-w-0">
-        <span className="block text-sm">{name}</span>
+      <span className="min-w-0 flex-1">
+        <span className={cn("block text-sm", selected && "font-medium")}>{name}</span>
         {desc ? <span className="block text-xs text-muted-foreground">{desc}</span> : null}
       </span>
+      {selected ? <Check className="mt-0.5 h-4 w-4 shrink-0" aria-label="帶這個" /> : null}
     </button>
   );
 }

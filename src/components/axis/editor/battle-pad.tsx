@@ -119,7 +119,8 @@ export function BattlePad({
           const rec = catalogById.get(p.id);
           const e = engineFor(k);
           const ready = syncOk(state, k).ok;
-          const name = rec?.trainerNameZh ?? e?.name.split(/\s*&\s*/)[0] ?? `第 ${k + 1} 對`;
+          // 頁籤只寫人名: 「小光（冠軍）」的括號在窄頁籤裡會被切成「小光（冠…」, 全名在 title 與下面的出招鍵上
+          const name = (rec?.trainerNameZh ?? e?.name.split(/\s*&\s*/)[0] ?? "").replace(/\s*[（(][^（(]*[）)]\s*$/, "") || `第 ${k + 1} 對`;
           return (
             <button
               key={k}

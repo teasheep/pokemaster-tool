@@ -8,23 +8,21 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ALL_TYPES, TYPE_LABELS } from "@/data/sync-pairs";
 import type { GearMeta, GearSlot, PairGear, TeamGear } from "@/lib/axis/engine-types";
 import { cn } from "@/lib/utils";
+import { segItem, segTrack } from "../ui";
 import { SkillGearEditor } from "./skill-gear";
 import { idOfType, typeOfId } from "./team-state";
 
 const SLOTS: GearSlot[] = ["Bracelet", "Bandana", "Pin"];
 
-/** 分段按鈕 (與潛能的特殊 / 一般分頁同一個長相) */
+/** 分段按鈕 (灰軌道 + 白滑塊, components/axis/ui.ts; 與潛能的特殊 / 一般分頁同一個長相) */
 export function Seg<K extends string>({ items, value, onChange, disabled, label }: {
   items: readonly (readonly [K, React.ReactNode, string?])[]; value: K; onChange: (k: K) => void; disabled?: boolean; label: string;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex gap-1">
+    <div role="radiogroup" aria-label={label} className={segTrack}>
       {items.map(([k, text, title]) => (
         <button key={k} type="button" role="radio" aria-checked={value === k} disabled={disabled} title={title} onClick={() => onChange(k)}
-          className={cn(
-            "flex h-9 flex-1 items-center justify-center gap-1 rounded-md px-2 text-sm transition-colors pointer-coarse:min-h-11 disabled:opacity-40",
-            value === k ? "bg-primary font-medium text-primary-foreground" : "border hover:bg-accent"
-          )}>
+          className={segItem(value === k)}>
           {text}
         </button>
       ))}
@@ -118,8 +116,8 @@ function TypeGear({ value, onChange, pairType, editable }: {
               title={`${TYPE_LABELS[name]}${ty === pairType ? "（同屬性）" : "（不同屬性只有一半）"}`}
               onClick={() => onChange({ ...value, type: ty === pairType ? "own" : ty })}
               className={cn(
-                "grid aspect-square place-items-center rounded-md border transition-colors hover:bg-accent disabled:opacity-40",
-                t === ty ? "border-primary bg-primary/10" : ty !== pairType ? "border-transparent grayscale-[60%]" : "border-transparent"
+                "grid aspect-square place-items-center rounded-lg transition-colors hover:bg-muted disabled:opacity-40",
+                t === ty ? "bg-muted ring-1 ring-inset ring-foreground/40" : ty !== pairType && "opacity-60 grayscale-[60%]"
               )}>
               <TypeIcon type={name} className="h-5 w-5" />
             </button>

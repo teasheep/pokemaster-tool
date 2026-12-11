@@ -21,6 +21,7 @@ import { createAxis, deleteAxis, setAxisShares, updateAxis, VISIBILITY_LABELS, t
 import { insertCmd, removePair, replacePair } from "@/lib/axis/spans";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
+import { segItem, segTrack } from "../ui";
 import { AxisList } from "./axis-list";
 import { BattlePad, type PadState } from "./battle-pad";
 import { StageHero, type StageHeroData } from "./stage-hero";
@@ -396,17 +397,17 @@ function GymShares({ meta, gyms, onMeta }: { meta: Meta; gyms: { id: string; nam
       {list.map((g) => {
         const s = on(g.id);
         return (
-          <span key={g.id} className={cn("inline-flex items-center overflow-hidden rounded-full border text-xs", s ? "border-primary bg-primary/10" : "text-muted-foreground")}>
+          <span key={g.id} className={cn("inline-flex items-center overflow-hidden rounded-full text-xs", s ? "bg-muted" : "text-muted-foreground ring-1 ring-inset ring-border")}>
             <button type="button" onClick={() => toggle(g.id)} aria-pressed={!!s} className={cn("max-w-40 truncate px-3 py-1 max-sm:min-h-11", s ? "font-medium" : "hover:bg-accent")}>
               {g.name}
             </button>
             {s && (
-              <label className="flex cursor-pointer items-center gap-1 border-l border-primary/30 py-1 pl-2 pr-2.5 max-sm:min-h-11">
+              <label className="flex cursor-pointer items-center gap-1 border-l border-foreground/10 py-1 pl-2 pr-2.5 max-sm:min-h-11">
                 <input
                   type="checkbox"
                   checked={s.advisors}
                   onChange={(e) => onMeta({ shares: meta.shares.map((x) => (x.gymId === g.id ? { ...x, advisors: e.target.checked } : x)) })}
-                  className="size-3.5 accent-primary"
+                  className="size-3.5 accent-foreground"
                 />
                 含顧問
               </label>
@@ -438,18 +439,22 @@ function ShareBox({ id, meta, stageLabel, gyms, onMeta, onDelete }: { id: string
       </div>
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="w-9 shrink-0 text-xs text-muted-foreground">分享</span>
+        <div role="radiogroup" aria-label="分享" className={cn(segTrack, "min-w-0 flex-1")}>
         {vis.map((v) => (
           <button
             key={v}
             type="button"
+            role="radio"
+            aria-checked={meta.visibility === v}
             disabled={v === "gym" && !gyms.length}
             // 切到「道館成員可以看」時一館都沒勾 → 先勾第一館 (勾過的館切回「只有自己」也留著, 那時不生效)
             onClick={() => onMeta(v === "gym" && !meta.shares.length && gyms[0] ? { visibility: v, shares: [{ gymId: gyms[0].id, advisors: true }] } : { visibility: v })}
-            className={cn("rounded-full border px-3 py-1 text-xs max-sm:min-h-11", meta.visibility === v ? "border-primary bg-primary/10 font-medium" : "text-muted-foreground hover:bg-accent", v === "gym" && !gyms.length && "opacity-40")}
+            className={cn(segItem(meta.visibility === v), "flex-auto whitespace-nowrap px-2 text-xs max-sm:min-h-11")}
           >
             {VISIBILITY_LABELS[v]}
           </button>
         ))}
+        </div>
         {meta.visibility === "link" && (
           <Button
             size="sm"

@@ -13,7 +13,6 @@ import { Download, Plus, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
 
 import { PairSearchPanel } from "@/components/gym/pair-picker";
-import { CookieIcon } from "@/components/potential-picker";
 import { Sk } from "@/components/skeletons";
 import { SyncPairCard } from "@/components/sync-pair-card";
 import { Button } from "@/components/ui/button";
@@ -23,10 +22,10 @@ import type { EnginePair, EngineStageInfo, GridIssue, TeamGear } from "@/lib/axi
 import { pairName } from "@/lib/pairs/name";
 import { cn } from "@/lib/utils";
 import { readMyCollection, useFullCatalog, useGeneralPotentials } from "./data";
-import { TeamGearSelect, pairGearLabel, teamGearLabel } from "./gear";
+import { TeamGearSelect } from "./gear";
 import { PairSettings } from "./pair-settings";
 import { potentialIndex } from "./potential-select";
-import { effPotential, effState, idOfType, ordersOf, potentialFromCollection, stateFromCollection, typeOfId } from "./team-state";
+import { effState, idOfType, ordersOf, potentialFromCollection, stateFromCollection, typeOfId } from "./team-state";
 
 export type TeamBuilderProps = {
   /** 引擎的關卡代號 + 第幾關 (候選拍組預設篩這一關的弱點屬性) */
@@ -199,8 +198,8 @@ export function TeamBuilder({ info, team, orders, teamGear, pairs, readOnly, sha
                 <button type="button" disabled={!editable} onClick={() => setPicking(ADD)}
                   className={cn(
                     "flex aspect-square w-24 flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed text-muted-foreground transition-all",
-                    "hover:border-primary/60 hover:bg-accent/40 hover:text-foreground active:scale-95 disabled:pointer-events-none disabled:opacity-40",
-                    adding && i === team.length && "border-primary bg-accent/50 text-foreground"
+                    "hover:border-foreground/40 hover:bg-accent/40 hover:text-foreground active:scale-95 disabled:pointer-events-none disabled:opacity-40",
+                    adding && i === team.length && "border-foreground/50 bg-accent/50 text-foreground"
                   )}>
                   <Plus className="h-5 w-5" />
                   <span className="text-[11px]">加拍組</span>
@@ -211,8 +210,6 @@ export function TeamBuilder({ info, team, orders, teamGear, pairs, readOnly, sha
           const rec = byId.get(p.id);
           const eng = enginePairs?.[i] ?? null;
           const st = effState(p, eng);
-          const pot = eng ? effPotential(p, eng) : undefined;
-          const potInfo = pot != null ? potentialIndex(common, eng?.special, general).get(pot) : null;
           const issue = gridIssues?.find((g) => g.actor === i);
           const sh = share?.[i];
           return (
@@ -229,7 +226,7 @@ export function TeamBuilder({ info, team, orders, teamGear, pairs, readOnly, sha
               </SlotLabel>
               {rec ? (
                 <button type="button" onClick={() => openPair(i)} title="練度 / 潛能 / 裝備" aria-pressed={inline ? shown === i : undefined}
-                  className={cn("block rounded-xl transition-transform hover:-translate-y-0.5 active:scale-95", ((inline ? shown === i : panel === i) || picking === i) && "ring-2 ring-primary ring-offset-2 ring-offset-background")}>
+                  className={cn("block rounded-xl transition-transform hover:-translate-y-0.5 active:scale-95", ((inline ? shown === i : panel === i) || picking === i) && "ring-2 ring-foreground/70 ring-offset-2 ring-offset-background")}>
                   <SyncPairCard pair={rec} size="sm" showName={false} minimal eager
                     promotion={st?.currentRarity}
                     potential={st ? Math.min(5, st.bonusLevel) : undefined}
@@ -240,30 +237,12 @@ export function TeamBuilder({ info, team, orders, teamGear, pairs, readOnly, sha
                 <Sk className="h-24 w-24 rounded-xl" />
               )}
               <span className="line-clamp-2 h-[2.5em] w-full text-center text-[11px] leading-tight">{rec ? pairName(rec) : ""}</span>
-              {/* 潛能 (一行); 這一對自己穿了裝備才多一行 */}
-              <span className="flex h-4 w-full min-w-0 items-center justify-center gap-1 text-[10px] text-muted-foreground" title={potInfo?.o.desc}>
-                {eng == null || (pot != null && !potInfo && general == null) ? (
-                  <Sk className="h-2.5 w-16" />
-                ) : potInfo ? (
-                  <>
-                    <CookieIcon src={potInfo.icon} className="h-4 w-4" />
-                    <span className="truncate">{potInfo.o.name}</span>
-                  </>
-                ) : (
-                  <span className="truncate">{pot != null ? `潛能 ${pot}` : "不帶潛能"}</span>
-                )}
-              </span>
-              {p.gear ? (
-                <span className="w-full truncate text-center text-[10px] text-muted-foreground">
-                  {pairGearLabel(p.gear, teamGearLabel(teamGear, firstType), rec ? idOfType(rec.type) : null)}
-                </span>
-              ) : null}
+              {/* 潛能 / 裝備不寫在卡片下面 (2026-12-11 使用者:「整個頁面不要那麼多資訊」): 點卡片, 下面攤開的設定就有 */}
               <button type="button" disabled={!editable || ord[i] === 1} onClick={() => onOrder(i)}
                 title={ord[i] === 1 ? "敵方單體攻擊先打這一對" : "點一下設為迎擊 1"}
                 className={cn(
-                  // mt-auto: 有一對自己穿裝備時多一行, 三顆迎擊還是對齊在同一條線上
-                  "mt-auto rounded-full border px-2.5 py-0.5 text-xs tabular-nums transition-colors pointer-coarse:min-h-11 disabled:cursor-default",
-                  ord[i] === 1 ? "border-primary bg-primary/10 font-semibold" : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                  "mt-auto rounded-full px-2.5 py-0.5 text-xs tabular-nums transition-colors pointer-coarse:min-h-11 disabled:cursor-default",
+                  ord[i] === 1 ? "bg-muted font-semibold text-foreground" : "text-muted-foreground hover:bg-accent hover:text-foreground"
                 )}>
                 迎擊 {ord[i]}
               </button>
