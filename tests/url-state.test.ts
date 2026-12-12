@@ -195,6 +195,22 @@ describe("寫進網址的參數, server 端都要讀得回來", () => {
     for (const f of [board, client]) expect(f).not.toContain("useSearchParams");
   });
 
+  it("排軸工具首頁: 寫 new 與篩選 (mode / type / period / stage / q), page.tsx 就要讀同樣那幾個並傳下去", () => {
+    // 2026-12-13 加 (使用者:「排軸工具進去的地方要做篩選」): 影片軸會一支一支變多,
+    // 篩好的清單重新整理 / 從排軸頁按上一頁回來 / 貼給別人都要還是篩過的那一份
+    const client = read("src/components/axis/home/axes-home.tsx");
+    const page = read("src/app/axes/page.tsx");
+    expect(client, "axes-home 沒有同步網址").toMatch(/useUrlState\(\{[^}]*serializeAxesFilter/);
+    for (const key of ["new", "mode", "type", "period", "stage", "q"]) {
+      expect(page, `/axes 的 page.tsx 沒讀 ${key}`).toMatch(new RegExp(`searchParams[\\s\\S]{0,400}\\b${key}\\?:`));
+    }
+    // 參數名只有一份: 寫的 (serializeAxesFilter) 與讀的 (parseAxesFilter) 都照它
+    expect(read("src/components/axis/home/filter.ts")).toMatch(/AXES_FILTER_KEYS = \["mode", "type", "period", "stage", "q"\]/);
+    expect(page).toMatch(/initialFilter=\{parseAxesFilter\(sp\)\}/);
+    // 進排軸頁之前只拿掉 ?new (原本整串清掉, 篩選跟著不見)
+    expect(client).toContain('sp.delete("new")');
+  });
+
   it("初始值一律由 server 傳下來 — client 不可以自己讀 useSearchParams (會 hydration mismatch)", () => {
     for (const f of [
       "src/app/pairs/pairs-hub.tsx",
@@ -205,6 +221,8 @@ describe("寫進網址的參數, server 端都要讀得回來", () => {
       "src/app/gyms/[id]/battles/[battleId]/battle-client.tsx",
       "src/app/gyms/[id]/battles/[battleId]/stage-board.tsx",
       "src/app/gyms/[id]/gym-tabs.tsx",
+      "src/components/axis/home/axes-home.tsx",
+      "src/components/axis/home/axes-filter-bar.tsx",
     ]) {
       expect(read(f), `${f} 用了 useSearchParams`).not.toContain("useSearchParams");
     }
@@ -233,11 +251,13 @@ describe("寫進網址的參數, server 端都要讀得回來", () => {
       read("src/app/gyms/[id]/activity/page.tsx"),
       "道館紀錄的 page.tsx 從 client 檔 import 了值域"
     ).toMatch(/ACTIVITY_KINDS[\s\S]{0,120}from "\.\/activity-filters"/);
-    for (const f of ["src/app/pairs/page.tsx", "src/app/gyms/[id]/members/page.tsx"]) {
+    for (const f of ["src/app/pairs/page.tsx", "src/app/gyms/[id]/members/page.tsx", "src/app/axes/page.tsx"]) {
       expect(read(f), `${f} 直接 import 了 client 專用的 use-url-state`).not.toContain(
         "@/lib/use-url-state"
       );
     }
+    // 排軸工具首頁的篩選 (2026-12-13): page.tsx 呼叫它的 parseAxesFilter
+    expect(directive("src/components/axis/home/filter.ts"), "axis/home/filter 不該標 use client").toBe(false);
   });
 
   it("**訪客不吃 ?owned=1** — 他沒有那顆開關, 吃了會看到空白圖鑑而且救不回來", () => {

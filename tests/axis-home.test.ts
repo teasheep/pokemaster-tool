@@ -3,7 +3,17 @@
 import fs from "node:fs";
 import { describe, expect, it } from "vitest";
 
-import { docFaces, faceOf } from "@/components/axis/home/card-data";
+import { docFaces, faceOf, type AxisCardData } from "@/components/axis/home/card-data";
+import {
+  axesFacets,
+  cardText,
+  EMPTY_AXES_FILTER,
+  filterAxes,
+  hasAxesFilter,
+  parseAxesFilter,
+  serializeAxesFilter,
+  type AxesFilter,
+} from "@/components/axis/home/filter";
 import {
   defaultTitle,
   gvgId,
@@ -15,6 +25,7 @@ import {
   zhNth,
   type Period,
 } from "@/components/axis/home/stage-text";
+import { ALL_TYPES } from "@/data/sync-pairs";
 import { emptyDoc } from "@/lib/axis/doc";
 import type { EngineStage, EngineStages } from "@/lib/axis/engine-types";
 
@@ -127,10 +138,169 @@ describe("卡片資料", () => {
     expect(docFaces(emptyDoc("8110", 0))).toEqual([]);
   });
   it("server 也 import 的檔不可以標 use client; 假資料只在本機 next dev", () => {
-    for (const f of ["src/components/axis/home/stage-text.ts", "src/components/axis/home/card-data.ts", "src/components/axis/home/demo.ts"]) {
+    for (const f of ["src/components/axis/home/stage-text.ts", "src/components/axis/home/card-data.ts", "src/components/axis/home/demo.ts", "src/components/axis/home/filter.ts"]) {
       expect(fs.readFileSync(f, "utf8"), f).not.toMatch(/^\s*["']use client["']/m);
     }
     expect(fs.readFileSync("src/components/axis/home/load-home.ts", "utf8")).toMatch(/^import "server-only";/);
     expect(fs.readFileSync("src/app/axes/page.tsx", "utf8")).toContain('process.env.NODE_ENV !== "production" && sp.demo === "1"');
+  });
+});
+
+// ── 首頁的篩選 (home/filter.ts, 2026-12-13 使用者:「排軸工具進去的地方要做篩選」) ──
+//   壞掉沒有徵兆: 網址對了但重新整理不篩 / 數字算錯 (點了剩 0 份) / 選項跟著打字跳來跳去
+const T = (weakId: number) => ALL_TYPES[weakId - 1]!;
+const NAMES: Record<string, string> = { p1: "阿桔 & 毒蠍", p2: "小剛 & 大岩蛇", p3: "Ｎ & 捷克羅姆", p4: "莉佳 & 臭臭花" };
+const nameOf = (id: string) => NAMES[id] ?? null;
+/** 卡片照真的那一條路組 (stageText), 所以這裡也一起驗了 stageText 給的 periodKey / stageKey */
+function card(key: string, kind: AxisCardData["kind"], dcId: string, stage: number, pairs: string[], extra: Partial<AxisCardData> = {}): AxisCardData {
+  return {
+    key,
+    kind,
+    id: kind === "video" ? null : key,
+    videoId: kind === "video" ? key : null,
+    dcId,
+    stage,
+    label: stageText(dcId, stage, SF),
+    title: key,
+    score: null,
+    faces: pairs.map((pairId) => ({ pairId, grade: null, star: null })),
+    author: null,
+    channel: null,
+    visibility: null,
+    gymName: null,
+    videoUrl: null,
+    ...extra,
+  };
+}
+const CARDS = [
+  card("a", "mine", "gvg-8110-5-15-2", 0, ["p1", "p2"], { title: "阿桔 Ex4 2張" }),
+  card("b", "mine", "gvg-8110-3-15-2", 0, ["p2", "p4"]),
+  card("c", "video", "cyc-1030460600610010", 0, ["p3"], { channel: "ChannelX" }),
+  card("d", "shared", "8110", 1, ["p3", "p4"], { author: { displayName: "小智", lineName: "皮卡丘訓練家", avatarUrl: null } }),
+  card("e", "video", "8110", 2, ["p1"]),
+];
+const TEXT = new Map(CARDS.map((c) => [c.key, cardText(c, nameOf)]));
+const keys = (cs: AxisCardData[]) => cs.map((c) => c.key);
+const F = (f: Partial<AxesFilter>): AxesFilter => ({ ...EMPTY_AXES_FILTER, ...f });
+
+describe("首頁篩選: 關卡字給的篩選鍵", () => {
+  it("道館戰 = 期別 id + 第幾關; 傷害挑戰沒有關; 激鬥好幾關才有關 (同一個數字在道館戰是期別、在激鬥是關卡代號, 篩選一律先看種類)", () => {
+    expect(stageText("gvg-8110-3-15-2", 0, SF)).toMatchObject({ periodKey: "8110", periodStart: "2026-12-03", stageKey: 3 });
+    expect(stageText("cyc-1030460600610010", 0, SF)).toMatchObject({ periodKey: "cyc-1030460600610010", periodStart: "2026-12-08", stageKey: null });
+    expect(stageText("8110", 1, SF)).toMatchObject({ mode: "strong", periodKey: "8110", periodStart: "2026-12-12", stageKey: 1 });
+    const one = { ...SF, dcs: [{ ...SF.dcs[1], id: "8120", stages: [SF.dcs[1].stages[0]] }] };
+    expect(stageText("8120", 0, one)).toMatchObject({ stage: null, stageKey: null });
+  });
+  it("引擎清單沒有這一期: 照代號給期別 (篩選不漏掉它), 沒有開始日", () => {
+    expect(stageText("cyc-404", 0, SF)).toMatchObject({ periodKey: "cyc-404", periodStart: null, stageKey: null });
+    expect(stageText("gvg-8100-2-3-3", 0, SF)).toMatchObject({ periodKey: "8100", periodStart: null, stageKey: 2 });
+  });
+});
+
+describe("首頁篩選: 網址", () => {
+  it("讀得回來; 沒帶 = 不篩", () => {
+    expect(parseAxesFilter({})).toEqual(EMPTY_AXES_FILTER);
+    expect(parseAxesFilter({ mode: "gvg", type: "fire", period: "8110", stage: "5", q: "阿桔" })).toEqual({ mode: "gvg", type: "fire", period: "8110", stage: 5, q: "阿桔" });
+    expect(parseAxesFilter({ mode: ["dc", "gvg"] }).mode).toBe("dc");
+  });
+  it("手改網址塞垃圾 = 那一項不篩; 期別 / 第幾關要先有種類; 搜尋最多 40 字", () => {
+    const f = parseAxesFilter({ mode: "custom", type: "yy", period: "8110", stage: "3", q: "長".repeat(80) });
+    expect(f).toEqual({ mode: null, type: null, period: null, stage: null, q: "長".repeat(40) });
+    expect(parseAxesFilter({ mode: "gvg", period: "<b>", stage: "abc" })).toMatchObject({ period: null, stage: null });
+    expect(parseAxesFilter({ mode: "gvg", stage: "123" }).stage).toBeNull();
+  });
+  it("寫回網址: 沒選的不寫; 搜尋去頭尾空白; 期別 / 第幾關沒有種類不寫; 讀回來一樣", () => {
+    expect(serializeAxesFilter(EMPTY_AXES_FILTER)).toEqual({ mode: null, type: null, period: null, stage: null, q: null });
+    expect(serializeAxesFilter(F({ q: "  小剛 " })).q).toBe("小剛");
+    expect(serializeAxesFilter(F({ period: "8110", stage: 3 }))).toMatchObject({ period: null, stage: null });
+    const full = { mode: "strong", type: "ghost", period: "8110", stage: "0", q: "N" } as const;
+    expect(serializeAxesFilter(parseAxesFilter(full))).toEqual(full);
+  });
+  it("清除鈕只在真的有篩的時候出現", () => {
+    expect(hasAxesFilter(EMPTY_AXES_FILTER)).toBe(false);
+    expect(hasAxesFilter(F({ q: "   " }))).toBe(false);
+    expect(hasAxesFilter(F({ mode: "dc" }))).toBe(true);
+    expect(hasAxesFilter(F({ type: "fire" }))).toBe(true);
+  });
+});
+
+describe("首頁篩選: 篩出來的", () => {
+  it("種類 → 第幾關; 沒有種類的期別 / 關不算數; 順序照原本的", () => {
+    expect(keys(filterAxes(CARDS, F({ mode: "gvg" }), TEXT))).toEqual(["a", "b"]);
+    expect(keys(filterAxes(CARDS, F({ mode: "gvg", stage: 5 }), TEXT))).toEqual(["a"]);
+    expect(keys(filterAxes(CARDS, F({ mode: "strong", period: "8110", stage: 2 }), TEXT))).toEqual(["e"]);
+    expect(keys(filterAxes(CARDS, F({ period: "8110", stage: 5 }), TEXT))).toEqual(["a", "b", "c", "d", "e"]);
+  });
+  it("弱點屬性", () => {
+    expect(keys(filterAxes(CARDS, F({ type: T(5) }), TEXT))).toEqual(["a"]);
+    expect(keys(filterAxes(CARDS, F({ type: T(7) }), TEXT))).toEqual(["c"]);
+  });
+  it("搜尋: 拍組的名字 / 標題 / 關卡字 / 誰的; 好幾個字 = 都要有; 全形半形大小寫一樣", () => {
+    expect(keys(filterAxes(CARDS, F({ q: "小剛" }), TEXT))).toEqual(["a", "b"]);
+    expect(keys(filterAxes(CARDS, F({ q: "大岩蛇 馬志士" }), TEXT))).toEqual(["b"]);
+    expect(keys(filterAxes(CARDS, F({ q: "n" }), TEXT))).toEqual(["c", "d"]); // 「Ｎ & 捷克羅姆」
+    expect(keys(filterAxes(CARDS, F({ q: "ＣＨＡＮＮＥＬｘ" }), TEXT))).toEqual(["c"]);
+    expect(keys(filterAxes(CARDS, F({ q: "小智" }), TEXT))).toEqual(["d"]);
+    expect(keys(filterAxes(CARDS, F({ q: "Ex4" }), TEXT))).toEqual(["a"]);
+    expect(keys(filterAxes(CARDS, F({ q: "傷害挑戰" }), TEXT))).toEqual(["c"]);
+    expect(keys(filterAxes(CARDS, F({ q: "   " }), TEXT))).toHaveLength(CARDS.length);
+  });
+  it("圖鑑查不到的拍組不會冒出 null 字樣", () => {
+    expect(cardText(card("x", "mine", "8110", 0, ["zz"]), nameOf)).not.toContain("null");
+  });
+});
+
+describe("首頁篩選: 每個選項的數字", () => {
+  it("種類的數字不看種類 / 期別 / 關, 看屬性與搜尋", () => {
+    const all = { all: 5, gvg: 2, dc: 1, strong: 2 };
+    expect(axesFacets(CARDS, EMPTY_AXES_FILTER, TEXT).modes).toEqual(all);
+    expect(axesFacets(CARDS, F({ mode: "gvg", stage: 5 }), TEXT).modes).toEqual(all);
+    expect(axesFacets(CARDS, F({ q: "小剛" }), TEXT).modes).toEqual({ all: 2, gvg: 2, dc: 0, strong: 0 });
+  });
+  it("屬性的數字跟著種類走", () => {
+    const t = axesFacets(CARDS, F({ mode: "gvg" }), TEXT).types;
+    expect([t.get("all"), t.get(T(3)), t.get(T(5)), t.get(T(7))]).toEqual([2, 1, 1, 0]);
+  });
+  it("沒選種類 = 沒有期別 / 關; 只有一期 = 不用選期別就列出關 (館主有寫就寫)", () => {
+    expect(axesFacets(CARDS, EMPTY_AXES_FILTER, TEXT)).toMatchObject({ periods: [], stages: [] });
+    const g = axesFacets(CARDS, F({ mode: "gvg" }), TEXT);
+    expect(g.periods).toEqual([{ key: "8110", label: "第五次", n: 2 }]);
+    expect(g.stages).toEqual([
+      { key: 3, label: "第 3 關 馬志士", n: 1 },
+      { key: 5, label: "第 5 關", n: 1 },
+    ]);
+    expect(axesFacets(CARDS, F({ mode: "strong" }), TEXT).stages.map((s) => s.label)).toEqual(["第 2 關 VS 捷克羅姆", "第 3 關 VS 岩殿居蟹"]);
+  });
+  it("選項不跟著屬性 / 搜尋增減 (打字時那一排不會跳), 數字才變; 選了的關也照樣列出別的關", () => {
+    expect(axesFacets(CARDS, F({ mode: "gvg", type: T(3) }), TEXT).stages.map((s) => [s.key, s.n])).toEqual([
+      [3, 1],
+      [5, 0],
+    ]);
+    expect(axesFacets(CARDS, F({ mode: "gvg", stage: 5 }), TEXT).stages.map((s) => [s.key, s.n])).toEqual([
+      [3, 1],
+      [5, 1],
+    ]);
+  });
+  it("好幾期: 新的在前, 沒選期別就不列關; 同一關兩期館主不一樣 → 只寫第幾關", () => {
+    const old = card("f", "video", "gvg-8100-3-15-2", 0, ["p2"]);
+    const cs = [...CARDS, old];
+    const text = new Map(cs.map((c) => [c.key, cardText(c, nameOf)]));
+    const g = axesFacets(cs, F({ mode: "gvg" }), text);
+    expect(g.periods.map((p) => [p.key, p.label, p.n])).toEqual([
+      ["8110", "第五次", 2],
+      ["8100", "8100", 1],
+    ]);
+    expect(g.stages).toEqual([]);
+    expect(axesFacets(cs, F({ mode: "gvg", stage: 3 }), text).stages).toEqual([
+      { key: 3, label: "第 3 關", n: 2 },
+      { key: 5, label: "第 5 關", n: 1 },
+    ]);
+    expect(axesFacets(cs, F({ mode: "gvg", period: "8100" }), text).stages).toEqual([{ key: 3, label: "第 3 關", n: 1 }]);
+  });
+  it("網址帶進來、清單裡已經沒有的期別 / 關也列出來 (n = 0), 不然取消不掉", () => {
+    const f = axesFacets(CARDS, F({ mode: "gvg", period: "9999", stage: 7 }), TEXT);
+    expect(f.periods).toContainEqual({ key: "9999", label: "9999", n: 0 });
+    expect(f.stages).toEqual([{ key: 7, label: "第 7 關", n: 0 }]);
+    expect(axesFacets(CARDS, F({ mode: "strong", period: "8110", stage: 9 }), TEXT).stages.at(-1)).toEqual({ key: 9, label: "第 10 關", n: 0 });
   });
 });

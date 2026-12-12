@@ -166,9 +166,15 @@ export type StageText = {
   /** 道館戰的輪與券: Ex12 · 2 張 */
   round: string | null;
   weakId: number | null;
+  /** 首頁篩選的「期別」: 道館戰 = 期別 id (8110); 其他 = 關卡代號 —— 引擎清單沒有這一期也照代號給, 篩選不會漏掉它 */
+  periodKey: string;
+  /** 這一期哪天開始 (YYYY-MM-DD; 篩選的期別新的排前面); 引擎清單沒有這一期 = null */
+  periodStart: string | null;
+  /** 首頁篩選的「第幾關」: 道館戰 1..8; 激鬥 = 引擎的 stage (0..); 傷害挑戰 / 只有一關的激鬥 = null */
+  stageKey: number | null;
 };
 
-const MODE_LABEL: Record<AxisMode, string> = { gvg: "道館戰", dc: "傷害挑戰", strong: "激鬥訓練", custom: "自訂關卡" };
+export const MODE_LABEL: Record<AxisMode, string> = { gvg: "道館戰", dc: "傷害挑戰", strong: "激鬥訓練", custom: "自訂關卡" };
 
 /**
  * 一份軸的關卡字。引擎的清單沒有這一期 (太舊被拿掉 / 引擎沒開) 時退回只寫種類, 不要整張卡壞掉
@@ -177,7 +183,17 @@ const MODE_LABEL: Record<AxisMode, string> = { gvg: "道館戰", dc: "傷害挑�
 export function stageText(dcId: string, stage: number, sf: EngineStages | null, names: TrainerNames = {}, extraDcs: Dc[] = []): StageText {
   const mode = modeOf(dcId);
   const thisYear = taipeiToday().slice(0, 4);
-  const base: StageText = { mode, modeLabel: MODE_LABEL[mode], period: "", stage: null, round: null, weakId: null };
+  const base: StageText = {
+    mode,
+    modeLabel: MODE_LABEL[mode],
+    period: "",
+    stage: null,
+    round: null,
+    weakId: null,
+    periodKey: dcId,
+    periodStart: null,
+    stageKey: mode === "strong" ? stage : null,
+  };
   if (mode === "gvg") {
     const g = parseGvgId(dcId);
     if (!g) return base;
@@ -190,18 +206,24 @@ export function stageText(dcId: string, stage: number, sf: EngineStages | null, 
       stage: `第 ${g.stage} 關${leader ? ` ${leader}` : ""}`,
       round: `${roundLabel(g.round)}${g.round > 3 ? ` · ${g.tickets} 張` : ""}`,
       weakId: st?.weakId ?? null,
+      periodKey: g.edition,
+      periodStart: ed ? ymd(ed.start) : null,
+      stageKey: g.stage,
     };
   }
   const d = sf?.dcs.find((x) => x.id === dcId) ?? extraDcs.find((x) => x.id === dcId);
   if (!d) return base;
   const st = d.stages[Math.min(stage, d.stages.length - 1)];
-  if (mode === "dc") return { ...base, period: `VS ${dcName(d)}`, weakId: st?.weakId ?? null };
+  if (mode === "dc") return { ...base, period: `VS ${dcName(d)}`, weakId: st?.weakId ?? null, periodStart: ymd(d.start), stageKey: null };
   const name = dcName(d);
+  const many = d.stages.length > 1;
   return {
     ...base,
     period: name ? name : shortDate(d.start, thisYear),
-    stage: d.stages.length > 1 && st ? `第 ${stage + 1} 關${bossOf(st, names) ? ` VS ${bossOf(st, names)}` : ""}` : null,
+    stage: many && st ? `第 ${stage + 1} 關${bossOf(st, names) ? ` VS ${bossOf(st, names)}` : ""}` : null,
     weakId: st?.weakId ?? null,
+    periodStart: ymd(d.start),
+    stageKey: many ? stage : null,
   };
 }
 

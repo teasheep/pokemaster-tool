@@ -6,7 +6,8 @@
 //   「新增軸」= 我的軸標題右邊那一顆 → 選關卡側板 (?new=1) → createAxis (只有自己看得到) → /axes/<id>
 //   影片軸沒有 id: 點了 = 複製一份變成自己的 (docFromVideo, forkedFrom = v:<id>, 影片連結跟著帶) → /axes/<id>
 //   寫入一律走 lib/axis/rows.ts (gym 的), 不另寫查詢
-import { startTransition, useEffect, useMemo, useRef, useState, useTransition } from "react";
+//   2026-12-13 使用者:「排軸工具進去的地方要做篩選」→ 最上面一條篩選 (axes-filter-bar.tsx / filter.ts), 三塊吃同一組; 篩選進網址
+import { startTransition, useDeferredValue, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -14,13 +15,16 @@ import { toast } from "sonner";
 import { docFromVideo, emptyDoc } from "@/lib/axis/doc";
 import type { VideoAxis } from "@/lib/axis/engine-types";
 import { createAxis, deleteAxis, updateAxis } from "@/lib/axis/rows";
+import { pairName } from "@/lib/pairs/name";
 import type { ClientPairRecord } from "@/lib/pairs/types";
 import { createClient } from "@/lib/supabase/client";
 import { useUrlState } from "@/lib/use-url-state";
 
 import { StagePickerPanel, type PickedStage } from "../stage-picker";
 import { AxisRow } from "./axis-card";
+import { AxesFilterBar } from "./axes-filter-bar";
 import type { AxisCardData } from "./card-data";
+import { axesFacets, cardText, EMPTY_AXES_FILTER, filterAxes, hasAxesFilter, serializeAxesFilter, type AxesFilter } from "./filter";
 import type { TrainerNames } from "./stage-text";
 
 export type AxesHomeProps = {
@@ -32,6 +36,8 @@ export type AxesHomeProps = {
   hasGym: boolean;
   /** 網址帶 ?new=1 (重新整理時選關卡側板還開著) */
   initialNew: boolean;
+  /** 網址帶的篩選 (?mode= &type= &period= &stage= &q=; page.tsx 用 parseAxesFilter 讀) */
+  initialFilter?: AxesFilter;
   /** 本機看版面用的假資料: 新增 / 複製 / 改名 / 刪除都不寫資料庫 */
   demo?: boolean;
 };
@@ -41,9 +47,16 @@ const errText = (err: unknown) => String((err as Error)?.message ?? err);
 /** 這個分頁看過的清單 (bfcacheId): 再看到同一個 = 按上一頁 / 下一頁回來的 */
 const seenLists = new Set<string>();
 
-export function AxesHome({ mine: serverMine, shared, videos, catalog, trainerNames, hasGym, initialNew, demo }: AxesHomeProps) {
+export function AxesHome({ mine: serverMine, shared, videos, catalog, trainerNames, hasGym, initialNew, initialFilter = EMPTY_AXES_FILTER, demo }: AxesHomeProps) {
   const [pickerOpen, setPickerOpen] = useState(initialNew);
-  useUrlState({ new: pickerOpen ? "1" : null });
+  const [filter, setFilter] = useState(initialFilter);
+  // 搜尋打字時網址晚一點才寫 (每寫一次 Next 就重算一次路由狀態); 其他篩選點了就寫
+  const [urlQ, setUrlQ] = useState(initialFilter.q);
+  useEffect(() => {
+    const t = setTimeout(() => setUrlQ(filter.q), 300);
+    return () => clearTimeout(t);
+  }, [filter.q]);
+  useUrlState({ new: pickerOpen ? "1" : null, ...serializeAxesFilter({ ...filter, q: urlQ }) });
   const byId = useMemo(() => new Map(catalog.map((p) => [p.pairId, p])), [catalog]);
   const supabase = useMemo(() => createClient(), []);
   const router = useRouter();
@@ -67,10 +80,32 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, trainerNam
     [serverMine, removed, titles],
   );
 
+  // 篩選: 三塊吃同一組; 打字時輸入框先動, 清單晚一個 frame 跟上 (影片軸一多, 一列三張卡面)
+  const all = useMemo(() => [...mine, ...(hasGym ? shared : []), ...videos], [mine, shared, videos, hasGym]);
+  const text = useMemo(() => {
+    const nameOf = (id: string) => {
+      const r = byId.get(id);
+      return r ? pairName(r) : null;
+    };
+    return new Map(all.map((c) => [c.key, cardText(c, nameOf)]));
+  }, [all, byId]);
+  const shown = useDeferredValue(filter);
+  const facets = useMemo(() => axesFacets(all, shown, text), [all, shown, text]);
+  const filtering = hasAxesFilter(shown);
+  const mineShown = useMemo(() => filterAxes(mine, shown, text), [mine, shown, text]);
+  const sharedShown = useMemo(() => filterAxes(shared, shown, text), [shared, shown, text]);
+  const videosShown = useMemo(() => filterAxes(videos, shown, text), [videos, shown, text]);
+  const emptyText = (total: number) => (total && filtering ? "沒有符合的" : "還沒有");
+
   /** 建好了 → 進排軸頁。在 transition 裡跳 = 按鈕一路轉圈到新頁面畫出來 (中間不能再按, 不會建兩份);
-   *  先把 ?new=1 拿掉 —— 從排軸頁按上一頁回來是清單, 不是又開著的選關卡側板 */
+   *  先把 ?new=1 拿掉 —— 從排軸頁按上一頁回來是清單, 不是又開著的選關卡側板 (篩選留著, 回來還是篩過的那一份) */
   const open = (id: string) => {
-    if (window.location.search) window.history.replaceState(null, "", window.location.pathname);
+    const sp = new URLSearchParams(window.location.search);
+    if (sp.has("new")) {
+      sp.delete("new");
+      const qs = sp.toString();
+      window.history.replaceState(null, "", qs ? `${window.location.pathname}?${qs}` : window.location.pathname);
+    }
     startTransition(() => router.push(`/axes/${id}`));
   };
 
@@ -145,9 +180,11 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, trainerNam
 
   return (
     <div className="axis-ui space-y-8">
+      <AxesFilterBar filter={filter} onChange={setFilter} facets={facets} className="mb-5" />
+
       <Section
         title="我的軸"
-        count={mine.length}
+        count={mineShown.length}
         action={
           <button
             type="button"
@@ -159,40 +196,40 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, trainerNam
           </button>
         }
       >
-        {mine.length ? (
+        {mineShown.length ? (
           <List>
-            {mine.map((c) => (
+            {mineShown.map((c) => (
               <AxisRow key={c.key} card={c} byId={byId} onRename={rename} onDelete={remove} />
             ))}
           </List>
         ) : (
-          <Empty>還沒有</Empty>
+          <Empty>{emptyText(mine.length)}</Empty>
         )}
       </Section>
 
       {hasGym ? (
-        <Section title="道館成員分享的軸" count={shared.length}>
-          {shared.length ? (
+        <Section title="道館成員分享的軸" count={sharedShown.length}>
+          {sharedShown.length ? (
             <List>
-              {shared.map((c) => (
+              {sharedShown.map((c) => (
                 <AxisRow key={c.key} card={c} byId={byId} />
               ))}
             </List>
           ) : (
-            <Empty>還沒有</Empty>
+            <Empty>{emptyText(shared.length)}</Empty>
           )}
         </Section>
       ) : null}
 
-      <Section title="影片軸" count={videos.length}>
-        {videos.length ? (
+      <Section title="影片軸" count={videosShown.length}>
+        {videosShown.length ? (
           <List>
-            {videos.map((c) => (
+            {videosShown.map((c) => (
               <AxisRow key={c.key} card={c} byId={byId} onFork={onFork} forking={forking && forkKey === c.key} locked={forking} />
             ))}
           </List>
         ) : (
-          <Empty>還沒有</Empty>
+          <Empty>{emptyText(videos.length)}</Empty>
         )}
       </Section>
 

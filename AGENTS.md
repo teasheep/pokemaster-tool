@@ -281,6 +281,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   4b. **首頁 `/axes` 是清單不是卡片格** (12/12 使用者:「不喜歡現在這樣的卡片式 去參考 poma 的一列一列的方式」, poma = pomatools 的清單):
      `home/axis-card.tsx` 的 `AxisRow` 一份軸一列 (屬性 | 三對頭像 + 寶數 | 標題 / 關卡 | 誰的 | 分數 | 權限 · 影片 · 選單), 列與列之間細線;
      「新增軸」是「我的軸」段頭右邊那一顆。`app/axes/loading.tsx` 的骨架跟著同構。
+     **最上面一條篩選** (12/13 使用者:「排軸工具進去的地方要做篩選」, 影片軸會一支一支變多; 照 pomatools 版本活動日程的清單):
+     種類分段 + 搜尋 (拍組名字 / 標題 / 關卡字 / 誰的) → 弱點屬性一排 → 選了種類才有期別 (只有一期不畫) → 第幾關; 我的軸 / 道館分享 / 影片軸三塊吃同一組。
+     每個選項後面的數字 = 其他篩選不變、改選它剩幾份 (0 淡掉); **選項只看種類 (期別) 底下有哪些, 不跟著屬性 / 搜尋增減** (打字時那一排不跳)。
+     純邏輯 `home/filter.ts` (**不可以標 use client**, page.tsx 用 `parseAxesFilter` 讀網址), 網址 `mode` / `type` / `period` / `stage` / `q`;
+     屬性那一排與搜尋框是 `components/axis/filters.tsx` (`TypeCountRow` / `SearchBox`, 與挑拍組同一份長相), 不要再刻一份。進排軸頁之前只拿掉 `?new`, 篩選留著。
   5. **公開的只有 `/axes/<id>`** (proxy.ts 的 `PUBLIC_CHILDREN`), `/axes` 首頁要登入 —— 公開的話訪客會先串流骨架再被導走。
      middleware 排除 `catalog/` (整本圖鑑的靜態資產; 線上本來就不經過 middleware, 本機不排除的話訪客畫不出卡片)。
   6. 別人的軸只能看 + 「複製一份」(`forked_from`); 影片軸複製帶著 `video_url`。本機引擎重開過 (8796) 要重開 next dev。

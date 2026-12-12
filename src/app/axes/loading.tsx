@@ -3,6 +3,7 @@ import { PageHeadingSkeleton, Sk } from "@/components/skeletons";
 
 /**
  * /axes 的載入骨架 (force-dynamic 的頁沒有 loading.tsx 就不會被 prefetch; AGENTS) —— 跟真的版面同構:
+ *   components/axis/home/axes-filter-bar.tsx 的篩選 (2026-12-13): 種類分段 h-9 (手機整條) + 搜尋 h-9 / 觸控都是 h-11; 屬性一排 h-11 (全部 + 18 個 w-9)
  *   components/axis/home/axes-home.tsx 的 Section (h-10 標題列 + 底線) + List (一份軸一列, divide-y; 2026-12-12 起不是卡片格)
  *   components/axis/home/axis-card.tsx 的 AxisRow (py-2.5: 屬性 size-8 | 三對 size-16 卡 (手機 size-14, 在字底下) | 標題 h-5 + 關卡 h-4 | 誰的 | 分數)
  */
@@ -15,6 +16,18 @@ export default function Loading() {
         </span>
         <PageHeadingSkeleton width="w-24" />
         <div className="space-y-8">
+          <div className="mb-5 space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <Sk className="h-9 w-[21.5rem] rounded-[10px] max-sm:w-full pointer-coarse:h-11" />
+              <Sk className="h-9 min-w-0 flex-1 rounded-lg sm:max-w-72 pointer-coarse:h-11" delay={50} />
+            </div>
+            <div className="-mx-3 flex gap-0.5 overflow-hidden px-3 sm:mx-0 sm:px-0">
+              <Sk className="h-11 w-11 shrink-0 rounded-xl" delay={100} />
+              {Array.from({ length: 18 }, (_, i) => (
+                <Sk key={i} className="h-11 w-9 shrink-0 rounded-xl" delay={100 + i * 20} />
+              ))}
+            </div>
+          </div>
           {[3, 2].map((rows, s) => (
             <section key={s}>
               <div className="flex h-10 items-center gap-2 border-b border-foreground/15">
