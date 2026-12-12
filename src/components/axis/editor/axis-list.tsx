@@ -34,7 +34,7 @@ import type { CancelRow, Chance, Cmd, EffectWindow, EnemyEdit, EnemyRow, EngineP
 import { chanceName, chanceShown, chanceSource, chanceWords, legacyForced, setCmdChances, setFoeChances, setOpenChances, toggleChance } from "@/lib/axis/chances";
 import { colId, columnsOf, covers, effectiveSpans, isPinned, moveCmd, paint, patchCmd, removeCmd, resetEffect, type SpanCol } from "@/lib/axis/spans";
 import { fxText, fxWhy, paraHint, procsOf, usesEffect, type ParaHint, type Proc } from "@/lib/axis/row-hints";
-import { iconFileOf } from "@/lib/axis/status-icons";
+import { battleIconSrc, effectIconFile, iconFileOf } from "@/lib/axis/status-icons";
 import type { ClientPairRecord } from "@/lib/pairs/types";
 import { cn } from "@/lib/utils";
 import { PairFace, useMedia } from "../face";
@@ -225,7 +225,7 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
         ...legacyToggles(cmd, procs, editable, size, (p) => edit((d) => patchCmd(d, i, p))),
         ...chanceToggles({
           list: r.chances,
-          tagOf: (t) => (nFoes > 1 && t != null ? FOE_POS[t] ?? String(t) : null),
+          tagOf: (t) => (nFoes > 1 && t != null ? { node: <FoePosDots foe={t} />, name: FOE_POS[t] ?? String(t) } : null),
           editable,
           size,
           onToggle: (c) => edit((d) => setCmdChances(d, i, toggleChance(d.script[i]?.chances, c))),
@@ -286,7 +286,7 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
               editable={editable && !doc.enemy?.length}
               onEdit={(e) => onDoc((d) => setEnemyEdit(d, e))}
               chanceEditable={editable}
-              tagOf={(t) => (t != null ? teamNames[t] ?? null : null)}
+              tagOf={(t) => (t != null && teamNames[t] ? { node: <PairFace rec={catalogById.get(doc.team[t]?.id ?? "")} rarity={rarityOf(t)} className="size-[15px]" />, name: teamNames[t]! } : null)}
               onChance={(c) => edit((d) => setFoeChances(d, `${x.foe}:${x.n}`, toggleChance(d.foeChances?.[`${x.foe}:${x.n}`], c)))}
             />
           );
@@ -390,6 +390,12 @@ function iconItem(name: string): StatusItem | null {
   if (m) return { key: name, name, icon: { kind: "img", src: `/reference/ui/battle/stat_${STAT_KEY[m[1]!]}${m[2] === "↓" ? "_down" : ""}.webp` } };
   return null;
 }
+/** 開關上的圖: 一定是圖 (狀態圖 → 關鍵字分類 → 補的 effect_*), 不寫字 —— gym 12/12:「看得到的只能是圖示 + %」 */
+function toggleItem(name: string): StatusItem {
+  if (name === "要害") return CRIT_ITEM;
+  if (name === "命中") return HIT_ITEM;
+  return iconItem(name) ?? { key: name, name, icon: { kind: "img", src: battleIconSrc(effectIconFile(name.replace(/^[中右左](?=\S)/, ""))) } };
+}
 /** 名字有圖就畫圖 (名字進 title), 沒有就寫字 */
 function Named({ name, size = 15, title }: { name: string; size?: number; title?: string }) {
   const it = iconItem(name);
@@ -399,8 +405,20 @@ const CRIT_ITEM: StatusItem = { key: "要害", name: "要害", icon: { kind: "im
 const HIT_ITEM: StatusItem = { key: "命中", name: "命中", icon: { kind: "img", src: "/reference/ui/battle/stat_acc.webp" } };
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 
-/** 開關上的一個記號: 遊戲的圖 (沒有圖 = 短短的字) + 機率 */
-type Mark = { name: string; p?: number | null; tag?: string | null };
+/** 開關上的一個記號: 圖 (一定是圖) + 機率; tag = 全體招式打好幾個對象時是哪一個 (也是圖: 對手位置的三個點 / 那一對的卡面, 名字進 title) */
+type Tag = { node: React.ReactNode; name: string };
+type Mark = { name: string; p?: number | null; tag?: Tag | null };
+/** 對手位置 = 三個點 (左 中 右, 照遊戲站位), 實心的是牠; FOE_POS 的序號是 中 / 右 / 左 */
+function FoePosDots({ foe }: { foe: number }) {
+  const at = [2, 0, 1].indexOf(foe);
+  return (
+    <span aria-hidden className="inline-flex items-center gap-[2px]">
+      {[0, 1, 2].map((k) => (
+        <span key={k} className={cn("size-[4px] rounded-full", k === at ? "bg-(--ax-foe)" : "bg-(--ax-line)")} />
+      ))}
+    </span>
+  );
+}
 
 /** 不確定的東西 = 一顆遊戲圖示的開關 (2026-12-12 使用者:「那些中束縛 晚一點才開始 差一點就吃到 這類的通通拿掉 你加一個icon 讓我點
  *  有束縛 或沒束縛就好 旁邊寫個機率 我自己按開關這樣 不需要那麼多文字」)
@@ -417,7 +435,7 @@ function IconToggle({ marks, on, struck, changed, title, disabled, size = 17, on
       aria-pressed={on}
       disabled={disabled}
       title={title}
-      aria-label={marks.map((m) => m.name).join("、")}
+      aria-label={marks.map((m) => (m.tag ? `${m.name} (${m.tag.name})` : m.name)).join("、")}
       onClick={(e) => {
         e.stopPropagation();
         setBump((n) => n + 1);
@@ -432,10 +450,10 @@ function IconToggle({ marks, on, struck, changed, title, disabled, size = 17, on
       )}
     >
       {marks.map((m) => {
-        const it = m.name === "要害" ? CRIT_ITEM : m.name === "命中" ? HIT_ITEM : iconItem(m.name);
+        const it = toggleItem(m.name);
         return (
           <span key={m.name} className="inline-flex items-center gap-[3px]">
-            {m.tag && <span className="text-[10px] text-(--ax-faint)">{m.tag}</span>}
+            {m.tag?.node}
             <span
               key={on && bump ? `on${bump}` : "s"}
               className={cn(
@@ -443,13 +461,7 @@ function IconToggle({ marks, on, struck, changed, title, disabled, size = 17, on
                 on ? bump > 0 && "ax-pop" : "opacity-40 grayscale group-hover/tg:opacity-75",
               )}
             >
-              {it ? (
-                <StatusBadge it={{ ...it, name: m.name }} size={size} plain />
-              ) : (
-                <span className={cn("block max-w-[7.5em] truncate rounded-[5px] px-1 py-[3px] text-[10.5px] font-medium", on ? "bg-(--ax-fill-3) text-foreground" : "bg-(--ax-fill-2) text-foreground")}>
-                  {shortLabel(m.name)}
-                </span>
-              )}
+              <StatusBadge it={{ ...it, name: m.name }} size={size} plain />
               {struck && <span aria-hidden className="absolute left-1/2 top-1/2 h-[1.5px] w-[130%] -translate-x-1/2 -translate-y-1/2 -rotate-45 rounded-full bg-foreground/70" />}
             </span>
             {m.p != null && <span className={cn("text-[10.5px] font-medium tabular-nums", on ? "text-foreground" : "text-(--ax-sub)")}>{pct(m.p)}</span>}
@@ -502,9 +514,9 @@ function SyncMark({ className }: { className?: string }) {
 
 /** 機率事件的開關 (新引擎, chance: "majority"; 我方那一招 / 敵方那一格 / 開場共用):
  *  一個事件一顆 = 遊戲的圖 + 機率; 亮 = 這次算發生、灰 = 沒發生; 預設 = 機率大的那一邊 (剛好 50% 算發生), 改過的右上角琥珀點
- *  同一種事件打好幾個對象 (全體招式) 才在圖前面寫是哪一隻 / 哪一對 */
+ *  同一種事件打好幾個對象 (全體招式) 才在圖前面標是哪一隻 / 哪一對 (也是圖, 名字在 title) */
 function chanceToggles({ list, tagOf, editable, size, onToggle }: {
-  list: Chance[]; tagOf: (target: number | undefined) => string | null; editable: boolean; size?: number; onToggle: (c: Chance) => void;
+  list: Chance[]; tagOf: (target: number | undefined) => Tag | null; editable: boolean; size?: number; onToggle: (c: Chance) => void;
 }): React.ReactNode[] {
   const shown = list.filter(chanceShown);
   const count = new Map<string, number>();
@@ -538,7 +550,7 @@ function chanceToggles({ list, tagOf, editable, size, onToggle }: {
         changed={c.set}
         disabled={!editable}
         title={[
-          `${c.what === "effect" ? name : c.label}${tag ? ` (${tag})` : ""} ${pct(c.p)}${src ? `\n被動：${src}` : ""}`,
+          `${c.what === "effect" ? name : c.label}${tag ? ` (${tag.name})` : ""} ${pct(c.p)}${src ? `\n被動：${src}` : ""}`,
           `現在: ${c.on ? onW : offW}${c.set ? "" : ` (預設: 機率${c.def ? "過半" : "不到一半"})`}`,
           `點一下: 當作${c.on ? offW : onW}`,
         ].join("\n")}
@@ -857,7 +869,7 @@ function FoeLine({
   names: { moveId: number; name: string }[]; edits: EnemyEdit[]; editable: boolean;
   onEdit: (e: EnemyEdit | { foe: number; n: number; clear: true }) => void;
   /** 那一格的機率事件 (麻痺沒動 / 命中 / 追加效果 / 混亂自傷) 改得動嗎 / 對象叫什麼 / 點了 */
-  chanceEditable: boolean; tagOf: (t: number | undefined) => string | null; onChance: (c: Chance) => void;
+  chanceEditable: boolean; tagOf: (t: number | undefined) => Tag | null; onChance: (c: Chance) => void;
 }) {
   const [open, setOpen] = useState(false);
   const e = it.enemy;

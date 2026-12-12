@@ -68,6 +68,42 @@ export function iconFileOf(name: string): string | null {
   return null;
 }
 
+const STAT_FILE: Record<string, string> = { 攻擊: "atk", 防禦: "def", 特攻: "spa", 特防: "spd", 速度: "spe", 命中: "acc", 閃避: "eva", 要害: "crit" };
+const TYPE_ZH = ["一般", "火", "水", "電", "草", "冰", "格鬥", "毒", "地面", "飛行", "超能力", "蟲", "岩石", "幽靈", "龍", "惡", "鋼", "妖精"]; // 順序 = idOfType (rebuff_*_01..18)
+const STATUS_IN_TEXT = ["劇毒", "中毒", "灼傷", "麻痺", "冰凍", "睡眠", "混亂", "畏縮", "束縛"];
+
+/** 機率效果的名字 → 一定畫得出來的圖檔名 (排軸的機率開關用; 2026-12-12 使用者:「加一個icon 讓我點 … 旁邊寫個機率 … 不需要那麼多文字」)
+ *  名字是自由文字 (招式的「對手畏縮」、被動的「招式後招式次數回復2」、「攻擊/特攻 +1」…): 先找狀態圖, 再照關鍵字分類;
+ *  遊戲沒有圖的幾類用 scripts/make-effect-icons.mjs 補的 effect_* (同風格), 都分不到 = effect_other —— **不退回文字**, 名字在 title */
+export function effectIconFile(name: string): string {
+  const direct = iconFileOf(name);
+  if (direct) return direct;
+  const whole = name.replace(/\s+/g, "").replace(/^(對手|自己|我方|敵方|己方|全體)+/, "");
+  // 被動名多半是「<條件>時 / 後<效果>」: 看效果那一段 (「攻擊時HP回復」不是攻擊提升)
+  const s = whole.split(/時|後/).filter(Boolean).pop() ?? whole;
+  const fromS = iconFileOf(s);
+  if (fromS) return fromS;
+  // 「對手麻痺/灼傷/中毒任一」= 寫在最前面的那一個 (完整的在 title)
+  const st0 = STATUS_IN_TEXT.map((k) => [k, s.indexOf(k)] as const).filter(([, at]) => at >= 0).sort((a, b) => a[1] - b[1])[0];
+  if (st0) return ICON_OF[st0[0]]!;
+  if (/次數(回復|\+|＋)/.test(s)) return "effect_move_restore";
+  if (/計量槽?加速/.test(s)) return "gauge_accel";
+  if (/計量槽?\s*(\+|＋|回復|增加)/.test(s)) return "effect_gauge_restore";
+  if (/倒數/.test(s)) return "effect_sync_countdown";
+  if (/必中要害|必定擊中要害/.test(s)) return "special_sure_crit_next";
+  if (/效果絕佳/.test(s)) return "special_super_effective_up_next";
+  if (/(物理|特殊|拍組|拍招).*威力增強/.test(s)) return /物理/.test(s) ? "boost_physical" : /特殊/.test(s) ? "boost_special" : "boost_sync";
+  const rb = s.match(/(一般|火|水|電|草|冰|格鬥|毒|地面|飛行|超能力|蟲|岩石|幽靈|龍|惡|鋼|妖精)屬性抵抗.*?(降低|下降|↓|提升|上升|↑)/);
+  if (rb) return `rebuff_${/提升|上升|↑/.test(rb[2]!) ? "up" : "down"}_${String(TYPE_ZH.indexOf(rb[1]!) + 1).padStart(2, "0")}`;
+  // 沒寫哪個屬性 (招式的「屬性抵抗降低」): 灰盾 + 箭頭
+  if (/屬性抵抗/.test(s)) return /提升|上升|↑/.test(s) ? "effect_rebuff_up" : "effect_rebuff_down";
+  if (/HP.{0,2}回復|回復.{0,3}HP|^回復/.test(s)) return "effect_heal";
+  const st = s.match(/攻擊|防禦|特攻|特防|速度|命中|閃避|要害/);
+  if (st) return `stat_${STAT_FILE[st[0]]}${/降低|下降|↓|-\d|−\d|－/.test(s) ? "_down" : ""}`;
+  if (/回復/.test(s)) return "effect_heal";
+  return "effect_other";
+}
+
 /** 名字 → 圖 (EX 版用一般版 + 「EX」); 沒有圖 = null */
 export function iconOf(name: string): StatusIcon | null {
   const file = iconFileOf(name);

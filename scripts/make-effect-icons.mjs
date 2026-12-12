@@ -1,0 +1,79 @@
+// 排軸工具: 遊戲裡沒有狀態圖的「機率效果」補七張同風格的小圖 → public/reference/ui/battle/effect_*.webp
+//   2026-12-12 使用者:「加一個icon 讓我點 … 旁邊寫個機率 … 不需要那麼多文字」→ 開關上看得到的只能是圖 + %, 沒有遊戲圖的也不准退回文字 (gym 12/12)
+//   風格照 fetch-battle-icons.mjs 抓的那一批: 平塗 + 同色系深一階的粗外框 + 一點白色高光; 一樣「裁邊 → 縮進 60×60 → 置中 64×64」
+//   用法: node scripts/make-effect-icons.mjs [--sheet <out.png>]   (圖名與用途見 src/lib/axis/status-icons.ts 的 effectIconFile)
+import { createRequire } from "node:module";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const require = createRequire(import.meta.url);
+const sharp = require("sharp");
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const OUT = path.join(ROOT, "public/reference/ui/battle");
+
+const svg = (body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="256" height="256">${body}</svg>`;
+const ICONS = {
+  // 招式次數回復: 藍色招式鍵 (special_free_move_next 那一顆) + 白色回轉箭頭
+  effect_move_restore: svg(`
+    <rect x="5" y="14" width="54" height="36" rx="9" fill="#46b6ea" stroke="#1d5f86" stroke-width="4"/>
+    <path d="M12 22 h22" stroke="#ffffff" stroke-opacity=".55" stroke-width="3" stroke-linecap="round"/>
+    <path d="M41 32a9 9 0 1 1-3.2-6.9" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/>
+    <path d="M40.5 18.5l-1.2 9.6 9.2-2.6z" fill="#ffffff"/>`),
+  // 計量槽回復: 橘色計量格 (gauge_accel 那一條) + 綠色「+」
+  effect_gauge_restore: svg(`
+    <rect x="4" y="12" width="12" height="40" rx="3" fill="#f2a236" stroke="#b5600f" stroke-width="4"/>
+    <rect x="22" y="12" width="12" height="40" rx="3" fill="#f2a236" stroke="#b5600f" stroke-width="4"/>
+    <circle cx="47" cy="39" r="14" fill="#5fcf6d" stroke="#25803a" stroke-width="4"/>
+    <path d="M47 31v16M39 39h16" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/>`),
+  // HP 回復: 綠色十字 (special_gradual_healing 的綠)
+  effect_heal: svg(`
+    <path d="M24 6h16v18h18v16H40v18H24V40H6V24h18z" fill="#64d273" stroke="#25803a" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M28 12v14" stroke="#ffffff" stroke-opacity=".6" stroke-width="3" stroke-linecap="round"/>`),
+  // 拍招倒數縮短: 金色六角 (拍招) + 白色往下的箭頭
+  effect_sync_countdown: svg(`
+    <polygon points="32,4 57,18 57,46 32,60 7,46 7,18" fill="#f4c13e" stroke="#a86d0c" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M32 17v24" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/>
+    <path d="M21 34l11 12 11-12" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`),
+  // 屬性抵抗↓ / ↑ (沒寫哪個屬性的, 例如招式的「屬性抵抗降低」): 遊戲的 rebuff_* 那個盾 (灰盾不放屬性圖案) + 左上角藍色倒三角 / 橘色正三角
+  effect_rebuff_down: svg(`
+    <path d="M14 10h38a4 4 0 0 1 4 4v22c0 11-9 18-23 24C19 54 10 47 10 36V14a4 4 0 0 1 4-4z" fill="#a3a7ad" stroke="#4d5257" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M22 22h20" stroke="#ffffff" stroke-opacity=".5" stroke-width="3" stroke-linecap="round"/>
+    <path d="M2 4h22L13 22z" fill="#5a7fe0" stroke="#2c4aa3" stroke-width="2.5" stroke-linejoin="round"/>`),
+  effect_rebuff_up: svg(`
+    <path d="M14 10h38a4 4 0 0 1 4 4v22c0 11-9 18-23 24C19 54 10 47 10 36V14a4 4 0 0 1 4-4z" fill="#a3a7ad" stroke="#4d5257" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M22 22h20" stroke="#ffffff" stroke-opacity=".5" stroke-width="3" stroke-linecap="round"/>
+    <path d="M2 22h22L13 4z" fill="#e8742a" stroke="#a6461a" stroke-width="2.5" stroke-linejoin="round"/>`),
+  // 其他追加效果 (認不出是哪一種): 灰藍圓章 + 白色四角星 —— 只在分類不到的時候出現, 名字一律在 title
+  effect_other: svg(`
+    <circle cx="32" cy="32" r="27" fill="#8fa3bd" stroke="#4a5d78" stroke-width="4"/>
+    <path d="M32 13c2 10 5 15 15 19c-10 4-13 9-15 19c-2-10-5-15-15-19c10-4 13-9 15-19z" fill="#ffffff"/>`),
+};
+
+async function norm(buf) {
+  const trimmed = await sharp(buf).trim({ threshold: 1 }).png().toBuffer();
+  return sharp(trimmed)
+    .resize(60, 60, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } })
+    .extend({ top: 2, bottom: 2, left: 2, right: 2, background: { r: 0, g: 0, b: 0, alpha: 0 } })
+    .webp({ quality: 92, alphaQuality: 100 })
+    .toBuffer();
+}
+
+const done = {};
+for (const [name, body] of Object.entries(ICONS)) {
+  done[name] = await norm(await sharp(Buffer.from(body)).png().toBuffer());
+  await sharp(done[name]).toFile(path.join(OUT, `${name}.webp`));
+  console.log("寫入", `${name}.webp`);
+}
+const sheetAt = process.argv.indexOf("--sheet");
+if (sheetAt > 0) {
+  // 跟遊戲圖並排看風格對不對
+  const ref = ["gauge_accel", "special_free_move_next", "special_gradual_healing", "rebuff_down_01", "rebuff_up_02"];
+  const all = [...ref.map((n) => path.join(OUT, `${n}.webp`)), ...Object.keys(done).map((n) => path.join(OUT, `${n}.webp`))];
+  const comp = [];
+  for (const [k, f] of all.entries()) {
+    comp.push({ input: await sharp(f).resize(96, 96).png().toBuffer(), left: 8 + k * 104, top: 8 });
+    comp.push({ input: await sharp(f).resize(18, 18).png().toBuffer(), left: 8 + k * 104 + 39, top: 112 });
+  }
+  await sharp({ create: { width: 8 + all.length * 104, height: 140, channels: 4, background: { r: 246, g: 242, b: 233, alpha: 1 } } }).composite(comp).png().toFile(process.argv[sheetAt + 1]);
+  console.log("對照表", process.argv[sheetAt + 1]);
+}

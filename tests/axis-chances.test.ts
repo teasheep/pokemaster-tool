@@ -104,3 +104,40 @@ describe("改機率不動影片的敵方出招", () => {
     expect("chances" in setCmdChances(d, 0, undefined).script[0]!).toBe(false);
   });
 });
+
+// gym 12/12: 開關上「看得到的只能是圖示 + %」(使用者:「加一個icon 讓我點 … 旁邊寫個機率 … 不需要那麼多文字」) —— 名字只在 title, 沒有遊戲圖的也不退回文字
+describe("機率開關一律是圖", () => {
+  it("引擎會給的效果名都分得到一張存在的圖", async () => {
+    const { effectIconFile } = await import("@/lib/axis/status-icons");
+    const cases: Record<string, string> = {
+      招式後招式次數回復2: "effect_move_restore", // 被動 (sim d718e6fe 的 label)
+      "計量槽 +2": "effect_gauge_restore",
+      "攻擊/特攻 -1": "stat_atk_down", // opLabel 的能力變化 (對手 前綴 chanceName 已拿掉)
+      "我方全體攻擊/特攻 +2": "stat_atk",
+      "要害 +1": "stat_crit",
+      對手麻痺: "abnormal_paralysis",
+      "對手灼傷/麻痺/中毒任一": "abnormal_burn", // 寫在最前面的那一個
+      對手畏縮: "hindrance_flinch",
+      下次必中要害: "special_sure_crit_next",
+      效果絕佳提升: "special_super_effective_up_next",
+      火屬性抵抗降低: "rebuff_down_02",
+      屬性抵抗降低: "effect_rebuff_down",
+      攻擊時HP回復: "effect_heal", // 看「時」後面那一段, 不是攻擊提升
+      拍招倒數縮短1: "effect_sync_countdown",
+      反衝傷害無效: "effect_other",
+      追加效果: "effect_other",
+    };
+    for (const [name, file] of Object.entries(cases)) expect([name, effectIconFile(name)]).toEqual([name, file]);
+    for (const file of new Set(Object.values(cases))) expect(readFileSync(`public/reference/ui/battle/${file}.webp`).length).toBeGreaterThan(100);
+  });
+  it("IconToggle 沒有寫字的退路; 對象 (哪一隻 / 哪一對) 也是圖", () => {
+    const src = readFileSync("src/components/axis/editor/axis-list.tsx", "utf8");
+    const body = src.slice(src.indexOf("function IconToggle("), src.indexOf("function FxMark("));
+    expect(body).toContain("toggleItem(m.name)");
+    expect(body).not.toContain("shortLabel(m.name)");
+    expect(body).not.toMatch(/\{m\.tag\}/);
+    expect(src).toMatch(/type Mark = \{ name: string; p\?: number \| null; tag\?: Tag \| null \}/);
+    expect(src).toContain("<FoePosDots foe={t} />");
+    expect(src).toMatch(/tagOf=\{\(t\) => \(t != null && teamNames\[t\] \? \{ node: <PairFace/);
+  });
+});
