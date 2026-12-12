@@ -677,7 +677,7 @@ function RowDetail({
   const showPara = (r?.para === true && !cmd.sync && !move?.trainer) || !!cmd.paraSkip;
   // 打誰: 開場就倒下的那隻 (道館戰接力) 不給選; 已經選了的照樣列 (才改得回來)
   const targets = Array.from({ length: nFoes }, (_, f) => f).filter((f) => !downFoes.includes(f) || (cmd.target ?? 0) === f);
-  const who = team[cmd.actor]?.split(/\s*&\s*/)[0] ?? "";
+  const who = team[cmd.actor] ?? "";
   const { name, meta } = moveTexts(cmd, r, pair, procs, para, paraWhy);
   const range = r && r.dmg > 0 && r.lo != null && r.hi != null && r.hi !== r.lo;
   const actions = editable && (
