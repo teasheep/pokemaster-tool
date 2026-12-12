@@ -217,7 +217,6 @@ function buildModel(input: AxisCardInput, gearData: SkillGearData | null): Model
     add(p.card);
     add(p.face);
     add(p.pot?.icon);
-    if (p.st) add(starsUrl(p.st));
     if (p.grid > 0) add(gridUrl(p.grid));
     if (p.exRole) add(`/reference/ui/${p.exRole}.webp`);
   }
@@ -242,7 +241,6 @@ function buildModel(input: AxisCardInput, gearData: SkillGearData | null): Model
   };
 }
 
-const starsUrl = (st: PairState) => `/reference/ui/${st.currentRarity >= 6 ? "pex_ex" : `p5_${Math.max(1, Math.min(5, st.currentRarity))}`}.webp`;
 const gridUrl = (g: number) => `/reference/ui/grid_${60 + g * 2}.webp`;
 
 /** 一件裝備的一列: 一般 = 屬性 ★3; 技能 = 主題 / 白值 / 詞條 (同一個詞條兩次寫 ×2; 減傷的淡掉 —— 引擎不算) */
@@ -280,7 +278,8 @@ const FX_VERB: Record<RowFx["op"], [string, boolean]> = {
 };
 function metaOf(cmd: Cmd, r: Row | null, input: AxisCardInput): Chip[] {
   const out: Chip[] = [];
-  const bad = r?.skip ?? (r?.miss ? "沒打中" : r?.late ? "超時" : null);
+  // 「麻痺不能動」的那一招引擎記成沒打中 —— 圖上只留麻痺那顆 (原因已經講了)
+  const bad = r?.skip ?? (r?.miss && !cmd.paraSkip ? "沒打中" : r?.late ? "超時" : null);
   if (bad) out.push([{ text: bad, color: C.bad, weight: 600 }]);
   if (r?.defer) out.push([{ text: r.defer, color: C.warn }]);
   for (const f of r?.fx ?? []) {
@@ -593,11 +592,15 @@ function drawHeader(ctx: CanvasRenderingContext2D, m: Model, img: Img, y0: numbe
   let px = tx;
   const subY = top + 8;
   parts.forEach((part, i) => {
+    if (px >= right - 8) return;
+    if (i) {
+      text(ctx, " · ", px, subY, font(11, 400), C.faint);
+      px += width(ctx, " · ", font(11, 400));
+    }
     const strong = /^(R\d|Ex\d|\d+ 張)/.test(part);
     const f = font(11, strong ? 700 : 400);
-    const s = (i ? " · " : "") + part;
-    const t = fit(ctx, s, right - px, f);
-    if (px < right - 8) text(ctx, t, px, subY, f, strong ? C.text : C.sub);
+    const t = fit(ctx, part, right - px, f);
+    text(ctx, t, px, subY, f, strong ? C.text : C.sub);
     px += width(ctx, t, f);
   });
   text(ctx, fit(ctx, hero.boss, tw, font(20, 700)), tx, top + 31, font(20, 700), C.text);
@@ -700,7 +703,7 @@ function drawOpening(ctx: CanvasRenderingContext2D, m: Model, img: Img, y0: numb
   return y + maxH + 8;
 }
 
-/** 隊伍: 三對並排 (遊戲的編制) —— 卡面 / 名字 / 練度 (寶數 · 星 · Lv · 石盤 · EX 體系) / 潛能 / 打了幾成 */
+/** 隊伍: 三對並排 (遊戲的編制) —— 卡面 (星數就是卡面上那一組, 不另外畫) / 名字 / 練度 (寶數 · EX 體系 / Lv · 石盤) / 潛能 / 打了幾成 */
 function drawTeam(ctx: CanvasRenderingContext2D, m: Model, img: Img, y0: number): number {
   const ps = m.pairs;
   if (!ps.length) return y0;
@@ -711,7 +714,11 @@ function drawTeam(ctx: CanvasRenderingContext2D, m: Model, img: Img, y0: number)
   const gap = 10;
   const colW = (CW - gap * (n - 1)) / n;
   const ART = 80;
-  let maxH = 0;
+  const POT_F = font(11, 500);
+  const POT_ICON = 16;
+  // 潛能的名字先斷好行: 三欄裡最多幾行 = 下面「打了幾成」那一條對齊的位置
+  const pots = ps.map((p) => (p.pot ? balanced(ctx, p.pot.name, colW - POT_ICON - 3, POT_F) : []));
+  let bottom = y;
   ps.forEach((p, k) => {
     const cx = X0 + k * (colW + gap);
     const mid = cx + colW / 2;
@@ -725,54 +732,71 @@ function drawTeam(ctx: CanvasRenderingContext2D, m: Model, img: Img, y0: number)
     text(ctx, fit(ctx, p.short, colW, font(13.5, 700)), mid, yy, font(13.5, 700), C.text, "center");
     yy += 16;
     if (p.mon) text(ctx, fit(ctx, p.mon, colW, font(11, 400)), mid, yy, font(11, 400), C.sub, "center");
-    yy += 18;
+    yy += 19;
     if (p.st) {
-      // 第一排: 寶數 + 星
-      const stars = starsUrl(p.st);
-      const w1 = gradeW(ctx, p.st.bonusLevel) + 5 + imgW(img, stars, 15);
+      // 第一排: 寶數 (+ EX 體系)
+      const ex = p.exRole ? `/reference/ui/${p.exRole}.webp` : null;
+      const hasEx = !!ex && img.has(ex);
+      const w1 = gradeW(ctx, p.st.bonusLevel) + (hasEx ? 5 + 17 : 0);
       let x = mid - w1 / 2;
       x += drawGrade(ctx, p.st.bonusLevel, x, yy) + 5;
-      drawImgH(ctx, img, stars, x, yy, 15);
+      if (hasEx) drawImg(ctx, img, ex, x, yy - 8.5, 17, 17);
       yy += 21;
-      // 第二排: Lv · 石盤 · EX 體系
+      // 第二排: Lv · 石盤 (60 = 起點, 不畫)
       const lv = `Lv${p.st.level}`;
       const lvF = font(11.5, 700);
       const g = p.grid > 0 ? gridUrl(p.grid) : null;
-      const ex = p.exRole ? `/reference/ui/${p.exRole}.webp` : null;
-      const w2 = width(ctx, lv, lvF) + (g ? 5 + imgW(img, g, 14) : 0) + (ex && img.get(ex) ? 5 + 16 : 0);
+      const w2 = width(ctx, lv, lvF) + (g ? 5 + imgW(img, g, 14) : 0);
       x = mid - w2 / 2;
       text(ctx, lv, x, yy + 0.5, lvF, C.sub);
-      x += width(ctx, lv, lvF);
-      if (g) x += 5 + drawImgH(ctx, img, g, x + 5, yy, 14);
-      if (ex && drawImg(ctx, img, ex, x + 5, yy - 8, 16, 16)) x += 21;
-      yy += 20;
+      if (g) drawImgH(ctx, img, g, x + width(ctx, lv, lvF) + 5, yy, 14);
+      yy += 21;
     }
-    // 潛能: 餅乾 + 名字 (最多兩行)
-    if (p.pot) {
-      const f = font(11, 500);
-      wrapF(ctx, p.pot.name, colW - 20, f).slice(0, 2).forEach((ln, li) => {
-        const lw = width(ctx, ln, f) + (li ? 0 : 19);
-        const lx = mid - lw / 2;
-        if (!li) drawImg(ctx, img, p.pot!.icon, lx, yy - 8, 16, 16);
-        text(ctx, ln, lx + (li ? 0 : 19), yy + 0.5, f, C.text);
-        yy += 15;
-      });
-      yy += 3;
-    }
-    // 打了全隊的幾成 (細條 + 百分比; 0 = 輔助, 寫一條線)
-    roundRect(ctx, cx + 4, yy, colW - 8 - 34, 4, 2);
+    // 潛能: 餅乾 + 名字 (斷成差不多長的兩行, 不會剩一個字掛在第二行)
+    const lines = pots[k]!;
+    lines.forEach((ln, li) => {
+      const lw = width(ctx, ln, POT_F) + (li ? 0 : POT_ICON + 3);
+      const lx = mid - lw / 2;
+      if (!li) drawImg(ctx, img, p.pot!.icon, lx, yy - POT_ICON / 2, POT_ICON, POT_ICON);
+      text(ctx, ln, lx + (li ? 0 : POT_ICON + 3), yy + 0.5, POT_F, C.text);
+      yy += 15;
+    });
+    bottom = Math.max(bottom, yy);
+  });
+  // 打了全隊的幾成: 三欄同一條線上 (細條 + 百分比; 沒打傷害 = 空的條 + 「—」)
+  const by = bottom + 4;
+  ps.forEach((p, k) => {
+    const cx = X0 + k * (colW + gap);
+    const bw = colW - 8 - 36;
+    roundRect(ctx, cx + 4, by, bw, 4, 2);
     ctx.fillStyle = C.fill2;
     ctx.fill();
     if (p.share > 0) {
-      roundRect(ctx, cx + 4, yy, Math.max(4, (colW - 8 - 34) * p.share), 4, 2);
+      roundRect(ctx, cx + 4, by, Math.max(4, bw * p.share), 4, 2);
       ctx.fillStyle = C.bar;
       ctx.fill();
     }
-    text(ctx, p.share > 0 ? `${Math.round(p.share * 100)}%` : "—", cx + colW - 4, yy + 2.5, font(11, 700), p.share > 0 ? C.text : C.faint, "right");
-    yy += 10;
-    maxH = Math.max(maxH, yy - y);
+    text(ctx, p.share > 0 ? `${Math.round(p.share * 100)}%` : "—", cx + colW - 4, by + 2, font(11, 700), p.share > 0 ? C.text : C.faint, "right");
   });
-  return y + maxH + 12;
+  return by + 4 + 16;
+}
+
+/** 斷成最多兩行、兩行差不多長 (中文隨處可斷; 英數字連在一起的不拆) —— 一行放得下就一行 */
+function balanced(ctx: CanvasRenderingContext2D, s: string, w: number, f: string): string[] {
+  if (width(ctx, s, f) <= w) return [s];
+  const chars = [...s];
+  const cands: { a: string; b: string; w: number; nice: boolean }[] = [];
+  for (let i = 1; i < chars.length; i++) {
+    if (/[0-9A-Za-z.%+↑↓]/.test(chars[i - 1]!) && /[0-9A-Za-z.%+↑↓]/.test(chars[i]!)) continue;
+    const a = chars.slice(0, i).join("");
+    const b = chars.slice(i).join("");
+    // 「…時 / 拍組招式提升」這種在子句結尾斷的, 讀起來比較順: 寬度差不多 (放得下) 就優先
+    cands.push({ a, b, w: Math.max(width(ctx, a, f), width(ctx, b, f)), nice: /[時後的，、,]$/.test(a) });
+  }
+  if (!cands.length) return [fit(ctx, s, w, f)];
+  const min = Math.min(...cands.map((c) => c.w));
+  const best = cands.filter((c) => c.nice && c.w <= w && c.w <= min * 1.25).sort((x, y) => x.w - y.w)[0] ?? cands.find((c) => c.w === min)!;
+  return [fit(ctx, best.a, w, f), fit(ctx, best.b, w, f)];
 }
 
 /** 整隊的裝備 (一套三件): 一件一列 —— 一般 = 屬性 ★3; 技能 = 主題 · 白值 / 詞條 */
@@ -946,7 +970,23 @@ function drawFooter(ctx: CanvasRenderingContext2D, m: Model, img: Img, y0: numbe
       roundRect(ctx, X0 + 8, cy - 3.5, 9, 7, 3.5);
       ctx.stroke();
     }
-    text(ctx, fit(ctx, ln.s, CW - 26, font(11.5, 500)), X0 + 26, cy + 0.5, font(11.5, 500), C.text);
+    // 網址不截尾 (截掉的網址打不回去): 放不下就在最後一個放得下的「/ ? & =」後面換行
+    const f = font(11.5, 500);
+    const maxW = CW - 26;
+    let head = ln.s;
+    let tail = "";
+    if (width(ctx, ln.s, f) > maxW) {
+      let cut = 0;
+      for (let i = 1; i < ln.s.length; i++) if (/[/?&=]/.test(ln.s[i - 1]!) && width(ctx, ln.s.slice(0, i), f) <= maxW) cut = i;
+      if (!cut) while (cut < ln.s.length && width(ctx, ln.s.slice(0, cut + 1), f) <= maxW) cut++;
+      head = ln.s.slice(0, cut);
+      tail = ln.s.slice(cut);
+    }
+    text(ctx, head, X0 + 26, cy + 0.5, f, C.text);
+    if (tail) {
+      text(ctx, fit(ctx, tail, maxW, f), X0 + 26, cy + 17.5, f, C.text);
+      y += 17;
+    }
     y += 22;
   }
   // 作者 (別人的軸) 在左, 站名在右
@@ -957,7 +997,8 @@ function drawFooter(ctx: CanvasRenderingContext2D, m: Model, img: Img, y0: numbe
     drawAvatar(ctx, { m: who, label: lb }, img, X0, cy, 20);
     text(ctx, fit(ctx, lb, CW / 2, font(11.5, 500)), X0 + 26, cy + 0.5, font(11.5, 500), C.text);
   }
-  text(ctx, `${SITE_NAME} · ${host}`, X0 + CW, cy + 0.5, font(10.5, 500), C.faint, "right");
+  // 站名: 上面已經印了這份軸的網址就不再重複網域
+  text(ctx, lines.some((l) => l.kind === "link") ? SITE_NAME : `${SITE_NAME} · ${host}`, X0 + CW, cy + 0.5, font(10.5, 500), C.faint, "right");
   return cy + 18;
 }
 
@@ -1024,7 +1065,9 @@ export async function renderAxisCard(input: AxisCardInput): Promise<HTMLCanvasEl
   const img = await loadImages(model.urls);
   const probe = makeCanvas(1, 1, 1).ctx;
   const h = layout(probe, model, img, null);
-  const { cv, ctx } = makeCanvas(W, h, CARD_SCALE);
+  // 很長的軸: iOS Safari 的畫布超過約 1,670 萬像素就畫不出來 (整張空白) —— 超過就把倍率降下來
+  const scale = Math.min(CARD_SCALE, Math.sqrt(16_000_000 / (W * h)));
+  const { cv, ctx } = makeCanvas(W, h, scale);
   layout(ctx, model, img, h);
   return cv;
 }
