@@ -95,3 +95,38 @@ describe("匯出圖卡: 打誰 / 給誰是圖, 排在那一行最前面", () => 
     expect(at("const bad =")).toBeLessThan(at("for (const f of r?.fx"));
   });
 });
+
+// 排軸頁 c1d4222 (gym 轉使用者 12/12:「寶數 超覺數 這種數字一定要用官方的圖」「星6 LV200 蛋糕也都是 放在拍組的圖片上 然後整個版面的利用率提高 不要那麼冗」)
+describe("匯出圖卡: 練度疊在卡面上 = 排軸頁的 PairCard (卡牆的 SyncPairCard), 不另訂一套", () => {
+  const card = readFileSync("src/components/sync-pair-card.tsx", "utf8");
+  it("座標照 SyncPairCard 的 viewBox 128: 右上 Lv / 左緣 EX 體系 / 下緣中央類別徽章 / 左下寶數六角 · 超覺醒旋風", () => {
+    expect(src).toMatch(/const k = s \/ 128;/);
+    // 5. Lv
+    expect(card).toMatch(/x="124"\s+y="22"/);
+    expect(src).toMatch(/strokeText\(lv, x \+ 124 \* k, y \+ 22 \* k\)/);
+    expect(src).toContain("`Lv.${p.st.level}`");
+    // 6c. EX 體系
+    expect(card).toMatch(/x="5"\s+y="61"\s+width="26"\s+height="16"/);
+    expect(src).toMatch(/x \+ 5 \* k, y \+ 61 \* k, 26 \* k, 16 \* k, 0\)/);
+    // 6d. 類別徽章
+    expect(card).toMatch(/x="53"\s+y="103"\s+width="22"\s+height="22"/);
+    expect(src).toMatch(/x \+ 53 \* k, y \+ 103 \* k, 22 \* k, 22 \* k\)/);
+    // 7. 計數
+    expect(card).toMatch(/x=\{superAwakening > 0 \? 0 : -2\}\s+y=\{superAwakening > 0 \? 90 : 92\}/);
+    expect(src).toContain('"/reference/ui/awakening_level_on.webp"');
+    expect(src).toContain('"/reference/ui/sync_icon.webp"');
+    expect(src).toMatch(/x - 2 \* k, y \+ 92 \* k, 42 \* k, 36 \* k\)/);
+    expect(src).toMatch(/p\.rec\.hasAwakening \? sa >= 5 : pot >= 5/);
+  });
+  it("卡旁邊不再排寶數 chip / 「Lv200」字; 隊伍畫的是 drawPairCard; 練度是引擎預設的那一對外圈虛線", () => {
+    expect(src).not.toMatch(/drawGrade|GRADE_SWATCH|GRADE_LABELS/);
+    expect(src).not.toMatch(/`Lv\$\{/);
+    const team = src.slice(src.indexOf("function drawTeam("), src.indexOf("function balanced("));
+    expect(team).toMatch(/drawPairCard\(ctx, img, p, /);
+    expect(src).toMatch(/dflt: !p\.state/);
+  });
+  it("出招那一列的卡面是小的 (排軸頁 MoveLine 的 size-6: 只認人, 不疊練度)", () => {
+    expect(src).toMatch(/const FACE = 24;/);
+    expect(src).toMatch(/drawPairFace\(ctx, img, pv\?\.card \?\? null, FACE_X, cy, FACE,/);
+  });
+});

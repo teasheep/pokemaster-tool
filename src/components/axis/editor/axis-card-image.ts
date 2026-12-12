@@ -8,11 +8,10 @@
 //     - 照手機的寬度設計 (432 × 2.5 = 1080px): 大家是在手機上點開圖看的, 字的大小跟排軸頁的手機版差不多
 //   畫法: canvas 自己畫 (同 compare-image / 排刀表), 共用 components/gym/export-image.ts (字型 / 斷行 / 抓圖 / 畫布 / 頭像);
 //     圖的路徑一律走既有的函式 (拍組 = cardImageUrl 整組的官方卡面 / 館主 = faceUrl / typeIconUrl / 一般裝備 = typeGearIcon / statusIconOf / 潛能的餅乾 / GEAR_ICON),
-//     寶數徽章 = GRADE_SWATCH
+//     隊伍的練度疊在卡面上 = 排軸頁的 PairCard (卡牆的 SyncPairCard) 的座標與官方圖, 不另訂一套 (drawPairCard)
 //     版面的程式只有一份: 先在 1×1 的畫布上跑一次量出總高度, 再開真的畫布跑第二次; 卡片 / 標題的底色最後用 destination-over 墊到下面
 //   這個檔沒有 React, 只在按下去的時候 dynamic import (axis-card-button.tsx)
 import { cardImageUrl } from "@/components/sync-pair-card";
-import { GRADE_SWATCH } from "@/components/gym/gym-ui";
 import { memberLabel, type MemberCardData } from "@/components/gym/member-card";
 import { FONT, INK, TYPE_HEX, drawAvatar, ellipsis, loadImages, makeCanvas, roundRect, tint, wrap } from "@/components/gym/export-image";
 import { TYPE_LABELS, typeIconUrl } from "@/data/sync-pairs";
@@ -26,7 +25,6 @@ import type { AxisVisibility } from "@/lib/axis/rows";
 import { GEAR_ICON, GEAR_STAT_ZH, loadSkillGear, typeGearIcon, type SkillGearData } from "@/lib/axis/skill-gear";
 import { battleIconSrc, effectIconFile, iconFileOf, statusIconOf, type StatusIcon } from "@/lib/axis/status-icons";
 import { aimable, SCREEN_ORDER } from "@/lib/axis/target";
-import { GRADE_LABELS } from "@/lib/gym/types";
 import type { ClientPairRecord } from "@/lib/pairs/types";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 import { faceUrl } from "../face";
@@ -114,6 +112,8 @@ type PairView = {
   /** 整組拍組的官方卡面 (星數照這一對的練度) —— 隊伍那一塊與出招那一列同一張 (排軸頁的 PairFace; 不用訓練家胸像) */
   card: string | null;
   st: PairState | null;
+  /** 練度還是引擎預設 (這一對沒設過 state = 最高練度) —— 排軸頁 PairCard 的 dashed: 卡的外圈一圈虛線 */
+  dflt: boolean;
   grid: number;
   exRole: string | null;
   pot: { name: string; icon: string } | null;
@@ -167,8 +167,10 @@ function buildModel(input: AxisCardInput, gearData: SkillGearData | null): Model
       mon: rec?.pokemonNameZh ?? e?.name.split(/\s*&\s*/)[1] ?? "",
       card: rec ? cardImageUrl(rec, st?.currentRarity) : null,
       st,
+      dflt: !p.state,
       grid: st ? gridOf(st) : 0,
-      exRole: st?.exRoleEnabled && rec?.exRole ? rec.exRole : null,
+      // SyncPairCard 的 6c: 解鎖了 (exRoleEnabled) 而且這一組真的有 EX 體系才畫
+      exRole: st?.exRoleEnabled && rec?.hasExRole && rec.exRole ? rec.exRole : null,
       pot: hit ? { name: hit.o.name, icon: hit.icon } : null,
       // 排軸頁的 TeamShare 同一套: 幾成 = 佔總分, 打了多少 = 那幾招的區間等比例放 (被動的追加傷害也跟著帶區間)
       share: score > 0 ? (result?.perActor[k] ?? 0) / score : 0,
@@ -274,6 +276,9 @@ function buildModel(input: AxisCardInput, gearData: SkillGearData | null): Model
     add(p.pot?.icon);
     if (p.grid > 0) add(gridUrl(p.grid));
     if (p.exRole) add(`/reference/ui/${p.exRole}.webp`);
+    const c = countOf(p);
+    if (c) add(c.icon);
+    if (c && p.rec?.pairKind && p.rec.pairKind !== "none") add(`/reference/ui/${p.rec.pairKind}.webp`);
   }
   for (const g of gear) add(g.icon);
   // 開場的機率開關 (新引擎; 沒有 = 空的)
@@ -307,6 +312,20 @@ function buildModel(input: AxisCardInput, gearData: SkillGearData | null): Model
 }
 
 const gridUrl = (g: number) => `/reference/ui/grid_${60 + g * 2}.webp`;
+/** 卡面左下角的計數 = SyncPairCard 第 7 段, 吃排軸頁 PairCard 傳進去的那兩個值 (potential = min(寶數, 5) / superAwakening = 寶數 − 5):
+ *  寶數 = sync_icon 六角、超覺醒 = awakening_level_on 旋風; 到頂 (可超覺醒的覺5 / 不可超覺醒的寶5) = 紅描邊; 寶0 = 不畫 */
+function countOf(p: PairView): { icon: string; n: number; sa: boolean; maxed: boolean } | null {
+  const g = p.st?.bonusLevel ?? 0;
+  if (!p.rec || g <= 0) return null;
+  const pot = Math.min(g, 5);
+  const sa = g > 5 ? g - 5 : 0;
+  return {
+    icon: sa > 0 ? "/reference/ui/awakening_level_on.webp" : "/reference/ui/sync_icon.webp",
+    n: sa > 0 ? sa : pot,
+    sa: sa > 0,
+    maxed: p.rec.hasAwakening ? sa >= 5 : pot >= 5,
+  };
+}
 
 /** 一件裝備的一列: 一般 = 屬性 ★3; 技能 = 主題 / 白值 / 詞條 (同一個詞條兩次寫 ×2; 減傷的淡掉 —— 引擎不算)
  *  一般裝備的圖 = 遊戲裡那個屬性的那一件 (typeGearIcon; 2026-12-12 使用者:「屬性裝備有對應的圖示 不要混用」) —— 不是技能裝備的圖 + 角落屬性圖示 */
@@ -500,6 +519,16 @@ function drawImgH(ctx: CanvasRenderingContext2D, img: Img, src: string, x: numbe
   ctx.drawImage(im, x, cy - h / 2, w, h);
   return w;
 }
+/** SVG 的 <image preserveAspectRatio="x(Min|Mid)YMid meet">: 照原比例塞進框裡, 直向置中, 橫向靠左 (ax = 0) 或置中 (0.5) */
+function drawMeet(ctx: CanvasRenderingContext2D, img: Img, src: string, x: number, y: number, w: number, h: number, ax = 0.5) {
+  const im = img.get(src);
+  if (!im) return false;
+  const r = im.naturalWidth / Math.max(1, im.naturalHeight);
+  const dw = Math.min(w, h * r);
+  const dh = dw / r;
+  ctx.drawImage(im, x + (w - dw) * ax, y + (h - dh) / 2, dw, dh);
+  return true;
+}
 function imgW(img: Img, src: string, h: number) {
   const im = img.get(src);
   return im ? (im.naturalWidth / Math.max(1, im.naturalHeight)) * h : 0;
@@ -580,22 +609,73 @@ function drawBan(ctx: CanvasRenderingContext2D, x: number, cy: number, s: number
   ctx.stroke();
   ctx.restore();
 }
-/** 寶數徽章 = GradeBadge (GRADE_SWATCH 的底色 + 字色; compare-image 同一個畫法) */
-function drawGrade(ctx: CanvasRenderingContext2D, grade: number, x: number, cy: number, h = 18): number {
-  const g = Math.max(0, Math.min(grade, GRADE_LABELS.length - 1));
-  const sw = GRADE_SWATCH[g]!;
-  const s = GRADE_LABELS[g]!;
-  const f = font(11, 600);
-  const w = width(ctx, s, f) + 12;
-  roundRect(ctx, x, cy - h / 2, w, h, h / 2);
-  ctx.fillStyle = tint(sw.bg, sw.alpha);
-  ctx.fill();
-  text(ctx, s, x + w / 2, cy + 0.5, f, sw.fg, "center");
-  return w;
-}
-function gradeW(ctx: CanvasRenderingContext2D, grade: number) {
-  const g = Math.max(0, Math.min(grade, GRADE_LABELS.length - 1));
-  return width(ctx, GRADE_LABELS[g]!, font(11, 600)) + 12;
+/** 一對拍組 + 練度疊在卡面上 = 排軸頁的 PairCard (= 卡牆的 SyncPairCard), 座標是它的 viewBox 128 照比例縮 —— 不另訂一套
+ *  (2026-12-12 使用者:「寶數 超覺數 這種數字一定要用官方的圖」「星6 LV200 蛋糕也都是 放在拍組的圖片上」):
+ *  星數 = 那一張官方卡面 / 右上 Lv 描邊字 (第 5 段) / 左緣 EX 體系 (6c) / 下緣中央的類別徽章 (6d: 官方烤在左下角那顆被計數蓋掉, 有計數才重畫) /
+ *  左下寶數六角或超覺醒旋風 + 數字 (第 7 段); 練度還是引擎預設 = 卡外一圈虛線 (dashed: rounded-[20%] outline-1 outline-offset-1 outline-dashed foreground/35) */
+function drawPairCard(ctx: CanvasRenderingContext2D, img: Img, p: PairView, x: number, y: number, s: number) {
+  if (!p.rec) {
+    roundRect(ctx, x, y, s, s, s * 0.18);
+    ctx.fillStyle = C.fill2;
+    ctx.fill();
+    return;
+  }
+  if (p.dflt) {
+    ctx.save();
+    roundRect(ctx, x - 1.5, y - 1.5, s + 3, s + 3, s * 0.2 + 1.5);
+    ctx.setLineDash([3, 3]);
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = "rgb(31 41 55 / 0.35)";
+    ctx.stroke();
+    ctx.restore();
+  }
+  if (!drawImg(ctx, img, p.card, x, y, s, s)) {
+    roundRect(ctx, x, y, s, s, s * 0.18);
+    ctx.fillStyle = C.fill2;
+    ctx.fill();
+  }
+  if (!p.st) return;
+  const k = s / 128;
+  const f = (size: number, weight: number) => `${weight} ${size * k}px NewRodinPro, Roboto, sans-serif`;
+  ctx.save();
+  // 最外層的 svg 會裁 (計數的六角 x = −2 那一點點超出去的不畫)
+  ctx.beginPath();
+  ctx.rect(x, y, s, s);
+  ctx.clip();
+  ctx.textBaseline = "alphabetic";
+  ctx.lineJoin = "round";
+  // 5. Lv (右上): 白字 + #225d6b 描邊 (先描邊再填)
+  const lv = `Lv.${p.st.level}`;
+  ctx.font = f(15, 700);
+  ctx.textAlign = "right";
+  ctx.lineCap = "round";
+  ctx.lineWidth = 5 * k;
+  ctx.strokeStyle = "#225d6b";
+  ctx.strokeText(lv, x + 124 * k, y + 22 * k);
+  ctx.fillStyle = "#fff";
+  ctx.fillText(lv, x + 124 * k, y + 22 * k);
+  // 6c. EX 體系 (左緣, 烤在卡面上那顆原本的體系正下方)
+  if (p.exRole) drawMeet(ctx, img, `/reference/ui/${p.exRole}.webp`, x + 5 * k, y + 61 * k, 26 * k, 16 * k, 0);
+  const c = countOf(p);
+  if (c) {
+    // 6d. 類別徽章 (master / exmaster / arc / academy) 移到下緣中央
+    const kind = p.rec.pairKind;
+    if (kind && kind !== "none") drawMeet(ctx, img, `/reference/ui/${kind}.webp`, x + 53 * k, y + 103 * k, 22 * k, 22 * k);
+    // 7. 左下角計數: 六角 / 旋風 + 數字
+    if (c.sa) drawMeet(ctx, img, c.icon, x, y + 90 * k, 38 * k, 38 * k);
+    else drawMeet(ctx, img, c.icon, x - 2 * k, y + 92 * k, 42 * k, 36 * k);
+    const n = String(c.n);
+    const ny = y + (c.sa ? 114 : 116) * k;
+    ctx.font = f(16, 800);
+    ctx.textAlign = "center";
+    ctx.lineCap = "butt";
+    ctx.lineWidth = 3.5 * k;
+    ctx.strokeStyle = c.maxed ? "#b91c1c" : "#225d6b";
+    ctx.strokeText(n, x + 19 * k, ny);
+    ctx.fillStyle = c.maxed ? "#fecaca" : "#fff";
+    ctx.fillText(n, x + 19 * k, ny);
+  }
+  ctx.restore();
 }
 
 /** 一顆狀態圖 (照遊戲, live-state.tsx 的 StatusBadge): 圖 + 右下角 (「>」那一類在右上方) 的數字 + EX 版的「EX」 */
@@ -1004,7 +1084,8 @@ function drawOpening(ctx: CanvasRenderingContext2D, m: Model, img: Img, y0: numb
   return y + maxH + 8;
 }
 
-/** 隊伍: 三對並排 (遊戲的編制) —— 卡面 (星數就是卡面上那一組, 不另外畫) / 名字 / 練度 (寶數 · EX 體系 / Lv · 石盤) / 潛能 / 打了幾成 */
+/** 隊伍: 三對並排 (遊戲的編制) —— 卡 (練度疊在卡面上 = 排軸頁的 PairCard, drawPairCard) / 名字 / 石盤力量 (卡外, 官方的圖; 60 不畫) / 潛能 / 打了幾成
+ *  2026-12-12 使用者:「拍組可以長得大一點沒關係」—— 卡旁邊不再排寶數 chip / 「Lv200」字, 卡放大 */
 function drawTeam(ctx: CanvasRenderingContext2D, m: Model, img: Img, y0: number): number {
   const ps = m.pairs;
   if (!ps.length) return y0;
@@ -1014,43 +1095,30 @@ function drawTeam(ctx: CanvasRenderingContext2D, m: Model, img: Img, y0: number)
   const n = 3;
   const gap = 10;
   const colW = (CW - gap * (n - 1)) / n;
-  const ART = 80;
+  const ART = 96;
+  const GRID_H = 16; // GridPower 的 h-4
   const POT_F = font(11, 500);
   const POT_ICON = 16;
   // 潛能的名字先斷好行: 三欄裡最多幾行 = 下面「打了幾成」那一條對齊的位置
   const pots = ps.map((p) => (p.pot ? balanced(ctx, p.pot.name, colW - POT_ICON - 3, POT_F) : []));
+  // 石盤力量那一行: 三對有一對升過就三欄都留 (下面的潛能才在同一條線上)
+  const anyGrid = ps.some((p) => p.grid > 0);
   let bottom = y;
   ps.forEach((p, k) => {
     const cx = X0 + k * (colW + gap);
     const mid = cx + colW / 2;
     let yy = y;
-    if (!drawImg(ctx, img, p.card, mid - ART / 2, yy, ART, ART)) {
-      roundRect(ctx, mid - ART / 2, yy, ART, ART, 14);
-      ctx.fillStyle = C.fill2;
-      ctx.fill();
-    }
+    drawPairCard(ctx, img, p, mid - ART / 2, yy, ART);
     yy += ART + 12;
     text(ctx, fit(ctx, p.short, colW, font(13.5, 700)), mid, yy, font(13.5, 700), C.text, "center");
     yy += 16;
     if (p.mon) text(ctx, fit(ctx, p.mon, colW, font(11, 400)), mid, yy, font(11, 400), C.sub, "center");
     yy += 19;
-    if (p.st) {
-      // 第一排: 寶數 (+ EX 體系)
-      const ex = p.exRole ? `/reference/ui/${p.exRole}.webp` : null;
-      const hasEx = !!ex && img.has(ex);
-      const w1 = gradeW(ctx, p.st.bonusLevel) + (hasEx ? 5 + 17 : 0);
-      let x = mid - w1 / 2;
-      x += drawGrade(ctx, p.st.bonusLevel, x, yy) + 5;
-      if (hasEx) drawImg(ctx, img, ex, x, yy - 8.5, 17, 17);
-      yy += 21;
-      // 第二排: Lv · 石盤 (60 = 起點, 不畫)
-      const lv = `Lv${p.st.level}`;
-      const lvF = font(11.5, 700);
-      const g = p.grid > 0 ? gridUrl(p.grid) : null;
-      const w2 = width(ctx, lv, lvF) + (g ? 5 + imgW(img, g, 14) : 0);
-      x = mid - w2 / 2;
-      text(ctx, lv, x, yy + 0.5, lvF, C.sub);
-      if (g) drawImgH(ctx, img, g, x + width(ctx, lv, lvF) + 5, yy, 14);
+    if (anyGrid) {
+      if (p.grid > 0) {
+        const g = gridUrl(p.grid);
+        drawImgH(ctx, img, g, mid - imgW(img, g, GRID_H) / 2, yy, GRID_H);
+      }
       yy += 21;
     }
     // 潛能: 餅乾 + 名字 (斷成差不多長的兩行, 不會剩一個字掛在第二行)
@@ -1163,7 +1231,8 @@ function drawGearIcon(ctx: CanvasRenderingContext2D, img: Img, g: GearLine, x: n
 /** 出招: 時間 (遊戲的倒數) | 卡面 | 招式 + 旁邊那一行 | 傷害區間 + 比例條; 敵方 = 磚紅的細行, 連續的收成「對手 N 動」一條 (axis-list.tsx 同一套) */
 const TIME_W = 30;
 const FACE_X = X0 + 37;
-const FACE = 30;
+/** 只認人的小卡面 (排軸頁 c1d4222 的 MoveLine: size-6 —— 「底下出招的拍組就可以是小小的」, 練度不疊) */
+const FACE = 24;
 const NAME_X = FACE_X + FACE + 10;
 /** 傷害那一欄: 至少這麼寬, 區間太長就加寬 (最多 DMG_MAX), 招式那一欄跟著窄 */
 const DMG_MIN = 66;
