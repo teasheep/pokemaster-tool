@@ -23,6 +23,10 @@
 //       訓練家招式 = 遊戲的藍綠 (TRAINER_MOVE_HEX); 屬性色用站上既有的 TYPE_HEX, 不另配一組。字照遊戲是白字 + 深色陰影
 //     拍招六角 = 四招正中間 (遊戲裡四招的圓圍著中間那顆六角, 倒數寫在六角上); 頭像那一行只剩人
 //     「每一對一個顏色」照舊不要 —— 顏色跟著招式走, 不跟著人走
+//   2026-12-12 第四輪 使用者:「招式顏色超醜」「拍招擺在中間一定要那麼寬那麼醜嗎? 能不能是有個六角的外框 然後其他四招是切一個斜角跟他切齊的樣式」
+//     「點了招式以後…卡一下 然後所有東西動一下 畫面閃一下」
+//     → 招式 = 深的屬性色 (遊戲出招盤的質感: 往深藍墨色混, 白字; globals.css .ax-key-fill), 拍招 = 正中間一顆正六角外框, 四招切口沿著六角的邊 (.ax-key)
+//       算的期間不再整塊淡掉; 按下去那一刻就扣次數 / 計量槽 (axis-editor 的樂觀狀態, lib/axis/stale.ts)
 import { useEffect, useRef, useState } from "react";
 import { Check, ChevronDown, Loader2, Lock, Plus, Redo2, TriangleAlert, Undo2, X } from "lucide-react";
 import { toast } from "sonner";
@@ -111,7 +115,10 @@ export function BattlePad({
     };
   }, [info]);
 
-  const cap = Math.max(6, Math.ceil(state.gauge ?? 0));
+  // 計量槽幾格: 只會變多 (照現在的值算的話, 按下去先扣槽 → 少一格 → 引擎算完又多一格 = 整條寬度跳兩次)
+  const [cap, setCap] = useState(6);
+  const need = Math.ceil(state.gauge ?? 0);
+  if (need > cap) setCap(need);
 
   return (
     <div data-axis="move-pad" className="relative select-none">
@@ -123,10 +130,10 @@ export function BattlePad({
         </div>
       ) : (
         <div className="flex h-10 items-center gap-0.5 text-xs text-(--ax-sub)">
-          <button type="button" className={cn(iconBtn, "-ml-1")} title="復原 (Ctrl+Z)" aria-label="復原" disabled={!undo} onClick={onUndo}>
+          <button type="button" className={cn(iconBtn, "-ml-1")} title="復原 Ctrl+Z" aria-label="復原" disabled={!undo} onClick={onUndo}>
             <Undo2 className="size-4" />
           </button>
-          <button type="button" className={iconBtn} title="重做 (Ctrl+Shift+Z)" aria-label="重做" disabled={!redo} onClick={onRedo}>
+          <button type="button" className={iconBtn} title="重做 Ctrl+Shift+Z" aria-label="重做" disabled={!redo} onClick={onRedo}>
             <Redo2 className="size-4" />
           </button>
           {after != null && (
@@ -150,7 +157,7 @@ export function BattlePad({
                 className={cn(iconBtn, "-mr-1 lg:hidden")}
                 onClick={() => setFolded((f) => !f)}
                 aria-expanded={!folded}
-                title={folded ? "打開出招鍵" : "收起出招鍵 (只看軸)"}
+                title={folded ? "打開出招鍵" : "收起出招鍵"}
                 aria-label={folded ? "打開出招鍵" : "收起出招鍵"}
               >
                 <ChevronDown className={cn("size-4 transition-transform duration-200 ease-(--ax-ease)", folded && "rotate-180")} />
@@ -164,7 +171,7 @@ export function BattlePad({
       {doc.team.length ? (
         // 三對並排 (2026-12-11 使用者:「三隻拍組都能直接點 不要切」)
         // 三欄共用列高 (subgrid): 某一對的狀態圖多一排時, 三對的招式還是對齊在同一條線上
-        <div className={cn("grid grid-cols-3 grid-rows-[auto_auto_auto] gap-x-1.5 gap-y-1.5 transition-opacity duration-200 sm:gap-x-2.5 lg:gap-x-5", state.stale && "opacity-70", folded && "max-lg:hidden")}>
+        <div className={cn("grid grid-cols-3 grid-rows-[auto_auto_auto] gap-x-1.5 gap-y-1.5 sm:gap-x-2.5 lg:gap-x-5", folded && "max-lg:hidden")}>
           {[0, 1, 2].map((k) => {
             const p = doc.team[k];
             if (!p) {
@@ -232,7 +239,7 @@ function PairColumn({
         <button
           type="button"
           onClick={() => onOpenPair?.(k)}
-          title={`${e?.name ?? name} —— 練度 / 石盤 / 潛能 / 裝備`}
+          title={e?.name ?? name}
           className="flex min-w-0 flex-1 items-center gap-1 rounded-xl p-0.5 pr-1 text-left transition-colors duration-150 hover:bg-(--ax-fill-2) pointer-coarse:min-h-10 @[8rem]:gap-1.5 @[8rem]:pr-2 @[11rem]:gap-2"
         >
           <PairFace rec={rec} rarity={e?.state.currentRarity} className="size-7 @[8rem]:size-8 @[11rem]:size-9" />
@@ -274,16 +281,21 @@ function moveOk(state: PadState, k: number, m: EngineMove): { ok: boolean; why: 
   return { ok: left !== 0, why: left === 0 ? "沒有次數" : null, left, cost: m.gauge, wait: gauge != null && gauge < m.gauge };
 }
 
-/** 一對的四招: 照遊戲 —— 招式欄 1 左上 / 2 右上 / 3 左下 / 4 右下, 拍招六角在四招正中間; 招式欄以外的 (太晶…) 排下面 */
-const KEY_GRID = "grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] grid-rows-2 items-center gap-x-[3px] gap-y-[3px] @[11rem]:gap-x-1.5 @[11rem]:gap-y-1.5";
-const KEY_POS = ["col-start-1 row-start-1", "col-start-3 row-start-1", "col-start-1 row-start-2", "col-start-3 row-start-2"];
+/** 一對的四招 + 正中間的拍招六角 (2026-12-12 第四輪 使用者:「拍招擺在中間一定要那麼寬那麼醜嗎? 能不能是有個六角的外框 然後其他四招是切一個斜角跟他切齊的樣式」)
+ *  四招 = 2×2 (招式欄 1 左上 / 2 右上 / 3 左下 / 4 右下, 照遊戲), 中間不再多一欄: 六角疊在四格相接的地方, 每一格靠六角的那一角切掉,
+ *  切口沿著六角的邊 (幾何在 globals.css 的 .ax-key); 上面兩格 = 名字在上、次數在下, 下面兩格反過來 —— 切口那一角只放得下短的那一行
+ *  招式欄以外的 (太晶…) 排在下面一排 */
+const CORNERS = ["tl", "tr", "bl", "br"] as const;
+type Corner = (typeof CORNERS)[number];
 function Keys({ k, e, state, onAdd, onInfo, sync }: { k: number; e: EnginePair | null; state: PadState; onAdd: (cmd: Cmd) => void; onInfo: (m: EngineMove | "sync") => void; sync?: React.ReactNode }) {
   if (!e) {
     return (
       <div className="@container" aria-hidden>
-        <div className={KEY_GRID}>
-          {[0, 1, 2, 3].map((i) => <span key={i} className={cn("skeleton h-12 rounded-[9px] lg:h-14 lg:rounded-[11px]", KEY_POS[i])} />)}
-          <span className="skeleton col-start-2 row-span-2 row-start-1 aspect-[10/9] w-7 rounded-[30%] @[11rem]:w-10" />
+        <div className="ax-keys">
+          {CORNERS.map((c) => <span key={c} data-c={c} className="ax-key skeleton h-12 rounded-[9px] lg:h-14 lg:rounded-[11px]" />)}
+          <span className="ax-hex absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
+            <HexShape className="fill-(--ax-fill) stroke-(--ax-line)" />
+          </span>
         </div>
       </div>
     );
@@ -292,16 +304,16 @@ function Keys({ k, e, state, onAdd, onInfo, sync }: { k: number; e: EnginePair |
   const extra = e.moves.filter((m) => m.extra || !base.includes(m));
   return (
     <div className="@container space-y-1">
-      <div className={KEY_GRID}>
-        {[0, 1, 2, 3].map((i) => {
+      <div className="ax-keys">
+        {CORNERS.map((c, i) => {
           const m = base[i];
           return m ? (
-            <MoveBar key={m.moveId} className={KEY_POS[i]} m={m} s={moveOk(state, k, m)} onPress={() => onAdd({ actor: k, moveId: m.moveId })} onInfo={() => onInfo(m)} />
+            <MoveBar key={m.moveId} corner={c} m={m} s={moveOk(state, k, m)} onPress={() => onAdd({ actor: k, moveId: m.moveId })} onInfo={() => onInfo(m)} />
           ) : (
-            <span key={`e${i}`} className={cn("h-12 rounded-[9px] bg-(--ax-fill) lg:h-14 lg:rounded-[11px]", KEY_POS[i])} />
+            <span key={`e${i}`} data-c={c} className="ax-key h-12 rounded-[9px] bg-(--ax-fill) lg:h-14 lg:rounded-[11px]" />
           );
         })}
-        <span className="col-start-2 row-span-2 row-start-1 grid place-items-center">{sync}</span>
+        {sync}
       </div>
       {extra.length > 0 && (
         <div className="flex flex-wrap gap-1">
@@ -314,11 +326,12 @@ function Keys({ k, e, state, onAdd, onInfo, sync }: { k: number; e: EnginePair |
                 why={s.why}
                 onPress={() => onAdd({ actor: k, moveId: m.moveId })}
                 onInfo={() => onInfo(m)}
+                ripple="bg-white/25"
                 style={{ "--mv": moveHex(m) } as React.CSSProperties}
-                className={cn("inline-flex h-7 max-w-full items-center gap-1 rounded-full px-2 text-[10px] text-white pointer-coarse:h-9 @[11rem]:text-[11px]", MOVE_FILL, !s.ok && MOVE_OFF)}
+                className={cn("ax-key-fill inline-flex h-7 max-w-full items-center gap-1 rounded-full px-2.5 text-[10px] pointer-coarse:h-9 @[11rem]:text-[11px]", !s.ok && "ax-key-off")}
               >
-                <span className="max-w-[9rem] truncate font-semibold [text-shadow:var(--mv-ink)]">{m.name}</span>
-                {s.left != null && m.uses != null && <span className="tabular-nums text-white/80">{s.left}/{m.uses}</span>}
+                <span className="max-w-[9rem] truncate font-semibold">{m.name}</span>
+                {s.left != null && m.uses != null && <span className="tabular-nums text-white/75">{s.left}/{m.uses}</span>}
               </PressButton>
             );
           })}
@@ -328,11 +341,14 @@ function Keys({ k, e, state, onAdd, onInfo, sync }: { k: number; e: EnginePair |
   );
 }
 
-/** 按下去會「啵」一下 (遊戲按鈕的回饋); 不能按的點了說為什麼; 長按 / 右鍵看說明 */
+/** 按下去會「啵」一下 (遊戲按鈕的回饋): pointerdown 那一刻就縮 + 亮, 不等任何計算; 不能按的點了說為什麼; 長按 / 右鍵看說明 */
 function PressButton({
-  ok, why, onPress, onInfo, className, style, children, label,
+  ok, why, onPress, onInfo, className, style, children, label, ripple = "bg-foreground/15", ...rest
 }: {
   ok: boolean; why: string | null; onPress: () => void; onInfo: () => void; className?: string; style?: React.CSSProperties; children: React.ReactNode; label?: string;
+  /** 漣漪的顏色 (深色的招式鍵用白的) */
+  ripple?: string;
+  "data-c"?: Corner;
 }) {
   const [ping, setPing] = useState(0);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -348,6 +364,7 @@ function PressButton({
       aria-label={label}
       style={style}
       title={!ok && why ? why : label}
+      {...rest}
       onPointerDown={(ev) => {
         if (ev.pointerType === "mouse" && ev.button !== 0) return;
         long.current = false;
@@ -372,10 +389,14 @@ function PressButton({
         setPing((n) => n + 1);
         onPress();
       }}
-      className={cn("relative outline-none transition-[scale,background-color,opacity,filter] duration-150 ease-(--ax-ease) focus-visible:ring-2 focus-visible:ring-foreground/30 active:scale-[0.96] [-webkit-touch-callout:none]", !ok && "cursor-not-allowed", className)}
+      className={cn(
+        "relative outline-none transition-[scale,filter,opacity] duration-150 ease-(--ax-ease) focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/70 active:scale-[0.96] [-webkit-touch-callout:none]",
+        !ok && "cursor-not-allowed",
+        className,
+      )}
     >
       {children}
-      {ping > 0 && <span key={ping} aria-hidden className="pointer-events-none absolute inset-0 animate-tap-ripple rounded-[inherit] bg-foreground/15 motion-reduce:hidden" />}
+      {ping > 0 && <span key={ping} aria-hidden className={cn("pointer-events-none absolute inset-0 animate-tap-ripple rounded-[inherit] motion-reduce:hidden", ripple)} />}
     </button>
   );
 }
@@ -383,23 +404,20 @@ function PressButton({
 /** 計量槽格數 (遊戲招式上面那一排小格); 槽不夠 = 空心 (會等槽滿再按) */
 function Pips({ n, wait }: { n: number; wait?: boolean }) {
   return (
-    <span className="inline-flex shrink-0 gap-0.5" title={wait ? `要 ${n} 格, 現在不夠 (會等槽滿再按)` : `要 ${n} 格`}>
+    <span className="inline-flex shrink-0 gap-[1.5px] @[11rem]:gap-[2px]" title={`要 ${n} 格`}>
       {Array.from({ length: Math.min(6, Math.ceil(n)) }, (_, i) => (
-        <span key={i} className={cn("h-1 w-1.5 rounded-full", wait ? "ring-1 ring-inset ring-white/70" : "bg-white/90 shadow-[0_0_0_0.5px_rgb(0_0_0/0.2)]")} />
+        <span key={i} className={cn("h-[6px] w-[2.5px] rounded-[1px] @[11rem]:h-[4px] @[11rem]:w-[6px] @[11rem]:rounded-[1.5px]", wait ? "ring-1 ring-inset ring-white/55" : "bg-white/90")} />
       ))}
     </span>
   );
 }
 
-/** 招式的底: --mv (招式的顏色) 上淡下深, 上緣一道亮邊; 白字 + 深色陰影 (遊戲是白字描邊) */
-const MOVE_FILL =
-  "[--mv-ink:0_1px_1.5px_rgb(0_0_0/0.45)] bg-[linear-gradient(to_bottom,color-mix(in_oklab,var(--mv)_86%,white),color-mix(in_oklab,var(--mv)_82%,black))] shadow-[inset_0_1px_0_rgb(255_255_255/0.28),inset_0_-1px_0_rgb(0_0_0/0.12)] hover:brightness-[1.06]";
-/** 現在不能按: 遊戲裡是整顆暗下去 */
-const MOVE_OFF = "opacity-45 saturate-[.35]";
-
-/** 一招: 招式顏色的實心塊 —— 名稱 (窄欄兩行) + 計量槽格數 / 威力 (寬欄才寫) / 剩幾次 */
-function MoveBar({ m, s, onPress, onInfo, className }: { m: EngineMove; s: ReturnType<typeof moveOk>; onPress: () => void; onInfo: () => void; className?: string }) {
+/** 一招: 深的屬性色塊 (遊戲的出招盤是深色的招式 + 白字, 不是亮的平塗) —— 名稱 (窄欄兩行) + 計量槽格數 / 威力 (寬欄才寫) / 剩幾次
+ *  corner = 在 2×2 的哪一格 (切口在靠六角的那一角) */
+function MoveBar({ m, s, corner, onPress, onInfo }: { m: EngineMove; s: ReturnType<typeof moveOk>; corner: Corner; onPress: () => void; onInfo: () => void }) {
   const locked = !s.ok && !!m.unlock;
+  const top = corner[0] === "t";
+  const left = corner[1] === "l";
   return (
     <PressButton
       ok={s.ok}
@@ -407,46 +425,66 @@ function MoveBar({ m, s, onPress, onInfo, className }: { m: EngineMove; s: Retur
       onPress={onPress}
       onInfo={onInfo}
       label={m.name}
+      ripple="bg-white/25"
+      data-c={corner}
       style={{ "--mv": moveHex(m) } as React.CSSProperties}
       className={cn(
-        "flex h-12 w-full min-w-0 flex-col justify-between rounded-[9px] px-1 py-1.5 text-left text-white @[11rem]:px-2.5 pointer-coarse:h-[3.25rem] lg:h-14 lg:rounded-[11px]",
-        MOVE_FILL,
-        !s.ok && MOVE_OFF,
-        className,
+        "ax-key ax-key-fill flex h-12 w-full min-w-0 justify-between rounded-[9px] px-1.5 py-1.5 text-left @[11rem]:px-2.5 pointer-coarse:h-[3.25rem] lg:h-14 lg:rounded-[11px]",
+        top ? "flex-col" : "flex-col-reverse",
+        !s.ok && "ax-key-off",
       )}
     >
       <span
         className={cn(
-          "line-clamp-2 break-all text-[10px] leading-[1.2] [text-shadow:var(--mv-ink)] @[7rem]:text-[10.5px] @[11rem]:line-clamp-1 @[11rem]:pr-1.5 @[11rem]:text-xs @[11rem]:leading-tight lg:@[11rem]:line-clamp-2 lg:@[11rem]:text-[13px]",
+          "line-clamp-2 break-all text-[10px] leading-[1.2] @[7rem]:text-[10.5px] @[11rem]:line-clamp-1 @[11rem]:text-xs @[11rem]:leading-tight lg:@[11rem]:line-clamp-2 lg:@[11rem]:text-[13px]",
+          // 寬欄的名字可能兩行, 第二行會碰到切口: 靠六角那一側留切口的平邊那麼寬
+          left ? "@[11rem]:pr-(--lx)" : "@[11rem]:pl-(--lx)",
           m.category === "status" ? "font-medium" : "font-semibold",
         )}
       >
         {m.name}
       </span>
-      <span className="flex h-2.5 items-center gap-1.5 text-[9.5px] tabular-nums leading-none text-white/75 [text-shadow:var(--mv-ink)] @[11rem]:text-[10px]">
-        {s.cost > 0 && <Pips n={s.cost} wait={s.wait} />}
+      {/* 次數那一行: 剩幾次貼著六角那一側 (讓開切口 --mx), 計量槽格數 / 威力靠外側; 左邊兩格倒過來排 + safe = 放不下時往外側溢出, 不會壓到六角 */}
+      <span className={cn("flex h-2.5 items-center gap-[3px] text-[9.5px] tabular-nums leading-none text-white/75 @[11rem]:gap-1.5 @[11rem]:text-[10px]", left ? "flex-row-reverse pr-(--mx)" : "pl-(--mx)", "justify-end-safe")}>
+        {s.left != null && m.uses != null && <span className={cn("shrink-0", left ? "ml-auto" : "mr-auto", s.left > 0 && "text-white")}>{s.left}/{m.uses}</span>}
+        {locked && <Lock className="size-2.5 shrink-0" />}
         {m.power > 0 && <span className="hidden @[11rem]:inline">{m.power}</span>}
-        {s.left != null && m.uses != null && <span className={cn("ml-auto", s.left > 0 && "text-white")}>{s.left}/{m.uses}</span>}
+        {s.cost > 0 && <Pips n={s.cost} wait={s.wait} />}
       </span>
-      {locked && <Lock className="absolute right-1 top-1 size-2.5 text-white/80" />}
     </PressButton>
   );
 }
 
-/** 拍招六角 (四招正中間, 跟遊戲一樣): 好了 = 金色 + 屬性圖示 (剛變成可以按時亮一下); 還沒 = 灰色 + 倒數 */
+/** 正六角 (平頂, 寬:高 = 2:√3) —— 出招鍵正中間那一顆; 四招的切口照這個形狀算 (globals.css .ax-key) */
+function HexShape({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 100 86.6" className="absolute inset-0 size-full overflow-visible" aria-hidden>
+      <polygon points="25,2 75,2 98,43.3 75,84.6 25,84.6 2,43.3" strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" className={className} />
+    </svg>
+  );
+}
+
+/** 拍招 = 正中間一顆六角的外框 (使用者:「有個六角的外框」): 好了 = 金色填滿 + 屬性圖示 (剛變成可以按時亮一下); 還沒 = 空心外框 + 倒數 */
 function SyncHex({ ok, why, cd, type, onPress, onInfo }: { ok: boolean; why: string | null; cd: number | null; type: ReturnType<typeof typeOfId>; onPress: () => void; onInfo: () => void }) {
   const counting = !ok && cd != null && cd > 0;
   return (
-    <PressButton ok={ok} why={why} onPress={onPress} onInfo={onInfo} label={counting ? `拍招 (倒數 ${cd})` : "拍招"} className="grid aspect-[10/9] w-7 shrink-0 place-items-center rounded-[30%] @[11rem]:w-10 lg:@[14rem]:w-12">
+    <PressButton
+      ok={ok}
+      why={why}
+      onPress={onPress}
+      onInfo={onInfo}
+      label={counting ? `拍招 倒數 ${cd}` : "拍招"}
+      className="ax-hex absolute left-1/2 top-1/2 z-10 grid -translate-x-1/2 -translate-y-1/2 place-items-center"
+    >
       {/* key 換了 = 重新掛載 = 動畫重播: 只在 ok 變成 true 的那一刻 */}
-      <svg key={ok ? "on" : "off"} viewBox="0 0 100 90" className={cn("absolute inset-0 size-full", ok && "ax-sync-ready")} aria-hidden>
-        <polygon points={HEX_POINTS} strokeWidth="4" strokeLinejoin="round" className={ok ? "fill-(--ax-sync) stroke-(--ax-sync-ink)" : "fill-(--ax-fill-2) stroke-foreground/10"} />
-      </svg>
+      <span key={ok ? "on" : "off"} className={cn("absolute inset-0", ok && "ax-sync-ready")}>
+        <HexShape className={ok ? "fill-(--ax-sync) stroke-(--ax-sync-ink)" : "fill-background stroke-foreground/25"} />
+      </span>
       {counting ? (
-        <span className="relative text-xs font-bold tabular-nums text-(--ax-sub) @[11rem]:text-sm">{cd}</span>
+        <span className="relative text-[11px] font-bold tabular-nums text-foreground/75 @[11rem]:text-sm lg:@[15rem]:text-base">{cd}</span>
       ) : type ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={typeIconUrl(type)} alt="" className={cn("relative size-[48%]", !ok && "opacity-45 grayscale")} draggable={false} />
+        <img src={typeIconUrl(type)} alt="" className={cn("relative size-[46%]", !ok && "opacity-40 grayscale")} draggable={false} />
       ) : (
         <span className="relative text-[10px] font-bold">拍</span>
       )}

@@ -130,7 +130,7 @@ function SkillName({ s, id }: { s: GearSkill | undefined; id: number }) {
   return (
     <span className="flex min-w-0 flex-1 items-center gap-1.5">
       <span className={cn("min-w-0 flex-1 truncate", s.best && "font-semibold text-rose-600 dark:text-rose-400")}>{s.name}</span>
-      {s.on === "guard" && <ShieldHalf className="size-3.5 shrink-0 text-(--ax-sub)" aria-label="減傷 (不影響傷害)" />}
+      {s.on === "guard" && <ShieldHalf className="size-3.5 shrink-0 text-(--ax-sub)" aria-label="減傷" />}
     </span>
   );
 }
@@ -141,7 +141,6 @@ function TagChip({ tag, mine, onClick, selected }: { tag: GearTag | undefined; m
   return (
     <Comp
       {...(onClick ? { type: "button" as const, onClick } : {})}
-      title={mine ? "隊裡有拍組有這個主題" : "隊裡沒有拍組有這個主題"}
       className={cn(
         "inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-xs transition-colors pointer-coarse:h-9",
         selected ? "bg-foreground font-medium text-background" : mine ? "bg-(--ax-fill-2) font-medium text-foreground" : "text-(--ax-sub) ring-1 ring-inset ring-border",
@@ -184,7 +183,7 @@ function Stats({ slot, piece, ranges, editable, onChange }: { slot: GearSlot; pi
         return (
           <label
             key={r.stat}
-            title={`${GEAR_STAT_ZH[r.stat] ?? r.stat} ${r.min}–${r.max}${r.guaranteed ? " (一定會有)" : ""}${full ? "\n一件最多 3 項" : ""}`}
+            title={`${GEAR_STAT_ZH[r.stat] ?? r.stat} ${r.min}–${r.max}${full ? "\n最多 3 項" : ""}`}
             className={cn("flex h-8 items-center gap-1 rounded-lg px-2 text-xs pointer-coarse:h-10", v ? "bg-(--ax-fill-2)" : "text-(--ax-sub)", full && "opacity-40")}
           >
             <span className="shrink-0">{GEAR_STAT_ZH[r.stat] ?? r.stat}</span>
@@ -227,7 +226,7 @@ function TagPicker({ tags, pairs, value, slot, onChange, onClose }: {
       <DialogContent className="scroll-fade max-h-[85dvh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{GEAR_SLOT_ZH[slot]}的主題</DialogTitle>
-          <DialogDescription>最多 3 個 · 小頭像 = 隊裡有這個主題的拍組 (有一個相符, 這一件對那一對就生效)</DialogDescription>
+          <DialogDescription className="sr-only">{GEAR_SLOT_ZH[slot]}的主題</DialogDescription>
         </DialogHeader>
         {groups.map(([kind, label]) => (
           <div key={kind} className="space-y-1.5">
@@ -289,11 +288,11 @@ function SkillPicker({ skills, slot, value, onPick, onClose }: {
       <DialogContent className="flex h-[min(40rem,88dvh)] flex-col gap-3 sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{GEAR_SLOT_ZH[slot]}的詞條</DialogTitle>
-          <DialogDescription className="sr-only">搜尋或篩選詞條, 點一下選它</DialogDescription>
+          <DialogDescription className="sr-only">{GEAR_SLOT_ZH[slot]}的詞條</DialogDescription>
         </DialogHeader>
         <label className="relative block">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-(--ax-sub)" />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="搜尋, 例如「領域」「火屬性」" className="pl-8" aria-label="搜尋詞條" />
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="搜尋詞條" className="pl-8" aria-label="搜尋詞條" />
         </label>
         <div className="space-y-1.5">
           <FilterRow label="作用" items={ON_FILTERS.map((k) => [k, k === "all" ? "全部" : GEAR_ON_ZH[k]] as const)} value={on} onChange={setOn} />
@@ -321,7 +320,7 @@ function SkillPicker({ skills, slot, value, onPick, onClose }: {
                 className={cn("w-full rounded-lg px-2.5 py-2 text-left hover:bg-(--ax-fill-2)", s.id === value && "bg-(--ax-fill-2)")}>
                 <span className="flex items-center gap-1.5 text-sm">
                   <span className={cn("min-w-0 flex-1", s.best && "font-semibold text-rose-600 dark:text-rose-400")}>{s.name}</span>
-                  {s.on === "guard" && <ShieldHalf className="size-3.5 shrink-0 text-(--ax-sub)" aria-label="減傷 (不影響傷害)" />}
+                  {s.on === "guard" && <ShieldHalf className="size-3.5 shrink-0 text-(--ax-sub)" aria-label="減傷" />}
                   {s.id === value && <Check className="size-4 shrink-0" />}
                 </span>
                 <span className="mt-0.5 block text-xs leading-snug text-(--ax-sub)">{s.desc}</span>

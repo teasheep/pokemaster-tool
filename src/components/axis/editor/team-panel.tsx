@@ -53,7 +53,7 @@ export function TeamPanel({ team, catalogById, enginePairs, editable, importing,
   const gearBtn = team.length > 0 && <GearSetButton set={rest.gearSet} onClick={rest.onGear} className={row ? "self-center" : "-ml-1.5"} />;
   return (
     <section aria-label="隊伍" className={cn(row ? "flex items-center gap-2" : "", className)}>
-      {!row && gearBtn && <div className="flex items-center gap-2 pb-2 text-xs text-(--ax-sub)">{gearBtn}裝備 · 三對共用</div>}
+      {!row && gearBtn && <div className="flex items-center gap-2 pb-2 text-xs text-(--ax-sub)">{gearBtn}裝備</div>}
       <ul className={cn(row ? "grid min-w-0 flex-1 grid-cols-3" : "divide-y divide-(--ax-line)")}>
         {[0, 1, 2].map((k) => {
           const p = team[k];
@@ -89,7 +89,7 @@ export function TeamPanel({ team, catalogById, enginePairs, editable, importing,
           type="button"
           disabled={importing}
           onClick={onImport}
-          title="帶入我的練度 (照我在「拍組」頁記的寶數 / 星數 / 等級 / 石盤 / EX 體系 / 潛能)"
+          title="帶入我的練度"
           aria-label="帶入我的練度"
           className={cn(
             "flex shrink-0 items-center justify-center gap-1.5 rounded-xl text-sm text-(--ax-sub) transition-colors duration-150 hover:bg-(--ax-fill-2) hover:text-foreground disabled:opacity-40",
@@ -116,7 +116,7 @@ function PairChip({ k, p, rec, e, common, general, orders, gridIssues, editable,
   const issue = gridIssues?.find((g) => g.actor === k);
   return (
     <div className="group/pc flex min-w-0 items-center gap-2">
-      <button type="button" onClick={() => onOpenPair(k)} title={`${e?.name ?? rec?.trainerNameZh ?? p.id} —— 練度 / 石盤 / 潛能`} className="shrink-0 rounded-[18%] transition-transform duration-150 hover:scale-105 active:scale-95">
+      <button type="button" onClick={() => onOpenPair(k)} title={e?.name ?? rec?.trainerNameZh ?? p.id} className="shrink-0 rounded-[18%] transition-transform duration-150 hover:scale-105 active:scale-95">
         <PairFace rec={rec} rarity={st?.currentRarity} className="size-10" />
       </button>
       <div className="min-w-0 flex-1">
@@ -128,7 +128,7 @@ function PairChip({ k, p, rec, e, common, general, orders, gridIssues, editable,
             type="button"
             disabled={!editable || order === 1}
             onClick={() => onOrder(k)}
-            title={order === 1 ? "敵方單體攻擊先打這一對" : "點一下設為迎擊 1"}
+            title={order === 1 ? "迎擊 1" : "設為迎擊 1"}
             className={cn(
               "shrink-0 rounded px-1 py-px text-[10px] leading-none tabular-nums transition-[opacity,background-color] disabled:cursor-default",
               order === 1 ? "bg-(--ax-fill-3) font-semibold text-foreground" : "text-(--ax-sub) opacity-0 hover:bg-(--ax-fill-3) group-hover/pc:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100",
@@ -137,7 +137,7 @@ function PairChip({ k, p, rec, e, common, general, orders, gridIssues, editable,
             迎擊 {order}
           </button>
           {issue && (
-            <button type="button" onClick={() => onOpenPair(k, "grid")} title="石盤不合目前練度, 分數偏高 —— 點開看是哪幾格" aria-label="石盤不合目前練度" className="shrink-0 text-amber-600 dark:text-amber-400">
+            <button type="button" onClick={() => onOpenPair(k, "grid")} title="石盤不合練度" aria-label="石盤不合練度" className="shrink-0 text-amber-600 dark:text-amber-400">
               <TriangleAlert className="size-3.5" />
             </button>
           )}
@@ -155,7 +155,7 @@ function PairChip({ k, p, rec, e, common, general, orders, gridIssues, editable,
 /** 這一對的練度還是引擎預設 (= 最高練度; 沒設過也沒帶入) —— 不標的話「最高」跟「我的練度」看起來一模一樣 (2026-12-12 使用者:「帶入我的練度以後 其實還是會跳成最高練度」) */
 function DefaultMark() {
   return (
-    <span className="inline-flex shrink-0 text-(--ax-faint)" title="練度照預設 (最高練度) —— 按「帶入我的練度」或點頭像自己設" aria-label="練度照預設">
+    <span className="inline-flex shrink-0 text-(--ax-faint)" title="預設: 最高練度" aria-label="預設練度">
       <CircleDashed className="size-3.5" />
     </span>
   );
@@ -170,7 +170,7 @@ function PairCell({
       <button
         type="button"
         onClick={() => onOpenPair(k)}
-        title={`${e?.name ?? rec?.trainerNameZh ?? p.id} —— 練度 / 石盤 / 潛能 / 裝備`}
+        title={e?.name ?? rec?.trainerNameZh ?? p.id}
         className="-mx-1.5 flex w-[calc(100%+0.75rem)] min-w-0 items-center gap-2.5 rounded-xl p-1.5 text-left transition-colors duration-150 hover:bg-(--ax-fill)"
       >
         <PairFace rec={rec} rarity={st?.currentRarity} className="size-11" />

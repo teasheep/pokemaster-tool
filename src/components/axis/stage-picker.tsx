@@ -260,7 +260,7 @@ export function StagePicker({
                           key={n}
                           active={r === n}
                           onClick={() => setRound(n)}
-                          title={stage.dataRounds && n > stage.dataRounds ? `${roundLabel(n)}: 沒有官方資料, 血量與分數照引擎推測` : undefined}
+                          title={stage.dataRounds && n > stage.dataRounds ? `${roundLabel(n)} 推測` : undefined}
                         >
                           <span className="tabular-nums">{roundLabel(n)}</span>
                           {stage.dataRounds && n > stage.dataRounds ? <span className="text-[10px] opacity-60">*</span> : null}

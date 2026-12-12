@@ -39,7 +39,7 @@ export function PairBar({
           <button
             type="button"
             onClick={() => onOpen("grid")}
-            title={`石盤不合目前練度, 分數偏高 —— 點開看是哪幾格${issue.used > issue.energy ? `\n能量 ${issue.used} / ${issue.energy}` : ""}`}
+            title={`石盤不合練度${issue.used > issue.energy ? `\n能量 ${issue.used} / ${issue.energy}` : ""}`}
             aria-label="石盤不合目前練度"
             className="grid size-7 shrink-0 place-items-center rounded-md text-amber-600 hover:bg-(--ax-fill-2) dark:text-amber-400 pointer-coarse:size-10"
           >
@@ -50,7 +50,7 @@ export function PairBar({
           type="button"
           disabled={!editable || order === 1}
           onClick={onOrder}
-          title={order === 1 ? "敵方單體攻擊先打這一對" : "點一下設為迎擊 1"}
+          title={order === 1 ? "迎擊 1" : "設為迎擊 1"}
           className={cn(
             "h-6 shrink-0 rounded-full px-2 text-[11px] tabular-nums transition-colors disabled:cursor-default pointer-coarse:h-9",
             order === 1 ? "bg-(--ax-fill-2) font-semibold text-foreground" : "text-(--ax-sub) hover:bg-(--ax-fill-3) hover:text-foreground",

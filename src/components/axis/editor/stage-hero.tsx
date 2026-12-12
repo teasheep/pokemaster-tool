@@ -100,8 +100,9 @@ export function StageHero({
             <span className="flex max-w-[11rem] items-center gap-1 text-xs text-destructive"><TriangleAlert className="size-3.5 shrink-0" />{error}</span>
           ) : result && doc.script.length ? (
             <>
-              <div className={cn("flex items-center justify-end gap-1.5 text-[1.35rem] font-semibold tabular-nums leading-none tracking-tight transition-opacity duration-200 lg:text-[1.6rem]", computing && "opacity-50")}>
-                {computing && <Loader2 className="size-3.5 animate-spin text-(--ax-faint)" />}
+              {/* 算的期間: 分數照舊 (不淡), 旁邊一顆小轉圈 —— 絕對定位, 出現 / 消失時分數不會被推 (原本插在前面, 每點一招分數左右晃一下) */}
+              <div className="relative flex items-center justify-end text-[1.35rem] font-semibold tabular-nums leading-none tracking-tight lg:text-[1.6rem]">
+                {computing && <Loader2 aria-label="計算中" className="absolute -left-5 top-1/2 size-3.5 -translate-y-1/2 animate-spin text-(--ax-faint)" />}
                 <Tween values={result.lo != null && result.hi != null ? [result.lo, result.hi] : scaleRange(result.score, result.rows)} />
               </div>
               <div className="mt-1 flex items-center justify-end gap-2.5 text-[11px] tabular-nums leading-tight text-(--ax-sub)">
@@ -114,7 +115,7 @@ export function StageHero({
               </div>
             </>
           ) : (
-            <span className="text-xs text-(--ax-sub)">{doc.team.length ? "點招式開始排" : "先挑拍組"}</span>
+            <span className="text-xs text-(--ax-sub)">{doc.team.length ? "還沒有出招" : "先挑拍組"}</span>
           )}
         </div>
         {action && <div className="-mr-1.5 shrink-0">{action}</div>}
@@ -139,13 +140,13 @@ export function StageHero({
         <div className="mt-1 flex min-w-0 items-center gap-x-3 text-[11px] lg:pl-14">
           {opening}
           {result?.gridIssues?.length ? (
-            <span className="flex shrink-0 items-center gap-1 text-amber-800 dark:text-amber-300" title={["石盤不合目前練度，分數偏高", ...result.gridIssues.map((x) => x.errors.join("\n"))].join("\n")}>
+            <span className="flex shrink-0 items-center gap-1 text-amber-800 dark:text-amber-300" title={["石盤不合練度", ...result.gridIssues.map((x) => x.errors.join("\n"))].join("\n")}>
               <TriangleAlert className="size-3.5" />
-              <span className="max-lg:sr-only">石盤不合目前練度，分數偏高</span>
+              <span className="max-lg:sr-only">石盤不合練度</span>
             </span>
           ) : null}
           {followsVideoEnemy(doc) ? (
-            <span className="inline-flex shrink-0 items-center gap-1 text-(--ax-sub)" title="敵方的出招照影片 (改了我方的出招之後, 敵方改照 AI)">
+            <span className="inline-flex shrink-0 items-center gap-1 text-(--ax-sub)">
               <Clapperboard className="size-3.5" />
               <span className="max-lg:sr-only">敵方照影片</span>
             </span>

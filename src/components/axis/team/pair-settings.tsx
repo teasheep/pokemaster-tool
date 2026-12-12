@@ -6,7 +6,7 @@
 //   隊伍那一格下面的小圖示 (潛能 / 石盤 / 裝備) 點了直接開到那一頁; 點卡片開「練度」
 //   練度的欄位與下拉照拍組側板 (components/pair-edit-panel.tsx) —— 寶數與超覺醒同一個下拉、星數從原始星級升到 6★EX、
 //   等級 / 拍檔石盤 / EX 體系; 石盤格子沒改過 = 引擎的預設 (pairs[k].grid)
-//   值一律「使用者改過的 > 引擎預設」; 改過的那一頁分頁上有一個點, 頁裡有「預設」可以退回去
+//   值一律「使用者改過的 > 引擎預設」; 改過的那一頁分頁上有一個點, 分頁那一排右邊的「預設」退回去
 import { Repeat, RotateCcw, Trash2 } from "lucide-react";
 
 import { cardImageUrl } from "@/components/sync-pair-card";
@@ -57,6 +57,8 @@ export function PairDialog({ open, onOpenChange, tab, onTab, ...p }: PairSetting
   const { rec, axis, engine, editable } = p;
   const state = axis.state ?? engine?.state ?? null;
   const changed: Record<PairTab, boolean> = { level: !!axis.state, grid: !!axis.grid, potential: axis.potential !== undefined };
+  // 「預設」(退回引擎的) 一律在分頁那一排的右邊: 沒改過 = 隱形但佔位 —— 改的那一下不會把下面整塊往下推 (原本是每一頁最上面多一行「照預設 (引擎給的練度)」)
+  const reset = () => p.onPair(tab === "level" ? { state: null } : tab === "grid" ? { grid: null } : { potential: undefined });
   return (
     <AxisDialog
       open={open}
@@ -79,13 +81,21 @@ export function PairDialog({ open, onOpenChange, tab, onTab, ...p }: PairSetting
         </div>
       }
       bar={
-        <div role="tablist" aria-label="設定" className={segTrack}>
+        <div className="flex items-center gap-2">
+        <div role="tablist" aria-label="設定" className={cn(segTrack, "min-w-0 flex-1")}>
           {PAIR_TABS.map(([k, label]) => (
             <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => onTab(k)} className={segItem(tab === k)}>
               {label}
-              {changed[k] && <span className="size-1.5 rounded-full bg-amber-500" aria-label="改過" title="改過 (跟預設不一樣)" />}
+              {changed[k] && <span className="size-1.5 rounded-full bg-amber-500" aria-label="改過" title="改過" />}
             </button>
           ))}
+        </div>
+          {editable && (
+            <button type="button" onClick={reset} disabled={!changed[tab]} aria-hidden={!changed[tab]}
+              className={cn("inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs text-(--ax-sub) hover:bg-(--ax-fill-3) hover:text-foreground pointer-coarse:min-h-10", !changed[tab] && "invisible")}>
+              <RotateCcw className="size-3.5" />預設
+            </button>
+          )}
         </div>
       }
     >
@@ -102,22 +112,6 @@ function HeadAct({ onClick, danger, children }: { onClick: () => void; danger?: 
       className={cn("inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-(--ax-sub) transition-colors hover:bg-(--ax-fill-3) pointer-coarse:min-h-10", danger ? "hover:text-destructive" : "hover:text-foreground")}>
       {children}
     </button>
-  );
-}
-
-/** 每一頁最上面: 左邊一句狀態, 右邊「預設」(改過才有) */
-function PanelHead({ note, onReset }: { note?: React.ReactNode; onReset?: () => void }) {
-  if (!note && !onReset) return null;
-  return (
-    <div className="mb-3 flex min-h-8 items-center gap-2 text-xs text-(--ax-sub)">
-      <span className="min-w-0 flex-1">{note}</span>
-      {onReset && (
-        <button type="button" onClick={onReset} title="退回引擎的預設值"
-          className="inline-flex items-center gap-1 rounded-md px-2 py-1 hover:bg-(--ax-fill-3) hover:text-foreground pointer-coarse:min-h-10">
-          <RotateCcw className="size-3.5" />預設
-        </button>
-      )}
-    </div>
   );
 }
 
@@ -145,12 +139,11 @@ function NumSelect({ value, options, onChange, disabled, label, text }: {
   );
 }
 
-function LevelPanel({ rec, axis, editable, onPair, state }: PairSettingsProps & { state: PairState | null }) {
+function LevelPanel({ rec, editable, onPair, state }: PairSettingsProps & { state: PairState | null }) {
   const setState = (change: Partial<PairState>) => state && onPair({ state: nextState(state, change, rec) });
   const exRoleKey = roleAssetToRole(rec.exRole);
   return (
     <>
-      <PanelHead note={axis.state ? "自己設的" : "照預設 (引擎給的練度)"} onReset={editable && axis.state ? () => onPair({ state: null }) : undefined} />
       {state ? (
         <div className="grid grid-cols-2 gap-3">
           <Field label="寶數 / 超覺醒">
@@ -170,7 +163,7 @@ function LevelPanel({ rec, axis, editable, onPair, state }: PairSettingsProps & 
               disabled={!editable} onChange={(v) => setState({ syncGrid: v })} />
           </Field>
           {rec.hasExRole ? (
-            <Field label={`EX 體系${exRoleKey ? `（${ROLE_LABELS[exRoleKey]}）` : ""}`}>
+            <Field label="EX 體系">
               <button type="button" disabled={!editable || state.currentRarity < 6} aria-pressed={state.exRoleEnabled}
                 title={state.currentRarity < 6 ? "要 6★EX 才能解鎖" : undefined}
                 onClick={() => setState({ exRoleEnabled: !state.exRoleEnabled })}
@@ -180,7 +173,7 @@ function LevelPanel({ rec, axis, editable, onPair, state }: PairSettingsProps & 
                 )}>
                 {rec.exRole ? (
                   // eslint-disable-next-line @next/next/no-img-element -- 站內小圖一律原生 img
-                  <img src={`/reference/ui/${rec.exRole}.webp`} alt="" className={cn("h-4 w-auto shrink-0", !state.exRoleEnabled && "opacity-50 grayscale")} />
+                  <img src={`/reference/ui/${rec.exRole}.webp`} alt={exRoleKey ? ROLE_LABELS[exRoleKey] : ""} title={exRoleKey ? ROLE_LABELS[exRoleKey] : undefined} className={cn("h-4 w-auto shrink-0", !state.exRoleEnabled && "opacity-50 grayscale")} />
                 ) : null}
                 <span>{state.exRoleEnabled ? "已解鎖" : "未解鎖"}</span>
               </button>
@@ -200,17 +193,11 @@ function GridPanel({ rec, axis, engine, editable, onPair, state }: PairSettingsP
   const grid = useGridBoard(rec.pairId, state?.bonusLevel ?? null);
   return (
     <>
-      {/* 「預設」跟能量 / 清空同一行 (多一行說明只是空白; 改過沒有看分頁上的點) */}
+      {/* 「預設」在分頁那一排 (三頁同一個位置); 改過沒有看分頁上的點 */}
       {state && grid.board ? (
         <GridBoardView cells={grid.board.cells} bonusLevel={state.bonusLevel} cap={gridCap(gridOf(state))} editable={editable} sticky="dialog" academy={grid.board.academy}
           picked={manualOf(grid.board.cells, axis.grid ?? engine?.grid ?? [])}
-          onChange={(g) => onPair({ grid: g })}
-          aside={editable && axis.grid ? (
-            <button type="button" onClick={() => onPair({ grid: null })} title="退回引擎的預設點法"
-              className="inline-flex items-center gap-1 rounded-md px-2 py-1 hover:bg-(--ax-fill-3) hover:text-foreground pointer-coarse:min-h-11">
-              <RotateCcw className="size-3.5" />預設
-            </button>
-          ) : null} />
+          onChange={(g) => onPair({ grid: g })} />
       ) : grid.error ? (
         <p className="py-6 text-center text-sm text-(--ax-sub)">{grid.error}</p>
       ) : (
@@ -223,7 +210,6 @@ function GridPanel({ rec, axis, engine, editable, onPair, state }: PairSettingsP
 function PotentialPanel({ axis, engine, common, general, editable, onPair }: PairSettingsProps) {
   return (
     <>
-      <PanelHead note={axis.potential !== undefined ? "自己選的" : "照預設"} onReset={editable && axis.potential !== undefined ? () => onPair({ potential: undefined }) : undefined} />
       {engine ? (
         <PotentialSelect alwaysOpen value={effPotential(axis, engine)} common={common} special={engine.special} general={general} editable={editable}
           onChange={(v) => onPair({ potential: v })} />

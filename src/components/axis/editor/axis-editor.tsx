@@ -31,6 +31,7 @@ import { defaultOrders, modeOf, type AxisDoc, type AxisPair } from "@/lib/axis/d
 import type { Cmd, EnginePair, EngineResult, EngineStageInfo } from "@/lib/axis/engine-types";
 import { createAxis, deleteAxis, setAxisShares, updateAxis, VISIBILITY_LABELS, type AxisRow } from "@/lib/axis/rows";
 import { insertCmd, removePair, replacePair } from "@/lib/axis/spans";
+import { alignResult, alignScript, optimisticAvail, pendingBefore } from "@/lib/axis/stale";
 import { aimAt, liveAim, withAim } from "@/lib/axis/target";
 import { createClient } from "@/lib/supabase/client";
 import { foeCarryParts } from "@/lib/axis/carry";
@@ -139,6 +140,8 @@ export function AxisEditor({
   }, [row.mine, travel]);
   const [meta, setMeta] = useState<Meta>({ title: row.title, visibility: row.visibility, shares: row.shares, note: row.note, videoUrl: row.videoUrl });
   const [calc, setCalc] = useState<Computed>(initial);
+  /** 這份結果是哪一份軸算出來的 (引擎還在算時, 舊結果照「哪一招還是同一招」對到現在的軸上: lib/axis/stale.ts) */
+  const [calcDoc, setCalcDoc] = useState<AxisDoc>(row.doc);
   const [computing, setComputing] = useState(false);
   const [info, setInfo] = useState<EngineStageInfo | null>(null);
   const changeMeta = (p: Partial<Meta>) => {
@@ -155,20 +158,27 @@ export function AxisEditor({
     if (!touched.current || !loggedIn) return;
     const my = ++seq.current;
     setComputing(true);
+    // 合併 80ms (原本 300ms: 點一招到看到結果的 1.2 秒裡有 0.3 秒是白等) —— 連點時新的一次出去, 舊的那一趟直接取消
+    const ac = new AbortController();
     const t = setTimeout(async () => {
       try {
-        const r = await fetch("/api/axis/run", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ doc }) });
+        const r = await fetch("/api/axis/run", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ doc }), signal: ac.signal });
         const j = (await r.json()) as Computed & { error?: string };
         if (my !== seq.current) return;
-        setCalc(r.ok ? { pairs: j.pairs ?? [], result: j.result ?? null } : { ...calc, error: j.error ?? `計算失敗 (${r.status})` });
+        if (r.ok) {
+          setCalc({ pairs: j.pairs ?? [], result: j.result ?? null });
+          setCalcDoc(doc);
+        } else setCalc((c) => ({ ...c, error: j.error ?? `計算失敗 (${r.status})` }));
       } catch (e) {
-        if (my === seq.current) setCalc((c) => ({ ...c, error: String((e as Error)?.message ?? e) }));
+        if (my === seq.current && (e as Error)?.name !== "AbortError") setCalc((c) => ({ ...c, error: String((e as Error)?.message ?? e) }));
       } finally {
         if (my === seq.current) setComputing(false);
       }
-    }, 300);
-    return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, 80);
+    return () => {
+      clearTimeout(t);
+      ac.abort();
+    };
   }, [doc, loggedIn]);
 
   // 這一關的資訊 (潛能 / 裝備選項; 隊伍設定用)
@@ -227,14 +237,24 @@ export function AxisEditor({
   }, []);
 
   const pairsOk = calc.pairs.length === doc.team.length && calc.pairs.every((p, k) => p.id === doc.team[k].id);
+  // 引擎還在算: 舊結果對到現在的軸 (沒動到的列照舊有數字, 新加 / 改過的那幾招 = 還沒算); 算完就是引擎的
+  const view = useMemo(() => alignResult(calc.result, calcDoc, doc), [calc.result, calcDoc, doc]);
+  const toOld = useMemo(() => alignScript(calcDoc.script, doc.script), [calcDoc.script, doc.script]);
+  /** 畫面上的結果還不是這一份軸的 —— 按下去那一刻就是 true (computing 要等 effect 跑過才變, 晚一個 frame: 新的一列先長出來、灰條下一個 frame 才補上 = 那一列長高一下) */
+  const behind = computing || (calcDoc.script !== doc.script && !calc.error);
 
   // 下一招接在哪裡 + 那一刻的狀態 (出招鍵照這個亮 / 暗、寫倒數)
   const at = sel == null ? doc.script.length : Math.min(sel + 1, doc.script.length);
   const pad = useMemo<PadState>(() => {
-    const r = calc.result;
+    const r = view;
     const rowAt = r?.rows.find((x) => x.i === at) ?? null;
     const atEnd = at >= doc.script.length;
-    const avail = rowAt?.avail ?? (atEnd ? (doc.script.length ? r?.end.avail : r?.start) : null) ?? null;
+    // 剛按的那幾招還沒算: 從它們前面那一刻的狀態, 照它們扣掉次數 / 計量槽 / 拍招 (按下去那一刻出招鍵就對, 不用等引擎)
+    const pend = pendingBefore(toOld, at);
+    const first = pend[0] ?? at;
+    const baseEnd = atEnd && (first === 0 ? calcDoc.script.length === 0 : toOld[first - 1] === calcDoc.script.length - 1);
+    const base = rowAt?.avail ?? (baseEnd ? (calcDoc.script.length ? r?.end.avail : r?.start) : null) ?? null;
+    const avail = optimisticAvail(base, pend.map((i) => doc.script[i]!));
     const used = new Map<string, number>();
     for (const c of doc.script.slice(0, at)) if (!c.sync && c.moveId != null) used.set(`${c.actor}:${c.moveId}`, (used.get(`${c.actor}:${c.moveId}`) ?? 0) + 1);
     return {
@@ -244,9 +264,9 @@ export function AxisEditor({
       used,
       t: avail?.t ?? rowAt?.t ?? null,
       limit: r?.limit ?? 180_000,
-      stale: computing,
+      stale: behind,
     };
-  }, [calc.result, at, doc.script, computing]);
+  }, [view, at, doc.script, behind, toOld, calcDoc.script.length]);
 
 
   const fork = async () => {
@@ -274,7 +294,7 @@ export function AxisEditor({
     name: (gymFoes[i] ? gymFoes[i].pokemon || gymFoes[i].trainer : "") || hero.foes?.[i] || (nFoes === 1 ? hero.boss.replace(/^VS\s*/, "") : "") || `第 ${i + 1} 隻`,
   }));
   // 這一刻的場上狀態 (= 出招鍵的那一刻)
-  const live = useMemo(() => liveStateAt(calc.result, pad.avail, pad.t ?? (at === 0 ? 0 : null), at, nFoes, doc.team.length, modeOf(doc.dcId) === "strong"), [calc.result, pad.avail, pad.t, at, nFoes, doc.team.length, doc.dcId]);
+  const live = useMemo(() => liveStateAt(view, pad.avail, pad.t ?? (at === 0 ? 0 : null), at, nFoes, doc.team.length, modeOf(doc.dcId) === "strong"), [view, pad.avail, pad.t, at, nFoes, doc.team.length, doc.dcId]);
 
   // 目標 (2026-12-12 使用者:「攻擊招式要可以選打對面哪一隻欸」): 照遊戲先點對手 = 之後的單體招式打牠 (lib/axis/target.ts)
   //   沒點過 = 前面最後一招單體招式打的那隻 (遊戲裡選了就一直是牠); 點了只記在「這個位置」—— 換到別的位置 (選了別的招) 就回到照軸推的
@@ -364,10 +384,11 @@ export function AxisEditor({
             │                               │ (空)               │
             │                               │ 出招鍵 (三對並排)  │
             └───────────────────────────────┴────────────────────┘
+          桌機一律到畫面底, 不設高度上限 —— 原本 max-h 64rem, 高的螢幕 (1440p) 下面空一塊 207px + 頁尾 (12/12 使用者:「底部的空間我覺得蠻大的 … 空著一塊bottom不知道是什麼意思」)
           DOM 順序 = 手機的順序; 桌機只靠 grid 的位置排, 兩邊同一份元件 */}
       <section
         aria-label="排軸"
-        className="axis-ui -mt-1 flex h-[calc(100dvh-7.5rem-env(safe-area-inset-bottom))] min-h-[30rem] flex-col overflow-hidden sm:-mt-3 sm:h-[calc(100dvh-5.5rem)] lg:grid lg:h-[calc(100dvh-5rem)] lg:max-h-[64rem] lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-rows-[auto_auto_minmax(0,1fr)_auto] xl:grid-cols-[30rem_minmax(0,1fr)]"
+        className="axis-ui -mt-1 flex h-[calc(100dvh-7.5rem-env(safe-area-inset-bottom))] min-h-[30rem] flex-col overflow-hidden sm:-mt-3 sm:h-[calc(100dvh-5.5rem)] lg:grid lg:h-[calc(100dvh-5rem)] lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-rows-[auto_auto_minmax(0,1fr)_auto] xl:grid-cols-[30rem_minmax(0,1fr)]"
       >
         <div className="flex shrink-0 flex-col lg:col-span-2 lg:row-start-1">
         <StageHero
@@ -375,7 +396,7 @@ export function AxisEditor({
           title={customTitle}
           result={calc.result}
           error={calc.error}
-          computing={computing}
+          computing={behind}
           doc={doc}
           showHp={false}
           // 右上角: 匯出圖卡 (mango) + 分享 / 複製一份
@@ -420,7 +441,7 @@ export function AxisEditor({
                 type="button"
                 data-axis="opening"
                 onClick={() => setOpeningOpen(true)}
-                title={carryParts.length || doc.cheer ? [doc.cheer ? "聲援" : "", ...carryParts].filter(Boolean).join("\n") : "開場狀態 (接力 / 聲援)"}
+                title={carryParts.length || doc.cheer ? [doc.cheer ? "聲援" : "", ...carryParts].filter(Boolean).join("\n") : "開場狀態"}
                 className={cn(
                   "-mx-1.5 -my-1 inline-flex min-h-7 max-w-full min-w-0 items-center gap-2 rounded-md px-1.5 py-1 text-[11px] transition-colors hover:bg-(--ax-fill-3) pointer-coarse:min-h-10",
                   carryParts.length || doc.cheer ? "text-foreground" : "text-(--ax-sub)",
@@ -483,7 +504,7 @@ export function AxisEditor({
         {/* 桌機: 右邊中間 = 選中那一招的細節 (AxisList 用 portal 畫進來); 沒選 = 三對各打了幾成 */}
         <div className="relative min-h-0 max-lg:hidden lg:col-start-2 lg:row-start-3 lg:border-l lg:border-(--ax-line) lg:pl-1">
           {sel == null && (
-            <TeamShare team={doc.team} catalogById={catalogById} pairs={enginePairs} result={doc.script.length ? calc.result : null} stale={computing} onOpenPair={(k) => openPair(k)} />
+            <TeamShare team={doc.team} catalogById={catalogById} pairs={enginePairs} result={doc.script.length ? calc.result : null} onOpenPair={(k) => openPair(k)} />
           )}
           <div ref={setInspector} className={cn("absolute inset-0", sel == null && "pointer-events-none")} />
         </div>
@@ -494,9 +515,9 @@ export function AxisEditor({
             <AxisList
               doc={doc}
               pairs={pairsOk ? calc.pairs : []}
-              result={calc.result}
+              result={view}
               info={info}
-              stale={computing}
+              stale={behind}
               catalogById={catalogById}
               editable={editable}
               sel={sel}
@@ -507,7 +528,7 @@ export function AxisEditor({
             />
           ) : (
             <div className="grid h-full min-h-24 place-items-center p-6 text-center text-sm text-(--ax-sub)">
-              {!editable ? "還沒有出招" : doc.team.length ? "點招式, 一招一招排出來" : "先挑三對拍組"}
+              {!editable || doc.team.length ? "還沒有出招" : "先挑拍組"}
             </div>
           )}
         </div>
@@ -544,7 +565,7 @@ export function AxisEditor({
               <button
                 type="button"
                 onClick={() => setToolsOpen(true)}
-                title="隊伍: 三對的練度 / 潛能 / 石盤 / 裝備 / 迎擊"
+                title="隊伍"
                 className="inline-flex h-8 items-center gap-1 rounded-lg px-2 transition-colors duration-150 hover:bg-(--ax-fill-2) hover:text-foreground pointer-coarse:h-10 lg:hidden"
               >
                 <Users className="size-3.5" />
@@ -667,13 +688,13 @@ export function AxisEditor({
 }
 
 /** 桌機右邊中間沒選招式時: 三對各打了全隊幾成 (= 原本擠在隊伍那一條的小長條, 2026-12-12 搬來這裡, 上面那一條只留設定) */
-function TeamShare({ team, catalogById, pairs, result, stale, onOpenPair }: {
-  team: AxisPair[]; catalogById: Map<string, ClientPairRecord>; pairs: EnginePair[] | null; result: EngineResult | null; stale: boolean; onOpenPair: (k: number) => void;
+function TeamShare({ team, catalogById, pairs, result, onOpenPair }: {
+  team: AxisPair[]; catalogById: Map<string, ClientPairRecord>; pairs: EnginePair[] | null; result: EngineResult | null; onOpenPair: (k: number) => void;
 }) {
   if (!team.length || !result || !(result.score > 0)) return null;
   const syncs = result.rows.filter((r) => r.sync).length;
   return (
-    <div className={cn("ax-swap-in scroll-fade mx-auto flex h-full w-full max-w-xl flex-col justify-center overflow-y-auto px-5 py-2 transition-opacity duration-200", stale && "opacity-50")}>
+    <div className="ax-swap-in scroll-fade mx-auto flex h-full w-full max-w-xl flex-col justify-center overflow-y-auto px-5 py-2">
       {team.map((p, k) => {
         const rec = catalogById.get(p.id);
         const v = result.perActor[k] ?? 0;
@@ -715,8 +736,7 @@ function AxisFootnotes({ note, loginHref, className }: { note: string | null | u
       {note && <p className="whitespace-pre-wrap rounded-xl border bg-card px-3 py-2 text-sm">{note}</p>}
       {loginHref && (
         <p className="px-1 text-center text-sm text-(--ax-sub)">
-          <Link href={loginHref} className="text-primary hover:underline">登入</Link>
-          後可以複製一份自己改
+          <Link href={loginHref} className="text-primary hover:underline">登入</Link>後複製一份
         </p>
       )}
     </div>

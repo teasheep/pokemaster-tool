@@ -121,7 +121,7 @@ export function PotentialSelect({ value, common, special, general, onChange, edi
               <button key={t} type="button" role="tab" aria-selected={activeTab === t} disabled={t === "special" && !specials.length} onClick={() => setTab(t)}
                 className={segItem(activeTab === t)}>
                 <CookieIcon src={iconOf(t === "special" ? (specials[0]?.kind ?? "exclusive") : "red")} className="h-5 w-5" />
-                {t === "special" ? `特殊潛能${specials.length ? "" : "（無）"}` : "一般潛能"}
+                {t === "special" ? "特殊潛能" : "一般潛能"}
               </button>
             ))}
           </div>
@@ -133,7 +133,6 @@ export function PotentialSelect({ value, common, special, general, onChange, edi
                   <p className="flex items-center gap-1 px-1 text-xs font-medium text-(--ax-sub)">
                     <CookieIcon src={iconOf(g.kind)} className="h-5 w-5" />
                     {specialHeading(g)}
-                    {g.options.length > 1 ? "（隨機其一）" : ""}
                   </p>
                   {g.options.map((o) => (
                     <OptionRow key={o.id} name={o.name} desc={o.desc} icon={null} selected={value === o.id} onClick={() => pick(o.id)} />

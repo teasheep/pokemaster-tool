@@ -104,15 +104,15 @@ export function useImportMine({ team, enginePairs, byId, common, general, onPair
         n++;
       });
       const notes = [
-        missing.length ? `收藏裡沒有 (照預設練度)：${missing.join("、")}` : "",
-        noLevel.length ? `收藏沒設等級 (照 Lv${DEFAULT_STATE.level})：${noLevel.join("、")}` : "",
-        noPot ? "潛能等算完再按一次才帶得進來" : "",
+        missing.length ? `照預設：${missing.join("、")}` : "",
+        noLevel.length ? `照 Lv${DEFAULT_STATE.level}：${noLevel.join("、")}` : "",
+        noPot ? "潛能還沒帶入" : "",
       ].filter(Boolean);
       if (n) toast.success(`帶入 ${n} 對的練度`, notes.length ? { description: notes.join("\n") } : undefined);
-      else toast.info("收藏裡沒有這幾對", { description: "練度照預設 (最高練度); 先到「拍組」把有的點亮" });
+      else toast.info("收藏裡沒有這幾對");
     } catch (e) {
       const msg = e instanceof Error ? e.message : "";
-      toast.error("帶入失敗", { description: /[一-鿿]/.test(msg) ? msg : "網路或連線問題, 請再試一次" });
+      toast.error("帶入失敗", { description: /[一-鿿]/.test(msg) ? msg : "連線失敗" });
     } finally {
       setImporting(false);
     }

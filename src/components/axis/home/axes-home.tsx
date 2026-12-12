@@ -166,7 +166,7 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, trainerNam
             ))}
           </List>
         ) : (
-          <Empty>還沒有 —— 按「新增軸」選一關開始排</Empty>
+          <Empty>還沒有</Empty>
         )}
       </Section>
 

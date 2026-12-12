@@ -337,6 +337,57 @@
     animation: fade-in 0.15s ease both;
   }
 }
+/* 出招鍵 (2026-12-12 第四輪 使用者:「招式顏色超醜」「拍招…能不能是有個六角的外框 然後其他四招是切一個斜角跟他切齊的樣式」)
+   一對 = 2×2 四招 + 正中間一顆正六角 (平頂, 跟遊戲的拍招一樣); 四格相接的地方就是六角的中心, 中間不再多一欄
+   每一格靠六角的那一角切掉: 切口 = 六角往外推一條縫 (--g) 之後落在這一格裡的部分 (平邊一段 + 斜邊一段), 所以四格跟六角處處隔一樣寬的縫
+     --r 六角外接圓半徑 / --g 縫; --nh 切口高 = .866r + .5g / --lx 平邊那段的寬 = .5r + .077g / --bx 斜邊碰到底邊的位置 = r + .366g
+   尺寸跟著那一對的欄寬 (@container: 手機一欄 ~100px, 桌機 ~290px) */
+.ax-keys { --g: 3px; --r: 15px; position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--g); }
+@container (min-width: 8.5rem) { .ax-keys { --r: 16px; } }
+@container (min-width: 11rem) { .ax-keys { --g: 5px; --r: 20px; } }
+@container (min-width: 15rem) { .ax-keys { --g: 6px; --r: 23px; } }
+.ax-hex { width: calc(var(--r) * 2); height: calc(var(--r) * 1.732); }
+.ax-key {
+  --nh: calc(var(--r) * 0.866 + var(--g) * 0.5);
+  --lx: calc(var(--r) * 0.5 + var(--g) * 0.077);
+  --bx: calc(var(--r) + var(--g) * 0.366);
+  /* 次數那一行 (貼著切口的那一段高度) 要讓開多寬: 斜邊在那一行高度的位置 */
+  --mx: calc(var(--lx) * 0.45 + var(--bx) * 0.55);
+}
+.ax-key[data-c="tl"] { clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--nh)), calc(100% - var(--lx)) calc(100% - var(--nh)), calc(100% - var(--bx)) 100%, 0 100%); }
+.ax-key[data-c="tr"] { clip-path: polygon(0 0, 100% 0, 100% 100%, var(--bx) 100%, var(--lx) calc(100% - var(--nh)), 0 calc(100% - var(--nh))); }
+.ax-key[data-c="bl"] { clip-path: polygon(0 0, calc(100% - var(--bx)) 0, calc(100% - var(--lx)) var(--nh), 100% var(--nh), 100% 100%, 0 100%); }
+.ax-key[data-c="br"] { clip-path: polygon(var(--bx) 0, 100% 0, 100% 100%, 0 100%, 0 var(--nh), var(--lx) var(--nh)); }
+/* 招式的顏色 (--mv = 招式屬性 / 訓練家招式的藍綠, 元件給): 遊戲的出招盤是「深的屬性色 + 白字」
+   原本是 TYPE_HEX 直接平塗 (亮黃 / 亮綠 / 亮粉排在一起 = 使用者說的「超醜」)
+   → 色相照屬性, 亮度全部壓到同一階 (oklch L ≈ .5 → .4, 上亮下暗), 彩度略提: 十八個屬性排在一起深淺一致、白字都讀得到
+     往深色混 (color-mix) 會把黃 / 土黃混成橄欖綠, 所以用相對色只改亮度; 不支援相對色的瀏覽器退回 color-mix 那一行 */
+.ax-key-fill {
+  background: linear-gradient(to bottom, color-mix(in oklab, var(--mv) 62%, #1d2530), color-mix(in oklab, var(--mv) 46%, #121820));
+  background: linear-gradient(
+    to bottom,
+    oklch(from var(--mv) clamp(0.47, calc(l * 0.64), 0.57) min(calc(c * 1.15), 0.19) h),
+    oklch(from var(--mv) clamp(0.36, calc(l * 0.5), 0.44) min(calc(c * 1.05), 0.17) h)
+  );
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), inset 0 0 0 1px rgb(255 255 255 / 0.06);
+  color: rgb(255 255 255 / 0.96);
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.35);
+  &:hover { filter: brightness(1.08); }
+  &:active { filter: brightness(1.18); }
+}
+/* 現在不能按: 遊戲裡就是整顆暗下去 (灰掉 + 變暗; 原本是淡掉 = 米色底上一塊淺灰, 白字讀不到) */
+.ax-key-off { opacity: 0.85; filter: grayscale(0.8) brightness(0.62); &:hover, &:active { filter: grayscale(0.8) brightness(0.62); } }
+/* 數字換了 (引擎算完): 淡淡地浮上來 —— 只有真的變了的那幾個 (React key = 數字本身) */
+@keyframes ax-num-in {
+  from { opacity: 0.35; transform: translateY(2px); }
+  to { opacity: 1; transform: none; }
+}
+@utility ax-num-in {
+  animation: ax-num-in 0.22s var(--ax-ease) both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
 /* 選中的那一招底下那條「接在這裡」: 從左邊畫出來 */
 @keyframes ax-grow {
   from { transform: scaleX(0); }

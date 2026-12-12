@@ -39,8 +39,21 @@ describe("出招鍵照遊戲", () => {
     expect(pad).not.toMatch(/rounded-\[9px\] bg-\(--ax-fill-2\)/);
   });
   it("拍招六角在四招正中間 (不在名字旁邊)", () => {
-    expect(pad).toMatch(/col-start-2 row-span-2 row-start-1/);
     expect(pad).toMatch(/sync=\{e && <SyncHex/);
+  });
+  // 第四輪 (12/12 使用者:「拍招擺在中間一定要那麼寬那麼醜嗎? 能不能是有個六角的外框 然後其他四招是切一個斜角跟他切齊的樣式」)
+  it("拍招不再佔一欄: 四招 2×2, 六角疊在正中間, 每一格靠六角的那一角切掉 (切口在 globals.css)", () => {
+    expect(pad).not.toMatch(/grid-cols-\[minmax\(0,1fr\)_auto_minmax\(0,1fr\)\]/);
+    expect(pad).toMatch(/className="ax-keys"/);
+    expect(pad).toMatch(/const CORNERS = \["tl", "tr", "bl", "br"\] as const/);
+    expect(pad).toMatch(/ax-hex absolute left-1\/2 top-1\/2/);
+    const css = read("src/app/globals.css");
+    for (const c of ["tl", "tr", "bl", "br"]) expect(css).toContain(`.ax-key[data-c="${c}"] { clip-path: polygon(`);
+  });
+  it("招式的上色 = 深的屬性色 (亮度壓到同一階, 不是 TYPE_HEX 平塗); 不能按 = 整顆暗下去", () => {
+    const css = read("src/app/globals.css");
+    expect(css).toMatch(/\.ax-key-fill \{[^}]*oklch\(from var\(--mv\)/);
+    expect(css).toMatch(/\.ax-key-off \{[^}]*brightness\(0\.6/);
   });
 });
 

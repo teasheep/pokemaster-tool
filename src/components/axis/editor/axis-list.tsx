@@ -31,7 +31,7 @@ import { ArrowDown, ArrowRight, ArrowUp, Ban, ChevronDown, Dices, RotateCcw, Tra
 
 import { followsVideoEnemy, type AxisDoc } from "@/lib/axis/doc";
 import type { CancelRow, Chance, Cmd, EffectWindow, EnemyEdit, EnemyRow, EnginePair, EngineResult, EngineStageInfo, FoeRow, Row, Span } from "@/lib/axis/engine-types";
-import { chanceName, chanceShown, chanceSource, chanceWords, legacyForced, setCmdChances, setFoeChances, setOpenChances, toggleChance } from "@/lib/axis/chances";
+import { chanceName, chanceShown, chanceSource, legacyForced, setCmdChances, setFoeChances, setOpenChances, toggleChance } from "@/lib/axis/chances";
 import { colId, columnsOf, covers, effectiveSpans, isPinned, moveCmd, paint, patchCmd, removeCmd, resetEffect, type SpanCol } from "@/lib/axis/spans";
 import { fxText, fxWhy, paraHint, procsOf, usesEffect, type ParaHint, type Proc } from "@/lib/axis/row-hints";
 import { battleIconSrc, effectIconFile, iconFileOf } from "@/lib/axis/status-icons";
@@ -101,6 +101,10 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
   const maxDmg = useMemo(() => Math.max(0, ...(result?.rows ?? []).map((r) => r.dmg || 0)), [result]);
   const wide = useMedia("(min-width: 1024px)");
   const panel = wide && !!inspector;
+
+  // 打開頁面時就在的敵方行動 (之後才長出來的 = 引擎算完多出來的那幾動: 淡入, 不要啪一下冒出來; 一開始就在的不動)
+  const [bornKeys] = useState(() => new Set(foeKeysOf(result)));
+  const fresh = (key: string) => !bornKeys.has(key);
 
   // 我方 + 敵方照時間排 (我方的順序不動; 敵方插在「時間比它早的那一招」前面)
   const items = useMemo<Item[]>(() => {
@@ -279,6 +283,7 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
             <FoeLine
               key={x.key}
               it={x}
+              fresh={fresh(x.key)}
               limit={limit}
               label={nFoes > 1 ? FOE_POS[x.foe] ?? String(x.foe) : null}
               foeName={foeNames[x.foe] ?? ""}
@@ -294,13 +299,13 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
           if (it.kind === "foe") return foeLine(it);
           if (it.kind === "foes")
             return (
-              <FoeGroup key={it.key} items={it.items} limit={limit} pos={nFoes > 1} edits={doc.enemyEdit ?? []}>
+              <FoeGroup key={it.key} items={it.items} limit={limit} pos={nFoes > 1} edits={doc.enemyEdit ?? []} fresh={fresh(it.items[0]!.key)}>
                 {it.items.map(foeLine)}
               </FoeGroup>
             );
           if (it.kind === "cancel")
             return (
-              <li key={it.key} className={cn(GRID, "px-2 py-1 text-[11px] text-(--ax-sub)")}>
+              <li key={it.key} className={cn(GRID, "px-2 py-1 text-[11px] text-(--ax-sub)", fresh(it.key) && FRESH)}>
                 <span className="text-right tabular-nums text-(--ax-faint)">{clockS(limit, it.t)}</span>
                 <FoeTick />
                 <span className="col-span-2 flex min-w-0 items-center gap-2">
@@ -337,7 +342,7 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
                           <TargetDots
                             foe={cur}
                             nFoes={nFoes}
-                            title={`打${nameOf(cur)}${editable && nx !== cur ? `\n點一下: 改打${nameOf(nx)}` : ""}`}
+                            title={`打${nameOf(cur)}`}
                             onClick={editable && nx !== cur ? () => edit((d) => patchCmd(d, i, { target: nx === 0 ? undefined : nx })) : undefined}
                           />
                         );
@@ -588,12 +593,11 @@ function chanceToggles({ list, tagOf, editable, size, onToggle }: {
           on
           changed={c.set}
           disabled={!editable}
-          title={`${c.label ?? "隨機"}: ${c.options.map((o, k) => `${o} ${pct(c.probs[k] ?? 0)}`).join("、")}\n現在: ${name}${c.set ? "" : " (預設 = 機率最大的)"}\n點一下: 換下一個`}
+          title={`${c.label ?? "隨機"}: ${c.options.map((o, k) => `${o} ${pct(c.probs[k] ?? 0)}`).join("、")}`}
           onToggle={() => onToggle(c)}
         />
       );
     }
-    const [onW, offW] = chanceWords(c);
     const src = chanceSource(c);
     return (
       <IconToggle
@@ -603,11 +607,7 @@ function chanceToggles({ list, tagOf, editable, size, onToggle }: {
         on={c.on}
         changed={c.set}
         disabled={!editable}
-        title={[
-          `${c.what === "effect" ? name : c.label}${tag ? ` (${tag.name})` : ""} ${pct(c.p)}${src ? `\n被動：${src}` : ""}`,
-          `現在: ${c.on ? onW : offW}${c.set ? "" : ` (預設: 機率${c.def ? "過半" : "不到一半"})`}`,
-          `點一下: 當作${c.on ? offW : onW}`,
-        ].join("\n")}
+        title={`${c.what === "effect" ? name : c.label}${tag ? ` ${tag.name}` : ""} ${pct(c.p)}${src ? `\n${src}` : ""}`}
         onToggle={() => onToggle(c)}
       />
     );
@@ -617,20 +617,19 @@ function chanceToggles({ list, tagOf, editable, size, onToggle }: {
 /** 舊的強制旗標 (影片軸 / 機率開關之前存的軸) —— 引擎照舊尊重, 那些事件不會出現在 chances; 一顆琥珀點的開關, 點了 = 拿掉旗標、回到照機率 */
 function legacyToggles(cmd: Cmd, procs: Proc[], editable: boolean, size: number | undefined, onPatch: (p: Partial<Record<keyof Cmd, unknown>>) => void): React.ReactNode[] {
   const f = legacyForced(cmd);
-  const back = "\n點一下: 改回照機率 (機率大的那一邊)";
   const out: React.ReactNode[] = [];
   if (f.crit)
     out.push(<IconToggle key="lcrit" size={size} marks={[{ name: "要害" }]} on={cmd.crit === true} struck={cmd.crit === false} changed disabled={!editable}
-      title={`之前設成${cmd.crit ? "一定要害" : "不要害"}${back}`} onToggle={() => onPatch({ crit: undefined })} />);
+      title={cmd.crit ? "一定要害" : "不要害"} onToggle={() => onPatch({ crit: undefined })} />);
   if (f.procs) {
     const seen = new Set<string>();
     const marks = procs.filter((x) => (seen.has(x.name) ? false : (seen.add(x.name), true))).map((x) => ({ name: x.name }));
     out.push(<IconToggle key="lprocs" size={size} marks={marks.length ? marks : [{ name: "機率效果" }]} on changed disabled={!editable}
-      title={`之前設成機率效果一定發生${back}`} onToggle={() => onPatch({ procs: undefined, passiveProcs: undefined })} />);
+      title="一定發生" onToggle={() => onPatch({ procs: undefined, passiveProcs: undefined })} />);
   }
   if (f.para)
     out.push(<IconToggle key="lpara" size={size} marks={[{ name: "麻痺" }]} on changed disabled={!editable}
-      title={`之前設成這一招麻痺不能動${back}`} onToggle={() => onPatch({ paraSkip: undefined })} />);
+      title="麻痺不能動" onToggle={() => onPatch({ paraSkip: undefined })} />);
   return out;
 }
 
@@ -657,7 +656,7 @@ function randomToggles({ cmd, r, pair, procs, para, paraWhy, editable, onPatch, 
         struck={cmd.crit === false}
         disabled={!editable}
         title={
-          cmd.crit === true ? "要害: 這一招一定要害\n點一下: 照機率" : cmd.crit === false ? "要害: 這一招不要害\n點一下: 照機率" : `要害 ${odds != null ? pct(odds) : ""} (照機率, 傷害寫的是平均)\n點一下: 一定要害`
+          cmd.crit === true ? "一定要害" : cmd.crit === false ? "不要害" : `要害 ${odds != null ? pct(odds) : ""}`
         }
         onToggle={() => onPatch({ crit: cmd.crit === undefined ? true : undefined })}
       />,
@@ -674,7 +673,7 @@ function randomToggles({ cmd, r, pair, procs, para, paraWhy, editable, onPatch, 
         marks={marks.length ? marks : [{ name: "機率效果" }]}
         on={procsOn}
         disabled={!editable}
-        title={`${marks.map((m) => `${m.name} ${m.p != null ? pct(m.p) : ""}`).join("、") || "機率效果"}${src.length ? `\n被動：${src.join("、")}` : ""}\n${procsOn ? "當作有發生 —— 點一下: 照機率" : "照機率 —— 點一下: 當作有發生"}`}
+        title={`${marks.map((m) => `${m.name} ${m.p != null ? pct(m.p) : ""}`).join("、") || "機率效果"}${src.length ? `\n${src.join("、")}` : ""}`}
         onToggle={() => onPatch({ passiveProcs: !procsOn, procs: !procsOn })}
       />,
     );
@@ -687,7 +686,7 @@ function randomToggles({ cmd, r, pair, procs, para, paraWhy, editable, onPatch, 
         marks={[{ name: "麻痺", p: para && para.p < 1 ? para.p : null }]}
         on={!!cmd.paraSkip}
         disabled={!editable}
-        title={[cmd.paraSkip ? "這一招麻痺不能動" : para?.label ?? "麻痺", paraWhy, cmd.paraSkip ? "點一下: 照常出招" : "點一下: 這一招麻痺不能動"].filter(Boolean).join("\n")}
+        title={[cmd.paraSkip ? "麻痺不能動" : para?.label ?? "麻痺", paraWhy].filter(Boolean).join("\n")}
         onToggle={() => onPatch({ paraSkip: !cmd.paraSkip })}
       />,
     );
@@ -748,15 +747,21 @@ function moveTexts(cmd: Cmd, r: Row | null, pair: EnginePair | undefined, ally?:
 
 /** 傷害: 區間 (低–高, 沒有亂數才是單值) + 底下一條 (= 照中間值, 佔這一份軸最痛那一招的幾成; 拍招金色)
  *  2026-12-12 使用者:「傷害要是區間 區間 怎麼又不見了呢」—— 收著的這一列就要看得到區間, 不要只寫平均 */
-function Dmg({ r, sync, max, stale }: { r: Row | null; sync: boolean; max: number; stale: boolean }) {
+function Dmg({ r, sync, max, pending }: { r: Row | null; sync: boolean; max: number; pending: boolean }) {
+  // 還沒算到的那一招 (剛按的): 跟數字一樣大的灰條在那裡等, 數字來了直接換上 —— 不佔位置的話整列會在結果回來時長高
+  if (!r && pending)
+    return (
+      <span aria-label="計算中" className="flex w-[5.25rem] flex-col items-end self-center lg:w-28">
+        <span className="skeleton my-[4px] h-3 w-14 rounded-full lg:w-16" />
+        <span className="mt-[3px] block h-[3px] w-6 rounded-full bg-(--ax-fill-2)" />
+      </span>
+    );
   if (!r || !(r.dmg > 0)) return <span />;
   const k = max > 0 ? Math.max(0.04, Math.min(1, r.dmg / max)) : 0;
   const [lo, hi] = rowRange(r);
   return (
-    <span
-      className={cn("flex w-[5.25rem] flex-col items-end self-center tabular-nums transition-opacity duration-200 lg:w-28", stale && "opacity-40")}
-      title={`平均 ${wan(r.dmg)}`}
-    >
+    // 算的期間不淡 (2026-12-12 使用者:「畫面閃一下」—— 原本每一列淡到 40% 再亮回來); 數字照舊, 新的一來直接換
+    <span className="ax-num-in flex w-[5.25rem] flex-col items-end self-center tabular-nums lg:w-28" key={`${r.lo}-${r.hi}`} title={`平均 ${wan(r.dmg)}`}>
       <span className="whitespace-nowrap text-[13px] font-semibold leading-5 lg:text-sm">{wanRange(lo, hi)}</span>
       <span className="mt-[3px] block h-[3px] w-full">
         <span
@@ -777,6 +782,9 @@ function MoveLine({
   limit: number; stale: boolean; open: boolean; maxDmg: number; toggles: React.ReactNode[]; onClick: () => void;
 }) {
   const { name, meta } = moveTexts(cmd, r, pair, ally, zeroWhy, target);
+  // 還沒算到 (剛按的那一招): 有威力的招幾乎都會有一行開關 (要害…), 先把那一行的高度留著, 結果回來時這一列不會長高、下面不會被推
+  const power = cmd.sync ? 1 : (pair?.moves.find((m) => m.moveId === cmd.moveId)?.power ?? 0);
+  const pending = stale && !r;
   return (
     <div
       role="button"
@@ -800,14 +808,14 @@ function MoveLine({
             {name}
           </span>
         </span>
-        {(meta || toggles.length > 0) && (
+        {meta || toggles.length > 0 || (pending && power > 0) ? (
           <span className="mt-1 flex min-h-[18px] flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] leading-4 text-(--ax-sub)">
             {meta}
             {toggles}
           </span>
-        )}
+        ) : null}
       </span>
-      <Dmg r={r} sync={!!cmd.sync} max={maxDmg} stale={stale} />
+      <Dmg r={r} sync={!!cmd.sync} max={maxDmg} pending={pending && power > 0} />
     </div>
   );
 }
@@ -831,13 +839,13 @@ function effectToggles({
     const engOn = isPinned(userSpans, c.effect) ? hit != null && (windowsOf.get(c.id) ?? []).some((w) => w.from <= hit && hit <= w.to) : covers(engineSpans, c, i);
     if (on) {
       if (engOn) {
-        if (all) chips.push({ c, state: "on", title: "有吃到 —— 點一下: 這一招不套用" });
-      } else chips.push({ c, state: "manual", title: "你改成有吃到 —— 點一下: 不套用" });
-    } else if (engOn) chips.push({ c, state: "off", title: "你改成沒吃到 —— 點一下: 套用" });
+        if (all) chips.push({ c, state: "on", title: "有吃到" });
+      } else chips.push({ c, state: "manual", title: "改成有吃到" });
+    } else if (engOn) chips.push({ c, state: "off", title: "改成沒吃到" });
     else if (hit != null && !onEffects.has(c.effect)) {
       // 差一點 (前後 3 秒內): 灰的圖, 點了 = 當作有吃到 —— 不寫「晚一點才開始 / 剛結束」(使用者: 通通拿掉), 原因在 title
       const near = nearMiss(windowsOf.get(c.id), hit);
-      if (near) chips.push({ c, state: "near", title: `沒吃到 (這一招打中的時候${near.late ? "還沒開始" : "剛結束"}) —— 點一下: 當作有吃到` });
+      if (near) chips.push({ c, state: "near", title: near.late ? "還沒開始" : "剛結束" });
     }
   }
   return chips.map(({ c, state, title }) => (
@@ -872,19 +880,27 @@ function nearMiss(ws: EffectWindow[] | undefined, hit: number): { gap: number; l
   return best;
 }
 
+/** 引擎算完才多出來的敵方行動: 淡入 (只有透明度, reduced-motion 也沒問題; 只在掛上去那一次播) */
+const FRESH = "animate-[fade-in_0.24s_ease-out_both]";
+/** 敵方那幾列的 key (跟 items 裡的同一套) */
+function foeKeysOf(result: EngineResult | null): string[] {
+  if (result?.enemyRows?.length) return result.enemyRows.map((e) => `e${e.foe}:${e.n}`);
+  return [...(result?.foes ?? []).map((_, k) => `f${k}`), ...(result?.cancels ?? []).map((_, k) => `c${k}`)];
+}
+
 /** 連續的敵方行動 = 一條: 時間 | 菱形 | 「對手 N 動」+ 名字一行 (拍招粗體、沒動 = 圖、改過的琥珀點) | 展開鈕; 點開 = 底下一列一列 (FoeLine) */
-function FoeGroup({ items, limit, pos, edits, children }: {
-  items: Extract<Item, { kind: "foe" }>[]; limit: number; pos: boolean; edits: EnemyEdit[]; children: React.ReactNode;
+function FoeGroup({ items, limit, pos, edits, fresh, children }: {
+  items: Extract<Item, { kind: "foe" }>[]; limit: number; pos: boolean; edits: EnemyEdit[]; fresh: boolean; children: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const edited = items.some((x) => (x.enemy && edits.some((e) => e.foe === x.enemy!.foe && e.n === x.enemy!.n)) || x.chances?.some((c) => c.set));
   return (
-    <li className={cn("rounded-xl transition-colors duration-150", open && "bg-(--ax-fill)")}>
+    <li className={cn("rounded-xl transition-colors duration-150", open && "bg-(--ax-fill)", fresh && FRESH)}>
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        title={open ? "收起來" : "對手這幾動 —— 點開一列一列看 / 改"}
+        title={open ? "收起" : "展開"}
         className={cn(GRID, "group/fg w-full rounded-xl px-2 py-[5px] text-left text-xs hover:bg-(--ax-fill)")}
       >
         <span className="text-right text-[11px] tabular-nums text-(--ax-faint)">{clockS(limit, items[0]!.t)}</span>
@@ -924,9 +940,9 @@ function FoeTick() {
  *  那一關牠會的招 (還有次數的) / 麻痺沒動 (牠那一刻麻痺中) / 畏縮沒動 (前面我方有一招擲過畏縮沒中) / 回到照 AI
  *  2026-12-10 使用者:「要可以編輯對面的招式 … 能編輯的範圍就是關卡有的範圍」「對方每一次都麻痺 或者畏縮到一招都沒有開出來 這種是有可能的」 */
 function FoeLine({
-  it, limit, label, foeName, names, edits, editable, onEdit, chanceEditable, tagOf, onChance,
+  it, fresh, limit, label, foeName, names, edits, editable, onEdit, chanceEditable, tagOf, onChance,
 }: {
-  it: Extract<Item, { kind: "foe" }>; limit: number; label: string | null; foeName: string;
+  it: Extract<Item, { kind: "foe" }>; fresh: boolean; limit: number; label: string | null; foeName: string;
   names: { moveId: number; name: string }[]; edits: EnemyEdit[]; editable: boolean;
   onEdit: (e: EnemyEdit | { foe: number; n: number; clear: true }) => void;
   /** 那一格的機率事件 (麻痺沒動 / 命中 / 追加效果 / 混亂自傷) 改得動嗎 / 對象叫什麼 / 點了 */
@@ -946,7 +962,7 @@ function FoeLine({
   const toggles = chanceToggles({ list: it.chances ?? [], tagOf, editable: chanceEditable, size: 15, onToggle: onChance });
   const flip = () => canEdit && setOpen((o) => !o);
   return (
-    <li className={cn("rounded-xl transition-colors duration-150", open && "bg-(--ax-fill-2)")}>
+    <li className={cn("rounded-xl transition-colors duration-150", open && "bg-(--ax-fill-2)", fresh && FRESH)}>
       <div className={cn(GRID, "group/foe w-full rounded-xl px-2 py-[5px] text-left text-xs", canEdit && "hover:bg-(--ax-fill)")}>
         <span className="text-right text-[11px] tabular-nums text-(--ax-faint)">{clockS(limit, it.t)}</span>
         <FoeTick />
@@ -956,7 +972,7 @@ function FoeLine({
             disabled={!canEdit}
             onClick={flip}
             aria-expanded={canEdit ? open : undefined}
-            title={[foeName, canEdit ? "點一下: 改成這一刻可能的其他行動" : ""].filter(Boolean).join("\n") || undefined}
+            title={foeName || undefined}
             className={cn("flex min-w-0 items-center gap-2 text-left", !canEdit && "cursor-default")}
           >
             {label && <span className="shrink-0 text-(--ax-sub)">{label}</span>}
@@ -1073,7 +1089,7 @@ function RowDetail({
         {(!cmd.sync || cmd.waitUntil != null) && (
           <Section label="時機">
             {!cmd.sync && (
-              <button type="button" className={chip(!!cmd.waitFoe)} disabled={!editable} aria-pressed={!!cmd.waitFoe} onClick={() => patch({ waitFoe: !cmd.waitFoe })} title="輪到這一招時先等, 對面下一次出招之後才按">
+              <button type="button" className={chip(!!cmd.waitFoe)} disabled={!editable} aria-pressed={!!cmd.waitFoe} onClick={() => patch({ waitFoe: !cmd.waitFoe })}>
                 等對面出招再按
               </button>
             )}
@@ -1081,7 +1097,7 @@ function RowDetail({
               <span className="inline-flex h-7 items-center gap-0.5 rounded-full bg-(--ax-fill-2) pl-2.5 pr-1 text-xs pointer-coarse:h-9">
                 照影片晚按
                 {editable && (
-                  <button type="button" onClick={() => patch({ waitUntil: undefined })} title="不等, 輪到就按" aria-label="不等, 輪到就按"
+                  <button type="button" onClick={() => patch({ waitUntil: undefined })} title="不等" aria-label="不等"
                     className="grid size-5 place-items-center rounded-full text-(--ax-sub) hover:bg-(--ax-line) hover:text-foreground pointer-coarse:size-8">
                     <X className="size-3" />
                   </button>
@@ -1113,7 +1129,7 @@ function RowDetail({
         {editable && offKeys.length > 0 && (
           <Section label="已關">
             {offKeys.map((k) => (
-              <button key={k} type="button" onClick={() => onDoc((d) => ({ ...d, spans: resetEffect(d.spans, k) }))} className={cn(chip(false), "text-(--ax-sub)")} title="這個效果回到自動判斷 (整場)">
+              <button key={k} type="button" onClick={() => onDoc((d) => ({ ...d, spans: resetEffect(d.spans, k) }))} className={cn(chip(false), "text-(--ax-sub)")}>
                 <RotateCcw className="size-3" />
                 {userSpans.find((s) => s.effect === k)?.label ?? k}
               </button>

@@ -48,9 +48,25 @@ export async function engine(): Promise<EngineRpc> {
   if (!env.ENGINE) throw new Error("ENGINE binding 沒有設定");
   const rpc = env.ENGINE;
   const dev = process.env.NODE_ENV !== "production";
+  /** 本機引擎有沒有 json() (null = 還沒試過) */
+  let hasJson: boolean | null = null;
   const wrap = <K extends keyof EngineRpc>(k: K) =>
     (async (...args: unknown[]) => {
       try {
+        // 本機: 引擎的 json() 回 JSON 字串, 一趟傳完 (sim a37b2d17) —— next dev 經 getPlatformProxy 拿到的結果是 lazy proxy,
+        //   下面那行 JSON 來回會每讀一個屬性跨 process 一趟 (run 的 55KB 結果 586 ms; 點一招卡 1.2 秒的大頭)。實測 run 679 → 76 ms
+        //   ⚠ 只在本機: 線上的 poma-engine 還是 12/10 那版 (沒有 json()); 線上是真的 service binding (structured clone), 沒有這一層
+        if (dev && hasJson !== false) {
+          try {
+            const s = await (rpc as unknown as { json: (op: string, ...a: unknown[]) => Promise<string | null> }).json(k, ...args);
+            hasJson = true;
+            return s == null ? null : JSON.parse(s);
+          } catch (err) {
+            // 本機跑的是還沒有 json() 的舊引擎: 退回舊的那條 (慢, 但結果一樣)
+            if (hasJson || !/does not implement|not a function|json/i.test(String((err as Error)?.message ?? err))) throw err;
+            hasJson = false;
+          }
+        }
         const out = await (rpc[k] as (...a: unknown[]) => Promise<unknown>)(...args);
         return out == null ? out : JSON.parse(JSON.stringify(out));
       } catch (err) {

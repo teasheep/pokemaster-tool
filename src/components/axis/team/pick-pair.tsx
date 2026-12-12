@@ -241,7 +241,7 @@ function Picker({
                   key={t}
                   type="button"
                   onClick={() => setType(t)}
-                  title={`${TYPE_LABELS[t]} · ${n} 對${t === weakType ? " (這一關的弱點)" : ""}`}
+                  title={`${TYPE_LABELS[t]} · ${n} 對`}
                   aria-label={`${TYPE_LABELS[t]} ${n} 對`}
                   aria-pressed={on}
                   className={cn(
@@ -293,7 +293,7 @@ function Picker({
                         <button
                           type="button"
                           onClick={() => pick(c.pairId)}
-                          title={at != null ? `${pairName(c)} —— 在第 ${at + 1} 格, 點一下拿掉` : pairName(c)}
+                          title={at != null ? `${pairName(c)} · 第 ${at + 1} 格` : pairName(c)}
                           className="group/card flex w-full flex-col items-center gap-1 rounded-xl text-center outline-none focus-visible:ring-2 focus-visible:ring-foreground/40"
                         >
                           <span className={cn("relative block w-full max-w-24 rounded-xl transition-[transform,box-shadow] duration-200 ease-(--ax-ease) group-hover/card:-translate-y-0.5 group-active/card:scale-[0.96]", at != null && "shadow-[0_0_0_2px_var(--card),0_0_0_4px_var(--foreground)]")}>

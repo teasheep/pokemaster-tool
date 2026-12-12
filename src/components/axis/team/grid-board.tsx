@@ -110,7 +110,7 @@ export function GridBoardView({ cells, picked, bonusLevel, cap, editable, onChan
       <div className={cn("sticky z-10 space-y-1.5 pt-1 pb-1.5", GRID_STICKY[sticky])}>
         <div className="flex items-center gap-2 text-xs text-(--ax-sub)">
           {academy ? (
-            <span className="flex-1 tabular-nums" title="學院拍組的石盤花寶珠, 不花能量">
+            <span className="flex-1 tabular-nums">
               點了 <b className="font-semibold text-foreground">{picked.length}</b> 格
             </span>
           ) : (
@@ -121,7 +121,7 @@ export function GridBoardView({ cells, picked, bonusLevel, cap, editable, onChan
           )}
           {aside}
           {editable && picked.length ? (
-            <button type="button" onClick={() => { onChange([]); setWhy(null); }} title="只留自動點亮的格子, 從頭點"
+            <button type="button" onClick={() => { onChange([]); setWhy(null); }}
               className="rounded-md px-2 py-1 hover:bg-(--ax-fill-3) hover:text-foreground pointer-coarse:min-h-11">
               清空
             </button>
@@ -130,8 +130,7 @@ export function GridBoardView({ cells, picked, bonusLevel, cap, editable, onChan
         {/* 點到的那一格 (手機沒有 hover, 名稱與說明寫在這裡) */}
         {!atBottom && <div className={cn("min-h-[3.25rem] rounded-md px-2.5 py-1.5 text-xs", (why || cur) && "border")}>{info}</div>}
         {editable && bad.size ? (
-          <Button variant="outline" size="sm" className="w-full text-destructive pointer-coarse:min-h-11" onClick={() => onChange(fixGrid(cells, picked, { bonusLevel, cap }))}
-            title="寶數不夠或跟中心斷開的格子 (虛線框的那幾格)">
+          <Button variant="outline" size="sm" className="w-full text-destructive pointer-coarse:min-h-11" onClick={() => onChange(fixGrid(cells, picked, { bonusLevel, cap }))}>
             拿掉點不到的 {bad.size} 格
           </Button>
         ) : null}

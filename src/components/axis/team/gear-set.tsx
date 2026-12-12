@@ -22,7 +22,7 @@ import { idOfType, typeOfId } from "./team-state";
 
 export type { GearPairInfo };
 
-const EFFECT_ZH: Record<PieceEffect, string> = { full: "全部生效", half: "屬性不同, 白值一半", off: "主題不符, 不生效", none: "沒穿" };
+const EFFECT_ZH: Record<PieceEffect, string> = { full: "生效", half: "白值一半", off: "不生效", none: "沒穿" };
 
 /** 這一件的圖: 一般 = 遊戲裡那個屬性的那一件 (每個屬性的圖都不一樣, 不加角落圖示); 技能 = 技能裝備的圖 + 下面詞條數的點; 沒穿 = 虛線框 */
 export function PieceArt({ slot, piece, size = "md", className }: { slot: GearSlot; piece: GearPiece | null; size?: "sm" | "md"; className?: string }) {
@@ -59,7 +59,7 @@ export function GearSetButton({ set, onClick, className }: { set: GearSet | null
     <button
       type="button"
       onClick={onClick}
-      title={["裝備 (整隊一套)", ...SET_SLOTS.map((s) => pieceText(s, set?.[s] ?? null))].join("\n")}
+      title={["裝備", ...SET_SLOTS.map((s) => pieceText(s, set?.[s] ?? null))].join("\n")}
       aria-label="裝備"
       className={cn("group flex items-center gap-1.5 rounded-xl px-1.5 py-1.5 transition-colors hover:bg-(--ax-fill-2)", className)}
     >
@@ -147,9 +147,8 @@ export function GearSetDialog({ open, onOpenChange, set, custom, weak, pairs, me
       head={
         <div className="flex items-center gap-2">
           <DialogTitle className="text-base font-semibold">裝備</DialogTitle>
-          <span className="text-xs text-(--ax-sub)">三對共用一套</span>
           {editable && custom && (
-            <button type="button" onClick={() => onChange(undefined)} title="回到預設: 三件都是弱點屬性 ★3"
+            <button type="button" onClick={() => onChange(undefined)}
               className="ml-auto -my-1 inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-(--ax-sub) transition-colors hover:bg-(--ax-fill-3) hover:text-foreground pointer-coarse:min-h-10">
               <RotateCcw className="size-3.5" />預設
             </button>
@@ -242,7 +241,7 @@ function TypePiece({ slot, piece, pairs, editable, onChange }: {
             const mine = teamTypes.has(ty);
             return (
               <button key={name} type="button" role="radio" aria-checked={piece.type === ty}
-                title={`${TYPE_LABELS[name]}${mine ? "" : " (隊裡沒有這個屬性: 三對都只吃一半)"}`}
+                title={TYPE_LABELS[name]}
                 onClick={() => {
                   onChange({ ...piece, type: ty });
                   setOpen(false);
