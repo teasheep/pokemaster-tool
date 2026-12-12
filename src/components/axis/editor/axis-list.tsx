@@ -27,7 +27,7 @@
 //   「龍之領域 沒開成」=「[龍之領域圖] 沒開成」、「可能麻痺 30%」=「🎲[麻痺圖] 30%」、「麻痺沒動」=「[麻痺圖] 沒動」
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowDown, ArrowRight, ArrowUp, Ban, ChevronDown, Dices, RotateCcw, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUp, Ban, ChevronDown, Clapperboard, Dices, RotateCcw, Trash2, X } from "lucide-react";
 
 import { followsVideoEnemy, type AxisDoc } from "@/lib/axis/doc";
 import type { CancelRow, Chance, Cmd, EffectWindow, EnemyEdit, EnemyRow, EnginePair, EngineResult, EngineStageInfo, FoeRow, Row, Span } from "@/lib/axis/engine-types";
@@ -41,7 +41,7 @@ import { cn } from "@/lib/utils";
 import { PairFace, useMedia } from "../face";
 import { chip, iconBtn, segItem, segTrack } from "../ui";
 import { HEX_POINTS, pairShortName } from "./battle-pad";
-import { clockS, rowRange, wan, wanRange } from "./format";
+import { clockS, rowRange, videoOff, wan, wanRange } from "./format";
 import { StatusBadge, statusItem, type StatusItem } from "./live-state";
 
 /** 引擎的敵人順序 */
@@ -255,7 +255,7 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
   return (
     <>
       {/* 欄名 (記錄紙的表頭, 捲動時黏在上面): 時間 / 招式 · 幾招 / 傷害 */}
-      <div aria-hidden data-list-head className={cn(GRID, "sticky top-0 z-20 h-7 border-b border-(--ax-line) bg-background/92 px-2 text-[10px] tracking-wide text-(--ax-faint) backdrop-blur-sm")}>
+      <div aria-hidden data-list-head className={cn(GRID, "sticky top-0 z-20 h-6 border-b border-(--ax-line) bg-background/92 px-2 text-[10px] tracking-wide text-(--ax-faint) backdrop-blur-sm lg:h-7")}>
         <span className="text-right">時間</span>
         <span />
         <span>
@@ -773,6 +773,19 @@ function Dmg({ r, sync, max, pending }: { r: Row | null; sync: boolean; max: num
   );
 }
 
+/** 影片軸: 時鐘底下淡淡一行影片上這一招的時間 (12/12 sim / gym: 不給輸入秒數, 但要看得出來跟影片差多少);
+ *  差超過 2 秒或引擎裡沒出手 (時間到) = 琥珀色。還在算 (rowMs undefined) 不標 */
+function VideoClock({ vt, rowMs, limit }: { vt: number; rowMs: number | null | undefined; limit: number }) {
+  const off = rowMs !== undefined && videoOff(vt, rowMs);
+  const v = clockS(limit, vt * 1000);
+  return (
+    <span className={cn("mt-0.5 inline-flex items-center gap-px text-[10px]", off ? "font-semibold text-amber-600 dark:text-amber-400" : "opacity-70")} title={`影片 ${v}`}>
+      <Clapperboard className="size-2.5 shrink-0" aria-label="影片" />
+      {v}
+    </span>
+  );
+}
+
 /** 我方的一招: 遊戲時間 / 頭像 / 招式 + 旁邊那一行 / 傷害
  *  toggles = 這一招的開關 (隨機的 + 跟引擎不一樣的效果), 跟場地 / 指令排在同一行 —— 2026-12-12 起不再另起一行 */
 function MoveLine({
@@ -794,12 +807,15 @@ function MoveLine({
       aria-expanded={open}
       className={cn(
         GRID,
-        "cursor-pointer rounded-xl px-2 py-[7px] outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-foreground/30 lg:py-2",
+        "cursor-pointer rounded-xl px-2 py-1 outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-foreground/30 lg:py-2",
         open ? "bg-(--ax-fill-2)" : "hover:bg-(--ax-fill)",
         r?.skip && "opacity-55",
       )}
     >
-      <span className="text-right text-[11px] tabular-nums text-(--ax-faint)">{clockS(limit, r?.t ?? null)}</span>
+      <span className="flex flex-col items-end text-[11px] tabular-nums leading-tight text-(--ax-faint)">
+        {clockS(limit, r?.t ?? null)}
+        {cmd.vt != null && <VideoClock vt={cmd.vt} rowMs={pending ? undefined : r?.t ?? null} limit={limit} />}
+      </span>
       <PairFace rec={rec} rarity={rarity} className={cn("size-6 lg:size-7", cmd.sync && "ring-2 ring-(--ax-sync) ring-offset-1 ring-offset-background")} />
       <span className="min-w-0">
         <span className="flex items-center gap-1.5 text-sm leading-5">
@@ -809,7 +825,7 @@ function MoveLine({
           </span>
         </span>
         {meta || toggles.length > 0 || (pending && power > 0) ? (
-          <span className="mt-1 flex min-h-[18px] flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] leading-4 text-(--ax-sub)">
+          <span className="mt-0.5 flex min-h-[18px] flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] leading-4 text-(--ax-sub) lg:mt-1">
             {meta}
             {toggles}
           </span>

@@ -8,10 +8,10 @@ import type { StageHeroData } from "@/components/axis/editor/stage-hero";
 import { PageShell } from "@/components/page-shell";
 import { Button } from "@/components/ui/button";
 import { engine, runDoc } from "@/lib/axis/engine";
-import type { EnginePair, EngineResult, EngineStages } from "@/lib/axis/engine-types";
+import type { EnginePair, EngineResult, EngineStages, VideoAxis } from "@/lib/axis/engine-types";
 import { getAxis } from "@/lib/axis/rows";
 import { getMyMemberships } from "@/lib/gym/active-gym";
-import { modeOf } from "@/lib/axis/doc";
+import { modeOf, withVideoTimes } from "@/lib/axis/doc";
 import { loadPairsForClient } from "@/lib/pairs/loader";
 import { NOINDEX } from "@/lib/site";
 import { createClient, getSessionUser } from "@/lib/supabase/server";
@@ -29,8 +29,8 @@ export default async function AxisPage({ params }: { params: Promise<{ id: strin
   const { id } = await params;
   const user = await getSessionUser();
   const sb = await createClient();
-  const row = await getAxis(sb, id, user?.id ?? null);
-  if (!row) {
+  const found = await getAxis(sb, id, user?.id ?? null);
+  if (!found) {
     if (!user) redirect(`/login?redirect=/axes/${encodeURIComponent(id)}`);
     return (
       <main className="flex-1">
@@ -46,11 +46,15 @@ export default async function AxisPage({ params }: { params: Promise<{ id: strin
     );
   }
 
-  const [initial, stages, gyms] = await Promise.all([
-    runDoc(row.doc).catch((e: unknown) => ({ error: String((e as Error)?.message ?? e) })),
+  // 12/12 以前從影片軸複製的: 影片上每一招的秒數 / 影片分數沒有跟著存 —— 從引擎的影片軸補回來 (只給畫面, 存檔時才會一起寫進去)
+  const videoId = found.forkedFrom?.startsWith("v:") && !found.doc.script.some((c) => c.vt != null) ? found.forkedFrom.slice(2) : null;
+  const [initial, stages, gyms, video] = await Promise.all([
+    runDoc(found.doc).catch((e: unknown) => ({ error: String((e as Error)?.message ?? e) })),
     engine().then((e) => e.stages()).catch(() => null as EngineStages | null),
     user ? getMyMemberships(user.id).then((m) => m.all.map((g) => ({ id: g.gymId, name: g.gymName }))) : Promise.resolve([]),
+    videoId ? engine().then((e) => e.videos()).then((v) => v.axes.find((a) => a.id === videoId) ?? null).catch(() => null as VideoAxis | null) : Promise.resolve(null),
   ]);
+  const row = video ? { ...found, doc: withVideoTimes(found.doc, video) } : found;
   const hero = await heroOf(row.dcId, row.stage, stages);
   const st = stageText(row.dcId, row.stage, stages, hero.names);
 

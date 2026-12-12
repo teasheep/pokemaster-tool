@@ -510,7 +510,7 @@ export function AxisEditor({
         </div>
 
         {/* 出招列表 (桌機: 左邊, 從上到下) */}
-        <div className="scroll-fade min-h-0 flex-1 overflow-y-auto [--ax-fade-inset:1.75rem] lg:col-start-1 lg:row-span-3 lg:row-start-2 lg:pr-3">
+        <div className="scroll-fade min-h-0 flex-1 overflow-y-auto [--ax-fade-inset:1.5rem] lg:col-start-1 lg:[--ax-fade-inset:1.75rem] lg:row-span-3 lg:row-start-2 lg:pr-3">
           {doc.script.length ? (
             <AxisList
               doc={doc}

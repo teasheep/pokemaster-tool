@@ -72,6 +72,8 @@ export type Cmd = {
   passiveProcs?: true; procs?: true; paraSkip?: true; crit?: boolean;
   /** 這一招的機率事件, 使用者改過的 (key = 引擎給的 Chance.id, 原封不動; 多選一的送序號); 跟著那一招走, 插招 / 刪招不用重算 */
   chances?: ChanceSet;
+  /** 影片上這一招是第幾秒按的 (戰鬥時鐘, 秒; 跟 Row.t / 1000 比) —— 影片軸複製來的才有, 跟著那一招走 (插招 / 刪招不用重算); **不送引擎** (toRunBody 拿掉) */
+  vt?: number;
 };
 /** 機率事件「過半預設 + 逐項開關」(sim c42a7589, run 的 chance: "majority"; 2026-12-12 使用者:「超過50%就預設中 低於50%就預設不中 但都要有開關」)
  *  what: hit 命中 / crit 要害 / effect 追加效果 / para 麻痺不動 / confuse 混亂自傷 / pick 多選一

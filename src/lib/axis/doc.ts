@@ -47,6 +47,8 @@ export type AxisDoc = {
   foeChances?: Record<string, ChanceSet>;
   /** 第一招之前的機率事件, 使用者改過的 */
   openChances?: ChanceSet;
+  /** 影片上的分數 (影片軸複製來的才有; 畫在總分旁邊, 差多少一眼看得到) —— 每一招影片上的秒數在 script[i].vt */
+  videoScore?: number;
 };
 
 /** 機率開關讀回來: 只留 key 是字串、值是 true / false / 0..9 的 (引擎那邊格式不對的也是丟掉不報錯) */
@@ -73,6 +75,10 @@ export function normalizeDoc(x: unknown): AxisDoc | null {
         .filter((c): c is Cmd => !!c && Number.isInteger(c.actor) && c.actor >= 0 && c.actor < team.length)
         .slice(0, 400)
         .map((c) => {
+          if (c.vt !== undefined && !(typeof c.vt === "number" && c.vt >= 0 && c.vt <= 900)) {
+            const { vt: _bad, ...rest } = c; // eslint-disable-line @typescript-eslint/no-unused-vars
+            c = rest;
+          }
           if (c.chances === undefined) return c;
           const ch = cleanChanceSet(c.chances);
           const { chances: _drop, ...rest } = c; // eslint-disable-line @typescript-eslint/no-unused-vars
@@ -105,6 +111,7 @@ export function normalizeDoc(x: unknown): AxisDoc | null {
       : {}),
     ...(Object.keys(foeChances).length ? { foeChances } : {}),
     ...(openChances ? { openChances } : {}),
+    ...(typeof d.videoScore === "number" && Number.isFinite(d.videoScore) && d.videoScore > 0 ? { videoScore: Math.round(d.videoScore) } : {}),
   };
 }
 
@@ -114,15 +121,37 @@ export function followsVideoEnemy(doc: Pick<AxisDoc, "enemy">): boolean {
   return !!doc.enemy?.length;
 }
 
-/** 影片軸 → 一份自己的軸 (複製; 敵方出招照影片) */
+/** 影片軸 → 一份自己的軸 (複製; 敵方出招照影片; 每一招影片上的秒數留在 vt、影片分數留在 videoScore) */
 export function docFromVideo(v: VideoAxis): AxisDoc | null {
   if (!v.site) return null;
   return normalizeDoc({
     v: 1, dcId: v.site.dcId, stage: v.site.stage,
     team: v.team.map((p) => ({ id: p.id, state: p.state, potential: p.potential, grid: p.grid, gear: p.gear })),
     orders: [],
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    script: v.script.map(({ t, ...c }) => c), spans: v.spans,
+    script: v.script.map(({ t, ...c }) => (t != null && Number.isFinite(t) ? { ...c, vt: t } : c)), spans: v.spans,
     ...(v.gym ? { carry: v.gym.carry, cheer: v.gym.cheer, ...(v.gym.enemy?.length ? { enemy: v.gym.enemy } : {}) } : {}),
+    ...(v.score ? { videoScore: v.score } : {}),
   });
+}
+
+/** 影片上的秒數 / 分數補回去 —— 12/12 以前複製的影片軸 (forked_from = v:<id>) 複製時把秒數丟了; 出招可能改過, 照「同一對的同一招」對齊 (最長共同子序列),
+ *  對不上的那幾招 (自己加的) 就沒有。已經有秒數的不動 */
+export function withVideoTimes(doc: AxisDoc, v: VideoAxis): AxisDoc {
+  if (doc.script.some((c) => c.vt != null)) return doc;
+  const key = (c: Cmd) => `${c.actor}|${c.sync ? "s" : c.moveId ?? ""}`;
+  const a = doc.script.map(key), b = v.script.map(key);
+  const n = a.length, m = b.length;
+  const L: number[][] = Array.from({ length: n + 1 }, () => new Array<number>(m + 1).fill(0));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = a[i] === b[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  const vt: (number | undefined)[] = new Array(n);
+  for (let i = 0, j = 0; i < n && j < m; ) {
+    if (a[i] === b[j]) { const t = v.script[j].t; if (t != null && Number.isFinite(t)) vt[i] = t; i++; j++; }
+    else if (L[i + 1][j] >= L[i][j + 1]) i++;
+    else j++;
+  }
+  return {
+    ...doc,
+    script: doc.script.map((c, i) => (vt[i] != null ? { ...c, vt: vt[i] } : c)),
+    ...(doc.videoScore == null && v.score ? { videoScore: v.score } : {}),
+  };
 }

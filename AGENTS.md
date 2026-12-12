@@ -206,6 +206,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   沒設定 = `doc.carry` 不留空物件 (`cleanCarry` 回 null)。HP 0 = 倒下。
   **秒數不給使用者輸入** (同日:「使用者不可能知道幾秒 … 系統怎麼算 就幫他排動就好」): 出招列表左邊只有戰鬥時鐘 (`clockS`, m:ss 無小數) 給人對照,
   「倒數幾秒才按」的輸入框已拿掉 (影片軸的 `waitUntil` 照舊存在, 只顯示「照影片晚按」, 可以 × 清掉); 「差一點」不寫差幾秒。測試擋 `inputMode="decimal"` 長回來。
+  **影片軸: 每一招影片上的秒數 + 影片分數只拿來對照** (2026-12-12 sim / gym: 引擎比影片慢時最後幾招靜靜變成「時間到」; 標題寫 87.8M、分數寫 4,359–4,843萬, 看不出差多少):
+  `script[i].vt` (秒, 戰鬥時鐘, 對 `Row.t / 1000`) + `doc.videoScore`, 由 `docFromVideo` 複製時留下; 12/12 以前複製的 (forked_from = `v:<id>`) 頁面照「同一對的同一招」對齊補回 (`withVideoTimes`)。
+  **vt 不送引擎** (`toRunBody` 拿掉)。畫面 = 時鐘底下淡淡一行「🎬 m:ss」, 差 >2 秒 (`VIDEO_GAP_S`) 或引擎沒出手 = 琥珀色; 總分底下「影片 X萬」。**不是輸入框**, 不要長出改秒數的地方。
+  手機的關卡卡片: 分數自己一行 (左邊寫「石盤不合練度」「敵方照影片」—— 名稱, 不是只剩圖示), 標題最多兩行不截斷。`tests/axis-video-times.test.ts` 擋。
   **沒有的可能就不要給選** (同日:「很多效果如果拍組沒有不需要顯示讓他加 … 對面麻痺不能動那要先前面有某一張讓他麻痺才可以」, `lib/axis/row-hints.ts`):
   (下面這兩條是**舊引擎** (沒有 `rows[i].chances`) 的退路; 新引擎一律走下面「機率事件的預設」那條)
   「機率效果發生」只在引擎的 `rows[i].procs` 有東西時出現 (舊引擎沒這欄才退回讀招式說明), 開關同時送 `passiveProcs` + `procs`;

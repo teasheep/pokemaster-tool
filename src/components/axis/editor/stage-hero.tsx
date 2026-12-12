@@ -55,9 +55,26 @@ export function StageHero({
   const ty = typeOfId(hero.weakId);
   const g = result?.gym;
   const notes = !!(result?.gridIssues?.length || followsVideoEnemy(doc));
+  // 提醒一律寫字 (名稱, 不是說明): 手機原本只剩兩個小圖示, 看不懂在講什麼 (12/12 sim)
+  const noteEls = (
+    <>
+      {result?.gridIssues?.length ? (
+        <span className="flex shrink-0 items-center gap-1 text-amber-800 dark:text-amber-300" title={["石盤不合練度", ...result.gridIssues.map((x) => x.errors.join("\n"))].join("\n")}>
+          <TriangleAlert className="size-3.5" />
+          石盤不合練度
+        </span>
+      ) : null}
+      {followsVideoEnemy(doc) ? (
+        <span className="inline-flex shrink-0 items-center gap-1 text-(--ax-sub)">
+          <Clapperboard className="size-3.5" />
+          敵方照影片
+        </span>
+      ) : null}
+    </>
+  );
   return (
     <header className="shrink-0 border-b border-(--ax-line) px-1 pb-2 lg:px-0 lg:pb-2.5">
-      <div className="flex items-center gap-3 lg:gap-4">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 lg:flex-nowrap lg:gap-4">
         {/* 頭目立繪 + 弱點屬性 (像選關卡那張卡); 沒有立繪 (NPC) 就只放屬性 */}
         <span className="relative size-10 shrink-0">
           {hero.art ? (
@@ -92,20 +109,28 @@ export function StageHero({
             ))}
           </p>
           <h1 className="truncate text-[15px] font-semibold leading-snug tracking-tight">{hero.boss}</h1>
-          {title && <p className="truncate text-[11px] leading-tight text-(--ax-sub)">{title}</p>}
+          {title && <p className="line-clamp-2 text-[11px] leading-tight text-(--ax-sub) lg:truncate">{title}</p>}
         </div>
         {below && <div className="min-w-0 flex-1 max-lg:hidden">{below}</div>}
-        <div className="shrink-0 text-right lg:min-w-[8.5rem]">
+        {/* 手機: 這一塊排到最後、自己一行 (12/12 sim: 原本跟關卡 / 標題擠同一行, 360 寬只剩「1… 第…」「VS …」「TYJor…」); 左邊 = 提醒, 右邊 = 分數 */}
+        <div className="shrink-0 text-right max-lg:order-last max-lg:flex max-lg:basis-full max-lg:items-end max-lg:justify-between max-lg:gap-3 lg:min-w-[8.5rem]">
+          {notes && <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5 pb-px text-[11px] lg:hidden">{noteEls}</span>}
           {error ? (
             <span className="flex max-w-[11rem] items-center gap-1 text-xs text-destructive"><TriangleAlert className="size-3.5 shrink-0" />{error}</span>
           ) : result && doc.script.length ? (
-            <>
+            <div className="ml-auto">
               {/* 算的期間: 分數照舊 (不淡), 旁邊一顆小轉圈 —— 絕對定位, 出現 / 消失時分數不會被推 (原本插在前面, 每點一招分數左右晃一下) */}
               <div className="relative flex items-center justify-end text-[1.35rem] font-semibold tabular-nums leading-none tracking-tight lg:text-[1.6rem]">
                 {computing && <Loader2 aria-label="計算中" className="absolute -left-5 top-1/2 size-3.5 -translate-y-1/2 animate-spin text-(--ax-faint)" />}
                 <Tween values={result.lo != null && result.hi != null ? [result.lo, result.hi] : scaleRange(result.score, result.rows)} />
               </div>
-              <div className="mt-1 flex items-center justify-end gap-2.5 text-[11px] tabular-nums leading-tight text-(--ax-sub)">
+              <div className="mt-1 flex items-center justify-end gap-2.5 whitespace-nowrap text-[11px] tabular-nums leading-tight text-(--ax-sub)">
+                {/* 影片軸: 影片上的分數並排 (12/12 sim / gym: 標題寫 87.8M、這裡寫 4,359–4,843萬, 看不出差多少) */}
+                {doc.videoScore ? (
+                  <span title={`影片 ${doc.videoScore.toLocaleString("en-US")}`}>
+                    影片 <span className="font-semibold text-foreground">{wan(doc.videoScore)}</span>
+                  </span>
+                ) : null}
                 {g && (
                   <span>
                     <span className={g.cleared ? "font-medium text-[oklch(0.5_0.12_155)] dark:text-[oklch(0.78_0.13_155)]" : "font-medium text-(--ax-foe)"}>{g.cleared ? "打倒" : "沒打倒"}</span>
@@ -113,7 +138,7 @@ export function StageHero({
                   </span>
                 )}
               </div>
-            </>
+            </div>
           ) : (
             <span className="text-xs text-(--ax-sub)">{doc.team.length ? "還沒有出招" : "先挑拍組"}</span>
           )}
@@ -136,21 +161,10 @@ export function StageHero({
         </div>
       )}
       {(opening || notes) && (
-        // 一行: 開場狀態 (圖) 佔滿, 後面的提醒在手機只剩圖示 (全句在 title) —— 2026-12-12: 原本會換行, 手機上多吃一整列
-        <div className="mt-1 flex min-w-0 items-center gap-x-3 text-[11px] lg:pl-14">
+        // 桌機: 開場狀態 (圖) + 提醒一行; 手機: 提醒在分數那一行的左邊, 這一行只剩開場狀態 (道館戰)
+        <div className={cn("mt-1 flex min-w-0 items-center gap-x-3 text-[11px] lg:pl-14", !opening && "max-lg:hidden")}>
           {opening}
-          {result?.gridIssues?.length ? (
-            <span className="flex shrink-0 items-center gap-1 text-amber-800 dark:text-amber-300" title={["石盤不合練度", ...result.gridIssues.map((x) => x.errors.join("\n"))].join("\n")}>
-              <TriangleAlert className="size-3.5" />
-              <span className="max-lg:sr-only">石盤不合練度</span>
-            </span>
-          ) : null}
-          {followsVideoEnemy(doc) ? (
-            <span className="inline-flex shrink-0 items-center gap-1 text-(--ax-sub)">
-              <Clapperboard className="size-3.5" />
-              <span className="max-lg:sr-only">敵方照影片</span>
-            </span>
-          ) : null}
+          <span className="contents max-lg:hidden">{noteEls}</span>
         </div>
       )}
     </header>

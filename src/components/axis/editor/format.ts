@@ -58,5 +58,9 @@ export function clockS(limitMs: number, ms: number | null | undefined): string {
   const left = Math.floor(Math.max(0, limitMs - ms) / 1000);
   return `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
 }
+/** 影片軸: 引擎的時鐘跟影片差超過幾秒就標出來 (sim 12/12: 引擎比影片慢時, 最後幾招會靜靜變成「時間到」, 使用者看不出為什麼) */
+export const VIDEO_GAP_S = 2;
+/** 這一招的時間跟影片對不上: 差超過 VIDEO_GAP_S, 或引擎裡這一招根本沒出手 (時間到 / 沒算到) —— rowMs = Row.t (毫秒), vt = 影片上的秒數 */
+export const videoOff = (vt: number, rowMs: number | null | undefined) => rowMs == null || Math.abs(rowMs / 1000 - vt) > VIDEO_GAP_S;
 /** 戰鬥開始後第幾秒 */
 export const sec = (ms: number | null | undefined) => (ms == null ? "—" : `${(ms / 1000).toFixed(1)} 秒`);

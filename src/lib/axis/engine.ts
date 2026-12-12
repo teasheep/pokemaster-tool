@@ -92,7 +92,9 @@ export function toRunBody(doc: AxisDoc, pairs: EnginePair[], weak: number | null
       id: p.id, state: { ...(p.state ?? pairs[k].state), targetOrder: orders[k] },
       potential: p.potential !== undefined ? p.potential : pairs[k].potential, grid: p.grid ?? pairs[k].grid, noGrid: false,
     })),
-    script: doc.script,
+    // 影片上的秒數 (vt) 只給畫面對照, 不送引擎
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    script: doc.script.map(({ vt, ...c }) => c),
     ...(doc.dcId.startsWith("gvg-") ? { carry: doc.carry ?? null, cheer: !!doc.cheer } : {}),
     // 敵方: 影片的時間軸 (enemy) 與使用者改的那幾次 (enemyEdit) 不能同時帶 —— 有影片以影片為準 (sim-ntd7)
     //   enemy 每個模式都送 (引擎 checkLab 收; 自訂關卡自己丟), 跟畫面的「敵方照影片」同一條 followsVideoEnemy
