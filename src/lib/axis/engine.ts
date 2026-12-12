@@ -6,7 +6,7 @@
 //   只開白名單: 關卡清單 / 一關的資訊 / 三對的招式 / 算一份軸 / 影片軸 / 一般潛能 —— 推薦、計算佇列、機率樹那些一律不經過這裡
 //   ⚠ 呼叫前登入與「這份軸你看得到嗎」由呼叫端 (route handler) 自己擋; 引擎不知道使用者是誰
 import type { AxisDoc } from "./doc";
-import { defaultOrders, followsVideoEnemy } from "./doc";
+import { defaultOrders, enemyForRun, followsVideoEnemy } from "./doc";
 import { effectiveGearSet, gearSetBody } from "./gear-set";
 import type { EngineEventIndex, EnginePair, GearSlot, EngineResult, EngineStageInfo, EngineStages, PotentialGroup, VideoAxis } from "./engine-types";
 import type { GridBoard } from "@/components/axis/team/grid-state";
@@ -98,7 +98,8 @@ export function toRunBody(doc: AxisDoc, pairs: EnginePair[], weak: number | null
     ...(doc.dcId.startsWith("gvg-") ? { carry: doc.carry ?? null, cheer: !!doc.cheer } : {}),
     // 敵方: 影片的時間軸 (enemy) 與使用者改的那幾次 (enemyEdit) 不能同時帶 —— 有影片以影片為準 (sim-ntd7)
     //   enemy 每個模式都送 (引擎 checkLab 收; 自訂關卡自己丟), 跟畫面的「敵方照影片」同一條 followsVideoEnemy
-    ...(followsVideoEnemy(doc) ? { enemy: doc.enemy } : doc.enemyEdit?.length ? { enemyEdit: doc.enemyEdit } : {}),
+    //   每一招都有 vt 的影片軸另外帶 after (照順序插, enemyForRun); target 整筆帶過去
+    ...(followsVideoEnemy(doc) ? { enemy: enemyForRun(doc) } : doc.enemyEdit?.length ? { enemyEdit: doc.enemyEdit } : {}),
     ...(doc.spans.length ? { spans: doc.spans } : {}),
     mult: true,
     // 機率一律「過半預設發生 + 逐項開關」(2026-12-12 使用者:「不要幫使用者判斷機率的東西 超過50%就預設中 低於50%就預設不中 但都要有開關讓使用者開」)

@@ -85,7 +85,13 @@ export type Chance =
   | { id: string; what: "pick"; label?: string; target?: number; options: string[]; probs: number[]; def: number; pick: number; set: boolean };
 export type ChanceSet = Record<string, boolean | number>;
 /** 影片上敵方什麼時候出什麼招 (影片軸才有; 使用者自己排的不帶 = 敵方照 AI) */
-export type EnemyCmd = { t: number; foe: number; moveId?: number; sync?: boolean };
+export type EnemyCmd = {
+  t: number; foe: number; moveId?: number; sync?: boolean;
+  /** 照順序: 我方第幾招之後 (−1 = 我方還沒動); 送引擎時由 enemyForRun 照 vt 算 (sim kwp2, 引擎 2ed35677) */
+  after?: number;
+  /** 單體攻擊打中我方第幾對 (隊伍的順序; 選填, sim 直接寫進 doc; 引擎 474a392e) */
+  target?: number;
+};
 /** 有時間長度的效果「蓋到第幾招」(script 序號, 頭尾都含) —— 使用者微調的單位; value false = 這個效果整個拿掉 */
 export type Span = { effect: string; value: string | number | boolean; ex?: boolean; label?: string; from: number; to: number };
 

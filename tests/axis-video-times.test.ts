@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { videoOff, VIDEO_GAP_S } from "@/components/axis/editor/format";
-import { docFromVideo, emptyDoc, normalizeDoc, withVideoTimes } from "@/lib/axis/doc";
+import { docFromVideo, emptyDoc, enemyForRun, normalizeDoc, withVideoTimes } from "@/lib/axis/doc";
 import { toRunBody } from "@/lib/axis/engine";
 import type { EnginePair, VideoAxis } from "@/lib/axis/engine-types";
 
@@ -66,6 +66,25 @@ describe("12/12 以前複製的影片軸: 照同一對的同一招對齊補回�
   it("已經有秒數的不動", () => {
     const doc = { ...base, script: [{ actor: 0, moveId: 249, vt: 1 }] };
     expect(withVideoTimes(doc, video)).toBe(doc);
+  });
+});
+
+describe("影片軸的敵方照順序插 (enemy.after, sim kwp2 / 引擎 2ed35677)", () => {
+  const base = { ...emptyDoc("gvg-8110-4-4-2", 0), enemy: [{ t: 10, foe: 0, moveId: 1, after: 99 }, { t: 30, foe: 1, moveId: 2, target: 1 }, { t: 50, foe: 0, sync: true }] };
+  it("每一招都有 vt: after = vt 比牠早的招數 − 1 (−1 = 我方還沒動); target 照帶; 存著的 after 一律照 vt 重算", () => {
+    const doc = { ...base, script: [{ actor: 0, moveId: 1, vt: 14 }, { actor: 1, moveId: 2, vt: 20 }, { actor: 0, moveId: 1, vt: 40 }] };
+    expect(enemyForRun(doc)).toEqual([
+      { t: 10, foe: 0, moveId: 1, after: -1 },
+      { t: 30, foe: 1, moveId: 2, target: 1, after: 1 },
+      { t: 50, foe: 0, sync: true, after: 2 },
+    ]);
+    const pairs = ["1", "2"].map((id) => ({ id, state: { level: 200, bonusLevel: 5, currentRarity: 5, exRoleEnabled: false }, potential: null, grid: [] })) as unknown as EnginePair[];
+    expect(toRunBody({ ...doc, team: pairs.map((p) => ({ id: p.id, state: null, grid: null })) }, pairs, null)!.enemy?.map((e) => e.after)).toEqual([-1, 1, 2]);
+  });
+  it("有一招沒有 vt (自己插的 / 舊軸): 全部不帶 after (連存著的也拿掉), 引擎照時間插", () => {
+    const doc = { ...base, script: [{ actor: 0, moveId: 1, vt: 14 }, { actor: 1, moveId: 2 }] };
+    expect(enemyForRun(doc)!.some((e) => "after" in e)).toBe(false);
+    expect(enemyForRun({ ...base, enemy: undefined, script: [] })).toBeUndefined();
   });
 });
 

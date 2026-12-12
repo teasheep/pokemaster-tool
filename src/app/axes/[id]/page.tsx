@@ -48,13 +48,14 @@ export default async function AxisPage({ params }: { params: Promise<{ id: strin
 
   // 12/12 以前從影片軸複製的: 影片上每一招的秒數 / 影片分數沒有跟著存 —— 從引擎的影片軸補回來 (只給畫面, 存檔時才會一起寫進去)
   const videoId = found.forkedFrom?.startsWith("v:") && !found.doc.script.some((c) => c.vt != null) ? found.forkedFrom.slice(2) : null;
-  const [initial, stages, gyms, video] = await Promise.all([
-    runDoc(found.doc).catch((e: unknown) => ({ error: String((e as Error)?.message ?? e) })),
+  //   第一次的計算也要用補過秒數的那一份 —— 每一招都有秒數時敵方照順序插 (enemyForRun 的 after), 不然 server 算的跟之後 client 重算的不一樣
+  const video = videoId ? await engine().then((e) => e.videos()).then((v) => v.axes.find((a) => a.id === videoId) ?? null).catch(() => null as VideoAxis | null) : null;
+  const row = video ? { ...found, doc: withVideoTimes(found.doc, video) } : found;
+  const [initial, stages, gyms] = await Promise.all([
+    runDoc(row.doc).catch((e: unknown) => ({ error: String((e as Error)?.message ?? e) })),
     engine().then((e) => e.stages()).catch(() => null as EngineStages | null),
     user ? getMyMemberships(user.id).then((m) => m.all.map((g) => ({ id: g.gymId, name: g.gymName }))) : Promise.resolve([]),
-    videoId ? engine().then((e) => e.videos()).then((v) => v.axes.find((a) => a.id === videoId) ?? null).catch(() => null as VideoAxis | null) : Promise.resolve(null),
   ]);
-  const row = video ? { ...found, doc: withVideoTimes(found.doc, video) } : found;
   const hero = await heroOf(row.dcId, row.stage, stages);
   const st = stageText(row.dcId, row.stage, stages, hero.names);
 

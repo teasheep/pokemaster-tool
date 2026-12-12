@@ -121,6 +121,17 @@ export function followsVideoEnemy(doc: Pick<AxisDoc, "enemy">): boolean {
   return !!doc.enemy?.length;
 }
 
+/** 送給引擎的敵方出招 (影片軸): 每一招都有影片秒數 (vt) 才帶 `after` = 影片上牠出手前我方已經按了幾招 − 1 (−1 = 我方還沒動)
+ *  —— 引擎照順序插 (敵方那一動佔時間), 不帶就是「到時間插進去、不佔時間」, 我方的招越排越快 (sim kwp2 / 8r22, 引擎 2ed35677:
+ *  jVc 最後一招影片 173.7 秒, 照時間插 126.5, 照順序 166.5)。
+ *  一律照 vt 重算 (sim 直接寫進 doc 的 after 跟這條算出來的一樣); 有一招沒有 vt (自己插的 / 舊軸) = 全部不帶, 引擎照舊照時間插 */
+export function enemyForRun(doc: Pick<AxisDoc, "enemy" | "script">): EnemyCmd[] | undefined {
+  if (!doc.enemy?.length) return undefined;
+  const vts = doc.script.map((c) => c.vt);
+  const timed = vts.length > 0 && vts.every((t) => t != null);
+  return doc.enemy.map(({ after: _drop, ...e }) => (timed ? { ...e, after: vts.filter((t) => t! < e.t).length - 1 } : e)); // eslint-disable-line @typescript-eslint/no-unused-vars
+}
+
 /** 影片軸 → 一份自己的軸 (複製; 敵方出招照影片; 每一招影片上的秒數留在 vt、影片分數留在 videoScore) */
 export function docFromVideo(v: VideoAxis): AxisDoc | null {
   if (!v.site) return null;
