@@ -1,7 +1,7 @@
 // 排軸工具 (2026-12-10 使用者定案, 規格 C:\code\team\axis-tool\SPEC.md): 一份軸 = 這個檔的 AxisDoc
 //   存在 Supabase axes.doc (jsonb); 送給引擎算的內容由 toEngineBody() 轉 —— 引擎只認它自己的格式, 這份是我們的
 //   這個檔不可以標 "use client" (server 的 route handler / page.tsx 也會 import; 從 use client 的檔 import 到的是 client reference)
-import type { Cmd, EnemyCmd, EnemyEdit, GearSet, GymCarry, PairGear, PairState, Span, TeamGear, VideoAxis } from "./engine-types";
+import type { ChanceSet, Cmd, EnemyCmd, EnemyEdit, GearSet, GymCarry, PairGear, PairState, Span, TeamGear, VideoAxis } from "./engine-types";
 import { legacyGearSet, normalizeGearSet } from "./gear-set";
 
 /** 關卡的種類: 道館戰 / 傷害挑戰 (每週) / 激鬥訓練 / 自訂關卡 —— 由引擎的關卡代號決定, 不另外存 */
@@ -43,7 +43,20 @@ export type AxisDoc = {
   enemy?: EnemyCmd[];
   /** 使用者改過的敵方出手 (第幾隻的第幾次改成什麼 / 麻痺沒動); 跟 enemy (影片) 不會同時有 —— 有影片時以影片為準 */
   enemyEdit?: EnemyEdit[];
+  /** 敵方那一格的機率事件, 使用者改過的: "第幾隻:第幾次" (= enemyRows 的 foe / n, 跟 enemyEdit 同一套) → { Chance.id: 發不發生 } */
+  foeChances?: Record<string, ChanceSet>;
+  /** 第一招之前的機率事件, 使用者改過的 */
+  openChances?: ChanceSet;
 };
+
+/** 機率開關讀回來: 只留 key 是字串、值是 true / false / 0..9 的 (引擎那邊格式不對的也是丟掉不報錯) */
+export function cleanChanceSet(x: unknown): ChanceSet | null {
+  if (!x || typeof x !== "object" || Array.isArray(x)) return null;
+  const out: ChanceSet = {};
+  for (const [k, v] of Object.entries(x as Record<string, unknown>).slice(0, 40))
+    if (k && (typeof v === "boolean" || (Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 9))) out[k] = v as boolean | number;
+  return Object.keys(out).length ? out : null;
+}
 
 export const emptyDoc = (dcId: string, stage: number): AxisDoc => ({ v: 1, dcId, stage, team: [], orders: [], script: [], spans: [] });
 /** 遊戲預設的迎擊順位 (中鋒 1 / 左翼 2 / 右翼 3) */
@@ -55,7 +68,29 @@ export function normalizeDoc(x: unknown): AxisDoc | null {
   const d = x as Partial<AxisDoc>;
   if (typeof d.dcId !== "string" || !Number.isInteger(d.stage)) return null;
   const team = Array.isArray(d.team) ? d.team.filter((p): p is AxisPair => !!p && typeof p.id === "string").slice(0, 3) : [];
-  const script = Array.isArray(d.script) ? d.script.filter((c): c is Cmd => !!c && Number.isInteger(c.actor) && c.actor >= 0 && c.actor < team.length).slice(0, 400) : [];
+  const script = Array.isArray(d.script)
+    ? d.script
+        .filter((c): c is Cmd => !!c && Number.isInteger(c.actor) && c.actor >= 0 && c.actor < team.length)
+        .slice(0, 400)
+        .map((c) => {
+          if (c.chances === undefined) return c;
+          const ch = cleanChanceSet(c.chances);
+          const { chances: _drop, ...rest } = c; // eslint-disable-line @typescript-eslint/no-unused-vars
+          return ch ? { ...rest, chances: ch } : rest;
+        })
+    : [];
+  const foeChances = d.foeChances && typeof d.foeChances === "object"
+    ? Object.fromEntries(
+        Object.entries(d.foeChances)
+          .filter(([k]) => /^\d+:\d+$/.test(k))
+          .slice(0, 300)
+          .flatMap(([k, v]) => {
+            const ch = cleanChanceSet(v);
+            return ch ? [[k, ch] as const] : [];
+          }),
+      )
+    : {};
+  const openChances = cleanChanceSet(d.openChances);
   const spans = Array.isArray(d.spans) ? d.spans.filter((s): s is Span => !!s && typeof s.effect === "string" && Number.isInteger(s.from) && Number.isInteger(s.to)).slice(0, 200) : [];
   const teamGear = d.teamGear === "none" || (typeof d.teamGear === "string" && /^type(:([1-9]|1[0-8]))?$/.test(d.teamGear)) ? d.teamGear : undefined;
   // 裝備: 新的 gearSet 優先; 沒有就從舊的 (每一對各自一套 / 整隊字串) 轉; 都沒有 = 預設
@@ -68,6 +103,8 @@ export function normalizeDoc(x: unknown): AxisDoc | null {
     ...(Array.isArray(d.enemyEdit) && d.enemyEdit.length
       ? { enemyEdit: d.enemyEdit.filter((e): e is EnemyEdit => !!e && Number.isInteger(e.foe) && Number.isInteger(e.n) && e.n >= 0 && ("moveId" in e ? Number.isInteger(e.moveId) : "skip" in e && (e.skip === "para" || e.skip === "flinch"))).slice(0, 200) }
       : {}),
+    ...(Object.keys(foeChances).length ? { foeChances } : {}),
+    ...(openChances ? { openChances } : {}),
   };
 }
 

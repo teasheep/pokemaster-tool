@@ -66,7 +66,20 @@ export type GymCarry = { hpPct?: number; ranks?: Partial<Record<CarryStat, numbe
  *  waitUntil (戰鬥秒) = 刻意等到這個時間才按; passiveProcs = 這一招「被動的」機率效果當作有發生; procs = 這一招「招式本身的」機率效果當作有發生
  *  (排軸頁一個開關兩個一起設; procs 要引擎的 checkLab 放行才有作用, sim 12/11); paraSkip = 這一招麻痺不動;
  *  crit = 這一招要害 (true) / 不要害 (false) / 沒寫 = 照機率 (sim 12/10 cfbb27b3) */
-export type Cmd = { actor: number; sync?: true; wait?: true; auto?: true; moveId?: number; target?: number; allyTarget?: number; waitUntil?: number; try?: true; waitFoe?: true; passiveProcs?: true; procs?: true; paraSkip?: true; crit?: boolean };
+export type Cmd = {
+  actor: number; sync?: true; wait?: true; auto?: true; moveId?: number; target?: number; allyTarget?: number; waitUntil?: number; try?: true; waitFoe?: true;
+  /** (舊) 強制發生 / 強制要害 —— 機率改成「過半預設 + 逐項開關」(chances) 之後只留給影片軸與舊的軸; 設了 = 那一招那些事件不會出現在 chances */
+  passiveProcs?: true; procs?: true; paraSkip?: true; crit?: boolean;
+  /** 這一招的機率事件, 使用者改過的 (key = 引擎給的 Chance.id, 原封不動; 多選一的送序號); 跟著那一招走, 插招 / 刪招不用重算 */
+  chances?: ChanceSet;
+};
+/** 機率事件「過半預設 + 逐項開關」(sim c42a7589, run 的 chance: "majority"; 2026-12-12 使用者:「超過50%就預設中 低於50%就預設不中 但都要有開關」)
+ *  what: hit 命中 / crit 要害 / effect 追加效果 / para 麻痺不動 / confuse 混亂自傷 / pick 多選一
+ *  target: 我方的判定 = 敵人 0/1/2; 敵方的判定 = 我方第幾對。p = 發生的機率, def = 預設 (p ≥ 0.5), on = 這次算的, set = 使用者改過 */
+export type Chance =
+  | { id: string; what: "hit" | "crit" | "effect" | "para" | "confuse"; label: string; target?: number; p: number; def: boolean; on: boolean; set: boolean }
+  | { id: string; what: "pick"; label?: string; target?: number; options: string[]; probs: number[]; def: number; pick: number; set: boolean };
+export type ChanceSet = Record<string, boolean | number>;
 /** 影片上敵方什麼時候出什麼招 (影片軸才有; 使用者自己排的不帶 = 敵方照 AI) */
 export type EnemyCmd = { t: number; foe: number; moveId?: number; sync?: boolean };
 /** 有時間長度的效果「蓋到第幾招」(script 序號, 頭尾都含) —— 使用者微調的單位; value false = 這個效果整個拿掉 */
@@ -103,6 +116,8 @@ export type Row = {
   /** 會影響這一招結果 (傷害 / 追加效果 / 被動條件) 的效果 key (跟 windows / spans 同一套; sim 8d867ead, 引擎開關一個一個重算比出來的)。
    *  沒出手 / 變化招多半是 []。舊引擎沒有這一欄 = 全部當作有關 */
   uses?: string[];
+  /** 這一招的機率事件 (chance: "majority" 才有; 沒有就是 []) */
+  chances?: Chance[];
 };
 export type RowProc = { name: string; effect?: string; p: number; passive?: boolean };
 /** open = 開 (一般 → EX 也算) / refresh = 同一種重新計時 / keep = 同一種但原本剩得比較久, 沒變 / exExtend = EX 期間補同一種的一般版 → EX 延長 /
@@ -140,6 +155,8 @@ export type BattleState = { allies: AllyState[]; foes: FoeState[]; team?: StateT
 export type EnemyRow = {
   foe: number; n: number; t: number; moveId: number | null; name: string; sync?: boolean; skipped?: string; cancel?: boolean; edited?: boolean;
   avail: { moves: number[]; para: boolean; flinch: boolean };
+  /** 那一格的機率事件 (麻痺沒動 / 命中 / 追加效果; chance: "majority" 才有) */
+  chances?: Chance[];
 };
 /** 使用者改的敵方行動: 第 foe 隻的第 n 次改用這一招 / 麻痺沒動 / 畏縮沒動 (時間照引擎排; 不可能的改法引擎直接忽略) */
 export type EnemyEdit = { foe: number; n: number; moveId: number } | { foe: number; n: number; skip: "para" | "flinch" };
@@ -165,6 +182,10 @@ export type EngineResult = {
   /** 敵方每一次出手 (含當下能改成什麼); 有 doc.enemy (影片) 時照影片, 沒有這一欄 */
   enemyRows?: EnemyRow[];
   range: { n: number; p10: number; median: number; p90: number; clearRate?: number; koRate?: number[] } | null;
+  /** 總分區間 = 每一列 lo / hi 的加總 (照目前的機率開關; chance: "majority" 才有) */
+  lo?: number; hi?: number;
+  /** 第一招之前的機率事件 (開場被動之類, 通常是空的) */
+  openChances?: Chance[];
   gym?: GymRun;
   perFoe?: number[];
   /** 引擎指紋 (存軸時記下來; 引擎改版後要重算) */

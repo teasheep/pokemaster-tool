@@ -102,7 +102,7 @@ export function StageHero({
             <>
               <div className={cn("flex items-center justify-end gap-1.5 text-[1.35rem] font-semibold tabular-nums leading-none tracking-tight transition-opacity duration-200 lg:text-[1.6rem]", computing && "opacity-50")}>
                 {computing && <Loader2 className="size-3.5 animate-spin text-(--ax-faint)" />}
-                <Tween values={scaleRange(result.score, result.rows)} />
+                <Tween values={result.lo != null && result.hi != null ? [result.lo, result.hi] : scaleRange(result.score, result.rows)} />
               </div>
               <div className="mt-1 flex items-center justify-end gap-2.5 text-[11px] tabular-nums leading-tight text-(--ax-sub)">
                 {g && (

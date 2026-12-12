@@ -31,6 +31,8 @@ export type EngineRunBody = {
   teamGear?: Record<GearSlot, unknown>;
   team: { id: string; state: EnginePair["state"] & { targetOrder?: number }; potential: number | null; grid: string[]; noGrid: boolean }[];
   script: AxisDoc["script"]; carry?: AxisDoc["carry"]; cheer?: boolean; enemy?: AxisDoc["enemy"]; enemyEdit?: AxisDoc["enemyEdit"]; spans?: AxisDoc["spans"]; mult?: boolean; range?: boolean;
+  /** 機率事件: "majority" = 機率大的那一邊當預設 + 逐項開關 (sim c42a7589); 沒帶 = 舊的累加器 */
+  chance?: "majority"; foeChances?: AxisDoc["foeChances"]; openChances?: AxisDoc["openChances"];
 };
 
 // 本機開發才會看到的兩種錯誤 (線上照原文): 引擎沒開 / 引擎重開過 (next dev 手上的連線是舊的, 要重開 next dev)
@@ -80,6 +82,10 @@ export function toRunBody(doc: AxisDoc, pairs: EnginePair[], weak: number | null
     ...(!doc.enemy?.length && doc.enemyEdit?.length ? { enemyEdit: doc.enemyEdit } : {}),
     ...(doc.spans.length ? { spans: doc.spans } : {}),
     mult: true,
+    // 機率一律「過半預設發生 + 逐項開關」(2026-12-12 使用者:「不要幫使用者判斷機率的東西 超過50%就預設中 低於50%就預設不中 但都要有開關讓使用者開」)
+    chance: "majority",
+    ...(doc.foeChances ? { foeChances: doc.foeChances } : {}),
+    ...(doc.openChances ? { openChances: doc.openChances } : {}),
   };
 }
 
