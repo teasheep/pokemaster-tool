@@ -240,6 +240,7 @@ function PairColumn({
           type="button"
           onClick={() => onOpenPair?.(k)}
           title={e?.name ?? name}
+          data-fx-ally={k}
           className="flex min-w-0 flex-1 items-center gap-1 rounded-xl p-0.5 pr-1 text-left transition-colors duration-150 hover:bg-(--ax-fill-2) pointer-coarse:min-h-10 @[8rem]:gap-1.5 @[8rem]:pr-2 @[11rem]:gap-2"
         >
           <PairFace rec={rec} rarity={e?.state.currentRarity} className="size-6 @[11rem]:size-7" />
@@ -250,7 +251,7 @@ function PairColumn({
       {!readOnly && (
         <Keys
           k={k} e={e} state={state} onAdd={onAdd} onInfo={onInfo}
-          sync={e && <SyncHex ok={sync.ok} why={sync.why} cd={cd} type={typeOfId(e.sync.typeId)} onPress={() => onAdd({ actor: k, sync: true, wait: true })} onInfo={() => onInfo("sync")} />}
+          sync={e && <SyncHex k={k} ok={sync.ok} why={sync.why} cd={cd} type={typeOfId(e.sync.typeId)} onPress={() => onAdd({ actor: k, sync: true, wait: true })} onInfo={() => onInfo("sync")} />}
         />
       )}
     </div>
@@ -349,6 +350,8 @@ function PressButton({
   /** 漣漪的顏色 (深色的招式鍵用白的) */
   ripple?: string;
   "data-c"?: Corner;
+  /** 出招回饋的錨點: 還在倒數的拍招六角 (fx-play.ts 在旁邊跳 −1) */
+  "data-fx-cd"?: string;
 }) {
   const [ping, setPing] = useState(0);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -465,7 +468,7 @@ function HexShape({ className }: { className?: string }) {
 }
 
 /** 拍招 = 正中間一顆六角的外框 (使用者:「有個六角的外框」): 好了 = 金色填滿 + 屬性圖示 (剛變成可以按時亮一下); 還沒 = 空心外框 + 倒數 */
-function SyncHex({ ok, why, cd, type, onPress, onInfo }: { ok: boolean; why: string | null; cd: number | null; type: ReturnType<typeof typeOfId>; onPress: () => void; onInfo: () => void }) {
+function SyncHex({ k, ok, why, cd, type, onPress, onInfo }: { k: number; ok: boolean; why: string | null; cd: number | null; type: ReturnType<typeof typeOfId>; onPress: () => void; onInfo: () => void }) {
   const counting = !ok && cd != null && cd > 0;
   return (
     <PressButton
@@ -474,6 +477,7 @@ function SyncHex({ ok, why, cd, type, onPress, onInfo }: { ok: boolean; why: str
       onPress={onPress}
       onInfo={onInfo}
       label={counting ? `拍招 倒數 ${cd}` : "拍招"}
+      data-fx-cd={counting ? String(k) : undefined}
       className="ax-hex absolute left-1/2 top-1/2 z-10 grid -translate-x-1/2 -translate-y-1/2 place-items-center"
     >
       {/* key 換了 = 重新掛載 = 動畫重播: 只在 ok 變成 true 的那一刻 */}

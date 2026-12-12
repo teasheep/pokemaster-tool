@@ -43,6 +43,15 @@ const ICONS = {
     <path d="M14 10h38a4 4 0 0 1 4 4v22c0 11-9 18-23 24C19 54 10 47 10 36V14a4 4 0 0 1 4-4z" fill="#a3a7ad" stroke="#4d5257" stroke-width="4" stroke-linejoin="round"/>
     <path d="M22 22h20" stroke="#ffffff" stroke-opacity=".5" stroke-width="3" stroke-linecap="round"/>
     <path d="M2 22h22L13 4z" fill="#e8742a" stroke="#a6461a" stroke-width="2.5" stroke-linejoin="round"/>`),
+  // 當作有出手 (超時 / 引擎判沒出手的招, 12/13): 碼錶 —— 藍框白面 + 深色指針, 頂上一顆按鈕
+  effect_timer: svg(`
+    <rect x="27" y="3" width="10" height="7" rx="2" fill="#5aa6e6" stroke="#22568c" stroke-width="3"/>
+    <path d="M46.5 12.5l4.5-4.5" stroke="#22568c" stroke-width="4.5" stroke-linecap="round"/>
+    <circle cx="32" cy="36" r="24" fill="#5aa6e6" stroke="#22568c" stroke-width="4"/>
+    <circle cx="32" cy="36" r="17" fill="#ffffff"/>
+    <path d="M32 36V24.5M32 36l8 5" stroke="#1f3550" stroke-width="4.5" stroke-linecap="round"/>
+    <circle cx="32" cy="36" r="2.6" fill="#1f3550"/>
+    <path d="M17 25a18 18 0 0 1 8-7" stroke="#ffffff" stroke-opacity=".55" stroke-width="3" stroke-linecap="round" fill="none"/>`),
   // 其他追加效果 (認不出是哪一種): 灰藍圓章 + 白色四角星 —— 只在分類不到的時候出現, 名字一律在 title
   effect_other: svg(`
     <circle cx="32" cy="32" r="27" fill="#8fa3bd" stroke="#4a5d78" stroke-width="4"/>

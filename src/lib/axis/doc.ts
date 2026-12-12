@@ -79,6 +79,11 @@ export function normalizeDoc(x: unknown): AxisDoc | null {
             const { vt: _bad, ...rest } = c; // eslint-disable-line @typescript-eslint/no-unused-vars
             c = rest;
           }
+          // force 只留 true / false (預設 = 沒有這一欄; 跟預設一樣的也拿掉, setForce 那邊已經不存, 這裡是保險)
+          if (c.force !== undefined && (typeof c.force !== "boolean" || c.force === (c.vt != null))) {
+            const { force: _f, ...rest } = c; // eslint-disable-line @typescript-eslint/no-unused-vars
+            c = rest;
+          }
           if (c.chances === undefined) return c;
           const ch = cleanChanceSet(c.chances);
           const { chances: _drop, ...rest } = c; // eslint-disable-line @typescript-eslint/no-unused-vars
@@ -132,13 +137,28 @@ export function enemyForRun(doc: Pick<AxisDoc, "enemy" | "script">): EnemyCmd[] 
   return doc.enemy.map(({ after: _drop, ...e }) => (timed ? { ...e, after: vts.filter((t) => t! < e.t).length - 1 } : e)); // eslint-disable-line @typescript-eslint/no-unused-vars
 }
 
+/** 這一招算不算有出手 (不管時間): 存了就照存的, 沒存 = 有影片秒數的 (影片上就是放出去了) 算 —— 12/13 使用者「秒數不要那麼相信系統 只是輔助用」 */
+export const forceOf = (c: Pick<Cmd, "force" | "vt">): boolean => c.force ?? c.vt != null;
+
+/** 改「當作有出手」: 跟預設一樣就不存 (預設跟著 vt 走) */
+export function setForce(script: Cmd[], i: number, on: boolean): Cmd[] {
+  const c = script[i];
+  if (!c) return script;
+  const { force: _old, ...rest } = c; // eslint-disable-line @typescript-eslint/no-unused-vars
+  const next = on === (c.vt != null) ? rest : { ...rest, force: on };
+  return script.map((x, k) => (k === i ? next : x));
+}
+
+/** 引擎判這一招沒出手 (時間到 / 沒有出手 —— 規則擋掉的那種 skip 不算) */
+export const noShow = (r: { t: number | null; skip: string | null } | null | undefined): boolean => !!r && r.t == null && (r.skip === "時間到" || r.skip === "沒有出手");
+
 /** 影片軸 → 一份自己的軸 (複製; 敵方出招照影片; 每一招影片上的秒數留在 vt、影片分數留在 videoScore) */
 export function docFromVideo(v: VideoAxis): AxisDoc | null {
   if (!v.site) return null;
   return normalizeDoc({
     v: 1, dcId: v.site.dcId, stage: v.site.stage,
     team: v.team.map((p) => ({ id: p.id, state: p.state, potential: p.potential, grid: p.grid, gear: p.gear })),
-    orders: [],
+    orders: v.orders ?? [],
     script: v.script.map(({ t, ...c }) => (t != null && Number.isFinite(t) ? { ...c, vt: t } : c)), spans: v.spans,
     ...(v.gym ? { carry: v.gym.carry, cheer: v.gym.cheer, ...(v.gym.enemy?.length ? { enemy: v.gym.enemy } : {}) } : {}),
     ...(v.score ? { videoScore: v.score } : {}),

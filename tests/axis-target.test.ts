@@ -57,7 +57,8 @@ describe("畫面", () => {
   const live = readFileSync("src/components/axis/editor/live-state.tsx", "utf8");
   it("出招鍵: 對手那一排點得到 (準星), 新的一招帶上目標", () => {
     expect(editor).toMatch(/<FoeRow live=\{live\} foes=\{foes\} aim=\{editable && nFoes > 1 \? aim : null\} onAim=/);
-    expect(editor).toContain("insertCmd(d, at, withAim(cmd, aim, enginePairsAll[cmd.actor]))");
+    expect(editor).toContain("const c = withAim(cmd, aim, enginePairsAll[cmd.actor]);");
+    expect(editor).toContain("edit((d) => insertCmd(d, at, c));");
     expect(live).toContain("function AimMark(");
     expect(live).toMatch(/pickable = aim != null && !!onAim && !hp\?\.fainted/);
   });

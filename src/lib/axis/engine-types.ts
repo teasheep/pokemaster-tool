@@ -74,6 +74,10 @@ export type Cmd = {
   chances?: ChanceSet;
   /** 影片上這一招是第幾秒按的 (戰鬥時鐘, 秒; 跟 Row.t / 1000 比) —— 影片軸複製來的才有, 跟著那一招走 (插招 / 刪招不用重算); **不送引擎** (toRunBody 拿掉) */
   vt?: number;
+  /** 不管時間, 照樣算這一招 (12/13 使用者:「系統沒有出手的招式 我也沒辦法改成有成功出手阿 秒數不要那麼相信系統」)
+   *  true = 當作有出手 / false = 照引擎 (影片軸的招明確關掉); 沒有 = 預設 —— 有 vt 的 (影片上就是放出去了) 當作有出手, 其他照引擎 (`forceOf`)
+   *  送引擎只送 true (toRunBody) */
+  force?: boolean;
 };
 /** 機率事件「過半預設 + 逐項開關」(sim c42a7589, run 的 chance: "majority"; 2026-12-12 使用者:「超過50%就預設中 低於50%就預設不中 但都要有開關」)
  *  what: hit 命中 / crit 要害 / effect 追加效果 / para 麻痺不動 / confuse 混亂自傷 / pick 多選一
@@ -128,6 +132,10 @@ export type Row = {
   uses?: string[];
   /** 這一招的機率事件 (chance: "majority" 才有; 沒有就是 []) */
   chances?: Chance[];
+  /** 本來會「時間到 / 沒有出手」, 因為 script[i].force 才算的 (sim, 12/13) —— late 維持原意 (時間到之前按、之後才打中, 照樣計分) */
+  forced?: boolean;
+  /** 這一招 (連同它觸發的被動 / 追加效果) 結算完那一刻的狀態, 在敵方行動 / 下一招之前 (12/13 跟 sim 要的; 沒有 = 出招回饋退回下一招那一刻) */
+  after?: BattleState;
 };
 export type RowProc = { name: string; effect?: string; p: number; passive?: boolean };
 /** open = 開 (一般 → EX 也算) / refresh = 同一種重新計時 / keep = 同一種但原本剩得比較久, 沒變 / exExtend = EX 期間補同一種的一般版 → EX 延長 /
@@ -221,5 +229,7 @@ export type VideoAxis = {
   source: { url: string; author?: string | null; date?: string | null }; score: number | null; status: string; notes: string;
   team: { id: string; name: string; state: PairState; potential: number | null; grid: string[] | null; gear: PairGear | null }[];
   script: (Cmd & { t?: number })[]; spans: Span[]; hits: AxisHit[];
+  /** 迎擊順位 (照 team 順序; 沒有 = 遊戲預設) */
+  orders?: number[];
   gym?: { carry: GymCarry[] | null; cheer: boolean; enemy?: EnemyCmd[] };
 };

@@ -29,7 +29,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowDown, ArrowRight, ArrowUp, Ban, ChevronDown, Clapperboard, Dices, RotateCcw, Trash2, X } from "lucide-react";
 
-import { followsVideoEnemy, type AxisDoc } from "@/lib/axis/doc";
+import { followsVideoEnemy, forceOf, noShow, setForce, type AxisDoc } from "@/lib/axis/doc";
 import type { CancelRow, Chance, Cmd, EffectWindow, EnemyEdit, EnemyRow, EnginePair, EngineResult, EngineStageInfo, FoeRow, Row, Span } from "@/lib/axis/engine-types";
 import { chanceName, chanceShown, chanceSource, legacyForced, setCmdChances, setFoeChances, setOpenChances, toggleChance } from "@/lib/axis/chances";
 import { colId, columnsOf, covers, effectiveSpans, isPinned, moveCmd, paint, patchCmd, removeCmd, resetEffect, type SpanCol } from "@/lib/axis/spans";
@@ -227,9 +227,10 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
     if (r?.chances) {
       const procs = procsOf(r, cmd.sync ? pair?.sync.desc : pair?.moves.find((m) => m.moveId === cmd.moveId)?.desc);
       return [
+        ...forceToggle(i, size),
         ...legacyToggles(cmd, procs, editable, size, (p) => edit((d) => patchCmd(d, i, p))),
         ...chanceToggles({
-          list: r.chances,
+          list: possibleChances(r.chances, cmd, pair),
           tagOf: (t) => (nFoes > 1 && t != null ? { node: <FoePosDots foe={t} />, name: FOE_POS[t] ?? String(t) } : null),
           editable,
           size,
@@ -238,7 +239,7 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
       ];
     }
     const para = cmd.sync ? null : paraHint(r);
-    return randomToggles({
+    return [...forceToggle(i, size), ...randomToggles({
       cmd,
       r,
       pair,
@@ -249,7 +250,28 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
       size,
       noCrit,
       onPatch: (p) => edit((d) => patchCmd(d, i, p)),
-    });
+    })];
+  };
+  // 引擎判沒出手 (時間到 / 沒有出手) 或因為「當作有出手」才算的那一招: 一顆碼錶開關 (亮 = 當作有出手, 引擎照樣算傷害)
+  //   12/13 使用者:「系統沒有出手的招式 我也沒辦法改成有成功出手阿 秒數不要那麼相信系統 只是輔助用」; 影片上的招 (有 vt) 預設亮
+  const forceToggle = (i: number, size?: number) => {
+    const cmd = doc.script[i];
+    const r = rowsByI.get(i) ?? null;
+    if (!cmd || !(noShow(r) || r?.forced)) return [];
+    const on = forceOf(cmd);
+    return [
+      <IconToggle
+        key="force"
+        marks={[{ name: FORCE_NAME }]}
+        on={on}
+        struck={cmd.force === false}
+        changed={cmd.force !== undefined}
+        title={on ? FORCE_NAME : (r?.skip ?? "沒有出手")}
+        disabled={!editable}
+        size={size}
+        onToggle={() => edit((d) => ({ ...d, script: setForce(d.script, i, !on) }))}
+      />,
+    ];
   };
 
   return (
@@ -419,6 +441,7 @@ function iconItem(name: string): StatusItem | null {
 }
 /** 開關上的圖: 一定是圖 (狀態圖 → 關鍵字分類 → 補的 effect_*), 不寫字 —— gym 12/12:「看得到的只能是圖示 + %」 */
 function toggleItem(name: string): StatusItem {
+  if (name === FORCE_NAME) return FORCE_ITEM;
   if (name === "要害") return CRIT_ITEM;
   if (name === "命中") return HIT_ITEM;
   return iconItem(name) ?? { key: name, name, icon: { kind: "img", src: battleIconSrc(effectIconFile(name.replace(/^[中右左](?=\S)/, ""))) } };
@@ -427,6 +450,15 @@ function toggleItem(name: string): StatusItem {
 function Named({ name, size = 15, title }: { name: string; size?: number; title?: string }) {
   const it = iconItem(name);
   return it ? <StatusBadge it={title ? { ...it, name: title } : it} size={size} plain /> : <span>{name}</span>;
+}
+const FORCE_NAME = "當作有出手";
+const FORCE_ITEM: StatusItem = { key: FORCE_NAME, name: FORCE_NAME, icon: { kind: "img", src: battleIconSrc("effect_timer") } };
+/** 不可能發生的機率事件不給開關: 變化招式 (威力 0) 沒有要害 (12/13 使用者「為什麼瞪眼有要害阿」; 引擎 sim 也在修, 這裡再擋一層) */
+export function possibleChances(list: Chance[], cmd: Pick<Cmd, "sync" | "moveId">, pair: EnginePair | undefined): Chance[] {
+  if (cmd.sync) return list;
+  const move = pair?.moves.find((m) => m.moveId === cmd.moveId);
+  const noDmg = !!move && (move.category === "status" || !(move.power > 0));
+  return noDmg ? list.filter((c) => c.what !== "crit") : list;
 }
 const CRIT_ITEM: StatusItem = { key: "要害", name: "要害", icon: { kind: "img", src: "/reference/ui/battle/stat_crit.webp" } };
 const HIT_ITEM: StatusItem = { key: "命中", name: "命中", icon: { kind: "img", src: "/reference/ui/battle/stat_acc.webp" } };
@@ -712,11 +744,12 @@ function moveTexts(cmd: Cmd, r: Row | null, pair: EnginePair | undefined, ally?:
   ].filter(Boolean) as string[];
   const fx = r?.fx ?? [];
   // 麻痺不能動的那一招引擎記 miss: 不再寫「沒打中」, 後面的麻痺圖 + 沒動已經講了原因 (跟 mango 的匯出圖卡同一套)
-  const bad = r?.skip ?? (r?.miss && !cmd.paraSkip ? "沒打中" : r?.late ? "超時" : null);
+  const bad = (noShow(r) ? null : r?.skip) ?? (r?.miss && !cmd.paraSkip ? "沒打中" : null);
+  const lateLand = !!r?.late && !r.forced;
   // 有威力、打中了、還是 0 → 講原因 (規則擋掉)
-  const zero = !!r && !bad && !cmd.paraSkip && !cmd.sync && (move?.power ?? 0) > 0 && !(r.dmg > 0);
+  const zero = !!r && r.t != null && !bad && !cmd.paraSkip && !cmd.sync && (move?.power ?? 0) > 0 && !(r.dmg > 0);
   const meta =
-    bad || zero || r?.defer || orders.length > 0 || fx.length > 0 || target || ally ? (
+    bad || zero || lateLand || r?.defer || orders.length > 0 || fx.length > 0 || target || ally ? (
       <>
         {/* 打誰 / 給誰排最前面 (接在場地的「換成 X」後面會讀成換給誰; 0 傷害的原因會被截斷, 放前面才一定看得到) */}
         {target}
@@ -727,6 +760,11 @@ function moveTexts(cmd: Cmd, r: Row | null, pair: EnginePair | undefined, ally?:
           </span>
         )}
         {bad && <span className="font-medium text-destructive dark:text-red-400">{bad}</span>}
+        {lateLand && (
+          <span className="inline-flex opacity-60">
+            <StatusBadge it={{ ...FORCE_ITEM, name: "時間到之後才打中" }} size={13} plain />
+          </span>
+        )}
         {zero && (
           <span className="inline-flex min-w-0 items-center gap-0.5 font-medium text-destructive dark:text-red-400" title={`傷害 0: ${zeroWhy ?? "這一招在這一關打不出傷害"}`}>
             <Ban className="size-3 shrink-0" aria-hidden />

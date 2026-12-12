@@ -418,6 +418,54 @@
     animation: fade-in 0.15s ease both;
   }
 }
+/* 出招回饋 (components/axis/editor/fx-play.ts; 12/13 使用者「跳一個 -1 -2 -3 的小字 然後消失」「打在敵人身上的招式也會跳一個 2000 3000」):
+   一層蓋在整頁上、點不到; 字是白字 + 深描邊 (遊戲的傷害數字), 只動 translate / scale / opacity, 播完節點就拿掉 */
+.ax-fx-layer { position: fixed; inset: 0; z-index: 60; pointer-events: none; overflow: hidden; }
+.ax-fx-dmg, .ax-fx-num {
+  position: absolute; white-space: nowrap; font-variant-numeric: tabular-nums; line-height: 1; color: #fff;
+  will-change: translate, scale, opacity;
+}
+/* 傷害: 被打的那一隻頭上, 跳出來 → 停一下 → 往上飄淡出 */
+.ax-fx-dmg {
+  font-size: 17px; font-weight: 800; letter-spacing: 0.01em;
+  --o: oklch(0.36 0.11 32);
+  text-shadow: 1.5px 0 0 var(--o), -1.5px 0 0 var(--o), 0 1.5px 0 var(--o), 0 -1.5px 0 var(--o), 1px 1px 0 var(--o), -1px -1px 0 var(--o), 1px -1px 0 var(--o), -1px 1px 0 var(--o), 0 2px 4px rgb(0 0 0 / 0.35);
+  translate: -50% -100%;
+  animation: ax-fx-dmg 1.05s var(--ax-ease) both;
+}
+@media (min-width: 64rem) { .ax-fx-dmg { font-size: 20px; } }
+@keyframes ax-fx-dmg {
+  0% { opacity: 0; scale: 0.55; translate: -50% -70%; }
+  14% { opacity: 1; scale: 1.18; translate: -50% -100%; }
+  28% { scale: 1; }
+  68% { opacity: 1; translate: -50% -100%; }
+  100% { opacity: 0; translate: -50% calc(-100% - 20px); }
+}
+/* +1 / −2 (能力 / 抵抗 / 倒數): 小字, 升 = 橘 / 降 = 藍 (跟狀態圖角落的數字同一套) */
+.ax-fx-num {
+  font-size: 12px; font-weight: 800;
+  text-shadow: 1px 0 0 var(--o), -1px 0 0 var(--o), 0 1px 0 var(--o), 0 -1px 0 var(--o), 0 1px 2px rgb(0 0 0 / 0.3);
+  translate: -40% -60%;
+  animation: ax-fx-num 0.9s var(--ax-ease) both;
+}
+.ax-fx-up { color: oklch(0.86 0.13 70); --o: oklch(0.5 0.15 50); }
+.ax-fx-down { color: oklch(0.85 0.08 245); --o: oklch(0.42 0.14 258); }
+@keyframes ax-fx-num {
+  0% { opacity: 0; translate: -40% -20%; scale: 0.7; }
+  20% { opacity: 1; translate: -40% -60%; scale: 1.1; }
+  70% { opacity: 1; scale: 1; }
+  100% { opacity: 0; translate: -40% -150%; }
+}
+/* reduced-motion: 不位移, 只淡入淡出 */
+.ax-fx-still { animation-name: ax-fx-still; }
+@keyframes ax-fx-still {
+  0% { opacity: 0; }
+  15%, 70% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ax-fx-dmg, .ax-fx-num { animation-name: ax-fx-still; }
+}
 /* 拍招好了: 六角亮一下 (只在「剛變成可以按」那一刻播一次) */
 @keyframes ax-sync-ready {
   0% { filter: drop-shadow(0 0 0 oklch(0.8 0.15 78 / 0)); transform: scale(1); }
@@ -467,3 +515,4 @@
     animation-range: 0 24px, calc(100% - 24px) 100%;
   }
 }
+

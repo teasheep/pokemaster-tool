@@ -309,7 +309,7 @@ export function StatusSlots({ items, size = 18, sizeLg, reserve = false, classNa
     >
       {/* 新出現的那一顆彈一下 (key 沒變的不會重播) */}
       {items.map((it) => (
-        <span key={it.key} className="ax-pop flex">
+        <span key={it.key} data-fx-key={it.key} className="ax-pop flex">
           <StatusBadge it={it} />
         </span>
       ))}
@@ -324,7 +324,7 @@ export function FieldPills({ items, className, iconsOnly = false }: { items: Sta
   return (
     <span className={cn("flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5", iconsOnly && "flex-nowrap gap-x-1.5", className)}>
       {items.map((it) => (
-        <span key={it.key} title={it.title ? `${it.name} · ${it.title}` : it.name} className="ax-pop inline-flex shrink-0 items-center gap-1 text-[11px] leading-none tabular-nums text-(--ax-sub)">
+        <span key={it.key} data-fx-key={it.key} title={it.title ? `${it.name} · ${it.title}` : it.name} className="ax-pop inline-flex shrink-0 items-center gap-1 text-[11px] leading-none tabular-nums text-(--ax-sub)">
           <StatusBadge it={it} size={iconsOnly ? 20 : 18} />
           {!iconsOnly && it.title && <span>{it.title.replace(/^還剩 /, "")}</span>}
         </span>
@@ -348,7 +348,7 @@ export function FoeRow({ live, foes, aim = null, onAim, className }: {
   // 遊戲畫面的位置 左 / 中 / 右 (foe 編號是 中 / 右 / 左)
   const order = three ? [2, 0, 1] : foes.map((_, i) => i);
   return (
-    <div className={cn("shrink-0 border-b border-(--ax-line) px-3 py-1.5 lg:px-5 lg:pb-3 lg:pt-3", className)}>
+    <div data-fx-arena className={cn("shrink-0 border-b border-(--ax-line) px-3 py-1.5 lg:px-5 lg:pb-3 lg:pt-3", className)}>
       {/* 天氣 / 場地 / 領域: 桌機在這裡; 手機併進出招鍵上面那一條 (跟遊戲一樣在畫面左邊, 省一整列) */}
       {live && live.field.length > 0 && <FieldPills items={live.field} className="mb-2 max-lg:hidden" />}
       {/* 手機: 一隻一列 = 名字 | 狀態圖 (同一行, 多了往下換) | 短 HP 條 + % —— 2026-12-12 改: 原本狀態圖另起一行, 三隻就吃掉出招列表一半的高度;
@@ -385,7 +385,7 @@ export function FoeRow({ live, foes, aim = null, onAim, className }: {
                 : {})}
             >
               {/* 手機 */}
-              <div className={cn("flex min-h-6 items-center gap-2 leading-none lg:hidden", dim && "opacity-45")}>
+              <div data-fx-foe={f} className={cn("flex min-h-6 items-center gap-2 leading-none lg:hidden", dim && "opacity-45")}>
                 <span className={cn("flex shrink-0 items-center gap-1 text-xs font-semibold", aim != null ? "w-[6rem]" : "w-[5rem]")} title={pickTitle ?? name}>
                   {aim != null && <AimMark on={aimed} />}
                   <span className="truncate">
@@ -396,7 +396,7 @@ export function FoeRow({ live, foes, aim = null, onAim, className }: {
                 <StatusSlots items={items} size={17} className="min-w-0 flex-1 py-0.5" />
                 {!items.length && <span className="flex-1" />}
                 {hp && (
-                  <span className="flex w-[7.25rem] shrink-0 flex-col items-end gap-1" title={hp.hit > 0 ? `上一招打掉 ${wanRange(hp.hitLo, hp.hitHi)}` : undefined}>
+                  <span data-fx-hit={f} className="flex w-[7.25rem] shrink-0 flex-col items-end gap-1" title={hp.hit > 0 ? `上一招打掉 ${wanRange(hp.hitLo, hp.hitHi)}` : undefined}>
                     <span className="flex items-baseline gap-1 whitespace-nowrap tabular-nums">
                       {hp.hit > 0 && <span key={hp.hit} className="animate-fade-in text-[10px] font-semibold text-(--ax-foe)">−{wanRange(hp.hitLo, hp.hitHi)}</span>}
                       <span className={cn("text-xs font-semibold", hp.fainted && "text-(--ax-sub)")}>{hpText(hp)}</span>
@@ -406,7 +406,7 @@ export function FoeRow({ live, foes, aim = null, onAim, className }: {
                 )}
               </div>
               {/* 桌機 */}
-              <div className={cn("max-lg:hidden", dim && "opacity-45")}>
+              <div data-fx-foe={f} className={cn("max-lg:hidden", dim && "opacity-45")}>
                 <div className="flex items-baseline gap-1 leading-tight">
                   {aim != null && <AimMark on={aimed} className="self-center" />}
                   <span className="min-w-0 truncate text-sm font-semibold" title={pickTitle ?? name}>

@@ -10,7 +10,7 @@
 //   分享 = 最上面右上角那一顆開 modal (share-dialog.tsx); 道館戰的開場狀態 = HP 那一排右邊開 modal (opening-dialog.tsx)
 //   改了就重算 (/api/axis/run, 300ms 合併), 自己的軸自動存檔 (700ms 合併; 離開分頁前立刻存)
 //   別人的軸只能看, 想改就「複製一份」(使用者:「不要同時可以改的功能」)
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ChevronRight, Copy, ExternalLink, Users } from "lucide-react";
@@ -35,6 +35,7 @@ import { alignResult, alignScript, optimisticAvail, pendingBefore } from "@/lib/
 import { aimAt, liveAim, withAim } from "@/lib/axis/target";
 import { createClient } from "@/lib/supabase/client";
 import { foeCarryParts } from "@/lib/axis/carry";
+import { fxEvents, hasFx } from "@/lib/axis/fx";
 import { effectiveGearSet, SET_SLOTS } from "@/lib/axis/gear-set";
 import type { ClientPairRecord } from "@/lib/pairs/types";
 import { cn } from "@/lib/utils";
@@ -44,6 +45,7 @@ import { BattlePad, pairShortName, type PadState } from "./battle-pad";
 import { scaleRange, wanRange } from "./format";
 import { AllyStatus, FieldPills, FoeRow, liveStateAt } from "./live-state";
 import { AxisCardButton } from "./axis-card-button";
+import { playFx } from "./fx-play";
 import { CarrySummary, OpeningDialog } from "./opening-dialog";
 import { TeamPanel } from "./team-panel";
 import { ShareDialog, VISIBILITY_ICON, type AxisMeta } from "./share-dialog";
@@ -303,13 +305,36 @@ export function AxisEditor({
   const [aimPick, setAimPick] = useState<{ at: number; foe: number } | null>(null);
   const fainted = Array.from({ length: nFoes }, (_, f) => !!live?.foeHp?.[f]?.fainted);
   const aim = liveAim(aimPick?.at === at ? aimPick.foe : aimAt(doc.script, at, enginePairsAll), fainted, nFoes);
+  // 出招回饋 (lib/axis/fx.ts + fx-play.ts): 記住剛按的那一招, 它的結果回來的那一刻播一次 (樂觀列不播; 復原 / 重做不播)
+  const fxPending = useRef<Cmd | null>(null);
   const add = (cmd: Cmd) => {
-    edit((d) => insertCmd(d, at, withAim(cmd, aim, enginePairsAll[cmd.actor])));
+    const c = withAim(cmd, aim, enginePairsAll[cmd.actor]);
+    fxPending.current = c;
+    edit((d) => insertCmd(d, at, c));
     // 點過的目標跟著往後帶 (中間夾了一招輔助, 下一招單體照樣打牠)
     if (aimPick?.at === at) setAimPick({ at: at + 1, foe: aimPick.foe });
     if (sel != null) setSel(at);
     setFlash((f) => ({ i: at, n: (f?.n ?? 0) + 1 }));
   };
+
+  //   layout effect: 新的狀態圖這一次 commit 才長出來, 要在 paint 之前藏起來 (換成從起點飛進去), 不然會先原地彈一下再飛
+  useLayoutEffect(() => {
+    const c = fxPending.current;
+    const res = calc.result;
+    if (!c || !res || calcDoc.script !== doc.script) return;
+    fxPending.current = null;
+    const i = calcDoc.script.indexOf(c);
+    const row = i >= 0 ? res.rows.find((r) => r.i === i) : undefined;
+    if (!row) return;
+    const next = res.rows.find((r) => r.i === i + 1)?.avail ?? res.end.avail ?? null;
+    const strong = modeOf(doc.dcId) === "strong";
+    const before = row.avail ? liveStateAt(res, row.avail, row.avail.t, i, nFoes, doc.team.length, strong) : null;
+    //   之後 = 這一招結算完那一刻 (引擎的 rows[i].after); 舊引擎沒有 → 下一招那一刻 (中間敵方 / 別的被動做的也會算進來)
+    const afterAvail = row.after && (next ?? row.avail) ? { ...(next ?? row.avail)!, state: row.after } : next;
+    const after = afterAvail ? liveStateAt(res, afterAvail, afterAvail.t, i + 1, nFoes, doc.team.length, strong) : null;
+    const ev = fxEvents(before, after, row, row.avail?.cd ?? null, next?.cd ?? res.end.cd ?? null, nFoes);
+    if (hasFx(ev)) playFx(ev);
+  }, [calc.result, calcDoc, doc.script, doc.dcId, doc.team.length, nFoes]);
 
   // ── 隊伍 (原本 team-builder 那一塊; 現在拆到出招鍵上 + 幾個 modal) ──
   const general = useGeneralPotentials();

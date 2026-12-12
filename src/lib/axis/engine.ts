@@ -6,7 +6,7 @@
 //   只開白名單: 關卡清單 / 一關的資訊 / 三對的招式 / 算一份軸 / 影片軸 / 一般潛能 —— 推薦、計算佇列、機率樹那些一律不經過這裡
 //   ⚠ 呼叫前登入與「這份軸你看得到嗎」由呼叫端 (route handler) 自己擋; 引擎不知道使用者是誰
 import type { AxisDoc } from "./doc";
-import { defaultOrders, enemyForRun, followsVideoEnemy } from "./doc";
+import { defaultOrders, enemyForRun, followsVideoEnemy, forceOf } from "./doc";
 import { effectiveGearSet, gearSetBody } from "./gear-set";
 import type { EngineEventIndex, EnginePair, GearSlot, EngineResult, EngineStageInfo, EngineStages, PotentialGroup, VideoAxis } from "./engine-types";
 import type { GridBoard } from "@/components/axis/team/grid-state";
@@ -92,9 +92,8 @@ export function toRunBody(doc: AxisDoc, pairs: EnginePair[], weak: number | null
       id: p.id, state: { ...(p.state ?? pairs[k].state), targetOrder: orders[k] },
       potential: p.potential !== undefined ? p.potential : pairs[k].potential, grid: p.grid ?? pairs[k].grid, noGrid: false,
     })),
-    // 影片上的秒數 (vt) 只給畫面對照, 不送引擎
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    script: doc.script.map(({ vt, ...c }) => c),
+    // 影片上的秒數 (vt) 只給畫面對照, 不送引擎; force (當作有出手) 只送 true —— 預設 = 有 vt 的那幾招 (forceOf)
+    script: doc.script.map(({ vt, force, ...c }) => (forceOf({ vt, force }) ? { ...c, force: true } : c)),
     ...(doc.dcId.startsWith("gvg-") ? { carry: doc.carry ?? null, cheer: !!doc.cheer } : {}),
     // 敵方: 影片的時間軸 (enemy) 與使用者改的那幾次 (enemyEdit) 不能同時帶 —— 有影片以影片為準 (sim-ntd7)
     //   enemy 每個模式都送 (引擎 checkLab 收; 自訂關卡自己丟), 跟畫面的「敵方照影片」同一條 followsVideoEnemy
