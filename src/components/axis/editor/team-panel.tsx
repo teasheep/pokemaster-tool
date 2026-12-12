@@ -2,23 +2,23 @@
 
 // 隊伍: 三對的練度 (桌機 = 排軸頁最上面那一條, 跟關卡同一塊; 手機 = 出招鍵上面「隊伍」那顆鈕的 modal)
 //   2026-12-11 使用者:「一些不需要的像是標題阿 三隻拍組的練度那些 直接全部移到上面一塊」「不要靠文字要靠UI」
-//   → 練度一律畫成圖: 寶數 = 站上的寶數 chip、星數 = 官方的星星圖、拍檔石盤 = 官方的力量圖 (60 不畫, 跟卡牆一樣)、EX 體系 = 體系圖示;
+//   → 練度一律官方圖、疊在卡面上 (PairCard = 卡牆的 SyncPairCard: 寶數六角 / 超覺醒旋風 / 星數 / Lv / EX 體系; 12/12 使用者:「星6 LV200 蛋糕也都是 放在拍組的圖片上」),
+//     拍檔石盤 = 官方的力量圖放在卡外 (60 不畫, 跟卡牆一樣);
 //     底下一排 = 潛能 / 石盤能量 / 裝備三件 (點了開那一頁) · 迎擊 · 打了全隊幾成
 //   裝備 = 整隊一套三件 (2026-12-12 使用者:「裝備一隊只能裝一組」): 三對旁邊那一顆 (三件的圖) 開裝備;
 //     那三件對哪一對有效只在裝備的 modal 裡標 (2026-12-12 使用者:「裝備是否對拍組生效放在裝備modal裡面就好」) —— 每一對身上不再掛三個小圖
 //   2026-12-12 (第二輪, 使用者:「上面不重要的內容可以縮很小 放著就好」): 桌機那一條縮成兩行小字 —— 頭像 + 名字 (迎擊 / 石盤 ⚠ 在名字後面) / 練度圖 + 潛能 / 石盤能量
-//   2026-12-12 (使用者:「AI 味很重」): 三格不再各墊一塊底色, 改用細線隔開; 頭像 = 訓練家胸像 (圓);
+//   2026-12-12 (使用者:「AI 味很重」): 三格不再各墊一塊底色, 改用細線隔開;
 //     「打了全隊幾成」桌機搬到右邊中間 (沒選招式時), 這一條只留設定 —— 手機的 modal 照舊列在每一對底下
-import { CircleDashed, Download, Plus, TriangleAlert } from "lucide-react";
+import { Download, Plus, TriangleAlert } from "lucide-react";
 
 import type { AxisPair } from "@/lib/axis/doc";
 import type { EnginePair, GearSet, GridIssue, PotentialGroup, PotentialOpt } from "@/lib/axis/engine-types";
 import type { ClientPairRecord } from "@/lib/pairs/types";
 import { cn } from "@/lib/utils";
-import { PairFace } from "../face";
+import { buildOf, GridPower, PairCard } from "../face";
 import { GearSetButton, type GearPairInfo } from "../team/gear-set";
 import type { PairTab } from "../team/pair-settings";
-import { StateIcons } from "../team/state-icons";
 import { PairSpecs } from "../team/team-builder";
 import { pairShortName } from "./battle-pad";
 import { PairBar } from "./pair-bar";
@@ -108,16 +108,17 @@ type CellProps = Omit<Props, "team" | "catalogById" | "enginePairs" | "importing
   k: number; p: AxisPair; rec: ClientPairRecord | undefined; e: EnginePair | null;
 };
 
-/** 桌機最上面那一條的一對: 兩行小字 (頭像點了開設定)
- *  第一行 = 名字 · 迎擊 (只有迎擊 1 常駐, 其他滑過去才出現) · 石盤 ⚠; 第二行 = 寶數 / 星 / Lv / 石盤力量 / EX 體系 + 潛能 / 石盤能量 (窄的時候右邊被切掉) */
+/** 桌機最上面那一條的一對: 卡 (練度疊在卡面上, 點了開設定) + 兩行
+ *  第一行 = 名字 · 迎擊 (只有迎擊 1 常駐, 其他滑過去才出現) · 石盤 ⚠; 第二行 = 石盤力量 (官方的圖, 60 不畫) + 潛能 / 石盤能量
+ *  2026-12-12 使用者:「拍組可以長得大一點沒關係 … 點進去之後的上面的拍組」—— 練度搬上卡面, 卡放大, 旁邊不再排一串圖 */
 function PairChip({ k, p, rec, e, common, general, orders, gridIssues, editable, onOpenPair, onOrder }: CellProps) {
   const st = p.state ?? e?.state ?? null;
   const order = orders[k] ?? k + 1;
   const issue = gridIssues?.find((g) => g.actor === k);
   return (
-    <div className="group/pc flex min-w-0 items-center gap-2">
-      <button type="button" onClick={() => onOpenPair(k)} title={e?.name ?? rec?.trainerNameZh ?? p.id} className="shrink-0 rounded-[18%] transition-transform duration-150 hover:scale-105 active:scale-95">
-        <PairFace rec={rec} rarity={st?.currentRarity} className="size-10" />
+    <div className="group/pc flex min-w-0 items-center gap-2.5">
+      <button type="button" onClick={() => onOpenPair(k)} title={e?.name ?? rec?.trainerNameZh ?? p.id} className="w-16 shrink-0 rounded-[18%] transition-transform duration-150 hover:scale-[1.04] active:scale-95 xl:w-[4.5rem]">
+        <PairCard rec={rec} build={buildOf(st)} dashed={!p.state} eager className="w-full" />
       </button>
       <div className="min-w-0 flex-1">
         <div className="flex h-[18px] min-w-0 items-center gap-1.5">
@@ -142,22 +143,12 @@ function PairChip({ k, p, rec, e, common, general, orders, gridIssues, editable,
             </button>
           )}
         </div>
-        <div className="mt-1 flex h-5 min-w-0 items-center gap-1 overflow-hidden">
-          {!p.state && <DefaultMark />}
-          <StateIcons st={st} rec={rec} className="mt-0 h-4 shrink-0 gap-1 [&_[data-slot=badge]]:h-4 [&_[data-slot=badge]]:px-1 [&_[data-slot=badge]]:text-[10px] [&_img]:max-h-3.5 [&>span]:text-[10px]" />
+        <div className="mt-1.5 flex h-5 min-w-0 items-center gap-1 overflow-hidden">
+          <GridPower st={st} />
           {rec && <PairSpecs compact rec={rec} axis={p} eng={e} common={common} general={general} onOpen={(tab) => onOpenPair(k, tab)} />}
         </div>
       </div>
     </div>
-  );
-}
-
-/** 這一對的練度還是引擎預設 (= 最高練度; 沒設過也沒帶入) —— 不標的話「最高」跟「我的練度」看起來一模一樣 (2026-12-12 使用者:「帶入我的練度以後 其實還是會跳成最高練度」) */
-function DefaultMark() {
-  return (
-    <span className="inline-flex shrink-0 text-(--ax-faint)" title="預設: 最高練度" aria-label="預設練度">
-      <CircleDashed className="size-3.5" />
-    </span>
   );
 }
 
@@ -173,13 +164,10 @@ function PairCell({
         title={e?.name ?? rec?.trainerNameZh ?? p.id}
         className="-mx-1.5 flex w-[calc(100%+0.75rem)] min-w-0 items-center gap-2.5 rounded-xl p-1.5 text-left transition-colors duration-150 hover:bg-(--ax-fill)"
       >
-        <PairFace rec={rec} rarity={st?.currentRarity} className="size-11" />
+        <PairCard rec={rec} build={buildOf(st)} dashed={!p.state} eager className="w-[4.5rem]" />
         <span className="min-w-0 flex-1">
-          <span className="flex min-w-0 items-center gap-1">
-            <span className="truncate text-sm font-semibold leading-tight">{pairShortName(rec, e?.name, k)}</span>
-            {!p.state && <DefaultMark />}
-          </span>
-          <StateIcons st={st} rec={rec} />
+          <span className="block truncate text-sm font-semibold leading-tight">{pairShortName(rec, e?.name, k)}</span>
+          <span className="mt-1.5 flex h-4 items-center"><GridPower st={st} /></span>
         </span>
       </button>
       <PairBar

@@ -4,7 +4,7 @@ import { PageHeadingSkeleton, Sk } from "@/components/skeletons";
 /**
  * /axes 的載入骨架 (force-dynamic 的頁沒有 loading.tsx 就不會被 prefetch; AGENTS) —— 跟真的版面同構:
  *   components/axis/home/axes-home.tsx 的 Section (h-10 標題列 + 底線) + List (一份軸一列, divide-y; 2026-12-12 起不是卡片格)
- *   components/axis/home/axis-card.tsx 的 AxisRow (py-2.5: 屬性 size-8 | 三對 size-9 (手機在字底下) | 標題 h-5 + 關卡 h-4 | 誰的 | 分數)
+ *   components/axis/home/axis-card.tsx 的 AxisRow (py-2.5: 屬性 size-8 | 三對 size-16 卡 (手機 size-14, 在字底下) | 標題 h-5 + 關卡 h-4 | 誰的 | 分數)
  */
 export default function Loading() {
   return (
@@ -40,7 +40,7 @@ function RowSkeleton({ delay }: { delay: number }) {
       <Sk className="size-8 rounded-full" delay={delay} />
       <span className="flex gap-1 max-sm:hidden">
         {[0, 1, 2].map((p) => (
-          <Sk key={p} className="size-9 rounded-full" delay={delay + p * 50} />
+          <Sk key={p} className="size-16 rounded-[18%]" delay={delay + p * 50} />
         ))}
       </span>
       <span className="min-w-0">
@@ -48,7 +48,7 @@ function RowSkeleton({ delay }: { delay: number }) {
         <Sk className="mt-1.5 h-3 w-36 max-w-full" delay={delay} />
         <span className="mt-2 flex gap-1 sm:hidden">
           {[0, 1, 2].map((p) => (
-            <Sk key={p} className="size-8 rounded-full" delay={delay + p * 50} />
+            <Sk key={p} className="size-14 rounded-[18%]" delay={delay + p * 50} />
           ))}
         </span>
       </span>

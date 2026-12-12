@@ -2,7 +2,7 @@
 
 // 排軸工具首頁: 一份軸一列 (mango 2026-12-10 是一張卡; 2026-12-12 使用者:「最外面可以選軸 排軸 我的軸的那個畫面 不喜歡現在這樣的卡片式
 //   去參考 poma 的一列一列的方式」→ 照 pomatools 的清單 (活動日程那種): 左邊圖示, 中間兩行字, 右邊數字, 列與列之間一條細線)
-//   一列 = 弱點屬性 | 三對 (訓練家胸像, 右下角寶數) | 標題 / 關卡 (種類 · 期別 · 第幾關 · 輪與券) | 誰的 (道館成員 / 頻道) | 分數 (完整數字) | 權限 · 影片 · 選單
+//   一列 = 弱點屬性 | 三對 (官方卡面 + 練度疊在卡上 = PairCard) | 標題 / 關卡 (種類 · 期別 · 第幾關 · 輪與券) | 誰的 (道館成員 / 頻道) | 分數 (完整數字) | 權限 · 影片 · 選單
 //   手機: 屬性 | 標題 / 關卡 / 三對 + 誰的 | 分數 —— 三對換到字的底下
 //   整列可點 (標題那一個連結撐滿整列); 列上其他按鈕疊在它上面 (z-10), 不要把按鈕塞進 <a> 裡
 import Link from "next/link";
@@ -18,35 +18,26 @@ import { pairName } from "@/lib/pairs/name";
 import type { ClientPairRecord } from "@/lib/pairs/types";
 import { cn } from "@/lib/utils";
 
-import { PairFace } from "../face";
+import { PairCard } from "../face";
 import { typeOfId } from "../team/team-state";
 import type { AxisCardData } from "./card-data";
 
 const VIS_ICON: Record<AxisVisibility, typeof Lock> = { private: Lock, gym: Users, link: Link2 };
 const FORK_HINT = "複製一份變成自己的";
 
-/** 三對: 整組拍組的卡面 (跟排軸頁同一個 PairFace) + 右下角寶數 (超覺醒 = 琥珀); 練度沒改過 (= 引擎預設) 不標 */
+/** 三對 = PairCard (官方卡面; 寶數六角 / 超覺醒旋風在卡面左下, 跟卡牆同一套) —— 2026-12-12 使用者:「為什麼又變成奇怪的數字 … 一定要用官方的圖」
+ *  「拍組可以長得大一點沒關係 不管是列表上的」; 練度沒改過 (= 引擎預設) 不畫六角。⚠ 不要再畫右下角的圓形數字 (tests/axis-round3.test.ts 擋) */
 export function AxisFaces({ faces, byId, className }: { faces: AxisCardData["faces"]; byId: Map<string, ClientPairRecord>; className?: string }) {
   return (
     <span className={cn("flex shrink-0 items-center gap-1", className)}>
       {[0, 1, 2].map((k) => {
         const f = faces[k];
-        if (!f) return <span key={k} className="size-9 rounded-[18%] border border-dashed border-foreground/15 sm:size-10" />;
+        if (!f) return <span key={k} className="size-14 rounded-[18%] border border-dashed border-foreground/15 sm:size-16" />;
         const rec = byId.get(f.pairId);
         const g = f.grade;
         return (
-          <span key={k} className="relative" title={[rec ? pairName(rec) : f.pairId, g != null ? GRADE_LABELS[g] : ""].filter(Boolean).join(" · ")}>
-            <PairFace rec={rec} rarity={f.star ?? undefined} className="size-9 sm:size-10" />
-            {g != null && g > 0 && (
-              <span
-                className={cn(
-                  "absolute -bottom-0.5 -right-0.5 grid h-3.5 min-w-3.5 place-items-center rounded-full px-[3px] text-[9px] font-bold leading-none tabular-nums ring-2 ring-background",
-                  g > 5 ? "bg-amber-500 text-white" : "bg-foreground text-background",
-                )}
-              >
-                {g > 5 ? g - 5 : g}
-              </span>
-            )}
+          <span key={k} title={[rec ? pairName(rec) : f.pairId, g != null ? GRADE_LABELS[g] : ""].filter(Boolean).join(" · ")}>
+            <PairCard rec={rec} build={{ rarity: f.star, grade: g }} className="size-14 sm:size-16" />
           </span>
         );
       })}

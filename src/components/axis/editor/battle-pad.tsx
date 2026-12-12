@@ -242,7 +242,7 @@ function PairColumn({
           title={e?.name ?? name}
           className="flex min-w-0 flex-1 items-center gap-1 rounded-xl p-0.5 pr-1 text-left transition-colors duration-150 hover:bg-(--ax-fill-2) pointer-coarse:min-h-10 @[8rem]:gap-1.5 @[8rem]:pr-2 @[11rem]:gap-2"
         >
-          <PairFace rec={rec} rarity={e?.state.currentRarity} className="size-7 @[8rem]:size-8 @[11rem]:size-9" />
+          <PairFace rec={rec} rarity={e?.state.currentRarity} className="size-6 @[11rem]:size-7" />
           <span className="min-w-0 truncate text-xs font-semibold @[11rem]:text-sm">{name}</span>
         </button>
       </div>

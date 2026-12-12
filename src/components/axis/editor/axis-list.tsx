@@ -49,7 +49,7 @@ const FOE_POS = ["中", "右", "左"];
 /** 差幾毫秒以內算「差一點點」 */
 const NEAR_MS = 3000;
 /** 一列的欄: 時間 / 頭像 / 內容 / 傷害 (敵方那一列也照這個對齊) */
-const GRID = "grid grid-cols-[2rem_1.75rem_minmax(0,1fr)_auto] items-center gap-x-2.5 lg:grid-cols-[2.5rem_2rem_minmax(0,1fr)_auto] lg:gap-x-3.5";
+const GRID = "grid grid-cols-[2rem_1.5rem_minmax(0,1fr)_auto] items-center gap-x-2.5 lg:grid-cols-[2.5rem_1.75rem_minmax(0,1fr)_auto] lg:gap-x-3.5";
 
 type Props = {
   doc: AxisDoc;
@@ -800,7 +800,7 @@ function MoveLine({
       )}
     >
       <span className="text-right text-[11px] tabular-nums text-(--ax-faint)">{clockS(limit, r?.t ?? null)}</span>
-      <PairFace rec={rec} rarity={rarity} className={cn("size-8 lg:size-9", cmd.sync && "ring-2 ring-(--ax-sync) ring-offset-1 ring-offset-background")} />
+      <PairFace rec={rec} rarity={rarity} className={cn("size-6 lg:size-7", cmd.sync && "ring-2 ring-(--ax-sync) ring-offset-1 ring-offset-background")} />
       <span className="min-w-0">
         <span className="flex items-center gap-1.5 text-sm leading-5">
           {cmd.sync && <SyncMark />}
@@ -994,7 +994,7 @@ function FoeLine({
         </button>
       </div>
       {open && e && av && (
-        <div className="flex animate-fade-in flex-wrap gap-1 px-2 pb-2 pl-[5.25rem] max-lg:pl-[4.75rem]">
+        <div className="flex animate-fade-in flex-wrap gap-1 px-2 pb-2 pl-[5rem] max-lg:pl-[4.5rem]">
           {av.moves.map((id) => (
             <button key={id} type="button" className={chip(e.moveId === id && !e.skipped)} onClick={() => pick({ foe: e.foe, n: e.n, moveId: id })}>
               {nameOf(id)}
@@ -1051,7 +1051,7 @@ function RowDetail({
   );
   return (
     // 桌機 panel: 對手與出招鍵中間那一塊常常只有 150px 高 (1440×900) —— 標題一行講完, 往前 / 往後 / 刪 在標題右邊, 下面的開關自己捲
-    <div className={cn(panel ? "ax-swap-in flex h-full flex-col px-5 pb-2 pt-3" : "animate-fade-in space-y-2 px-2 pb-3 pt-1 pl-[4.75rem] text-sm")}>
+    <div className={cn(panel ? "ax-swap-in flex h-full flex-col px-5 pb-2 pt-3" : "animate-fade-in space-y-2 px-2 pb-3 pt-1 pl-[4.5rem] text-sm")}>
       {panel && (
         <header className="mb-2.5 flex shrink-0 items-center gap-3">
           <PairFace rec={rec} rarity={rarity} className={cn("size-10", cmd.sync && "ring-2 ring-(--ax-sync) ring-offset-2 ring-offset-background")} />

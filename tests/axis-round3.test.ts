@@ -64,7 +64,7 @@ describe("拍組一律整組拍組的卡面 (「不要只放訓練家頭像」)"
     expect(face).not.toMatch(/src=\{faceUrl\(rec\)\}/);
   });
   it("每一個 PairFace 都帶星數 (同一對在出招列表 / 隊伍 / 出招鍵是同一張卡; mango 12/12 抓到列表沒帶)", () => {
-    for (const f of ["editor/axis-list.tsx", "editor/battle-pad.tsx", "editor/team-panel.tsx", "editor/axis-editor.tsx", "home/axis-card.tsx"]) {
+    for (const f of ["editor/axis-list.tsx", "editor/battle-pad.tsx", "editor/axis-editor.tsx"]) {
       const calls = read(`src/components/axis/${f}`).match(/<PairFace [^>]*>/g) ?? [];
       expect(calls.length, f).toBeGreaterThan(0);
       for (const c of calls) expect(c, f).toMatch(/rarity=/);
@@ -72,8 +72,38 @@ describe("拍組一律整組拍組的卡面 (「不要只放訓練家頭像」)"
   });
   it("排軸頁與首頁都不把它裁成圓", () => {
     for (const f of ["editor/axis-list.tsx", "editor/battle-pad.tsx", "editor/team-panel.tsx", "editor/axis-editor.tsx", "home/axis-card.tsx"]) {
-      expect(read(`src/components/axis/${f}`)).not.toMatch(/<PairFace[^>]*rounded-full/);
+      expect(read(`src/components/axis/${f}`)).not.toMatch(/<Pair(Face|Card)[^>]*rounded-full/);
     }
+  });
+});
+
+describe("練度一律官方圖、疊在卡面上 (「寶數 超覺數 這種數字一定要用官方的圖」「星6 LV200 蛋糕也都是 放在拍組的圖片上」)", () => {
+  it("PairCard 就是卡牆那一張 SyncPairCard (寶數六角 / 超覺醒旋風 / Lv / EX 體系), 不另畫一份", () => {
+    const face = read("src/components/axis/face.tsx");
+    expect(face).toMatch(/<SyncPairCard\s/);
+    for (const p of ["potential=", "superAwakening=", "level=", "exRoleUnlocked=", "promotion="]) expect(face, p).toContain(p);
+  });
+  it("首頁 / 隊伍那一條 / 手機的隊伍 / 一對的設定 都用 PairCard", () => {
+    for (const f of ["home/axis-card.tsx", "editor/team-panel.tsx", "team/pair-settings.tsx"]) {
+      expect(read(`src/components/axis/${f}`), f).toMatch(/<PairCard /);
+    }
+    expect((read("src/components/axis/editor/team-panel.tsx").match(/<PairCard /g) ?? []).length).toBe(2);
+  });
+  it("卡旁邊不再排一串練度圖 / 圓形數字 / 寶數 chip", () => {
+    expect(existsSync("src/components/axis/team/state-icons.tsx")).toBe(false);
+    for (const f of ["home/axis-card.tsx", "editor/team-panel.tsx", "team/pair-settings.tsx", "editor/battle-pad.tsx", "editor/axis-list.tsx"]) {
+      const s = read(`src/components/axis/${f}`);
+      expect(s, f).not.toMatch(/StateIcons|GradeBadge/);
+      expect(s, f).not.toMatch(/g > 5 \? g - 5 : g/);
+    }
+  });
+  it("出招鍵 / 出招列表的卡面是小的 (只認人), 不疊練度", () => {
+    const pad = read("src/components/axis/editor/battle-pad.tsx");
+    const list = read("src/components/axis/editor/axis-list.tsx");
+    expect(pad).not.toMatch(/<PairCard /);
+    expect(list).not.toMatch(/<PairCard /);
+    expect(pad).toMatch(/<PairFace [^>]*className="size-6 @\[11rem\]:size-7"/);
+    expect(list).toMatch(/<PairFace [^>]*"size-6 lg:size-7"/);
   });
 });
 

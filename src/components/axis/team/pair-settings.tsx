@@ -9,7 +9,6 @@
 //   值一律「使用者改過的 > 引擎預設」; 改過的那一頁分頁上有一個點, 分頁那一排右邊的「預設」退回去
 import { Repeat, RotateCcw, Trash2 } from "lucide-react";
 
-import { cardImageUrl } from "@/components/sync-pair-card";
 import { Sk } from "@/components/skeletons";
 import { DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
@@ -21,8 +20,8 @@ import { pairName } from "@/lib/pairs/name";
 import type { ClientPairRecord } from "@/lib/pairs/types";
 import { cn } from "@/lib/utils";
 import { AxisDialog } from "../dialog";
+import { buildOf, GridPower, PairCard } from "../face";
 import { segItem, segTrack } from "../ui";
-import { StateIcons } from "./state-icons";
 import { useGridBoard } from "./data";
 import { GridBoardView } from "./grid-board";
 import { gridCap, manualOf } from "./grid-state";
@@ -66,11 +65,11 @@ export function PairDialog({ open, onOpenChange, tab, onTab, ...p }: PairSetting
       title={pairName(rec)}
       head={
         <div className="flex items-center gap-3">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={cardImageUrl(rec)} alt="" className="size-14 shrink-0 rounded-xl bg-(--ax-fill-2) object-cover object-top" draggable={false} />
+          {/* 練度疊在卡面上 (PairCard = 卡牆的 SyncPairCard); 改練度那一下卡面跟著變 */}
+          <PairCard rec={rec} build={buildOf(state)} dashed={!axis.state} eager className="w-20" />
           <div className="min-w-0 flex-1">
             <DialogTitle className="line-clamp-2 text-base font-semibold leading-snug">{pairName(rec)}</DialogTitle>
-            <StateIcons st={state} rec={rec} />
+            <span className="mt-1 flex h-4 items-center"><GridPower st={state} /></span>
             {editable && (
               <div className="-ml-2 mt-0.5 flex gap-0.5">
                 <HeadAct onClick={p.onReplace}><Repeat className="size-3.5" />換一對</HeadAct>
