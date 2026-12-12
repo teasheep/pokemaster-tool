@@ -15,9 +15,10 @@ import { memberLabel, type MemberCardData } from "@/components/gym/member-card";
 import { FONT, INK, TYPE_HEX, drawAvatar, ellipsis, loadImages, makeCanvas, roundRect, tint, wrap } from "@/components/gym/export-image";
 import { TYPE_LABELS, typeIconUrl } from "@/data/sync-pairs";
 import type { AxisDoc } from "@/lib/axis/doc";
-import type { Cmd, EnginePair, EngineResult, EngineStageInfo, GearPiece, PairState, PotentialGroup, Row, RowFx } from "@/lib/axis/engine-types";
+import type { Cmd, EffectWindow, EnginePair, EngineResult, EngineStageInfo, GearPiece, PairState, PotentialGroup, Row, RowFx, Span } from "@/lib/axis/engine-types";
 import { effectiveGearSet, SET_SLOTS } from "@/lib/axis/gear-set";
-import { procsOf, paraHint } from "@/lib/axis/row-hints";
+import { paraHint, procsOf, usesEffect } from "@/lib/axis/row-hints";
+import { colId, columnsOf, covers, effectiveSpans, isPinned, type SpanCol } from "@/lib/axis/spans";
 import type { AxisVisibility } from "@/lib/axis/rows";
 import { GEAR_ICON, GEAR_STAT_ZH, loadSkillGear, type SkillGearData } from "@/lib/axis/skill-gear";
 import { battleIconSrc, iconFileOf, statusIconOf, type StatusIcon } from "@/lib/axis/status-icons";
@@ -72,6 +73,11 @@ const C = {
   faint: "rgb(138 129 116 / 0.72)",
   fill: "rgb(31 41 55 / 0.045)",
   fill2: "rgb(31 41 55 / 0.08)",
+  fill3: "rgb(31 41 55 / 0.12)",
+  /** 「指定沒有」的斜線 (foreground/70) */
+  strike: "rgb(31 41 55 / 0.7)",
+  /** 「自己改過的」那個點 (排軸頁的 bg-amber-500) */
+  amber: "oklch(0.769 0.188 70.08)",
   bar: "rgb(31 41 55 / 0.42)",
   sync: "oklch(0.8 0.15 78)",
   syncInk: "oklch(0.52 0.12 62)",
@@ -110,7 +116,8 @@ type PairView = {
   share: number;
 };
 type MeItem = { kind: "me"; i: number; cmd: Cmd; r: Row | null; meta: Chip[] };
-type FoeItem = { kind: "foe"; t: number; label: string; text: string; sync: boolean; dim: boolean };
+/** skip = 麻痺 / 畏縮沒動的那個狀態名 (畫成 骰子 + 狀態圖 + 沒動, 排軸頁的 FoeLine 同一套) */
+type FoeItem = { kind: "foe"; t: number; label: string; text: string; sync: boolean; dim: boolean; skip: string | null };
 type Item = MeItem | FoeItem;
 type GearLine = { icon: string; type: string | null; dim: boolean; head: string; side: string; lines: { text: string; faint: boolean }[] };
 type FoeOpen = { pos: string; name: string; pct: number | null; fainted: boolean; items: StatusItem[] };
@@ -163,21 +170,22 @@ function buildModel(input: AxisCardInput, gearData: SkillGearData | null): Model
   const foes: FoeItem[] = [];
   if (result?.enemyRows?.length) {
     for (const e of result.enemyRows)
-      foes.push({ kind: "foe", t: e.t, label: nFoes > 1 ? FOE_POS[e.foe] ?? "" : "", text: e.skipped ? `${e.skipped}沒動` : e.sync ? `拍招・${e.name}` : e.name, sync: !!e.sync, dim: !!e.skipped });
+      foes.push({ kind: "foe", t: e.t, label: nFoes > 1 ? FOE_POS[e.foe] ?? "" : "", text: e.sync ? `拍招・${e.name}` : e.name, sync: !!e.sync, dim: false, skip: e.skipped ?? null });
   } else {
-    for (const f of result?.foes ?? []) foes.push({ kind: "foe", t: f.t, label: nFoes > 1 ? f.pos : "", text: f.sync ? `拍招・${f.move}` : f.move, sync: f.sync, dim: false });
-    for (const c of result?.cancels ?? []) foes.push({ kind: "foe", t: c.t, label: nFoes > 1 ? c.pos : "", text: c.why, sync: false, dim: true });
+    for (const f of result?.foes ?? []) foes.push({ kind: "foe", t: f.t, label: nFoes > 1 ? f.pos : "", text: f.sync ? `拍招・${f.move}` : f.move, sync: f.sync, dim: false, skip: null });
+    for (const c of result?.cancels ?? []) foes.push({ kind: "foe", t: c.t, label: nFoes > 1 ? c.pos : "", text: c.why, sync: false, dim: true, skip: null });
   }
   foes.sort((a, b) => a.t - b.t);
   const items: Item[] = [];
   let f = 0;
   let last = -Infinity;
+  const ec = effCtxOf(doc, result);
   doc.script.forEach((cmd, i) => {
     const r = rowsByI.get(i) ?? null;
     const t = r?.t ?? null;
     if (t != null) last = Math.max(last, t);
     while (f < foes.length && foes[f]!.t < (t ?? last)) items.push(foes[f++]!);
-    items.push({ kind: "me", i, cmd, r, meta: metaOf(cmd, r, input) });
+    items.push({ kind: "me", i, cmd, r, meta: metaOf(cmd, r, i, input, ec) });
   });
   while (f < foes.length) items.push(foes[f++]!);
 
@@ -224,7 +232,10 @@ function buildModel(input: AxisCardInput, gearData: SkillGearData | null): Model
     add(g.icon);
     if (g.type) add(g.type);
   }
-  for (const it of items) if (it.kind === "me") for (const s of it.meta.flat()) if (s.icon?.kind === "img") add(s.icon.src);
+  for (const it of items) {
+    const icons = it.kind === "foe" ? [it.skip ? namedIcon(it.skip) : null] : it.meta.flatMap((c) => (Array.isArray(c) ? c.map((s) => s.icon) : c.marks.map((m) => m.icon)));
+    for (const ic of icons) if (ic?.kind === "img") add(ic.src);
+  }
   if (opening) for (const x of [...opening.field, ...opening.foes.flatMap((o) => o.items)]) if (x.icon.kind === "img") add(x.icon.src);
   if (input.author?.avatarUrl) add(input.author.avatarUrl);
 
@@ -263,22 +274,53 @@ function gearLine(slot: (typeof SET_SLOTS)[number], piece: GearPiece | null, dat
   return { icon: GEAR_ICON[slot], type: null, dim: false, head: tags.join("・") || "技能裝備", side: stats.join(" "), lines };
 }
 
-// 一招旁邊那一行: 失敗 / 延後 / 場地 (圖 + 一個動詞) / 隨機 / 指令 —— axis-list.tsx 的 moveTexts 逐項同一套 (lamb 改那一段會通知 mango);
-//   只多一個「給X」(指定隊友): 排軸頁要點開那一招才看得到, 圖卡點不開
-type Seg = { icon?: StatusIcon; dim?: boolean; dice?: boolean; text?: string; color?: string; weight?: number };
-type Chip = Seg[];
+// 一招旁邊那一行 —— axis-list.tsx 的 MoveLine 逐項同一套 (lamb 改那一段會通知 mango):
+//   moveTexts = 失敗 / 延後 / 場地 (圖 + 一個動詞) / 指令 (等對面出招 · 照影片晚按 · 打X · 給X);
+//   後面接一排開關 = 不確定的東西 (randomToggles: 要害 / 機率效果 / 麻痺) + 跟引擎不一樣的效果 (收著那一列的 effectToggles)。
+//   開關 = 遊戲的圖 (沒有圖 = 一小塊字) + 機率: 亮 = 有, 灰 = 沒有 (照機率 / 照引擎的時間), 斜線 = 指定沒有 (不要害), 右上角琥珀點 = 自己改過的
+//   —— 「要害 N% / 發生 / 沒動 / 手動 / 晚一點才開始」這些字一律不寫, 這一行也沒有骰子 (2026-12-12 使用者:「通通拿掉 你加一個icon … 旁邊寫個機率」)
+type Seg = { icon?: StatusIcon; dim?: boolean; text?: string; color?: string; weight?: number };
+type Mark = { icon: StatusIcon | null; label: string; p: number | null };
+type Toggle = { marks: Mark[]; on: boolean; struck?: boolean; changed?: boolean };
+type Chip = Seg[] | Toggle;
+/** 效果吃不吃得到要的東西 (AxisList 算的同一套; known = [] —— 打開頁面那一刻看到的欄) */
+type EffCtx = { cols: SpanCol[]; eff: Span[]; engine: Span[]; user: Span[]; windowsOf: Map<string, EffectWindow[]> };
+function effCtxOf(doc: AxisDoc, result: EngineResult | null): EffCtx {
+  const engine = result?.spans ?? [];
+  const windowsOf = new Map<string, EffectWindow[]>();
+  for (const w of result?.windows ?? []) {
+    const id = colId(w.key, w.value, w.ex);
+    windowsOf.set(id, [...(windowsOf.get(id) ?? []), w]);
+  }
+  return { cols: columnsOf(engine, doc.spans), eff: effectiveSpans(doc.spans, engine), engine, user: doc.spans, windowsOf };
+}
 const FX_VERB: Record<RowFx["op"], string> = { open: "開", refresh: "重新計時", keep: "沒重算", exExtend: "延長", extend: "延長", replace: "換成", fail: "沒開成" };
 /** 能力的名字 → 圖檔的 key (「特防↓」這種機率效果畫能力圖) */
 const STAT_KEY: Record<string, string> = { 攻擊: "atk", 防禦: "def", 特攻: "spa", 特防: "spd", 速度: "spe", 命中: "acc", 閃避: "eva", 要害: "crit" };
-/** 效果名字 → 遊戲的圖 (axis-list 的 iconItem 同一條規則); 沒有圖 = null, 寫字 */
+/** 效果名字 → 遊戲的圖 (axis-list 的 iconItem 同一條規則: 對手身上的效果引擎會帶位置 (「中束縛」), 拿掉位置再找圖); 沒有圖 = null */
 function namedIcon(name: string): StatusIcon | null {
+  const pos = name.match(/^([中右左])(\S.*)$/);
+  if (pos && !iconFileOf(name)) {
+    const ic = namedIcon(pos[2]!);
+    if (ic) return ic;
+  }
   if (iconFileOf(name)) return statusIconOf(name);
   const m = name.match(/^(攻擊|防禦|特攻|特防|速度|命中|閃避|要害)\s*(↓|↑)$/);
   return m ? { kind: "img", src: battleIconSrc(`stat_${STAT_KEY[m[1]!]}${m[2] === "↓" ? "_down" : ""}`) } : null;
 }
-function metaOf(cmd: Cmd, r: Row | null, input: AxisCardInput): Chip[] {
+const CRIT_ICON: StatusIcon = { kind: "img", src: battleIconSrc("stat_crit") };
+/** 「神奧鬥陣（物理）」→「神奧鬥陣 物理」(axis-list 的 shortLabel) */
+const shortLabel = (s: string) => s.replace(/[（(]([^）)]+)[）)]/g, " $1").trim();
+const markOf = (name: string, p: number | null): Mark => ({ icon: name === "要害" ? CRIT_ICON : namedIcon(name), label: shortLabel(name), p });
+const pct = (p: number) => `${Math.round(p * 100)}%`;
+/** 差一點: 效果在這一招之後 3 秒內才開始, 或之前 3 秒內才結束 (被別的蓋掉的不算) —— axis-list 的 nearMiss 同一條 */
+const NEAR_MS = 3000;
+const nearMiss = (ws: EffectWindow[] | undefined, hit: number) =>
+  (ws ?? []).some((w) => (hit < w.from && w.from - hit <= NEAR_MS) || (hit > w.to && hit - w.to <= NEAR_MS && w.end !== "replaced"));
+
+function metaOf(cmd: Cmd, r: Row | null, i: number, input: AxisCardInput, ec: EffCtx): Chip[] {
   const out: Chip[] = [];
-  // 「麻痺不能動」的那一招引擎記成沒打中 —— 不寫, 後面的麻痺圖 + 沒動已經講了原因
+  // 「麻痺不能動」的那一招引擎記成沒打中 —— 不寫, 後面那顆亮著的麻痺圖已經講了原因
   const bad = r?.skip ?? (r?.miss && !cmd.paraSkip ? "沒打中" : r?.late ? "超時" : null);
   if (bad) out.push([{ text: bad, color: C.bad, weight: 500 }]);
   if (r?.defer) out.push([{ text: r.defer, color: C.warn }]);
@@ -292,32 +334,38 @@ function metaOf(cmd: Cmd, r: Row | null, input: AxisCardInput): Chip[] {
     const word: Seg = { text: verb, color, weight };
     out.push(f.op === "replace" ? [word, icon] : [icon, word]);
   }
-  // 隨機的一律有骰子; 使用者指定的 (要害 / 不要害 / 機率效果發生 / 麻痺沒動) = 深色字, 照機率的 = 灰字
-  const fixed = (segs: Seg[]): Chip => [{ dice: true, color: C.text }, ...segs.map((s) => (s.text != null ? { color: C.text, weight: 500, ...s } : s))];
-  const pair = input.pairs[cmd.actor];
-  const desc = cmd.sync ? pair?.sync.desc : pair?.moves.find((m) => m.moveId === cmd.moveId)?.desc;
-  const odds = r && r.dmg > 0 && r.crit != null && r.crit > 0 && r.crit < 1 ? r.crit : null;
-  if (cmd.crit === true) out.push(fixed([{ text: "要害" }]));
-  else if (cmd.crit === false) out.push(fixed([{ text: "不要害" }]));
-  else if (odds != null) out.push([{ dice: true }, { text: `要害 ${Math.round(odds * 100)}%` }]);
-  if (cmd.passiveProcs || cmd.procs) {
-    const names = [...new Set(procsOf(r, desc).map((x) => x.name))];
-    const segs: Seg[] = names.length ? names.map((n) => { const ic = namedIcon(n); return ic ? { icon: ic } : { text: n }; }) : [{ text: "機率效果" }];
-    out.push(fixed([...segs, { text: "發生" }]));
-  }
-  const paraIcon: Seg = { icon: statusIconOf("麻痺") };
-  if (cmd.paraSkip) out.push(fixed([paraIcon, { text: "沒動" }]));
-  else {
-    const para = paraHint(r);
-    // 一定麻痺 = 只有圖; 可能 = 機率
-    if (para) out.push([{ dice: true }, paraIcon, ...(para.p < 1 ? [{ text: `${Math.round(para.p * 100)}%` }] : [])]);
-  }
   if (cmd.waitFoe) out.push([{ text: "等對面出招" }]);
   if (cmd.waitUntil != null) out.push([{ text: "照影片晚按" }]);
   if (cmd.target != null) out.push([{ text: `打${FOE_POS[cmd.target] ?? cmd.target}` }]);
   if (cmd.allyTarget != null) {
     const rec = input.catalogById.get(input.doc.team[cmd.allyTarget]?.id ?? "");
     out.push([{ text: `給${pairShortName(rec, input.pairs[cmd.allyTarget]?.name, cmd.allyTarget)}` }]);
+  }
+  // 不確定的東西 (randomToggles): 只給這一招真的可能的 —— 要害 (有威力的招) / 機率效果 / 麻痺 (訓練家招式不會)
+  const pair = input.pairs[cmd.actor];
+  const move = cmd.sync ? null : pair?.moves.find((m) => m.moveId === cmd.moveId);
+  const odds = r && r.dmg > 0 && r.crit != null && r.crit > 0 && r.crit < 1 ? r.crit : null;
+  if (!cmd.sync && (move?.power ?? 0) > 0 && (odds != null || cmd.crit != null))
+    out.push({ marks: [markOf("要害", odds)], on: cmd.crit === true, struck: cmd.crit === false });
+  const procs = procsOf(r, cmd.sync ? pair?.sync.desc : move?.desc);
+  const procsOn = !!(cmd.passiveProcs || cmd.procs);
+  if (procs.length || procsOn) {
+    const seen = new Set<string>();
+    const marks = procs.filter((x) => (seen.has(x.name) ? false : (seen.add(x.name), true))).map((x) => markOf(x.name, x.p));
+    out.push({ marks: marks.length ? marks : [markOf("機率效果", null)], on: procsOn });
+  }
+  const para = cmd.sync ? null : paraHint(r);
+  if ((para && !move?.trainer) || cmd.paraSkip) out.push({ marks: [markOf("麻痺", para && para.p < 1 ? para.p : null)], on: !!cmd.paraSkip });
+  // 跟引擎不一樣的效果 (收著那一列的 effectToggles): 改成有吃到 = 亮 + 琥珀點 / 改成沒吃到 = 灰 + 琥珀點 / 差一點 (前後 3 秒) = 灰
+  const hit = r?.hitAt ?? r?.t ?? null;
+  const onEffects = new Set(ec.cols.filter((c) => covers(ec.eff, c, i)).map((c) => c.effect));
+  for (const c of ec.cols) {
+    if (!usesEffect(r?.uses, c.effect)) continue;
+    const on = covers(ec.eff, c, i);
+    // 「本來會不會吃到」: 動過的效果 (整條釘下來了) 看引擎算的時間區間, 沒動過的照引擎的 spans
+    const engOn = isPinned(ec.user, c.effect) ? hit != null && (ec.windowsOf.get(c.id) ?? []).some((w) => w.from <= hit && hit <= w.to) : covers(ec.engine, c, i);
+    if (on !== engOn) out.push({ marks: [markOf(c.label, null)], on, changed: true });
+    else if (!on && hit != null && !onEffects.has(c.effect) && nearMiss(ec.windowsOf.get(c.id), hit)) out.push({ marks: [markOf(c.label, null)], on: false });
   }
   return out;
 }
@@ -461,15 +509,28 @@ function drawStatus(ctx: CanvasRenderingContext2D, img: Img, it: { icon: StatusI
   }
 }
 
-/** 一串「圖 + 字」小段落, 放不下就換行; 回傳用了幾行 (draw = false 只量) */
-const SEG_ICON = 15;
+/** 一招旁邊那一行的小段落 (場地 / 指令 / 開關), 放不下就換行; 回傳用了幾行 (draw = false 只量) —— 尺寸照排軸頁收著那一列 */
+const SEG_ICON = 15; // 場地那一顆 (FxMark)
+const TOG_ICON = 17; // 開關的圖 (IconToggle)
 const SEG_FONT = 11;
-const SEG_LINE = 17;
+const TOG_FONT = 10.5;
+const SEG_LINE = 20;
+const SEG_GAP = 10; // 段落之間 (gap-x-2.5)
+/** 沒有圖的開關 = 一小塊字 (最寬 7.5em, 放不下截尾) */
+const pillW = (ctx: CanvasRenderingContext2D, s: string) => Math.min(width(ctx, s, font(TOG_FONT, 500)) + 8, TOG_FONT * 7.5);
 function chipWidth(ctx: CanvasRenderingContext2D, chip: Chip) {
   let w = 0;
-  chip.forEach((s, k) => {
-    if (k) w += 3;
-    w += s.icon || s.dice ? (s.dice ? SEG_ICON - 3 : SEG_ICON) : width(ctx, s.text ?? "", font(SEG_FONT, s.weight ?? 400));
+  if (Array.isArray(chip)) {
+    chip.forEach((s, k) => {
+      if (k) w += 4;
+      w += s.icon ? SEG_ICON : width(ctx, s.text ?? "", font(SEG_FONT, s.weight ?? 400));
+    });
+    return w;
+  }
+  chip.marks.forEach((m, k) => {
+    if (k) w += 4;
+    w += m.icon ? TOG_ICON : pillW(ctx, m.label);
+    if (m.p != null) w += 3 + width(ctx, pct(m.p), font(TOG_FONT, 500));
   });
   return w;
 }
@@ -485,33 +546,80 @@ function flow(ctx: CanvasRenderingContext2D, img: Img, chips: Chip[], x: number,
     }
     if (draw) {
       const cy = y + line * SEG_LINE + SEG_LINE / 2;
-      let sx = cx;
-      chip.forEach((s, k) => {
-        if (k) sx += 3;
-        if (s.dice) {
-          drawDice(ctx, sx, cy, SEG_ICON - 3, s.color ?? C.sub);
-          sx += SEG_ICON - 3;
-        } else if (s.icon) {
-          ctx.save();
-          if (s.dim) {
-            // 沒開成: 圖變灰變淡 (排軸頁同一個樣子; 不支援 filter 的瀏覽器只會變淡)
-            ctx.globalAlpha *= 0.5;
-            ctx.filter = "grayscale(1)";
-          }
-          drawStatus(ctx, img, { icon: s.icon }, sx, cy - SEG_ICON / 2, SEG_ICON);
-          ctx.restore();
-          sx += SEG_ICON;
-        } else {
-          const f = font(SEG_FONT, s.weight ?? 400);
-          const t = fit(ctx, s.text ?? "", x + w - sx, f);
-          text(ctx, t, sx, cy + 0.5, f, s.color ?? C.sub);
-          sx += width(ctx, t, f);
-        }
-      });
+      if (Array.isArray(chip)) drawSegs(ctx, img, chip, cx, cy, x + w);
+      else drawToggle(ctx, img, chip, cx, cy);
     }
-    cx += cw + 9;
+    cx += cw + SEG_GAP;
   }
   return line + 1;
+}
+function drawSegs(ctx: CanvasRenderingContext2D, img: Img, segs: Seg[], x: number, cy: number, right: number) {
+  let sx = x;
+  segs.forEach((s, k) => {
+    if (k) sx += 4;
+    if (s.icon) {
+      ctx.save();
+      if (s.dim) {
+        // 沒開成: 圖變灰變淡 (排軸頁同一個樣子; 不支援 filter 的瀏覽器只會變淡)
+        ctx.globalAlpha *= 0.5;
+        ctx.filter = "grayscale(1)";
+      }
+      drawStatus(ctx, img, { icon: s.icon }, sx, cy - SEG_ICON / 2, SEG_ICON);
+      ctx.restore();
+      sx += SEG_ICON;
+    } else {
+      const f = font(SEG_FONT, s.weight ?? 400);
+      const t = fit(ctx, s.text ?? "", right - sx, f);
+      text(ctx, t, sx, cy + 0.5, f, s.color ?? C.sub);
+      sx += width(ctx, t, f);
+    }
+  });
+}
+/** 一顆開關 (axis-list 的 IconToggle): 圖 (灰 = 40% + 去色) + 機率 (不跟著變灰); 斜線在圖上; 琥珀點在右上角外面一點 */
+function drawToggle(ctx: CanvasRenderingContext2D, img: Img, t: Toggle, x: number, cy: number) {
+  const tf = font(TOG_FONT, 500);
+  let sx = x;
+  t.marks.forEach((m, k) => {
+    if (k) sx += 4;
+    const gw = m.icon ? TOG_ICON : pillW(ctx, m.label);
+    ctx.save();
+    if (!t.on) {
+      ctx.globalAlpha *= 0.4;
+      ctx.filter = "grayscale(1)";
+    }
+    if (m.icon) drawStatus(ctx, img, { icon: m.icon }, sx, cy - TOG_ICON / 2, TOG_ICON);
+    else {
+      const h = TOG_FONT + 6;
+      roundRect(ctx, sx, cy - h / 2, gw, h, 5);
+      ctx.fillStyle = t.on ? C.fill3 : C.fill2;
+      ctx.fill();
+      text(ctx, fit(ctx, m.label, gw - 8, tf), sx + 4, cy + 0.5, tf, C.text);
+    }
+    if (t.struck) {
+      ctx.translate(sx + gw / 2, cy);
+      ctx.rotate(-Math.PI / 4);
+      roundRect(ctx, -gw * 0.65, -0.75, gw * 1.3, 1.5, 0.75);
+      ctx.fillStyle = C.strike;
+      ctx.fill();
+    }
+    ctx.restore();
+    sx += gw;
+    if (m.p != null) {
+      sx += 3;
+      const s = pct(m.p);
+      text(ctx, s, sx, cy + 0.5, tf, t.on ? C.text : C.sub);
+      sx += width(ctx, s, tf);
+    }
+  });
+  if (t.changed) {
+    const top = cy - (t.marks.some((m) => m.icon) ? TOG_ICON : TOG_FONT + 6) / 2;
+    for (const [r, c] of [[4, C.card], [2.5, C.amber]] as const) {
+      ctx.beginPath();
+      ctx.arc(sx + 1.5, top - 1.5, r, 0, Math.PI * 2);
+      ctx.fillStyle = c;
+      ctx.fill();
+    }
+  }
 }
 
 /** 頭像 (訓練家胸像, 圓形; 拍招 = 金框) */
@@ -895,10 +1003,23 @@ function drawMoves(ctx: CanvasRenderingContext2D, m: Model, img: Img, y0: number
         text(ctx, it.label, x, cy + 0.5, font(11.5, 500), C.sub);
         x += width(ctx, it.label, font(11.5, 500)) + 6;
       }
-      const f = font(11.5, it.sync ? 700 : 500);
-      const t = fit(ctx, it.text, X0 + CW - x - 24, f);
-      text(ctx, t, x, cy + 0.5, f, it.dim ? C.sub : C.foe);
-      x += width(ctx, t, f) + 8;
+      if (it.skip) {
+        // 麻痺 / 畏縮沒動 = 骰子 + 狀態圖 + 沒動 (排軸頁的 FoeLine 同一套; 狀態不寫字)
+        const sf = font(11.5, 400);
+        drawDice(ctx, x, cy, 12, C.sub);
+        x += 16;
+        const ic = namedIcon(it.skip);
+        if (ic) drawStatus(ctx, img, { icon: ic }, x, cy - SEG_ICON / 2, SEG_ICON);
+        else text(ctx, it.skip, x, cy + 0.5, sf, C.sub);
+        x += (ic ? SEG_ICON : width(ctx, it.skip, sf)) + 4;
+        text(ctx, "沒動", x, cy + 0.5, sf, C.sub);
+        x += width(ctx, "沒動", sf) + 8;
+      } else {
+        const f = font(11.5, it.sync ? 700 : 500);
+        const t = fit(ctx, it.text, X0 + CW - x - 24, f);
+        text(ctx, t, x, cy + 0.5, f, it.dim ? C.sub : C.foe);
+        x += width(ctx, t, f) + 8;
+      }
       if (x < X0 + CW) {
         ctx.fillStyle = C.line;
         ctx.fillRect(x, Math.round(cy) - 0.5, X0 + CW - x, 1);
@@ -914,7 +1035,7 @@ function drawMoves(ctx: CanvasRenderingContext2D, m: Model, img: Img, y0: number
     const metaLines = flow(ctx, img, meta, NAME_X, 0, NAME_W, false);
     const h = 8 + 19 + (metaLines ? 1 + metaLines * SEG_LINE : 0) + 8;
     const cy = y + h / 2;
-    // 劃掉 = 引擎說這一招沒出 (排軸頁同一條); 麻痺沒動照常寫名字, 旁邊的麻痺圖 + 沒動已經講了
+    // 劃掉 = 引擎說這一招沒出 (排軸頁同一條); 麻痺沒動照常寫名字, 旁邊那顆亮著的麻痺圖已經講了
     const skipped = !!r?.skip;
     if (cmd.sync) {
       roundRect(ctx, X0 - 8, y + 1, CW + 16, h - 2, 12);
@@ -943,7 +1064,10 @@ function drawMoves(ctx: CanvasRenderingContext2D, m: Model, img: Img, y0: number
     // 傷害 + 比例條 (= 佔這份軸最痛那一招的幾成; 拍招金色)
     if (r && r.dmg > 0) {
       const right = X0 + CW;
-      text(ctx, wan(r.dmg), right, cy - 3, font(14, 700), C.text, "right");
+      const df = font(14, 700);
+      text(ctx, wan(r.dmg), right, cy - 3, df, C.text, "right");
+      // 照機率會有區間 = 數字前面一顆骰子 (排軸頁的 Dmg 同一套; 骰子只剩這裡與標題的區間)
+      if (r.lo != null && r.hi != null && r.hi !== r.lo) drawDice(ctx, right - width(ctx, wan(r.dmg), df) - 16, cy - 3, 12, C.faint);
       const k = m.maxDmg > 0 ? Math.max(0.05, Math.min(1, r.dmg / m.maxDmg)) : 0;
       const bw = (DMG_W - 6) * k;
       roundRect(ctx, right - bw, cy + 8, bw, 3, 1.5);
