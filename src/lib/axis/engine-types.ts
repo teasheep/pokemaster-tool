@@ -77,7 +77,9 @@ export type Cmd = {
  *  what: hit 命中 / crit 要害 / effect 追加效果 / para 麻痺不動 / confuse 混亂自傷 / pick 多選一
  *  target: 我方的判定 = 敵人 0/1/2; 敵方的判定 = 我方第幾對。p = 發生的機率, def = 預設 (p ≥ 0.5), on = 這次算的, set = 使用者改過 */
 export type Chance =
-  | { id: string; what: "hit" | "crit" | "effect" | "para" | "confuse"; label: string; target?: number; p: number; def: boolean; on: boolean; set: boolean }
+  | { id: string; what: "hit" | "crit" | "effect" | "para" | "confuse"; label: string; target?: number; p: number; def: boolean; on: boolean; set: boolean;
+      /** 被動的機率事件: 被動名 (label 是效果名; sim d718e6fe) */
+      source?: string }
   | { id: string; what: "pick"; label?: string; target?: number; options: string[]; probs: number[]; def: number; pick: number; set: boolean };
 export type ChanceSet = Record<string, boolean | number>;
 /** 影片上敵方什麼時候出什麼招 (影片軸才有; 使用者自己排的不帶 = 敵方照 AI) */

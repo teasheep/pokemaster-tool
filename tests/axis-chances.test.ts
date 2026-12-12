@@ -38,6 +38,10 @@ describe("畫什麼", () => {
     const passive = { ...crit, id: "proc|2|驅勁能量：招式後招式次數回復2|anyMove|0#0", what: "effect", label: "追加效果", p: 0.3 } as Chance;
     expect(chanceName(passive)).toBe("招式後招式次數回復2");
     expect(chanceSource(passive)).toBe("驅勁能量");
+    // 新引擎 (sim d718e6fe): label = 效果名, source = 被動名
+    const passive2 = { ...passive, label: "招式後招式次數回復2", source: "驅勁能量" } as Chance;
+    expect(chanceName(passive2)).toBe("招式後招式次數回復2");
+    expect(chanceSource(passive2)).toBe("驅勁能量");
   });
   it("舊的強制旗標認得出來 (畫一顆「改回照機率」)", () => {
     expect(legacyForced({ actor: 0, crit: false })).toEqual({ crit: true, procs: false, para: false });

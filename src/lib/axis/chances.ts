@@ -6,7 +6,8 @@ import type { AxisDoc } from "./doc";
 import type { Chance, ChanceSet, Cmd } from "./engine-types";
 
 /** 開關上的圖用哪個名字 (axis-list 的 iconItem 找圖; 找不到就寫短字)
- *  追加效果: 招式的寫成「對手畏縮」→ 拿掉「對手 / 自己」找圖; 被動的引擎只給「追加效果」, 名字在 id 的第三段 (「被動名：效果」) —— 只拿來顯示, 送回去照舊用整個 id */
+ *  追加效果: 招式的寫成「對手畏縮」→ 拿掉「對手 / 自己」找圖; 被動的 label = 效果名、source = 被動名 (sim d718e6fe)
+ *  更舊的引擎被動只給「追加效果」, 才退回從 id 的第三段 (「被動名：效果」) 拿名字 —— 只拿來顯示, 送回去照舊用整個 id */
 export function chanceName(c: Chance): string {
   if (c.what === "crit") return "要害";
   if (c.what === "hit") return "命中";
@@ -21,6 +22,7 @@ export function chanceName(c: Chance): string {
 /** 被動的名字 (title 用): id 第三段「被動名：效果」的前半; 招式本身的追加效果沒有 */
 export function chanceSource(c: Chance): string | null {
   if (c.what !== "effect") return null;
+  if (c.source) return c.source;
   const seg = c.id.split("|")[2] ?? "";
   return seg.includes("：") ? seg.split("：")[0] || null : null;
 }
