@@ -75,3 +75,23 @@ describe("匯出圖卡: 機率事件一個一顆 (新引擎)", () => {
     expect(src).toMatch(/\{ card: pv\[t\]\.card \}/);
   });
 });
+
+// 排軸頁 7e7ceec (gym 轉使用者 12/12:「攻擊招式要可以選打對面哪一隻欸」「給山葵能不能是箭頭 然後給那個拍組的圖示」)
+describe("匯出圖卡: 打誰 / 給誰是圖, 排在那一行最前面", () => {
+  it("打誰 = 單體招式 (target.ts 的 aimable) 一律三個點, 照畫面左 中 右; 給誰 = 箭頭 + 那一對的卡面", () => {
+    expect(src).toMatch(/import \{ aimable, SCREEN_ORDER \} from "@\/lib\/axis\/target"/);
+    expect(src).toMatch(/if \(mc\.nFoes > 1 && aimable\(cmd, pair\)\)/);
+    expect(src).toMatch(/foe: cmd\.target \?\? 0, order: mc\.nFoes === 3 \? SCREEN_ORDER/);
+    expect(src).toMatch(/\{ glyph: "arrow", color: C\.sub \}, \{ face: ally \}/);
+    // 「打中」「給山葵」這種字不要長回來
+    expect(src).not.toMatch(/`打\$\{|`給\$\{/);
+  });
+  it("打誰 / 給誰排在失敗 / 0 傷害的原因 / 場地前面 (接在「換成 X」後面會讀成換給誰)", () => {
+    const body = src.slice(src.indexOf("function metaOf("));
+    const at = (s: string) => body.indexOf(s);
+    expect(at("aimable(cmd, pair)")).toBeGreaterThan(-1);
+    expect(at("aimable(cmd, pair)")).toBeLessThan(at("const bad ="));
+    expect(at('glyph: "arrow"')).toBeLessThan(at("const bad ="));
+    expect(at("const bad =")).toBeLessThan(at("for (const f of r?.fx"));
+  });
+});
