@@ -65,4 +65,13 @@ describe("匯出圖卡: 機率事件一個一顆 (新引擎)", () => {
     expect(src).toMatch(/chanceChips\(result\?\.openChances \?\? \[\]/);
     expect(src).toMatch(/x\.edited \|\| x\.chanceSet/);
   });
+  // 排軸頁 665bcf3:「開關上看得到的只能是圖 + %, 沒有任何字的退路」(gym 12/12 轉述「加一個icon 讓我點 … 不需要那麼多文字」)
+  it("開關一律是圖: 沒有遊戲圖的效果照 effectIconFile 分類 (effect_*), 不退回一小塊字", () => {
+    expect(src).toMatch(/battleIconSrc\(effectIconFile\(name\.replace\(\/\^\[中右左\]\(\?=\\S\)\/, ""\)\)\)/);
+    expect(src).not.toMatch(/pillW|m\.label/);
+  });
+  it("全體招式打誰也是圖: 對手 = 三個點 (實心的是牠), 我方 = 那一對的小卡面", () => {
+    expect(src).toMatch(/\[2, 0, 1\]\.indexOf\(tag\.foe\)/);
+    expect(src).toMatch(/\{ card: pv\[t\]\.card \}/);
+  });
 });
