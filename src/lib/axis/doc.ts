@@ -1,7 +1,8 @@
 // 排軸工具 (2026-12-10 使用者定案, 規格 C:\code\team\axis-tool\SPEC.md): 一份軸 = 這個檔的 AxisDoc
 //   存在 Supabase axes.doc (jsonb); 送給引擎算的內容由 toEngineBody() 轉 —— 引擎只認它自己的格式, 這份是我們的
 //   這個檔不可以標 "use client" (server 的 route handler / page.tsx 也會 import; 從 use client 的檔 import 到的是 client reference)
-import type { Cmd, EnemyCmd, EnemyEdit, GymCarry, PairGear, PairState, Span, TeamGear, VideoAxis } from "./engine-types";
+import type { Cmd, EnemyCmd, EnemyEdit, GearSet, GymCarry, PairGear, PairState, Span, TeamGear, VideoAxis } from "./engine-types";
+import { legacyGearSet, normalizeGearSet } from "./gear-set";
 
 /** 關卡的種類: 道館戰 / 傷害挑戰 (每週) / 激鬥訓練 / 自訂關卡 —— 由引擎的關卡代號決定, 不另外存 */
 export type AxisMode = "gvg" | "dc" | "strong" | "custom";
@@ -15,8 +16,9 @@ export function modeOf(dcId: string): AxisMode {
 }
 
 /** 一對拍組。state / potential / grid 是 null 或沒給 = 用引擎的預設 (使用者沒改過);
- *  potential: undefined = 預設, null = 不裝潛能 */
-export type AxisPair = { id: string; state: PairState | null; potential?: number | null; grid: string[] | null; gear: PairGear | null };
+ *  potential: undefined = 預設, null = 不裝潛能 (一對只有一個潛能 —— 遊戲規則, poma-sim MECHANICS.md)
+ *  gear: 舊的軸才有 (每一對各自一套, 遊戲裡做不到) —— normalizeDoc 讀進來就轉成整隊的 gearSet, 不再寫回 */
+export type AxisPair = { id: string; state: PairState | null; potential?: number | null; grid: string[] | null; gear?: PairGear | null };
 
 export type AxisDoc = {
   v: 1;
@@ -27,7 +29,10 @@ export type AxisDoc = {
   team: AxisPair[];
   /** 迎擊順位 (1 = 敵方單體攻擊先打這一對); 長度跟 team 不一樣 = 遊戲預設 */
   orders: number[];
-  teamGear: TeamGear;
+  /** 裝備 = 整隊一套三件 (lib/axis/gear-set.ts); 沒給 = 預設 (弱點屬性的一般裝備 ★3 三件) */
+  gearSet?: GearSet;
+  /** (舊) 12/12 以前的整隊裝備字串 —— 讀進來轉成 gearSet, 不再寫回 */
+  teamGear?: TeamGear;
   script: Cmd[];
   /** 使用者微調過的效果區間 —— 只放動過的效果, 沒動過的照引擎 */
   spans: Span[];
@@ -40,7 +45,7 @@ export type AxisDoc = {
   enemyEdit?: EnemyEdit[];
 };
 
-export const emptyDoc = (dcId: string, stage: number): AxisDoc => ({ v: 1, dcId, stage, team: [], orders: [], teamGear: "type", script: [], spans: [] });
+export const emptyDoc = (dcId: string, stage: number): AxisDoc => ({ v: 1, dcId, stage, team: [], orders: [], script: [], spans: [] });
 /** 遊戲預設的迎擊順位 (中鋒 1 / 左翼 2 / 右翼 3) */
 export const defaultOrders = (n: number) => (n >= 3 ? [2, 1, 3] : n === 2 ? [1, 2] : [1]);
 
@@ -52,10 +57,12 @@ export function normalizeDoc(x: unknown): AxisDoc | null {
   const team = Array.isArray(d.team) ? d.team.filter((p): p is AxisPair => !!p && typeof p.id === "string").slice(0, 3) : [];
   const script = Array.isArray(d.script) ? d.script.filter((c): c is Cmd => !!c && Number.isInteger(c.actor) && c.actor >= 0 && c.actor < team.length).slice(0, 400) : [];
   const spans = Array.isArray(d.spans) ? d.spans.filter((s): s is Span => !!s && typeof s.effect === "string" && Number.isInteger(s.from) && Number.isInteger(s.to)).slice(0, 200) : [];
-  const teamGear: TeamGear = d.teamGear === "none" || (typeof d.teamGear === "string" && /^type(:([1-9]|1[0-8]))?$/.test(d.teamGear)) ? d.teamGear : "type";
+  const teamGear = d.teamGear === "none" || (typeof d.teamGear === "string" && /^type(:([1-9]|1[0-8]))?$/.test(d.teamGear)) ? d.teamGear : undefined;
+  // 裝備: 新的 gearSet 優先; 沒有就從舊的 (每一對各自一套 / 整隊字串) 轉; 都沒有 = 預設
+  const gearSet = d.gearSet !== undefined ? normalizeGearSet(d.gearSet) : legacyGearSet(team.map((p) => p.gear), teamGear);
   return {
-    v: 1, dcId: d.dcId, stage: d.stage!, team: team.map((p) => ({ id: String(p.id), state: p.state ?? null, ...(p.potential !== undefined ? { potential: p.potential } : {}), grid: Array.isArray(p.grid) ? p.grid.map(String) : null, gear: p.gear ?? null })),
-    orders: Array.isArray(d.orders) && d.orders.length === team.length ? d.orders.map(Number) : [], teamGear, script, spans,
+    v: 1, dcId: d.dcId, stage: d.stage!, team: team.map((p) => ({ id: String(p.id), state: p.state ?? null, ...(p.potential !== undefined ? { potential: p.potential } : {}), grid: Array.isArray(p.grid) ? p.grid.map(String) : null })),
+    orders: Array.isArray(d.orders) && d.orders.length === team.length ? d.orders.map(Number) : [], ...(gearSet ? { gearSet } : {}), script, spans,
     ...(d.carry !== undefined ? { carry: d.carry } : {}), ...(d.cheer ? { cheer: true } : {}),
     ...(Array.isArray(d.enemy) && d.enemy.length ? { enemy: d.enemy.filter((e): e is EnemyCmd => !!e && Number.isFinite(e.t) && Number.isInteger(e.foe)).slice(0, 300) } : {}),
     ...(Array.isArray(d.enemyEdit) && d.enemyEdit.length
@@ -70,7 +77,7 @@ export function docFromVideo(v: VideoAxis): AxisDoc | null {
   return normalizeDoc({
     v: 1, dcId: v.site.dcId, stage: v.site.stage,
     team: v.team.map((p) => ({ id: p.id, state: p.state, potential: p.potential, grid: p.grid, gear: p.gear })),
-    orders: [], teamGear: "type",
+    orders: [],
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     script: v.script.map(({ t, ...c }) => c), spans: v.spans,
     ...(v.gym ? { carry: v.gym.carry, cheer: v.gym.cheer, ...(v.gym.enemy?.length ? { enemy: v.gym.enemy } : {}) } : {}),

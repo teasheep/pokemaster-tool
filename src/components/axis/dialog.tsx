@@ -34,7 +34,7 @@ export function AxisDialog({
       >
         <div className="shrink-0 px-4 pb-3 pt-4 pr-12">
           {head ?? <DialogTitle className="text-base font-semibold">{title}</DialogTitle>}
-          <DialogDescription className={description ? "mt-0.5 text-xs text-muted-foreground" : "sr-only"}>{description ?? title}</DialogDescription>
+          <DialogDescription className={description ? "mt-0.5 text-xs text-(--ax-sub)" : "sr-only"}>{description ?? title}</DialogDescription>
         </div>
         {bar && <div className="shrink-0 px-4 pb-3">{bar}</div>}
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-5">{children}</div>

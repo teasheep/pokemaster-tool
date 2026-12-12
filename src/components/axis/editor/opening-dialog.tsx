@@ -5,17 +5,21 @@
 //   入口 = 排軸頁最上面三條 HP 的右邊 (點敵人那一排就是在改敵人)
 //   屬性抵抗只列「這一隊打得出來的屬性」+ 弱點屬性 + 已經設了的 (使用者:「很多效果如果拍組沒有不需要顯示讓他加」)
 //   值域與洗法在 lib/axis/carry.ts (跟引擎的 cleanCarry 對齊)
+//   2026-12-12 使用者:「麻毒燒睡凍 那些 都用icon 不要文字 文字真的好醜」→ 狀態 / 能力 / 抵抗一律畫遊戲的圖 (名字在 title):
+//   modal 裡的開關 = 一顆一顆的圖 (選了 = 亮 + 底; 沒選 = 灰), 排軸頁最上面那一行 (CarrySummary) = 每一隻的 HP + 一排圖
 import { useState } from "react";
-import { Minus, Plus, RotateCcw } from "lucide-react";
+import { Megaphone, Minus, Plus, RotateCcw } from "lucide-react";
 
 import { DialogTitle } from "@/components/ui/dialog";
-import { typeIconUrl, TYPE_LABELS } from "@/data/sync-pairs";
+import { TYPE_LABELS } from "@/data/sync-pairs";
 import { CARRY_AILMENTS, CARRY_CRIT, CARRY_HINDRANCES, CARRY_STATS, CARRY_TYPE_ZH, cleanFoeCarry, foeCarryParts, setFoeCarry, toggleStatus } from "@/lib/axis/carry";
+import { battleIconSrc } from "@/lib/axis/status-icons";
 import type { CarryStat, GymCarry } from "@/lib/axis/engine-types";
 import { cn } from "@/lib/utils";
 import { AxisDialog } from "../dialog";
 import { typeOfId } from "../team/team-state";
 import { chip, segItem, segTrack } from "../ui";
+import { carryItems, StatusBadge, statusItem } from "./live-state";
 
 export type OpeningFoe = { pos: string; name: string };
 
@@ -51,7 +55,7 @@ export function OpeningDialog({ open, onOpenChange, foes, carry, cheer, types, e
           <DialogTitle className="min-w-0 flex-1 text-base font-semibold">開場狀態</DialogTitle>
           {editable && any && (
             <button type="button" onClick={() => onChange(null, false)}
-              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground pointer-coarse:min-h-10">
+              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-(--ax-sub) hover:bg-(--ax-fill-3) hover:text-foreground pointer-coarse:min-h-10">
               <RotateCcw className="size-3.5" />全部清掉
             </button>
           )}
@@ -60,15 +64,16 @@ export function OpeningDialog({ open, onOpenChange, foes, carry, cheer, types, e
       bar={
         <div className="space-y-2.5">
           <button type="button" disabled={!editable} aria-pressed={cheer} onClick={() => onChange(carry ?? null, !cheer)} className={cn(chip(cheer), "h-8 px-3 text-sm")}>
+            <Megaphone className="size-3.5" />
             聲援
           </button>
           {foes.length > 1 && (
             <div role="tablist" aria-label="哪一隻" className={segTrack}>
               {foes.map((x, i) => (
                 <button key={i} type="button" role="tab" aria-selected={f === i} onClick={() => setFoe(i)} className={cn(segItem(f === i), "min-w-0")}>
-                  <span className="text-xs text-muted-foreground">{x.pos}</span>
+                  <span className="text-xs text-(--ax-sub)">{x.pos}</span>
                   <span className="truncate">{x.name}</span>
-                  {foeCarryParts(carry?.[i]).length > 0 && <span className="size-1.5 shrink-0 rounded-full bg-amber-500" aria-label="有設定" />}
+                  {foeCarryParts(carry?.[i]).length > 0 && <span className="size-1.5 shrink-0 rounded-full bg-foreground/70" aria-label="有設定" />}
                 </button>
               ))}
             </div>
@@ -90,9 +95,9 @@ export function OpeningDialog({ open, onOpenChange, foes, carry, cheer, types, e
         </Block>
 
         <Block title="能力">
-          <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 sm:grid-cols-3">
+          <div className="grid grid-cols-2 gap-x-3 gap-y-1 sm:grid-cols-3 sm:gap-x-4">
             {CARRY_STATS.map(([k, label]) => (
-              <Stepper key={k} label={label} value={cur.ranks?.[k] ?? 0}
+              <Stepper key={k} stat={k} label={label} value={cur.ranks?.[k] ?? 0}
                 onChange={(v) => put({ ...cur, ranks: { ...cur.ranks, [k]: v } as Partial<Record<CarryStat, number>> })} />
             ))}
           </div>
@@ -107,10 +112,8 @@ export function OpeningDialog({ open, onOpenChange, foes, carry, cheer, types, e
                 const v = cur.rebuffs?.[zh] ?? 0;
                 return (
                   <div key={id} className="flex items-center gap-2">
-                    {ty && (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={typeIconUrl(ty)} alt="" className="size-5 shrink-0" />
-                    )}
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={battleIconSrc(`rebuff_down_${String(id).padStart(2, "0")}`)} alt="" className={cn("size-6 shrink-0 transition-[filter,opacity] duration-200", !v && "opacity-45 grayscale")} />
                     <span className="w-12 shrink-0 text-sm">{ty ? TYPE_LABELS[ty] : zh}</span>
                     <div className={cn(segTrack, "min-w-0 flex-1")} role="radiogroup" aria-label={`${zh}屬性抵抗`}>
                       {[0, -1, -2, -3].map((x) => (
@@ -127,14 +130,14 @@ export function OpeningDialog({ open, onOpenChange, foes, carry, cheer, types, e
           </Block>
         )}
 
-        <Block title="異常">
-          <Chips list={CARRY_AILMENTS.map((s) => [s, s] as const)} on={cur.statuses} onToggle={(s) => put({ ...cur, statuses: toggleStatus(cur.statuses, s) })} />
-        </Block>
-        <Block title="妨害">
-          <Chips list={CARRY_HINDRANCES.map((s) => [s, s] as const)} on={cur.statuses} onToggle={(s) => put({ ...cur, statuses: toggleStatus(cur.statuses, s) })} />
-        </Block>
-        <Block title="爆擊">
-          <Chips list={CARRY_CRIT} on={cur.statuses} onToggle={(s) => put({ ...cur, statuses: toggleStatus(cur.statuses, s) })} />
+        {/* 異常 (只能一種) | 妨害 | 爆擊: 三組圖, 中間一條細線隔開 */}
+        <Block title="狀態">
+          <div className="flex flex-wrap items-center gap-y-2">
+            {[CARRY_AILMENTS.map((s) => [s, s] as const), CARRY_HINDRANCES.map((s) => [s, s] as const), CARRY_CRIT].map((list, g) => (
+              <IconToggles key={g} list={list} on={cur.statuses} onToggle={(s) => put({ ...cur, statuses: toggleStatus(cur.statuses, s) })}
+                className={cn(g > 0 && "ml-1.5 border-l border-(--ax-line) pl-1.5")} />
+            ))}
+          </div>
         </Block>
       </fieldset>
     </AxisDialog>
@@ -144,32 +147,81 @@ export function OpeningDialog({ open, onOpenChange, foes, carry, cheer, types, e
 function Block({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="space-y-2">
-      <h3 className="text-xs font-medium text-muted-foreground">{title}</h3>
+      <h3 className="text-xs font-medium text-(--ax-sub)">{title}</h3>
       {children}
     </section>
   );
 }
 
-function Chips({ list, on, onToggle }: { list: readonly (readonly [string, string])[]; on: string[] | undefined; onToggle: (s: string) => void }) {
+/** 一組狀態開關: 一顆一顆遊戲的圖 (選了 = 亮 + 白底; 沒選 = 灰); 名字在 title / aria-label */
+function IconToggles({ list, on, onToggle, className }: { list: readonly (readonly [string, string])[]; on: string[] | undefined; onToggle: (s: string) => void; className?: string }) {
   return (
-    <div className="flex flex-wrap gap-1.5">
-      {list.map(([k, label]) => (
-        <button key={k} type="button" aria-pressed={!!on?.includes(k)} onClick={() => onToggle(k)} className={chip(!!on?.includes(k))}>
-          {label}
-        </button>
-      ))}
+    <div className={cn("flex flex-wrap gap-0.5", className)}>
+      {list.map(([k, label]) => {
+        const sel = !!on?.includes(k);
+        return (
+          <button
+            key={k}
+            type="button"
+            aria-pressed={sel}
+            aria-label={label}
+            title={label}
+            onClick={() => onToggle(k)}
+            className={cn(
+              "grid size-11 place-items-center rounded-xl transition-[background-color,box-shadow,scale] duration-150 ease-(--ax-ease) active:scale-[0.94]",
+              sel ? "bg-card shadow-[0_0_0_1.5px_var(--foreground),0_2px_6px_-2px_rgb(0_0_0/0.25)]" : "hover:bg-(--ax-fill-2)",
+            )}
+          >
+            <span className={cn("flex transition-[filter,opacity] duration-200", !sel && "opacity-40 grayscale")}>
+              <StatusBadge it={statusItem(label)} size={28} />
+            </span>
+          </button>
+        );
+      })}
     </div>
   );
 }
 
-function Stepper({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }) {
-  const btn = "grid size-7 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-30 pointer-coarse:size-10";
+/** 能力一格: 遊戲的能力圖 (升 / 降, 角落是階數) + 名字 + −/＋ */
+function Stepper({ stat, label, value, onChange }: { stat: CarryStat; label: string; value: number; onChange: (v: number) => void }) {
+  const btn = "grid size-7 place-items-center rounded-md text-(--ax-sub) transition-colors hover:bg-(--ax-fill-3) hover:text-foreground disabled:opacity-30 pointer-coarse:size-10";
+  const it = carryItems({ ranks: { [stat]: value || 1 } })[0]!;
   return (
-    <div className="flex items-center gap-1">
-      <span className="min-w-0 flex-1 text-sm">{label}</span>
+    <div className="flex items-center gap-0.5">
+      <span className={cn("flex w-7 shrink-0 justify-center transition-[filter,opacity] duration-200", !value && "opacity-35 grayscale")}>
+        <StatusBadge it={value ? it : { ...it, n: undefined }} size={20} />
+      </span>
+      <span className="min-w-0 flex-1 whitespace-nowrap text-sm">{label}</span>
       <button type="button" className={btn} disabled={value <= -6} onClick={() => onChange(value - 1)} aria-label={`${label} −1`}><Minus className="size-3.5" /></button>
-      <span className={cn("w-7 text-center text-sm tabular-nums", value ? "font-semibold" : "text-muted-foreground")}>{value > 0 ? `+${value}` : value < 0 ? `−${-value}` : "0"}</span>
+      <span className={cn("w-6 text-center text-sm tabular-nums", value ? "font-semibold" : "text-(--ax-sub)")}>{value > 0 ? `+${value}` : value < 0 ? `−${-value}` : "0"}</span>
       <button type="button" className={btn} disabled={value >= 6} onClick={() => onChange(value + 1)} aria-label={`${label} +1`}><Plus className="size-3.5" /></button>
     </div>
+  );
+}
+
+/** 排軸頁最上面那一行: 聲援 + 每一隻 (位置 · HP · 一排狀態圖); 倒下的 = 位置劃掉 + 「倒」—— 全名在 title */
+export function CarrySummary({ carry, cheer, foes, className }: { carry: GymCarry[] | null | undefined; cheer: boolean; foes: OpeningFoe[]; className?: string }) {
+  const list = foes.map((x, i) => ({ x, i, c: cleanFoeCarry(carry?.[i]) })).filter(({ c }) => Object.keys(c).length > 0);
+  return (
+    <span className={cn("flex min-w-0 items-center gap-x-3 overflow-hidden", className)}>
+      {cheer && <Megaphone className="size-3.5 shrink-0" aria-label="聲援" />}
+      {list.map(({ x, i, c }) => {
+        const down = c.hpPct != null && Math.round(c.hpPct) <= 0;
+        const items = down ? [] : carryItems(c, `o${i}`);
+        return (
+          <span key={i} className="inline-flex min-w-0 shrink-0 items-center gap-1.5">
+            {foes.length > 1 && <span className={cn("text-(--ax-sub)", down && "text-(--ax-faint) line-through")}>{x.pos}</span>}
+            {down ? (
+              <StatusBadge it={statusItem("倒下")} size={15} />
+            ) : (
+              c.hpPct != null && <span className="font-semibold tabular-nums">{Math.round(c.hpPct)}%</span>
+            )}
+            {items.map((it) => (
+              <StatusBadge key={it.key} it={it} size={16} />
+            ))}
+          </span>
+        );
+      })}
+    </span>
   );
 }

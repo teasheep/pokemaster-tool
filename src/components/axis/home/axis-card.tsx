@@ -34,8 +34,8 @@ export function AxisFaces({ faces, byId }: { faces: AxisCardData["faces"]; byId:
         if (!rec) {
           return (
             <div key={k} className="flex w-24 shrink-0 flex-col items-center gap-0.5">
-              <div className="aspect-square w-full rounded-xl border bg-muted/40" />
-              <span className="h-[2.5em] text-[10px] text-muted-foreground max-sm:text-xs">?</span>
+              <div className="aspect-square w-full rounded-xl border bg-(--ax-fill)" />
+              <span className="h-[2.5em] text-[10px] text-(--ax-sub) max-sm:text-xs">?</span>
             </div>
           );
         }
@@ -52,7 +52,7 @@ export function AxisFaces({ faces, byId }: { faces: AxisCardData["faces"]; byId:
               superAwakening={awaken ? Math.min(5, (f.grade ?? 0) - 5) : 0}
               awakenable={rec.hasAwakening}
             />
-            <span className="line-clamp-2 h-[2.5em] w-24 text-center text-[10px] leading-tight text-muted-foreground max-sm:text-xs" title={pairName(rec)}>
+            <span className="line-clamp-2 h-[2.5em] w-24 text-center text-[10px] leading-tight text-(--ax-sub) max-sm:text-xs" title={pairName(rec)}>
               {pairName(rec)}
             </span>
           </div>
@@ -105,7 +105,7 @@ export function AxisCard({
         locked && !forking && "opacity-60",
       )}
     >
-      <header className="flex min-h-6 items-center gap-1.5 text-xs text-muted-foreground">
+      <header className="flex min-h-6 items-center gap-1.5 text-xs text-(--ax-sub)">
         {ty ? <TypeIcon type={ty} className="size-4" /> : null}
         <span className="min-w-0 flex-1 truncate" title={stageLine}>
           <span className="font-medium text-foreground">{label.modeLabel}</span>
@@ -162,15 +162,15 @@ export function AxisCard({
 
       <footer className="flex min-h-7 items-center gap-2 text-xs">
         <span className="min-w-0 flex-1 truncate text-base font-bold tabular-nums">
-          {card.score != null ? card.score.toLocaleString() : <span className="text-sm font-normal text-muted-foreground">—</span>}
+          {card.score != null ? card.score.toLocaleString() : <span className="text-sm font-normal text-(--ax-sub)">—</span>}
         </span>
         {card.author ? (
-          <span className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
+          <span className="flex min-w-0 items-center gap-1.5 text-(--ax-sub)">
             <MemberAvatar member={{ id: card.key, ...card.author }} size="sm" className="size-6 text-[10px]" />
             <span className="max-w-28 truncate">{memberLabel(card.author)}</span>
           </span>
         ) : card.channel ? (
-          <span className="max-w-36 truncate text-muted-foreground" title={card.channel}>
+          <span className="max-w-36 truncate text-(--ax-sub)" title={card.channel}>
             {card.channel}
           </span>
         ) : null}
@@ -181,7 +181,7 @@ export function AxisCard({
             rel="noopener noreferrer"
             title="看影片"
             aria-label="看影片"
-            className="relative z-10 -my-1 inline-flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground pointer-coarse:-my-2 pointer-coarse:size-11"
+            className="relative z-10 -my-1 inline-flex size-9 shrink-0 items-center justify-center rounded-full text-(--ax-sub) transition-colors hover:bg-(--ax-fill-3) hover:text-foreground pointer-coarse:-my-2 pointer-coarse:size-11"
           >
             <Play className="size-4 fill-current" />
           </a>
@@ -201,7 +201,7 @@ function CardMenu({ card, onRename, onDelete }: { card: AxisCardData; onRename: 
       {/* 手機放大成 44px, 用負邊距吃掉多出來的那截: 關卡列一律 24px 高, 跟骨架與沒有選單的卡一樣 */}
       <DropdownMenuTrigger
         aria-label="更多"
-        className="relative z-10 -my-1 -mr-1 inline-flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground pointer-coarse:-my-2.5 pointer-coarse:-mr-2.5 pointer-coarse:size-11"
+        className="relative z-10 -my-1 -mr-1 inline-flex size-8 shrink-0 items-center justify-center rounded-full text-(--ax-sub) transition-colors hover:bg-(--ax-fill-3) hover:text-foreground pointer-coarse:-my-2.5 pointer-coarse:-mr-2.5 pointer-coarse:size-11"
       >
         <MoreHorizontal className="size-4" />
       </DropdownMenuTrigger>

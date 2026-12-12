@@ -30,9 +30,13 @@ export type EnginePair = {
 };
 export type GearSlot = "Bracelet" | "Bandana" | "Pin";
 export type SkillPiece = { stats?: Partial<Record<string, number>>; skills?: number[]; match?: boolean; tags?: number[] };
-/** 一對自己的裝備; null = 跟整隊 (teamGear) */
+/** (舊) 一對自己的裝備 —— 12/12 以前的軸與影片軸才有, 讀進來就轉成整隊一套 (GearSet) */
 export type PairGear = { kind: "none" } | { kind: "type"; type: number | "own"; rarity?: number } | { kind: "skill"; slots: Partial<Record<GearSlot, SkillPiece>> };
-/** 整隊的裝備: none = 沒穿 / type = 跟第一對同屬性 ★3 / type:<屬性> */
+/** 整隊一套裡的一件: 一般裝備 (一個屬性, ★3 Lv15) / 技能裝備 (主題 + 白值 + 詞條) */
+export type GearPiece = { kind: "type"; type: number; rarity?: number } | ({ kind: "skill" } & SkillPiece);
+/** 整隊一套三件 (遊戲規則: 一隊共用; lib/axis/gear-set.ts); 一件 null = 沒穿 */
+export type GearSet = Record<GearSlot, GearPiece | null>;
+/** (舊) 整隊的裝備字串: none = 沒穿 / type = 每一對自己屬性 ★3 / type:<屬性> —— 只剩讀舊的軸時轉成 GearSet */
 export type TeamGear = "none" | "type" | `type:${number}`;
 export type GearMeta = { slots: Record<GearSlot, { stat: string; max: number; guaranteed: boolean }[]>; skills: { id: number; name: string }[] };
 
@@ -118,7 +122,18 @@ export type Avail = {
   max?: boolean[];
   /** [actor][moveId] (拍招不在這裡, 看 sync) */
   moves: Record<number, Record<number, MoveAvail>>;
+  /** 這一刻雙方的能力 / 抵抗 / 狀態 (2026-12-11 跟 sim 要的, gym-hsdg; 沒有 = 舊引擎, 排軸頁只畫場地類) */
+  state?: BattleState;
 };
+export type StatKey = "atk" | "def" | "spa" | "spd" | "spe" | "acc" | "eva";
+/** 有名字的狀態: left = 還剩幾 ms (有時間的才給), n = 層數 / 次數 (有才給) */
+export type StateTag = { name: string; left?: number; n?: number };
+/** hp = 剩幾 % (只有引擎有在算我方 HP 的模式、而且 < 100 才給) */
+export type AllyState = { ranks: Partial<Record<StatKey, number>>; crit?: number; tags?: StateTag[]; hp?: number };
+/** rebuffs: 屬性繁中名 (「地面」) → -1..-3 (屬性抵抗↓); 跟 carry.rebuffs 同一套 key (sim 438e5887) */
+export type FoeState = { ranks: Partial<Record<StatKey, number>>; crit?: number; rebuffs?: Record<string, number>; tags?: StateTag[] };
+/** team = 我方全體共用的 (計量槽加速 / 物理特殊減傷…); 天氣 / 場地 / 領域 / 鬥陣不在這裡, 照 windows */
+export type BattleState = { allies: AllyState[]; foes: FoeState[]; team?: StateTag[] };
 /** 敵方的一次行動 (sim-e72l): n = 那一隻的第幾次 (0 起; 拍招 / 待機 / 被取消的也佔一格)
  *  skipped = 這一格沒動的原因 (麻痺 / 畏縮 / 睡眠…); cancel = 排好的招被取消; edited = 使用者改的有吃到
  *  avail = 這一格「那一刻真的可能」改成什麼: moves = 還有次數的招 / para = 牠麻痺中 / flinch = 前面我方有一招擲過畏縮沒中 */

@@ -92,14 +92,14 @@ export function PotentialSelect({ value, common, special, general, onChange, edi
     <div className="space-y-1.5">
       {/* 現在帶的那一個 */}
       <div className="flex items-start gap-2">
-        {cur ? <CookieIcon src={cur.icon} className="mt-0.5 h-6 w-6" /> : <span className="mt-0.5 h-6 w-6 shrink-0 rounded-full bg-muted" />}
+        {cur ? <CookieIcon src={cur.icon} className="mt-0.5 h-6 w-6" /> : <span className="mt-0.5 h-6 w-6 shrink-0 rounded-full bg-(--ax-fill-2)" />}
         <span className="min-w-0 flex-1">
           <span className="block text-sm">{cur ? cur.o.name : value == null ? "不帶潛能" : `潛能 ${value}`}</span>
-          {cur?.o.desc ? <span className="block text-xs text-muted-foreground">{cur.o.desc}</span> : null}
+          {cur?.o.desc ? <span className="block text-xs text-(--ax-sub)">{cur.o.desc}</span> : null}
         </span>
         {editable && !alwaysOpen ? (
           <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open}
-            className="inline-flex shrink-0 items-center gap-0.5 rounded-md px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground pointer-coarse:min-h-11">
+            className="inline-flex shrink-0 items-center gap-0.5 rounded-md px-2 py-1 text-xs text-(--ax-sub) transition-colors hover:bg-(--ax-fill-3) hover:text-foreground pointer-coarse:min-h-11">
             {open ? "收起" : "換"}
             <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", open && "rotate-180")} />
           </button>
@@ -130,7 +130,7 @@ export function PotentialSelect({ value, common, special, general, onChange, edi
             <div className="max-h-80 space-y-3 overflow-y-auto pr-0.5">
               {specials.map((g, i) => (
                 <div key={i} className="space-y-1">
-                  <p className="flex items-center gap-1 px-1 text-xs font-medium text-muted-foreground">
+                  <p className="flex items-center gap-1 px-1 text-xs font-medium text-(--ax-sub)">
                     <CookieIcon src={iconOf(g.kind)} className="h-5 w-5" />
                     {specialHeading(g)}
                     {g.options.length > 1 ? "（隨機其一）" : ""}
@@ -142,15 +142,15 @@ export function PotentialSelect({ value, common, special, general, onChange, edi
               ))}
             </div>
           ) : general == null ? (
-            <p className="px-1 py-3 text-center text-xs text-muted-foreground">載入中…</p>
+            <p className="px-1 py-3 text-center text-xs text-(--ax-sub)">載入中…</p>
           ) : (
             <div className="space-y-2">
-              <div className="grid grid-cols-5 gap-0.5 rounded-lg bg-muted p-0.5">
+              <div className="grid grid-cols-5 gap-0.5 rounded-lg bg-(--ax-fill-2) p-0.5">
                 {groups.map((g) => {
                   const on = !q && group === g.key;
                   return (
                     <button key={g.key} type="button" aria-pressed={on} title={g.label} onClick={() => { setGroup(g.key); setQuery(""); }}
-                      className={cn("flex flex-col items-center gap-0.5 rounded-md px-1 py-1 text-xs transition-colors", on ? "bg-background font-medium shadow-sm" : "text-muted-foreground hover:text-foreground")}>
+                      className={cn("flex flex-col items-center gap-0.5 rounded-md px-1 py-1 text-xs transition-colors", on ? "bg-background font-medium shadow-sm" : "text-(--ax-sub) hover:text-foreground")}>
                       <CookieIcon src={iconOf(g.cookie)} className="h-6 w-6" />
                       {g.label.slice(0, 2)}
                     </button>
@@ -158,17 +158,17 @@ export function PotentialSelect({ value, common, special, general, onChange, edi
                 })}
               </div>
               <div className="relative">
-                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-(--ax-sub)" />
                 <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="搜尋潛能" className="h-9 pl-8" />
               </div>
               <div className="max-h-80 space-y-2 overflow-y-auto pr-0.5">
                 {shownGroups.length === 0 ? (
-                  <p className="px-1 py-3 text-center text-xs text-muted-foreground">找不到符合的潛能</p>
+                  <p className="px-1 py-3 text-center text-xs text-(--ax-sub)">找不到符合的潛能</p>
                 ) : (
                   shownGroups.map((g) => (
                     <div key={g.key} className="space-y-1">
                       {q ? (
-                        <p className="flex items-center gap-1 px-1 text-xs font-medium text-muted-foreground">
+                        <p className="flex items-center gap-1 px-1 text-xs font-medium text-(--ax-sub)">
                           <CookieIcon src={iconOf(g.cookie)} className="h-4 w-4" />
                           {g.label}
                         </p>
@@ -195,10 +195,10 @@ export function PotentialSelect({ value, common, special, general, onChange, edi
 function FamilyRow({ family: f, value, onPick }: { family: Family; value: number | null; onPick: (id: number) => void }) {
   const picked = f.tiers.some((t) => t.id === value);
   return (
-    <div className={cn("space-y-1.5 rounded-lg px-2.5 py-2", picked && "bg-muted")}>
+    <div className={cn("space-y-1.5 rounded-lg px-2.5 py-2", picked && "bg-(--ax-fill-2)")}>
       <div>
         <p className="text-sm">{f.family}</p>
-        {f.desc ? <p className="text-xs text-muted-foreground">{f.desc}</p> : null}
+        {f.desc ? <p className="text-xs text-(--ax-sub)">{f.desc}</p> : null}
       </div>
       <div className="flex flex-wrap gap-1">
         {f.tiers.map((t) => {
@@ -207,7 +207,7 @@ function FamilyRow({ family: f, value, onPick }: { family: Family; value: number
             <button key={t.id} type="button" onClick={() => onPick(t.id)} aria-pressed={on} aria-label={`${f.family}${t.tier}`}
               className={cn(
                 "min-w-8 rounded-md px-1.5 py-1 text-xs tabular-nums transition-colors pointer-coarse:min-h-11 pointer-coarse:min-w-11",
-                on ? "bg-foreground font-medium text-background" : "text-muted-foreground ring-1 ring-inset ring-border hover:bg-accent hover:text-foreground"
+                on ? "bg-foreground font-medium text-background" : "text-(--ax-sub) ring-1 ring-inset ring-border hover:bg-(--ax-fill-3) hover:text-foreground"
               )}>
               {t.tier}
             </button>
@@ -224,7 +224,7 @@ function OptionRow({ name, desc, icon, selected, onClick }: { name: string; desc
       {icon ? <CookieIcon src={icon} className="h-5 w-5" /> : null}
       <span className="min-w-0 flex-1">
         <span className={cn("block text-sm", selected && "font-medium")}>{name}</span>
-        {desc ? <span className="block text-xs text-muted-foreground">{desc}</span> : null}
+        {desc ? <span className="block text-xs text-(--ax-sub)">{desc}</span> : null}
       </span>
       {selected ? <Check className="mt-0.5 h-4 w-4 shrink-0" aria-label="帶這個" /> : null}
     </button>

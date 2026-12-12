@@ -103,5 +103,5 @@ async function heroOf(dcId: string, stage: number, sf: EngineStages | null): Pro
     : mode === "dc" ? `傷害挑戰 · ${shortDate(p.start, year)}–${shortDate(p.end, year)}`
     : ["激鬥訓練", p.title !== "激鬥訓練" ? p.title : shortDate(p.start, year), p.stages.length > 1 ? `第 ${s.no} 關` : null].filter(Boolean).join(" · ");
   const boss = s.boss || s.foes[0] || "";
-  return { data: { sub, boss: boss ? `VS ${boss}` : st.modeLabel, weakId: s.weakId, art: s.trainer && names[s.trainer] ? s.trainer : null }, names };
+  return { data: { sub, boss: boss ? `VS ${boss}` : st.modeLabel, weakId: s.weakId, art: s.trainer && names[s.trainer] ? s.trainer : null, foes: s.foes }, names };
 }

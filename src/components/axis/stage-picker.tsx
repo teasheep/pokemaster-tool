@@ -184,7 +184,7 @@ export function StagePicker({
             onClick={() => chooseMode(m)}
             className={cn(
               "inline-flex min-h-11 flex-1 items-center justify-center border-b-2 px-2 text-sm transition-colors sm:min-h-9",
-              mode === m ? "border-primary font-medium text-foreground" : "border-transparent text-muted-foreground hover:border-border hover:text-foreground",
+              mode === m ? "border-primary font-medium text-foreground" : "border-transparent text-(--ax-sub) hover:border-border hover:text-foreground",
             )}
           >
             {MODE_LABELS[m]}
@@ -193,7 +193,7 @@ export function StagePicker({
       </nav>
 
       {failed ? (
-        <div className="flex items-center gap-3 text-sm text-muted-foreground">
+        <div className="flex items-center gap-3 text-sm text-(--ax-sub)">
           <span>關卡資料抓不到</span>
           <Button
             variant="outline"
@@ -209,7 +209,7 @@ export function StagePicker({
       ) : !sf ? (
         <PickerSkeleton />
       ) : !period ? (
-        <p className="text-sm text-muted-foreground">沒有關卡</p>
+        <p className="text-sm text-(--ax-sub)">沒有關卡</p>
       ) : (
         <>
           <section className="space-y-1.5">
@@ -220,10 +220,10 @@ export function StagePicker({
               className="block w-full rounded-xl text-left"
               title={listOpen ? undefined : "換一期"}
             >
-              <PeriodRow p={period} today={today} active trailing={<ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform", listOpen && "rotate-180")} />} />
+              <PeriodRow p={period} today={today} active trailing={<ChevronDown className={cn("size-4 shrink-0 text-(--ax-sub) transition-transform", listOpen && "rotate-180")} />} />
             </button>
             {listOpen ? (
-              <div role="listbox" aria-label="期別" className="max-h-[45dvh] space-y-1.5 overflow-y-auto rounded-xl border bg-muted/30 p-1.5">
+              <div role="listbox" aria-label="期別" className="max-h-[45dvh] space-y-1.5 overflow-y-auto rounded-xl border bg-(--ax-fill) p-1.5">
                 {periods.map((p) => (
                   <button key={p.id} type="button" role="option" aria-selected={p.id === period.id} onClick={() => choosePeriod(p)} className="block w-full rounded-xl text-left">
                     <PeriodRow p={p} today={today} active={p.id === period.id} />
@@ -242,7 +242,7 @@ export function StagePicker({
           ) : null}
 
           {stage && mode !== "gvg" ? (
-            <p className="text-xs text-muted-foreground">
+            <p className="text-xs text-(--ax-sub)">
               {stage.trio ? "三打" : "單挑"}：{stage.foes.join("、")}
             </p>
           ) : null}
@@ -324,7 +324,7 @@ function StatusBadge({ p, today }: { p: Period; today: string }) {
   const st = periodStatus(p, today);
   if (p.provisional && st !== "past") return <Badge variant="secondary" className="bg-amber-400/30 text-amber-700 dark:text-amber-300">預估</Badge>;
   if (st === "live") return <Badge variant="secondary" className="bg-green-500/20 text-green-700 dark:text-green-300">進行中</Badge>;
-  return <span className="text-muted-foreground">{st === "soon" ? "即將開始" : "已結束"}</span>;
+  return <span className="text-(--ax-sub)">{st === "soon" ? "即將開始" : "已結束"}</span>;
 }
 
 /** 一期: 狀態 + 日期 / 名字 / 每一關的弱點屬性; 右邊頭目立繪 (道館戰八個館主放不下, 不畫) */
@@ -335,13 +335,13 @@ function PeriodRow({ p, today, active, trailing }: { p: Period; today: string; a
     <div
       className={cn(
         "relative flex min-h-16 items-center gap-2 overflow-hidden rounded-xl border px-3 py-2 transition-colors",
-        active ? "border-primary bg-card shadow-sm" : "bg-card/60 hover:bg-accent",
+        active ? "border-primary bg-card shadow-sm" : "bg-card/60 hover:bg-(--ax-fill-3)",
       )}
     >
       <div className="relative z-10 min-w-0 flex-1 space-y-0.5">
         <div className="flex items-center gap-1.5 text-xs">
           <StatusBadge p={p} today={today} />
-          <span className="tabular-nums text-muted-foreground">
+          <span className="tabular-nums text-(--ax-sub)">
             {shortDate(p.start, year)}～{shortDate(p.end, year)}
           </span>
         </div>
@@ -351,7 +351,7 @@ function PeriodRow({ p, today, active, trailing }: { p: Period; today: string; a
             const ty = typeOfId(s.weakId);
             return ty ? <TypeIcon key={s.key} type={ty} className="size-4" /> : null;
           })}
-          {p.mode === "dc" && p.stages[0] ? <span className="ml-1 truncate text-[11px] text-muted-foreground">{p.stages[0].trio ? "三打" : "單挑"}</span> : null}
+          {p.mode === "dc" && p.stages[0] ? <span className="ml-1 truncate text-[11px] text-(--ax-sub)">{p.stages[0].trio ? "三打" : "單挑"}</span> : null}
         </div>
       </div>
       {boss ? (
@@ -381,10 +381,10 @@ function StageTile({ s, active, portrait, onClick }: { s: PeriodStage; active: b
       title={s.foes.join(" / ")}
       className={cn(
         "relative flex min-h-14 min-w-0 flex-col items-start justify-center gap-0.5 overflow-hidden rounded-xl border px-2 py-1.5 text-left transition-[background-color,box-shadow,transform] active:scale-95",
-        active ? "border-primary bg-accent shadow-sm ring-1 ring-primary" : "bg-card hover:bg-accent",
+        active ? "border-primary bg-(--ax-fill-3) shadow-sm ring-1 ring-primary" : "bg-card hover:bg-(--ax-fill-3)",
       )}
     >
-      <span className="relative z-10 flex items-center gap-1 text-[11px] text-muted-foreground">
+      <span className="relative z-10 flex items-center gap-1 text-[11px] text-(--ax-sub)">
         {ty ? <TypeIcon type={ty} className="size-4" /> : null}
         <span className="tabular-nums">第{s.no}關</span>
       </span>
@@ -427,7 +427,7 @@ function GymLine({ gym }: { gym: EngineStageInfo["gym"] | null | undefined }) {
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex items-start gap-2">
-      <span className="mt-1.5 w-6 shrink-0 text-xs text-muted-foreground max-sm:mt-3">{label}</span>
+      <span className="mt-1.5 w-6 shrink-0 text-xs text-(--ax-sub) max-sm:mt-3">{label}</span>
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1.5">{children}</div>
     </div>
   );

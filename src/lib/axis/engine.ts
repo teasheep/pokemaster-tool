@@ -7,7 +7,8 @@
 //   ⚠ 呼叫前登入與「這份軸你看得到嗎」由呼叫端 (route handler) 自己擋; 引擎不知道使用者是誰
 import type { AxisDoc } from "./doc";
 import { defaultOrders } from "./doc";
-import type { EngineEventIndex, EnginePair, EngineResult, EngineStageInfo, EngineStages, PotentialGroup, VideoAxis } from "./engine-types";
+import { effectiveGearSet, gearSetBody } from "./gear-set";
+import type { EngineEventIndex, EnginePair, GearSlot, EngineResult, EngineStageInfo, EngineStages, PotentialGroup, VideoAxis } from "./engine-types";
 import type { GridBoard } from "@/components/axis/team/grid-state";
 
 /** sim 的 poma-engine RPC 入口 (WorkerEntrypoint) 的方法 —— 跟 sim 約好的名字, 改要兩邊一起改 */
@@ -25,8 +26,10 @@ export type EngineRpc = {
   grid(pairId: string, bonusLevel: number, syncGrid?: number | null): Promise<GridBoard>;
 };
 export type EngineRunBody = {
-  dcId: string; stage: number; gear: AxisDoc["teamGear"];
-  team: { id: string; state: EnginePair["state"] & { targetOrder?: number }; potential: number | null; grid: string[]; noGrid: boolean; gear?: NonNullable<AxisDoc["team"][number]["gear"]> }[];
+  dcId: string; stage: number;
+  /** 整隊一套 (sim eae7b432 checkTeamGear): 三對都穿這一套; 沒給 = 引擎的舊預設 (每一對自己屬性 ★3) */
+  teamGear?: Record<GearSlot, unknown>;
+  team: { id: string; state: EnginePair["state"] & { targetOrder?: number }; potential: number | null; grid: string[]; noGrid: boolean }[];
   script: AxisDoc["script"]; carry?: AxisDoc["carry"]; cheer?: boolean; enemy?: AxisDoc["enemy"]; enemyEdit?: AxisDoc["enemyEdit"]; spans?: AxisDoc["spans"]; mult?: boolean; range?: boolean;
 };
 
@@ -58,16 +61,18 @@ export async function engine(): Promise<EngineRpc> {
   return { stages: wrap("stages"), index: wrap("index"), videos: wrap("videos"), stage: wrap("stage"), potentials: wrap("potentials"), team: wrap("team"), run: wrap("run"), grid: wrap("grid") };
 }
 
-/** 一份軸 → 引擎要的格式 (沒改過的練度 / 潛能 / 石盤用引擎的預設) */
-export function toRunBody(doc: AxisDoc, pairs: EnginePair[]): EngineRunBody | null {
+/** 一份軸 → 引擎要的格式 (沒改過的練度 / 潛能 / 石盤用引擎的預設)
+ *  weak = 這一關的弱點屬性 (裝備沒改過時的預設 = 三件弱點屬性 ★3; 不知道 = 不送, 交給引擎的舊預設) */
+export function toRunBody(doc: AxisDoc, pairs: EnginePair[], weak: number | null): EngineRunBody | null {
   if (!doc.team.length || pairs.length !== doc.team.length || pairs.some((p, k) => p.id !== doc.team[k].id)) return null;
   const orders = doc.orders.length === doc.team.length ? doc.orders : defaultOrders(doc.team.length);
+  const set = effectiveGearSet(doc.gearSet, weak);
   return {
-    dcId: doc.dcId, stage: doc.stage, gear: doc.teamGear,
+    dcId: doc.dcId, stage: doc.stage,
+    ...(set ? { teamGear: gearSetBody(set) } : {}),
     team: doc.team.map((p, k) => ({
       id: p.id, state: { ...(p.state ?? pairs[k].state), targetOrder: orders[k] },
       potential: p.potential !== undefined ? p.potential : pairs[k].potential, grid: p.grid ?? pairs[k].grid, noGrid: false,
-      ...(p.gear ? { gear: p.gear } : {}),
     })),
     script: doc.script,
     ...(doc.dcId.startsWith("gvg-") ? { carry: doc.carry ?? null, cheer: !!doc.cheer, ...(doc.enemy?.length ? { enemy: doc.enemy } : {}) } : {}),
@@ -83,11 +88,15 @@ export async function runDoc(doc: AxisDoc): Promise<{ pairs: EnginePair[]; resul
   if (!doc.team.length) return { pairs: [], result: null };
   const e = await engine();
   // 使用者改過練度就帶寶數 / 段數: 沒改過石盤時, 預設石盤要跟著練度 (不然降了寶數還在用寶5 / 70 的格子, 分數偏高)
-  const pairs = await e.team(doc.dcId, doc.stage, doc.team.map((p) => ({
-    id: p.id, ...(p.potential !== undefined ? { potential: p.potential } : {}), ...(p.grid ? { grid: p.grid } : {}),
-    ...(p.state ? { state: { bonusLevel: p.state.bonusLevel, ...(p.state.syncGrid != null ? { syncGrid: p.state.syncGrid } : {}) } } : {}),
-  })));
-  const body = toRunBody(doc, pairs);
+  // 裝備沒改過 = 預設看這一關的弱點, 那要問一次關卡 (跟三對的預設平行問)
+  const [pairs, weak] = await Promise.all([
+    e.team(doc.dcId, doc.stage, doc.team.map((p) => ({
+      id: p.id, ...(p.potential !== undefined ? { potential: p.potential } : {}), ...(p.grid ? { grid: p.grid } : {}),
+      ...(p.state ? { state: { bonusLevel: p.state.bonusLevel, ...(p.state.syncGrid != null ? { syncGrid: p.state.syncGrid } : {}) } } : {}),
+    }))),
+    doc.gearSet ? Promise.resolve(null) : e.stage(doc.dcId, doc.stage).then((s) => s.weak ?? null, () => null),
+  ]);
+  const body = toRunBody(doc, pairs, weak);
   // 還沒出招也算一次: 要的是開場的狀態 (result.start = 拍招倒數 / 計量槽 / 能按什麼; sim-ntd7), 出招鍵照它亮 / 暗
   if (!body) return { pairs, result: null };
   return { pairs, result: await e.run(body) };

@@ -93,13 +93,13 @@ export function GridBoardView({ cells, picked, bonusLevel, cap, editable, onChan
         <>
           <p className="text-sm">
             {cur.name}
-            <span className="ml-1.5 text-xs text-muted-foreground">
+            <span className="ml-1.5 text-xs text-(--ax-sub)">
               {kindOf(cur).label}
               {cur.free ? " · 自動點亮" : cur.energy ? ` · 能量 ${cur.energy}` : ""}
               {cur.level > lv ? ` · 寶${cur.level} 才能點` : cur.level > 1 ? ` · 寶${cur.level}` : ""}
             </span>
           </p>
-          {cur.desc ? <p className="mt-0.5 leading-relaxed text-muted-foreground">{cur.desc}</p> : null}
+          {cur.desc ? <p className="mt-0.5 leading-relaxed text-(--ax-sub)">{cur.desc}</p> : null}
         </>
       ) : null}
     </>
@@ -108,7 +108,7 @@ export function GridBoardView({ cells, picked, bonusLevel, cap, editable, onChan
   return (
     <div className="space-y-1.5">
       <div className={cn("sticky z-10 space-y-1.5 pt-1 pb-1.5", GRID_STICKY[sticky])}>
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+        <div className="flex items-center gap-2 text-xs text-(--ax-sub)">
           {academy ? (
             <span className="flex-1 tabular-nums" title="學院拍組的石盤花寶珠, 不花能量">
               點了 <b className="font-semibold text-foreground">{picked.length}</b> 格
@@ -122,7 +122,7 @@ export function GridBoardView({ cells, picked, bonusLevel, cap, editable, onChan
           {aside}
           {editable && picked.length ? (
             <button type="button" onClick={() => { onChange([]); setWhy(null); }} title="只留自動點亮的格子, 從頭點"
-              className="rounded-md px-2 py-1 hover:bg-accent hover:text-foreground pointer-coarse:min-h-11">
+              className="rounded-md px-2 py-1 hover:bg-(--ax-fill-3) hover:text-foreground pointer-coarse:min-h-11">
               清空
             </button>
           ) : null}
@@ -173,7 +173,7 @@ export function GridBoardView({ cells, picked, bonusLevel, cap, editable, onChan
         <div className="sticky -bottom-5 z-10 -mx-4 flex items-start gap-2 border-t bg-popover px-4 pt-2.5 pb-5 text-xs shadow-[0_-6px_12px_-10px_rgb(0_0_0/0.35)]">
           <div className="min-w-0 flex-1">{info}</div>
           <button type="button" onClick={() => { setPick(null); setWhy(null); }} aria-label="收起"
-            className="-mr-1.5 -mt-1 grid size-7 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground pointer-coarse:size-10">
+            className="-mr-1.5 -mt-1 grid size-7 shrink-0 place-items-center rounded-md text-(--ax-sub) hover:bg-(--ax-fill-3) hover:text-foreground pointer-coarse:size-10">
             <X className="size-3.5" />
           </button>
         </div>

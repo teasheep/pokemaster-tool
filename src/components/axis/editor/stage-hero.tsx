@@ -8,7 +8,7 @@
 //   右上角 = 這份軸的動作 (自己的: 分享 modal; 別人的: 複製一份) —— 2026-12-11 使用者:「分享權限這種就應該去右上角然後跳 modal」
 //   道館戰: HP 那一排的右邊 = 開場狀態 (接力留下來的 HP / 能力 / 抵抗 / 異常 + 聲援), 點了開 modal
 import { useEffect, useRef, useState } from "react";
-import { Dices, Loader2, TriangleAlert } from "lucide-react";
+import { Clapperboard, Dices, Loader2, TriangleAlert } from "lucide-react";
 
 import { typeIconUrl, TYPE_LABELS } from "@/data/sync-pairs";
 import type { AxisDoc } from "@/lib/axis/doc";
@@ -26,10 +26,12 @@ export type StageHeroData = {
   weakId: number | null;
   /** 頭目的訓練家立繪 (actorId); 沒有就不畫 */
   art: string | null;
+  /** 每一隻對手的名字 (引擎的順序: 中 / 右 / 左) —— 關卡清單裡就有, 沒登入叫不了 /api/axis/stage 也畫得出來 */
+  foes?: string[];
 };
 
 export function StageHero({
-  hero, title, result, error, computing, doc, action, opening,
+  hero, title, result, error, computing, doc, action, opening, showHp = true, below,
 }: {
   hero: StageHeroData;
   /** 使用者取的名字 (沒取 = 空字串) */
@@ -42,21 +44,25 @@ export function StageHero({
   action?: React.ReactNode;
   /** 道館戰: HP 那一排的右邊 (開場狀態) */
   opening?: React.ReactNode;
+  /** 畫不畫最後剩多少 HP 的那幾條 (排軸頁: 不畫 —— 對手那一排已經有「這一刻」的 HP) */
+  showHp?: boolean;
+  /** 最下面再一條 (桌機: 三對的練度 —— 2026-12-11 使用者「標題阿 三隻拍組的練度那些 直接全部移到上面一塊」) */
+  below?: React.ReactNode;
 }) {
   const ty = typeOfId(hero.weakId);
   const g = result?.gym;
   const range = result?.range && result.range.p90 > result.range.p10 ? result.range : null;
   const notes = !!(result?.gridIssues?.length || doc.enemy?.length);
   return (
-    <header className="shrink-0 border-b px-3 pb-2.5 pt-3">
+    <header className="shrink-0 border-b border-(--ax-line) px-3 pb-2.5 pt-3 lg:px-5 lg:pb-3 lg:pt-4">
       <div className="flex items-center gap-3">
         {/* 頭目立繪 + 弱點屬性 (像選關卡那張卡); 沒有立繪 (NPC) 就只放屬性 */}
-        <span className="relative size-11 shrink-0">
+        <span className="relative size-11 shrink-0 lg:size-12">
           {hero.art ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={`/reference/trainer/${hero.art}_128.webp`} alt="" draggable={false} className="size-11 rounded-xl bg-muted object-cover object-top" />
+            <img src={`/reference/trainer/${hero.art}_128.webp`} alt="" draggable={false} className="size-full rounded-2xl bg-(--ax-fill-2) object-cover object-top" />
           ) : (
-            <span className="block size-11 rounded-xl bg-muted" />
+            <span className="block size-full rounded-2xl bg-(--ax-fill-2)" />
           )}
           {ty && (
             // eslint-disable-next-line @next/next/no-img-element
@@ -69,23 +75,36 @@ export function StageHero({
           )}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[11px] leading-tight text-muted-foreground">{hero.sub}</p>
-          <h1 className="truncate text-base font-semibold leading-snug tracking-tight sm:text-lg">{hero.boss}</h1>
-          {title && <p className="truncate text-[11px] leading-tight text-muted-foreground">{title}</p>}
+          {/* 輪次與張數 (粗體那幾段) 一定看得到: 手機不寫賽事名 (第五次道館戰), 再擠就省略第幾關 */}
+          <p className="flex min-w-0 gap-x-2 overflow-hidden whitespace-nowrap text-[11px] leading-tight text-(--ax-sub)">
+            {hero.sub.split(" · ").map((part, i, all) => (
+              <span
+                key={i}
+                className={cn(
+                  /^(R\d|Ex\d|\d+ 張)/.test(part) ? "shrink-0 font-semibold text-foreground" : "min-w-0 shrink truncate",
+                  i === 0 && all.length > 2 && "max-sm:hidden",
+                )}
+              >
+                {part}
+              </span>
+            ))}
+          </p>
+          <h1 className="truncate text-base font-semibold leading-snug tracking-tight lg:text-lg">{hero.boss}</h1>
+          {title && <p className="truncate text-[11px] leading-tight text-(--ax-sub)">{title}</p>}
         </div>
         <div className="shrink-0 text-right">
           {error ? (
             <span className="flex max-w-[11rem] items-center gap-1 text-xs text-destructive"><TriangleAlert className="size-3.5 shrink-0" />{error}</span>
           ) : result && doc.script.length ? (
             <>
-              <div className={cn("flex items-center justify-end gap-1 text-xl font-bold tabular-nums leading-none transition-opacity sm:text-2xl", computing && "opacity-50")}>
-                {computing && <Loader2 className="size-3.5 animate-spin text-muted-foreground" />}
+              <div className={cn("flex items-center justify-end gap-1.5 text-xl font-semibold tabular-nums leading-none tracking-tight transition-opacity duration-200 lg:text-[1.75rem]", computing && "opacity-50")}>
+                {computing && <Loader2 className="size-3.5 animate-spin text-(--ax-faint)" />}
                 <Tween value={result.score} />
               </div>
-              <div className="mt-1 flex items-center justify-end gap-2 text-[11px] tabular-nums leading-tight text-muted-foreground">
+              <div className="mt-1.5 flex items-center justify-end gap-2.5 text-[11px] tabular-nums leading-tight text-(--ax-sub)">
                 {g && (
                   <span>
-                    <span className={g.cleared ? "text-emerald-700 dark:text-emerald-400" : undefined}>{g.cleared ? "打倒" : "沒打倒"}</span>
+                    <span className={g.cleared ? "font-medium text-[oklch(0.5_0.12_155)] dark:text-[oklch(0.78_0.13_155)]" : "font-medium text-(--ax-foe)"}>{g.cleared ? "打倒" : "沒打倒"}</span>
                     {g.points != null && <span className="ml-1 font-semibold text-foreground">{g.points.toLocaleString("en-US")} 分</span>}
                   </span>
                 )}
@@ -98,38 +117,45 @@ export function StageHero({
               </div>
             </>
           ) : (
-            <span className="text-xs text-muted-foreground">{doc.team.length ? "點招式開始排" : "先挑拍組"}</span>
+            <span className="text-xs text-(--ax-sub)">{doc.team.length ? "點招式開始排" : "先挑拍組"}</span>
           )}
         </div>
         {action && <div className="-mr-1.5 -mt-1 shrink-0 self-start">{action}</div>}
       </div>
-      {(g || opening) && (
+      {g && showHp && (
         <div className="mt-2 flex items-center gap-1.5">
-          {g?.hpMax.map((hp, f) =>
+          {showHp && g?.hpMax.map((hp, f) =>
             hp > 0 ? (
               <span
                 key={f}
-                className="h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-muted"
+                className="h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-(--ax-fill-2)"
                 title={`${g.hpMax.length > 1 ? ["中", "右", "左"][f] : ""} 剩 ${wan(g.hpLeft[f])} / ${wan(hp)}`}
               >
                 <span className="block h-full bg-rose-500 transition-[width] duration-500 motion-reduce:transition-none" style={{ width: `${Math.max(0, Math.min(100, (g.hpLeft[f] / hp) * 100))}%` }} />
               </span>
             ) : null,
           )}
-          {!g && <span className="min-w-0 flex-1" />}
-          {opening}
         </div>
       )}
-      {notes && (
-        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px]">
+      {(opening || notes) && (
+        // 一行: 開場狀態 (圖) 佔滿, 後面的提醒在手機只剩圖示 (全句在 title) —— 2026-12-12: 原本會換行, 手機上多吃一整列
+        <div className="mt-1.5 flex min-w-0 items-center gap-x-3 text-[11px]">
+          {opening}
           {result?.gridIssues?.length ? (
-            <span className="flex items-center gap-1 text-amber-800 dark:text-amber-300" title={result.gridIssues.map((x) => x.errors.join("\n")).join("\n")}>
-              <TriangleAlert className="size-3.5" />石盤不合目前練度，分數偏高
+            <span className="flex shrink-0 items-center gap-1 text-amber-800 dark:text-amber-300" title={["石盤不合目前練度，分數偏高", ...result.gridIssues.map((x) => x.errors.join("\n"))].join("\n")}>
+              <TriangleAlert className="size-3.5" />
+              <span className="max-lg:sr-only">石盤不合目前練度，分數偏高</span>
             </span>
           ) : null}
-          {doc.enemy?.length ? <span className="text-muted-foreground" title="改了出招之後, 敵方改照 AI">敵方出招照影片</span> : null}
+          {doc.enemy?.length ? (
+            <span className="inline-flex shrink-0 items-center gap-1 text-(--ax-sub)" title="敵方的出招照影片 (改了我方的出招之後, 敵方改照 AI)">
+              <Clapperboard className="size-3.5" />
+              <span className="max-lg:sr-only">敵方照影片</span>
+            </span>
+          ) : null}
         </div>
       )}
+      {below}
     </header>
   );
 }

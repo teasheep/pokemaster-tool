@@ -124,7 +124,7 @@ export function ShareDialog({ open, onOpenChange, id, meta, stageLabel, gyms, on
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <section className="space-y-1.5">
-      <h3 className="text-xs font-medium text-muted-foreground">{label}</h3>
+      <h3 className="text-xs font-medium text-(--ax-sub)">{label}</h3>
       {children}
     </section>
   );
@@ -147,8 +147,8 @@ function GymShares({ meta, gyms, onMeta }: { meta: AxisMeta; gyms: { id: string;
       {list.map((g) => {
         const s = on(g.id);
         return (
-          <span key={g.id} className={cn("inline-flex items-center overflow-hidden rounded-full text-xs", s ? "bg-muted" : "text-muted-foreground ring-1 ring-inset ring-border")}>
-            <button type="button" onClick={() => toggle(g.id)} aria-pressed={!!s} className={cn("max-w-40 truncate px-3 py-1 pointer-coarse:min-h-11", s ? "font-medium" : "hover:bg-accent")}>
+          <span key={g.id} className={cn("inline-flex items-center overflow-hidden rounded-full text-xs", s ? "bg-(--ax-fill-2)" : "text-(--ax-sub) ring-1 ring-inset ring-border")}>
+            <button type="button" onClick={() => toggle(g.id)} aria-pressed={!!s} className={cn("max-w-40 truncate px-3 py-1 pointer-coarse:min-h-11", s ? "font-medium" : "hover:bg-(--ax-fill-3)")}>
               {g.name}
             </button>
             {s && (

@@ -150,7 +150,7 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, trainerNam
           <button
             type="button"
             onClick={() => setPickerOpen(true)}
-            className="flex min-h-14 items-center justify-center gap-1.5 rounded-xl border-2 border-dashed text-sm font-medium text-muted-foreground transition-[color,border-color,transform] hover:border-primary/60 hover:text-foreground active:scale-[0.99] sm:min-h-60 sm:flex-col sm:gap-2"
+            className="flex min-h-14 items-center justify-center gap-1.5 rounded-xl border-2 border-dashed text-sm font-medium text-(--ax-sub) transition-[color,border-color,transform] hover:border-primary/60 hover:text-foreground active:scale-[0.99] sm:min-h-60 sm:flex-col sm:gap-2"
           >
             <Plus className="size-5 sm:size-8" />
             新增軸
@@ -199,7 +199,7 @@ function Section({ title, bar, count, children }: { title: string; bar: string; 
       <div className="mb-1.5 flex items-center gap-2">
         <span className={cn("h-4 w-1 rounded-full", bar)} />
         <h2 className="text-sm font-semibold">{title}</h2>
-        {count > 0 ? <span className="tabular-nums text-xs text-muted-foreground">{count} 份</span> : null}
+        {count > 0 ? <span className="tabular-nums text-xs text-(--ax-sub)">{count} 份</span> : null}
       </div>
       {children}
     </section>
@@ -212,5 +212,5 @@ function Grid({ children }: { children: React.ReactNode }) {
 }
 
 function Empty({ children }: { children: React.ReactNode }) {
-  return <p className="rounded-xl border border-dashed px-3 py-4 text-center text-xs text-muted-foreground">{children}</p>;
+  return <p className="rounded-xl border border-dashed px-3 py-4 text-center text-xs text-(--ax-sub)">{children}</p>;
 }

@@ -122,3 +122,47 @@ export async function readMyCollection(pairIds: string[]): Promise<Map<string, C
   }
   return out;
 }
+
+let gradesCache: Promise<Map<string, number>> | null = null;
+/**
+ * 挑拍組用: 我 /pairs 收藏裡每一對的寶數 (0-10, 超覺醒N = 5+N; 跟道館的 grade 同一條軸)。
+ * 整份收藏 —— 一個人最多就是整本圖鑑 (六百多列), 照 AGENTS「全量要分頁」還是一頁一頁撈 (1000 列一頁, order 決勝)。
+ * 沒登入 / 讀不到 = 空的 (挑拍組照常能用, 只是沒有「我有的」)。同分頁只撈一次。
+ */
+export function useMyGrades(enabled = true): Map<string, number> | null {
+  const [got, setGot] = useState<Map<string, number> | null>(null);
+  useEffect(() => {
+    if (!enabled) return;
+    let alive = true;
+    gradesCache ??= (async () => {
+      const supabase = createClient();
+      const { data: auth } = await supabase.auth.getSession();
+      const uid = auth.session?.user.id;
+      const out = new Map<string, number>();
+      if (!uid) return out;
+      for (let from = 0; ; from += 1000) {
+        const { data, error } = await supabase
+          .from("user_collection")
+          .select("pair_id, potential, super_awakening")
+          .eq("user_id", uid)
+          .order("pair_id")
+          .range(from, from + 999);
+        if (error) throw error;
+        for (const r of data ?? []) {
+          const g = (r.super_awakening ?? 0) > 0 ? 5 + Math.min(5, r.super_awakening) : Math.max(0, Math.min(5, r.potential ?? 0));
+          if (g > 0) out.set(r.pair_id, g);
+        }
+        if (!data || data.length < 1000) break;
+      }
+      return out;
+    })().catch(() => {
+      gradesCache = null;
+      return new Map<string, number>();
+    });
+    gradesCache.then((m) => alive && setGot(m));
+    return () => {
+      alive = false;
+    };
+  }, [enabled]);
+  return got;
+}

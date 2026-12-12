@@ -275,3 +275,94 @@
     background: oklch(0.72 0.14 70 / 35%);
   }
 }
+/* ── 排軸工具 (/axes/[id]) 的視覺系統 (2026-12-12 使用者:「AI 味很重」「配色 邊距 icon 大小的調度」「重點 主次」「精緻的 一點點的高級動效」) ──
+   原則:
+   - 底色 = 紙 (card); 填色一律是「墨色的幾 %」(--ax-fill), 不再用帶黃的 muted —— 米色疊米色就是那股「AI 味」的來源
+   - 顏色只留有意思的: 拍招 = 金 (--ax-sync), 敵方 = 磚紅 (--ax-foe), 屬性 / 頭像本身的顏色; 其他全部是墨色的深淺
+   - 層次靠字重與大小, 不靠框: 一級 = 招式名 + 傷害 (14px), 二級 = 頭像 / 拍招六角, 三級 = 時間 / 效果 (11px, 淡)
+   - 動效只回應操作 (按下 / 新的一招 / 選中 / 數字變了), 一律 --ax-ease 先快後慢; 開了「減少動態」只留淡入
+   - 掛在 :root 不是 .axis-ui: modal (Radix portal) 掛在 body 底下, 吃不到 .axis-ui 的變數; 全部 --ax- 開頭, 別頁不會用到 */
+:root {
+  --ax-line: color-mix(in oklch, var(--foreground) 9%, transparent);
+  --ax-fill: color-mix(in oklch, var(--foreground) 4.5%, var(--card));
+  --ax-fill-2: color-mix(in oklch, var(--foreground) 8%, var(--card));
+  --ax-fill-3: color-mix(in oklch, var(--foreground) 12%, var(--card));
+  /* 次要字 62% (對紙色約 5:1), 時間這種第三級 46% */
+  --ax-sub: color-mix(in oklch, var(--foreground) 62%, var(--card));
+  --ax-faint: color-mix(in oklch, var(--foreground) 46%, var(--card));
+  --ax-sync: oklch(0.8 0.15 78);
+  --ax-sync-ink: oklch(0.52 0.12 62);
+  --ax-sync-wash: oklch(0.8 0.15 78 / 0.16);
+  --ax-foe: oklch(0.56 0.14 28);
+  --ax-foe-wash: oklch(0.56 0.14 28 / 0.09);
+  --ax-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+.dark {
+  --ax-sync-ink: oklch(0.84 0.13 80);
+  --ax-sync-wash: oklch(0.8 0.15 78 / 0.14);
+  --ax-foe: oklch(0.72 0.13 28);
+  --ax-foe-wash: oklch(0.72 0.13 28 / 0.12);
+}
+/* 新的一招: 從上面 4px 淡入, 底色亮一下再退掉 */
+@keyframes ax-row-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes ax-row-flash {
+  from { background-color: var(--ax-sync-wash); }
+  to { background-color: transparent; }
+}
+/* 檢視器 (桌機右邊那一塊) 換內容: 往左 6px 淡入 */
+@keyframes ax-swap-in {
+  from { opacity: 0; transform: translateX(6px); }
+  to { opacity: 1; transform: none; }
+}
+@utility ax-row-in {
+  animation: ax-row-in 0.32s var(--ax-ease) both, ax-row-flash 1.4s ease-out 0.1s both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: fade-in 0.2s ease both;
+  }
+}
+@utility ax-swap-in {
+  animation: ax-swap-in 0.26s var(--ax-ease) both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: fade-in 0.15s ease both;
+  }
+}
+/* 選中的那一招底下那條「接在這裡」: 從左邊畫出來 */
+@keyframes ax-grow {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@utility ax-grow {
+  transform-origin: left;
+  animation: ax-grow 0.36s var(--ax-ease) both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+/* 一對被挑進隊伍: 從 0.6 彈到 1 (挑拍組那一排三格) */
+@keyframes ax-pop {
+  0% { transform: scale(0.6); opacity: 0; }
+  60% { transform: scale(1.06); opacity: 1; }
+  100% { transform: scale(1); }
+}
+@utility ax-pop {
+  animation: ax-pop 0.38s var(--ax-ease) both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: fade-in 0.15s ease both;
+  }
+}
+/* 拍招好了: 六角亮一下 (只在「剛變成可以按」那一刻播一次) */
+@keyframes ax-sync-ready {
+  0% { filter: drop-shadow(0 0 0 oklch(0.8 0.15 78 / 0)); transform: scale(1); }
+  35% { filter: drop-shadow(0 0 9px oklch(0.8 0.15 78 / 0.9)); transform: scale(1.12); }
+  100% { filter: drop-shadow(0 0 4px oklch(0.8 0.15 78 / 0.55)); transform: scale(1); }
+}
+@utility ax-sync-ready {
+  animation: ax-sync-ready 0.7s var(--ax-ease) both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+    filter: drop-shadow(0 0 4px oklch(0.8 0.15 78 / 0.55));
+  }
+}

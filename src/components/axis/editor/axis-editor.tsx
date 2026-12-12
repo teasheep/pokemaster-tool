@@ -1,31 +1,49 @@
 "use client";
 
 // 排軸頁本體 (2026-12-10, gym): 持有一份 AxisDoc
-//   版面照遊戲 (使用者 12/10 重做): 上面一整塊是「戰鬥畫面」—— 關卡卡片 + 分數 / 出招列表 / 出招鍵 (三對 + 計量槽), 剛好一個螢幕高
-//   往下滑 (桌機: 右欄) 才是隊伍 (lamb 的 TeamBuilder; 一對的石盤 / 潛能 / 練度 / 裝備在 modal 裡)
+//   手機照遊戲 (使用者 12/10 重做): 一整塊「戰鬥畫面」剛好一個螢幕高 —— 關卡卡片 + 分數 / 出招列表 / 場上狀態一行 / 出招鍵 (三對 + 計量槽)
+//   桌機左右對調 (2026-12-11 使用者:「整體的版面左右對調跟現在的工具比較吻合」= sim 的排招頁: 左邊隊伍 + 招式盤, 右邊分數 + 出招清單):
+//     左欄 = 場上狀態 (天氣 / 場地 / 領域 / 鬥陣 + 每一隻對手的能力 / 抵抗↓ / 異常) + 出招鍵; 右欄 (黏著) = 關卡卡片 + 出招列表
+//     同一份 DOM: 外層 section 在桌機是 display:contents, 兩欄各自的那一層在手機是 contents —— 手機的順序 = 關卡 / 列表 / 狀態 / 出招鍵
+//   隊伍那一塊拆掉了 (使用者:「拍組相關的 就放下面跟招式部分結合」): 每一對的設定圖示 / 迎擊 / 打了幾成 / 這一刻的能力 = 出招鍵上那一對的 pairBar
+//     一對的設定 (PairDialog) / 挑拍組 (PickPairDialog) / 隊伍 (整隊裝備 + 帶入我的練度) 都是 modal, 由這裡開
 //   分享 = 最上面右上角那一顆開 modal (share-dialog.tsx); 道館戰的開場狀態 = HP 那一排右邊開 modal (opening-dialog.tsx)
 //   改了就重算 (/api/axis/run, 300ms 合併), 自己的軸自動存檔 (700ms 合併; 離開分頁前立刻存)
 //   別人的軸只能看, 想改就「複製一份」(使用者:「不要同時可以改的功能」)
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ChevronRight, Copy, ExternalLink } from "lucide-react";
+import { ChevronRight, Copy, ExternalLink, Users } from "lucide-react";
 import { toast } from "sonner";
 
-import { useFullCatalog } from "@/components/axis/team/data";
-import { TeamBuilder } from "@/components/axis/team/team-builder";
+import { AxisDialog } from "@/components/axis/dialog";
+import { useFullCatalog, useGeneralPotentials } from "@/components/axis/team/data";
+import { GearSetDialog, type GearPairInfo } from "@/components/axis/team/gear-set";
+import { PairDialog, type PairTab } from "@/components/axis/team/pair-settings";
+import { useSkillGear } from "@/components/axis/team/skill-gear";
+import { cardImageUrl } from "@/components/sync-pair-card";
+import { PickPairDialog } from "@/components/axis/team/pick-pair";
+import { useImportMine } from "@/components/axis/team/team-builder";
+import { idOfType, ordersOf, typeOfId } from "@/components/axis/team/team-state";
 import { MemberAvatar, memberLabel } from "@/components/gym/member-card";
 import { Button } from "@/components/ui/button";
-import { defaultOrders, type AxisDoc, type AxisPair } from "@/lib/axis/doc";
-import type { Cmd, EnginePair, EngineResult, EngineStageInfo, TeamGear } from "@/lib/axis/engine-types";
+import { defaultOrders, modeOf, type AxisDoc, type AxisPair } from "@/lib/axis/doc";
+import type { Cmd, EnginePair, EngineResult, EngineStageInfo } from "@/lib/axis/engine-types";
 import { createAxis, deleteAxis, setAxisShares, updateAxis, VISIBILITY_LABELS, type AxisRow } from "@/lib/axis/rows";
 import { insertCmd, removePair, replacePair } from "@/lib/axis/spans";
 import { createClient } from "@/lib/supabase/client";
-import { foeCarryParts, foeCarryShort } from "@/lib/axis/carry";
+import { foeCarryParts } from "@/lib/axis/carry";
+import { effectiveGearSet, SET_SLOTS } from "@/lib/axis/gear-set";
+import type { ClientPairRecord } from "@/lib/pairs/types";
 import { cn } from "@/lib/utils";
+import { PairFace } from "../face";
 import { AxisList } from "./axis-list";
-import { BattlePad, type PadState } from "./battle-pad";
-import { OpeningDialog } from "./opening-dialog";
+import { BattlePad, pairShortName, type PadState } from "./battle-pad";
+import { wan } from "./format";
+import { AllyStatus, FieldPills, FoeRow, liveStateAt } from "./live-state";
+import { AxisCardButton } from "./axis-card-button";
+import { CarrySummary, OpeningDialog } from "./opening-dialog";
+import { TeamPanel } from "./team-panel";
 import { ShareDialog, VISIBILITY_ICON, type AxisMeta } from "./share-dialog";
 import { StageHero, type StageHeroData } from "./stage-hero";
 
@@ -51,12 +69,16 @@ export function AxisEditor({
   const editable = row.mine;
   const [doc, setDoc] = useState<AxisDoc>(row.doc);
   const [sel, setSel] = useState<number | null>(null);
-  /** 出招鍵現在展開哪一對 (= 下面隊伍設定攤開的那一對) */
-  const [active, setActive] = useState(0);
-  /** 出招鍵上點了空的拍組格 → 隊伍那一塊打開挑拍組 */
-  const [pickReq, setPickReq] = useState<{ k: number; n: number } | undefined>(undefined);
+  /** 出招鍵現在展開哪一對 (手機只攤開這一對) */
+  /** 挑拍組的 modal: "add" = 加 (連選到滿); 0..2 = 換掉那一對; null = 關著 */
+  const [pickSlot, setPickSlot] = useState<"add" | number | null>(null);
+  /** 一對的設定 modal (關起來時 open = false, 內容留著讓關閉的動畫有東西畫) */
+  const [pairDlg, setPairDlg] = useState<{ k: number; tab: PairTab; open: boolean } | null>(null);
+  const [toolsOpen, setToolsOpen] = useState(false);
   /** 剛加進來的那一招 (列表滑進來 + 捲過去) */
   const [flash, setFlash] = useState<{ i: number; n: number } | null>(null);
+  // 桌機: 右邊中間那一塊 = 選中那一招的細節 (AxisList 用 portal 畫進來)
+  const [inspector, setInspector] = useState<HTMLDivElement | null>(null);
   // ── 復原 / 重做: 每一次修改都經過 edit() ──
   //   docRef 同步更新 → 同一個 tick 裡連續好幾次修改會一個接一個疊上去 (隊伍的「帶入我的練度」一次改三對), 而且只算一步
   //   touched = 使用者動過 (沒動過就不重算、不存檔; 第一次的結果是 server 算好的)
@@ -243,14 +265,64 @@ export function AxisEditor({
 
 
   const customTitle = meta.title.trim() && meta.title.trim() !== stageLabel ? meta.title.trim() : "";
-  const cur = Math.min(active, Math.max(0, doc.team.length - 1));
 
   const [shareOpen, setShareOpen] = useState(false);
   const [openingOpen, setOpeningOpen] = useState(false);
   const isGym = doc.dcId.startsWith("gvg-");
   const POS = ["中", "右", "左"];
   const gymFoes = info?.gym?.foes ?? [];
-  const foes = (gymFoes.length ? gymFoes.map((f) => f.pokemon || f.trainer) : (calc.result?.gym?.hpMax ?? [0]).map(() => "")).map((name, i, a) => ({ pos: a.length > 1 ? POS[i] ?? "" : "", name: name || `第 ${i + 1} 隻` }));
+  const nFoes = gymFoes.length || calc.result?.gym?.hpMax.length || info?.nFoes || hero.foes?.length || 1;
+  // 名字: 引擎的關卡資訊 (登入才叫得到) → server 從關卡清單帶下來的 (訪客也有) → 頭目
+  const foes = Array.from({ length: nFoes }, (_, i) => ({
+    pos: nFoes > 1 ? POS[i] ?? "" : "",
+    name: (gymFoes[i] ? gymFoes[i].pokemon || gymFoes[i].trainer : "") || hero.foes?.[i] || (nFoes === 1 ? hero.boss.replace(/^VS\s*/, "") : "") || `第 ${i + 1} 隻`,
+  }));
+  // 這一刻的場上狀態 (= 出招鍵的那一刻)
+  const live = useMemo(() => liveStateAt(calc.result, pad.avail, pad.t ?? (at === 0 ? 0 : null), at, nFoes, doc.team.length, modeOf(doc.dcId) === "strong"), [calc.result, pad.avail, pad.t, at, nFoes, doc.team.length, doc.dcId]);
+
+  // ── 隊伍 (原本 team-builder 那一塊; 現在拆到出招鍵上 + 幾個 modal) ──
+  const general = useGeneralPotentials();
+  const common = info?.potentials ?? [];
+  const enginePairs = pairsOk ? calc.pairs : null;
+  const ord = ordersOf(doc.orders, doc.team.length);
+  const share = calc.result && calc.result.score > 0 ? calc.result.perActor.map((x) => x / calc.result!.score) : undefined;
+  const onPair = (k: number, patch: Partial<Omit<AxisPair, "id">>) => edit((d) => ({ ...d, team: d.team.map((p, i) => (i === k ? ({ ...p, ...patch } as AxisPair) : p)) }));
+  const onPick = (k: number, id: string) =>
+    edit((d) => (k >= d.team.length ? (d.team.length >= 3 ? d : { ...d, team: [...d.team, { id, state: null, grid: null }], orders: [] }) : replacePair(d, k, id)));
+  // ── 裝備: 整隊一套三件 (沒改過 = 三件弱點屬性 ★3; 不知道弱點 = 交給引擎) ──
+  const weak = info?.weak ?? hero.weakId ?? null;
+  const gearSet = effectiveGearSet(doc.gearSet, weak);
+  const [gearOpen, setGearOpen] = useState(false);
+  // 技能裝備的主題 (判斷每一件對誰有效) 用到才載
+  const gearData = useSkillGear(gearOpen || (!!gearSet && SET_SLOTS.some((s) => gearSet[s]?.kind === "skill")));
+  const gearPairs = useMemo<GearPairInfo[]>(
+    () =>
+      doc.team.map((p, k) => {
+        const rec = catalogById.get(p.id);
+        return { key: String(k), pairId: p.id, name: pairShortName(rec, calc.pairs[k]?.name, k), face: rec ? cardImageUrl(rec) : null, type: idOfType(rec?.type), themes: gearData?.pairs[p.id] ?? [] };
+      }),
+    [doc.team, catalogById, calc.pairs, gearData],
+  );
+  const gearProps = { gearSet, gearPairs, themesReady: !!gearData, onGear: () => setGearOpen(true) };
+  const onRemove = (k: number) => {
+    edit((d) => removePair(d, k));
+  };
+  const onOrder = (k: number) =>
+    edit((d) => {
+      const n = d.team.length;
+      const cur = d.orders.length === n ? d.orders : defaultOrders(n);
+      const rest = cur.map((o, i) => [o, i] as const).filter(([, i]) => i !== k).sort((a, b) => a[0] - b[0]);
+      const next = Array.from({ length: n }, () => 1);
+      rest.forEach(([, i], r) => (next[i] = r + 2));
+      return { ...d, orders: next };
+    });
+  const { importing, importMine } = useImportMine({ team: doc.team, enginePairs, byId: catalogById, common, general, onPair });
+  const openPair = (k: number, tab: PairTab = "level") => {
+    setPairDlg({ k, tab, open: true });
+  };
+  const closePair = () => setPairDlg((d) => (d ? { ...d, open: false } : d));
+  const dlgAxis = pairDlg ? doc.team[pairDlg.k] : undefined;
+  const dlgRec = dlgAxis ? catalogById.get(dlgAxis.id) : undefined;
   // 屬性抵抗只列「這一隊打得出來的屬性」+ 弱點屬性 (使用者:「很多效果如果拍組沒有不需要顯示讓他加」)
   const rebuffTypes = useMemo(() => {
     const ids = new Set<number>();
@@ -268,17 +340,24 @@ export function AxisEditor({
       return p.length ? [foes.length > 1 ? `${foes[i]?.pos ?? ""} ${p.join(" ")}` : p.join(" ")] : [];
     });
   const carryParts = perFoe(foeCarryParts);
-  const carryShort = perFoe(foeCarryShort);
   const VisIcon = VISIBILITY_ICON[meta.visibility];
 
   return (
-    <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(24rem,28rem)] lg:items-start lg:gap-5">
-      {/* 戰鬥畫面: 一個螢幕高 (手機扣掉上面的頁首與下面的分頁列), 出招列表在裡面自己捲, 出招鍵永遠在底下
-          整塊只有一張卡 (2026-12-11 使用者:「不要那麼多框框」): 關卡 / 出招列表 / 出招鍵之間用細線分開, 各自不再有框 */}
+    <div>
+      {/* 排軸畫面 (一整張卡, 剛好一個螢幕高)
+          手機 = 遊戲的戰鬥畫面, 由上而下: 關卡 + 分數 / 對手 (HP + 頭上的狀態圖) / 出招列表 (自己捲) / 出招鍵 (三對並排)
+          桌機 (2026-12-11 使用者第三版:「左邊是排招 整個流程 從上到下 右邊是對手 還有按技能的區塊」「標題阿 三隻拍組的練度那些 直接全部移到上面一塊」):
+            ┌ 關卡 + 分數 + 三對的練度 (一塊) ──────────────┐
+            │ 出招列表 (從上到下, 自己捲)  │ 對手 (HP + 狀態)   │
+            │                               │ (空)               │
+            │                               │ 出招鍵 (三對並排)  │
+            └───────────────────────────────┴────────────────────┘
+          DOM 順序 = 手機的順序; 桌機只靠 grid 的位置排, 兩邊同一份元件 */}
       <section
         aria-label="排軸"
-        className="flex h-[calc(100dvh-8.5rem-env(safe-area-inset-bottom))] min-h-[30rem] flex-col overflow-hidden rounded-2xl border bg-card sm:h-[calc(100dvh-6.5rem)] lg:sticky lg:top-[4.5rem] lg:h-[calc(100dvh-5.5rem)]"
+        className="axis-ui flex h-[calc(100dvh-8.5rem-env(safe-area-inset-bottom))] min-h-[30rem] flex-col overflow-hidden rounded-2xl border border-(--ax-line) bg-card shadow-[0_1px_2px_rgb(0_0_0/0.04),0_8px_24px_-12px_rgb(0_0_0/0.08)] sm:h-[calc(100dvh-6.5rem)] lg:grid lg:h-[calc(100dvh-5.5rem)] lg:max-h-[62rem] lg:grid-cols-[minmax(0,1fr)_minmax(32rem,40rem)] lg:grid-rows-[auto_auto_minmax(0,1fr)_auto]"
       >
+        <div className="flex shrink-0 flex-col lg:col-span-2 lg:row-start-1">
         <StageHero
           hero={hero}
           title={customTitle}
@@ -286,15 +365,32 @@ export function AxisEditor({
           error={calc.error}
           computing={computing}
           doc={doc}
+          showHp={false}
+          // 右上角: 匯出圖卡 (mango) + 分享 / 複製一份
           action={
-            editable ? (
+            <span className="flex items-center gap-0.5">
+            <AxisCardButton
+              doc={doc}
+              pairs={pairsOk ? calc.pairs : []}
+              result={calc.result}
+              hero={hero}
+              info={info}
+              general={general}
+              title={customTitle}
+              axisId={row.id}
+              visibility={meta.visibility}
+              videoUrl={meta.videoUrl}
+              author={row.author}
+              catalogById={catalogById}
+            />
+            {editable ? (
               <button
                 type="button"
                 data-axis="share"
                 onClick={() => setShareOpen(true)}
                 title={`分享: ${VISIBILITY_LABELS[meta.visibility]}`}
                 aria-label={`分享 (${VISIBILITY_LABELS[meta.visibility]})`}
-                className="relative grid size-8 place-items-center rounded-lg text-muted-foreground transition-colors after:absolute after:-inset-1.5 after:content-[''] hover:bg-accent hover:text-foreground"
+                className="relative grid size-8 place-items-center rounded-lg text-(--ax-sub) transition-colors after:absolute after:-inset-1.5 after:content-[''] hover:bg-(--ax-fill-3) hover:text-foreground"
               >
                 <VisIcon className="size-4" />
               </button>
@@ -303,7 +399,8 @@ export function AxisEditor({
                 <Copy className="mr-1 size-3.5" />
                 複製一份
               </Button>
-            )
+            )}
+            </span>
           }
           opening={
             isGym && (editable || carryParts.length || doc.cheer) ? (
@@ -313,14 +410,41 @@ export function AxisEditor({
                 onClick={() => setOpeningOpen(true)}
                 title={carryParts.length || doc.cheer ? [doc.cheer ? "聲援" : "", ...carryParts].filter(Boolean).join("\n") : "開場狀態 (接力 / 聲援)"}
                 className={cn(
-                  "-my-1 inline-flex max-w-[55%] shrink-0 items-center gap-1 rounded-md px-1.5 py-1 text-[11px] transition-colors hover:bg-accent pointer-coarse:min-h-10",
-                  carryParts.length || doc.cheer ? "text-foreground" : "text-muted-foreground",
+                  "-mx-1.5 -my-1 inline-flex min-h-7 max-w-full min-w-0 items-center gap-2 rounded-md px-1.5 py-1 text-[11px] transition-colors hover:bg-(--ax-fill-3) pointer-coarse:min-h-10",
+                  carryParts.length || doc.cheer ? "text-foreground" : "text-(--ax-sub)",
                 )}
               >
-                <span className="truncate">{carryShort.length || doc.cheer ? [doc.cheer ? "聲援" : "", ...carryShort].filter(Boolean).join(" · ") : "開場狀態"}</span>
+                {carryParts.length || doc.cheer ? (
+                  <>
+                    <span className="shrink-0 text-(--ax-sub)">開場</span>
+                    <CarrySummary carry={doc.carry} cheer={!!doc.cheer} foes={foes} />
+                  </>
+                ) : (
+                  <span>開場狀態</span>
+                )}
                 <ChevronRight className="size-3 shrink-0" />
               </button>
             ) : undefined
+          }
+          below={
+            <TeamPanel
+              layout="row"
+              className="mt-2.5 max-lg:hidden"
+              team={doc.team}
+              catalogById={catalogById}
+              enginePairs={enginePairs}
+              {...gearProps}
+              common={common}
+              general={general}
+              orders={ord}
+              gridIssues={calc.result?.gridIssues}
+              editable={editable}
+              importing={importing}
+              onOpenPair={(k, tab) => openPair(k, tab)}
+              onOrder={onOrder}
+              onEmpty={(k) => setPickSlot(k < doc.team.length ? k : "add")}
+              onImport={() => void importMine()}
+            />
           }
         />
 
@@ -340,7 +464,20 @@ export function AxisEditor({
           </div>
         )}
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-1.5 [scrollbar-gutter:stable]">
+        </div>
+
+        {/* 對手: 遊戲畫面上方 (桌機: 右邊最上面) —— 左上角的天氣 / 場地 / 領域 + 每一隻的 HP 與頭上那一排狀態圖 (出招鍵那一刻) */}
+        <FoeRow live={live} foes={foes} className="lg:col-start-2 lg:row-start-2 lg:border-l lg:border-l-(--ax-line)" />
+        {/* 桌機: 右邊中間 = 選中那一招的細節 (AxisList 用 portal 畫進來); 沒選 = 三對各打了幾成 */}
+        <div className="relative min-h-0 max-lg:hidden lg:col-start-2 lg:row-start-3 lg:border-l lg:border-(--ax-line)">
+          {sel == null && (
+            <TeamShare team={doc.team} catalogById={catalogById} pairs={enginePairs} result={doc.script.length ? calc.result : null} stale={computing} onOpenPair={(k) => openPair(k)} />
+          )}
+          <div ref={setInspector} className={cn("absolute inset-0", sel == null && "pointer-events-none")} />
+        </div>
+
+        {/* 出招列表 (桌機: 左邊, 從上到下) */}
+        <div className="min-h-0 flex-1 overflow-y-auto px-1.5 [scrollbar-gutter:stable] lg:col-start-1 lg:row-span-3 lg:row-start-2 lg:px-3">
           {doc.script.length ? (
             <AxisList
               doc={doc}
@@ -354,77 +491,136 @@ export function AxisEditor({
               onSel={setSel}
               onDoc={edit}
               flash={flash}
+              inspector={inspector}
             />
           ) : (
-            <div className="grid h-full min-h-32 place-items-center p-6 text-center text-sm text-muted-foreground">
-              {!editable ? "還沒有出招" : doc.team.length ? "點下面的招式, 一招一招排出來" : "先在下面挑三對拍組"}
+            <div className="grid h-full min-h-24 place-items-center p-6 text-center text-sm text-(--ax-sub)">
+              {!editable ? "還沒有出招" : doc.team.length ? "點招式, 一招一招排出來" : "先挑三對拍組"}
             </div>
           )}
         </div>
 
-        {editable && (
-          <div className="shrink-0 border-t px-2.5 pb-3">
-            <BattlePad
-              doc={doc}
-              pairs={pairsOk ? calc.pairs : []}
-              catalogById={catalogById}
-              active={cur}
-              onActive={setActive}
-              state={pad}
-              after={sel}
-              onClearAfter={() => setSel(null)}
-              onAdd={add}
-              onEmpty={(k) => setPickReq((r) => ({ k, n: (r?.n ?? 0) + 1 }))}
-              undo={steps.undo}
-              redo={steps.redo}
-              onUndo={() => travel(-1)}
-              onRedo={() => travel(1)}
-              save={save}
-            />
-          </div>
-        )}
+        {/* 出招鍵 (桌機: 右邊最下面) */}
+        <div className="shrink-0 border-t border-(--ax-line) px-2.5 pb-3 lg:col-start-2 lg:row-start-4 lg:border-l lg:px-4">
+          <BattlePad
+            doc={doc}
+            pairs={pairsOk ? calc.pairs : []}
+            catalogById={catalogById}
+            state={pad}
+            after={sel}
+            onClearAfter={() => setSel(null)}
+            onAdd={add}
+            onEmpty={(k) => setPickSlot(k < doc.team.length ? k : "add")}
+            undo={steps.undo}
+            redo={steps.redo}
+            onUndo={() => travel(-1)}
+            onRedo={() => travel(1)}
+            save={save}
+            readOnly={!editable}
+            onOpenPair={(k) => openPair(k)}
+            // 出招鍵上面那一條: 手機 = 天氣 / 場地 / 領域 + 我方全體 (只有圖); 桌機 = 我方全體 (圖 + 還剩多久, 天氣那些在對手那一塊)
+            fieldIcons={
+              live && live.field.length + live.side.length > 0 ? (
+                <>
+                  <FieldPills items={[...live.field, ...live.side]} iconsOnly className="lg:hidden" />
+                  <FieldPills items={live.side} className="flex-nowrap max-lg:hidden" />
+                </>
+              ) : null
+            }
+            status={(k) => <AllyStatus live={live} k={k} />}
+            tools={
+              <button
+                type="button"
+                onClick={() => setToolsOpen(true)}
+                title="隊伍: 三對的練度 / 潛能 / 石盤 / 裝備 / 迎擊"
+                className="inline-flex h-8 items-center gap-1 rounded-lg px-2 transition-colors duration-150 hover:bg-(--ax-fill-2) hover:text-foreground pointer-coarse:h-10 lg:hidden"
+              >
+                <Users className="size-3.5" />
+                隊伍
+              </button>
+            }
+          />
+        </div>
       </section>
 
-      {/* 往下滑 (桌機: 右欄) = 隊伍設定 + 分享 */}
-      <div className="mt-6 space-y-4 lg:mt-0">
-        {!editable && meta.note && <p className="whitespace-pre-wrap rounded-xl border bg-card px-3 py-2 text-sm">{meta.note}</p>}
-        <TeamBuilder
-          dcId={doc.dcId}
-          stage={doc.stage}
-          info={info}
-          team={doc.team}
-          orders={doc.orders}
-          teamGear={doc.teamGear}
-          pairs={pairsOk ? calc.pairs : null}
-          readOnly={!editable}
-          onActive={setActive}
-          share={calc.result && calc.result.score > 0 ? calc.result.perActor.map((x) => x / calc.result!.score) : undefined}
-          gridIssues={calc.result?.gridIssues}
-          requestPick={pickReq}
-          onPick={(k, id) => edit((d) => (k >= d.team.length ? (d.team.length >= 3 ? d : { ...d, team: [...d.team, { id, state: null, grid: null, gear: null }], orders: [] }) : replacePair(d, k, id)))}
-          onRemove={(k) => edit((d) => removePair(d, k))}
-          onPair={(k, patch) => edit((d) => ({ ...d, team: d.team.map((p, i) => (i === k ? ({ ...p, ...patch } as AxisPair) : p)) }))}
-          onOrder={(k) =>
-            edit((d) => {
-              const n = d.team.length;
-              const cur = d.orders.length === n ? d.orders : defaultOrders(n);
-              const rest = cur.map((o, i) => [o, i] as const).filter(([, i]) => i !== k).sort((a, b) => a[0] - b[0]);
-              const next = Array.from({ length: n }, () => 1);
-              rest.forEach(([, i], r) => (next[i] = r + 2));
-              return { ...d, orders: next };
-            })
-          }
-          onTeamGear={(g: TeamGear) => edit((d) => ({ ...d, teamGear: g }))}
+      <AxisFootnotes note={!editable ? meta.note : null} loginHref={loggedIn ? null : `/login?redirect=/axes/${row.id}`} />
+
+      {pairDlg && dlgAxis && dlgRec && (
+        <PairDialog
+          key={`${pairDlg.k}:${dlgAxis.id}`}
+          open={pairDlg.open}
+          onOpenChange={(o) => (o ? setPairDlg({ ...pairDlg, open: true }) : closePair())}
+          tab={pairDlg.tab}
+          onTab={(tab) => setPairDlg({ ...pairDlg, tab })}
+          rec={dlgRec}
+          axis={dlgAxis}
+          engine={enginePairs?.[pairDlg.k] ?? null}
+          common={common}
+          general={general}
+          editable={editable}
+          onPair={(patch) => onPair(pairDlg.k, patch)}
+          onReplace={() => {
+            closePair();
+            setPickSlot(pairDlg.k);
+          }}
+          onRemove={() => {
+            closePair();
+            onRemove(pairDlg.k);
+          }}
         />
-
-        {!loggedIn && (
-          <p className="px-1 text-center text-sm text-muted-foreground">
-            <Link href={`/login?redirect=/axes/${row.id}`} className="text-primary hover:underline">登入</Link>
-            後可以複製一份自己改
-          </p>
-        )}
-      </div>
-
+      )}
+      {editable && (
+        <PickPairDialog slot={pickSlot} onClose={() => setPickSlot(null)} team={doc.team} weakType={typeOfId(info?.weak)} onPick={onPick} onRemove={onRemove} />
+      )}
+      <AxisDialog open={toolsOpen} onOpenChange={setToolsOpen} title="隊伍">
+        <TeamPanel
+          team={doc.team}
+          catalogById={catalogById}
+          enginePairs={enginePairs}
+          {...gearProps}
+          onGear={() => {
+            setToolsOpen(false);
+            setGearOpen(true);
+          }}
+          common={common}
+          general={general}
+          orders={ord}
+          share={share}
+          gridIssues={calc.result?.gridIssues}
+          editable={editable}
+          importing={importing}
+          onOpenPair={(k, tab) => {
+            setToolsOpen(false);
+            openPair(k, tab);
+          }}
+          onOrder={onOrder}
+          onEmpty={(k) => {
+            setToolsOpen(false);
+            setPickSlot(k < doc.team.length ? k : "add");
+          }}
+          onImport={async () => {
+            await importMine();
+            setToolsOpen(false);
+          }}
+        />
+      </AxisDialog>
+      <GearSetDialog
+        open={gearOpen}
+        onOpenChange={setGearOpen}
+        set={gearSet}
+        custom={doc.gearSet !== undefined}
+        weak={weak}
+        pairs={gearPairs}
+        meta={info?.gear}
+        editable={editable}
+        onChange={(set) =>
+          edit((d) => {
+            const { gearSet: _old, ...rest } = d;
+            void _old;
+            return set ? { ...rest, gearSet: set } : rest;
+          })
+        }
+      />
       {editable && (
         <ShareDialog
           open={shareOpen}
@@ -452,6 +648,61 @@ export function AxisEditor({
           editable={editable}
           onChange={(carry, cheer) => edit((d) => ({ ...d, carry, cheer: cheer || undefined }))}
         />
+      )}
+    </div>
+  );
+}
+
+/** 桌機右邊中間沒選招式時: 三對各打了全隊幾成 (= 原本擠在隊伍那一條的小長條, 2026-12-12 搬來這裡, 上面那一條只留設定) */
+function TeamShare({ team, catalogById, pairs, result, stale, onOpenPair }: {
+  team: AxisPair[]; catalogById: Map<string, ClientPairRecord>; pairs: EnginePair[] | null; result: EngineResult | null; stale: boolean; onOpenPair: (k: number) => void;
+}) {
+  if (!team.length || !result || !(result.score > 0)) return null;
+  const syncs = result.rows.filter((r) => r.sync).length;
+  return (
+    <div className={cn("ax-swap-in flex h-full flex-col justify-center overflow-y-auto px-5 py-2 transition-opacity duration-200", stale && "opacity-50")}>
+      {team.map((p, k) => {
+        const rec = catalogById.get(p.id);
+        const v = result.perActor[k] ?? 0;
+        const share = v / result.score;
+        return (
+          <button
+            key={k}
+            type="button"
+            onClick={() => onOpenPair(k)}
+            className="grid grid-cols-[2rem_5.5rem_minmax(0,1fr)_4.5rem] items-center gap-3 rounded-xl px-2 py-1 text-left transition-colors duration-150 hover:bg-(--ax-fill)"
+          >
+            <PairFace rec={rec} className="size-8 rounded-full" />
+            <span className="truncate text-sm font-medium">{pairShortName(rec, pairs?.[k]?.name, k)}</span>
+            <span className="h-1.5 overflow-hidden rounded-full bg-(--ax-fill-2)">
+              <span className="block h-full origin-left rounded-full bg-foreground/55 transition-transform duration-500 ease-(--ax-ease) motion-reduce:transition-none" style={{ transform: `scaleX(${Math.max(0.01, Math.min(1, share))})` }} />
+            </span>
+            <span className="text-right tabular-nums leading-tight">
+              <span className="block text-sm font-semibold">{Math.round(share * 100)}%</span>
+              <span className="block text-[11px] text-(--ax-sub)">{wan(v)}</span>
+            </span>
+          </button>
+        );
+      })}
+      <p className="mt-1.5 flex gap-4 px-2 text-[11px] tabular-nums text-(--ax-sub)">
+        <span>{result.rows.length} 招</span>
+        {syncs > 0 && <span>拍招 {syncs} 次</span>}
+      </p>
+    </div>
+  );
+}
+
+/** 別人的軸的備註 + 沒登入的「登入後可以複製一份」 */
+function AxisFootnotes({ note, loginHref, className }: { note: string | null | undefined; loginHref: string | null; className?: string }) {
+  if (!note && !loginHref) return null;
+  return (
+    <div className={cn("mt-4 space-y-4", className)}>
+      {note && <p className="whitespace-pre-wrap rounded-xl border bg-card px-3 py-2 text-sm">{note}</p>}
+      {loginHref && (
+        <p className="px-1 text-center text-sm text-(--ax-sub)">
+          <Link href={loginHref} className="text-primary hover:underline">登入</Link>
+          後可以複製一份自己改
+        </p>
       )}
     </div>
   );

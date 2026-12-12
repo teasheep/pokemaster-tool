@@ -1,6 +1,7 @@
 "use client";
 
-// 排軸工具 · 一對的設定 = 一個 modal, 分四頁: 練度 / 石盤 / 潛能 / 裝備 (照遊戲拍組畫面的分頁)
+// 排軸工具 · 一對的設定 = 一個 modal, 分三頁: 練度 / 石盤 / 潛能 (照遊戲拍組畫面的分頁)
+//   裝備不在這裡: 遊戲是整隊共用一套三件 (2026-12-12 使用者抓到 12/11 做成每一對一套) → team/gear-set.tsx 的 GearSetDialog
 //   2026-12-11 使用者:「裝備石盤潛能 感覺也能設計新的UI 新的 modal 去編輯」—— 以前攤在三張卡下面, 一整頁往下長
 //   隊伍那一格下面的小圖示 (潛能 / 石盤 / 裝備) 點了直接開到那一頁; 點卡片開「練度」
 //   練度的欄位與下拉照拍組側板 (components/pair-edit-panel.tsx) —— 寶數與超覺醒同一個下拉、星數從原始星級升到 6★EX、
@@ -15,21 +16,21 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ROLE_LABELS, roleAssetToRole } from "@/data/sync-pairs";
 import type { AxisPair } from "@/lib/axis/doc";
-import type { EnginePair, GearMeta, PairState, PotentialGroup, PotentialOpt, TeamGear } from "@/lib/axis/engine-types";
+import type { EnginePair, PairState, PotentialGroup, PotentialOpt } from "@/lib/axis/engine-types";
 import { pairName } from "@/lib/pairs/name";
 import type { ClientPairRecord } from "@/lib/pairs/types";
 import { cn } from "@/lib/utils";
 import { AxisDialog } from "../dialog";
 import { segItem, segTrack } from "../ui";
-import { PairGearEditor, pairGearLabel, teamGearLabel } from "./gear";
+import { StateIcons } from "./state-icons";
 import { useGridBoard } from "./data";
 import { GridBoardView } from "./grid-board";
 import { gridCap, manualOf } from "./grid-state";
 import { PotentialSelect } from "./potential-select";
-import { effPotential, gradeOptions, gradeText, gridLabel, gridMaxOf, gridOf, idOfType, levelOptions, nextState, starOptions } from "./team-state";
+import { effPotential, gradeOptions, gradeText, gridLabel, gridMaxOf, gridOf, levelOptions, nextState, starOptions } from "./team-state";
 
-export type PairTab = "level" | "grid" | "potential" | "gear";
-export const PAIR_TABS: readonly (readonly [PairTab, string])[] = [["level", "練度"], ["grid", "石盤"], ["potential", "潛能"], ["gear", "裝備"]];
+export type PairTab = "level" | "grid" | "potential";
+export const PAIR_TABS: readonly (readonly [PairTab, string])[] = [["level", "練度"], ["grid", "石盤"], ["potential", "潛能"]];
 
 export type PairSettingsProps = {
   rec: ClientPairRecord;
@@ -38,9 +39,6 @@ export type PairSettingsProps = {
   engine: EnginePair | null;
   common: PotentialOpt[];
   general: PotentialGroup[] | null;
-  gearMeta?: GearMeta;
-  teamGear: TeamGear;
-  firstType: number | null;
   editable: boolean;
   onPair: (patch: Partial<Omit<AxisPair, "id">>) => void;
   onReplace: () => void;
@@ -58,7 +56,7 @@ export function PairDialog({ open, onOpenChange, tab, onTab, ...p }: PairSetting
 }) {
   const { rec, axis, engine, editable } = p;
   const state = axis.state ?? engine?.state ?? null;
-  const changed: Record<PairTab, boolean> = { level: !!axis.state, grid: !!axis.grid, potential: axis.potential !== undefined, gear: axis.gear != null };
+  const changed: Record<PairTab, boolean> = { level: !!axis.state, grid: !!axis.grid, potential: axis.potential !== undefined };
   return (
     <AxisDialog
       open={open}
@@ -67,10 +65,10 @@ export function PairDialog({ open, onOpenChange, tab, onTab, ...p }: PairSetting
       head={
         <div className="flex items-center gap-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={cardImageUrl(rec)} alt="" className="size-14 shrink-0 rounded-xl bg-muted object-cover object-top" draggable={false} />
+          <img src={cardImageUrl(rec)} alt="" className="size-14 shrink-0 rounded-xl bg-(--ax-fill-2) object-cover object-top" draggable={false} />
           <div className="min-w-0 flex-1">
             <DialogTitle className="line-clamp-2 text-base font-semibold leading-snug">{pairName(rec)}</DialogTitle>
-            <p className="text-xs tabular-nums text-muted-foreground">{stateText(state)}</p>
+            <StateIcons st={state} rec={rec} />
             {editable && (
               <div className="-ml-2 mt-0.5 flex gap-0.5">
                 <HeadAct onClick={p.onReplace}><Repeat className="size-3.5" />換一對</HeadAct>
@@ -94,7 +92,6 @@ export function PairDialog({ open, onOpenChange, tab, onTab, ...p }: PairSetting
       {tab === "level" && <LevelPanel {...p} state={state} />}
       {tab === "grid" && <GridPanel {...p} state={state} />}
       {tab === "potential" && <PotentialPanel {...p} />}
-      {tab === "gear" && <GearPanel {...p} />}
     </AxisDialog>
   );
 }
@@ -102,7 +99,7 @@ export function PairDialog({ open, onOpenChange, tab, onTab, ...p }: PairSetting
 function HeadAct({ onClick, danger, children }: { onClick: () => void; danger?: boolean; children: React.ReactNode }) {
   return (
     <button type="button" onClick={onClick}
-      className={cn("inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-accent pointer-coarse:min-h-10", danger ? "hover:text-destructive" : "hover:text-foreground")}>
+      className={cn("inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-(--ax-sub) transition-colors hover:bg-(--ax-fill-3) pointer-coarse:min-h-10", danger ? "hover:text-destructive" : "hover:text-foreground")}>
       {children}
     </button>
   );
@@ -112,11 +109,11 @@ function HeadAct({ onClick, danger, children }: { onClick: () => void; danger?: 
 function PanelHead({ note, onReset }: { note?: React.ReactNode; onReset?: () => void }) {
   if (!note && !onReset) return null;
   return (
-    <div className="mb-3 flex min-h-8 items-center gap-2 text-xs text-muted-foreground">
+    <div className="mb-3 flex min-h-8 items-center gap-2 text-xs text-(--ax-sub)">
       <span className="min-w-0 flex-1">{note}</span>
       {onReset && (
         <button type="button" onClick={onReset} title="退回引擎的預設值"
-          className="inline-flex items-center gap-1 rounded-md px-2 py-1 hover:bg-accent hover:text-foreground pointer-coarse:min-h-10">
+          className="inline-flex items-center gap-1 rounded-md px-2 py-1 hover:bg-(--ax-fill-3) hover:text-foreground pointer-coarse:min-h-10">
           <RotateCcw className="size-3.5" />預設
         </button>
       )}
@@ -127,7 +124,7 @@ function PanelHead({ note, onReset }: { note?: React.ReactNode; onReset?: () => 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="space-y-1">
-      <Label className="text-xs text-muted-foreground">{label}</Label>
+      <Label className="text-xs text-(--ax-sub)">{label}</Label>
       {children}
     </div>
   );
@@ -179,7 +176,7 @@ function LevelPanel({ rec, axis, editable, onPair, state }: PairSettingsProps & 
                 onClick={() => setState({ exRoleEnabled: !state.exRoleEnabled })}
                 className={cn(
                   "flex h-9 w-full items-center gap-2 rounded-md px-3 text-sm transition-all active:scale-[0.99] pointer-coarse:min-h-11 disabled:cursor-default disabled:opacity-50",
-                  state.exRoleEnabled ? "bg-muted font-medium" : "text-muted-foreground ring-1 ring-inset ring-border hover:bg-accent"
+                  state.exRoleEnabled ? "bg-(--ax-fill-2) font-medium" : "text-(--ax-sub) ring-1 ring-inset ring-border hover:bg-(--ax-fill-3)"
                 )}>
                 {rec.exRole ? (
                   // eslint-disable-next-line @next/next/no-img-element -- 站內小圖一律原生 img
@@ -210,12 +207,12 @@ function GridPanel({ rec, axis, engine, editable, onPair, state }: PairSettingsP
           onChange={(g) => onPair({ grid: g })}
           aside={editable && axis.grid ? (
             <button type="button" onClick={() => onPair({ grid: null })} title="退回引擎的預設點法"
-              className="inline-flex items-center gap-1 rounded-md px-2 py-1 hover:bg-accent hover:text-foreground pointer-coarse:min-h-11">
+              className="inline-flex items-center gap-1 rounded-md px-2 py-1 hover:bg-(--ax-fill-3) hover:text-foreground pointer-coarse:min-h-11">
               <RotateCcw className="size-3.5" />預設
             </button>
           ) : null} />
       ) : grid.error ? (
-        <p className="py-6 text-center text-sm text-muted-foreground">{grid.error}</p>
+        <p className="py-6 text-center text-sm text-(--ax-sub)">{grid.error}</p>
       ) : (
         <Sk className="mx-auto aspect-square w-full max-w-xs rounded-xl" />
       )}
@@ -233,17 +230,6 @@ function PotentialPanel({ axis, engine, common, general, editable, onPair }: Pai
       ) : (
         <Sk className="h-12 rounded-md" />
       )}
-    </>
-  );
-}
-
-function GearPanel({ rec, axis, gearMeta, teamGear, firstType, editable, onPair }: PairSettingsProps) {
-  const pairType = idOfType(rec.type);
-  const teamLabel = teamGearLabel(teamGear, firstType);
-  return (
-    <>
-      <PanelHead note={pairGearLabel(axis.gear, teamLabel, pairType)} />
-      <PairGearEditor value={axis.gear} onChange={(g) => onPair({ gear: g })} meta={gearMeta} pairId={rec.pairId} pairType={pairType} teamLabel={teamLabel} editable={editable} />
     </>
   );
 }
