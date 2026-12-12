@@ -12,7 +12,7 @@ export const SCREEN_ORDER = [2, 0, 1] as const;
 export function aimable(cmd: Cmd, pair: EnginePair | undefined): boolean {
   if (!pair) return false;
   if (cmd.sync) {
-    const t = (pair.sync as { target?: string | number }).target;
+    const t = pair.sync.target; // sim 06ffd53f: 跟 moves[].target 同格式 (359 個拍招 358 個 "2")
     if (t != null && t !== "") return Number(t) === 2;
     return !/(對手|敵方)全體|全體對手/.test(pair.sync.desc ?? "");
   }

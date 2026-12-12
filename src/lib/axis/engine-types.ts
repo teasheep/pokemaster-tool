@@ -23,7 +23,7 @@ export type PotentialGroup = { key: string; label: string; cookie: string; optio
 /** 引擎看到的一對拍組: 招式 + 預設練度 / 潛能 / 石盤 (使用者沒改過的就用這份) */
 export type EnginePair = {
   id: string; name: string; role: number; attacker: boolean; state: PairState; potential: number | null;
-  grid: string[]; gridFrom: string; sync: { name: string; typeId: number | null; desc: string }; moves: EngineMove[];
+  grid: string[]; gridFrom: string; sync: { name: string; typeId: number | null; desc: string; target?: string }; moves: EngineMove[];
   /** 引擎還沒模擬的句子 */
   gaps?: { kind: string; name: string; text: string }[];
   special?: SpecialPotentials;
