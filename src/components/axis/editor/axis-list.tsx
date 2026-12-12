@@ -27,7 +27,7 @@
 //   「龍之領域 沒開成」=「[龍之領域圖] 沒開成」、「可能麻痺 30%」=「🎲[麻痺圖] 30%」、「麻痺沒動」=「[麻痺圖] 沒動」
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowDown, ArrowUp, ChevronDown, Dices, RotateCcw, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Ban, ChevronDown, Dices, RotateCcw, Trash2, X } from "lucide-react";
 
 import type { AxisDoc } from "@/lib/axis/doc";
 import type { CancelRow, Cmd, EffectWindow, EnemyEdit, EnemyRow, EnginePair, EngineResult, EngineStageInfo, FoeRow, Row, Span } from "@/lib/axis/engine-types";
@@ -39,7 +39,7 @@ import { cn } from "@/lib/utils";
 import { PairFace, useMedia } from "../face";
 import { chip, iconBtn, segItem, segTrack } from "../ui";
 import { HEX_POINTS, pairShortName } from "./battle-pad";
-import { clockS, wan } from "./format";
+import { clockS, rowRange, wan, wanRange } from "./format";
 import { StatusBadge, statusItem, type StatusItem } from "./live-state";
 
 /** 引擎的敵人順序 */
@@ -73,6 +73,7 @@ type Item =
 
 export function AxisList({ doc, pairs, result, info, stale, catalogById, editable, sel, onSel, onDoc, flash, inspector }: Props) {
   const engineSpans = useMemo(() => result?.spans ?? [], [result]);
+  const zeroWhy = zeroRules(info?.gym?.rules);
   const eff = useMemo(() => effectiveSpans(doc.spans, engineSpans), [doc.spans, engineSpans]);
   // 效果一旦出現過就留著 (整條關掉之後才點得回來)
   const [known, setKnown] = useState<SpanCol[]>([]);
@@ -121,6 +122,28 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
     return out;
   }, [result, rowsByI, n]);
 
+  // 敵方行動收成一條 (2026-12-12 使用者看 d45622ee:「為什麼敵人那麼多動」—— 16 招我方、29 列敵方, 整個列表被洗掉):
+  //   我方兩招之間連續的敵方行動 = 一條「對手 N 動」(名字一行帶過, 拍招粗體 / 沒動是圖 / 改過的琥珀點), 點開才是一列一列 (照舊點得到、改得到)
+  //   只有一動的照舊一列; 引擎那邊另外在修敵方太常動 (sim)
+  const blocks = useMemo(() => {
+    const out: (Item | { kind: "foes"; key: string; items: Extract<Item, { kind: "foe" }>[] })[] = [];
+    let run: Extract<Item, { kind: "foe" }>[] = [];
+    const flush = () => {
+      if (run.length > 1) out.push({ kind: "foes", key: `g${run[0]!.key}`, items: run });
+      else out.push(...run);
+      run = [];
+    };
+    for (const it of items) {
+      if (it.kind === "foe") run.push(it);
+      else {
+        flush();
+        out.push(it);
+      }
+    }
+    flush();
+    return out;
+  }, [items]);
+
   // 剛加進來的那一招 / 剛點開的那一招: 捲到整列看得到 (只捲出招列表自己, 不動整頁 —— 手機上點最下面那一列, 展開的內容原本整個在框外)
   const listRef = useRef<HTMLOListElement>(null);
   useEffect(() => {
@@ -146,6 +169,7 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
     const r = rowsByI.get(i) ?? null;
     return (
       <RowDetail
+        zeroWhy={zeroWhy}
         key={inPanel ? `p${i}` : undefined}
         panel={inPanel}
         i={i}
@@ -217,20 +241,26 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
         <span className="w-[4.25rem] text-right lg:w-28">傷害</span>
       </div>
       <ol ref={listRef} className="relative py-1.5" aria-label="出招">
-        {items.map((it) => {
-          if (it.kind === "foe")
+        {blocks.map((it) => {
+          const foeLine = (x: Extract<Item, { kind: "foe" }>) => (
+            <FoeLine
+              key={x.key}
+              it={x}
+              limit={limit}
+              label={nFoes > 1 ? FOE_POS[x.foe] ?? String(x.foe) : null}
+              foeName={foeNames[x.foe] ?? ""}
+              names={info?.foeMoves?.[x.foe]?.moves ?? []}
+              edits={doc.enemyEdit ?? []}
+              editable={editable && !doc.enemy?.length}
+              onEdit={(e) => onDoc((d) => setEnemyEdit(d, e))}
+            />
+          );
+          if (it.kind === "foe") return foeLine(it);
+          if (it.kind === "foes")
             return (
-              <FoeLine
-                key={it.key}
-                it={it}
-                limit={limit}
-                label={nFoes > 1 ? FOE_POS[it.foe] ?? String(it.foe) : null}
-                foeName={foeNames[it.foe] ?? ""}
-                names={info?.foeMoves?.[it.foe]?.moves ?? []}
-                edits={doc.enemyEdit ?? []}
-                editable={editable && !doc.enemy?.length}
-                onEdit={(e) => onDoc((d) => setEnemyEdit(d, e))}
-              />
+              <FoeGroup key={it.key} items={it.items} limit={limit} pos={nFoes > 1} edits={doc.enemyEdit ?? []}>
+                {it.items.map(foeLine)}
+              </FoeGroup>
             );
           if (it.kind === "cancel")
             return (
@@ -250,6 +280,7 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
           return (
             <li key={`m${i}`} data-row={i} className={cn("relative", flash?.i === i && "ax-row-in rounded-xl")} >
               <MoveLine
+                zeroWhy={zeroWhy}
                 cmd={cmd}
                 r={r}
                 pair={pairs[cmd.actor]}
@@ -493,7 +524,14 @@ function randomToggles({ cmd, r, pair, procs, para, paraWhy, editable, onPatch, 
 
 /** 一招的名字 / 旁邊那一行 (失敗 / 延後 / 場地 / 指令) —— 列表與細節共用; 隨機的開關另外是 randomToggles
  *  ally = 指定給哪一位隊友 (人名, 收著那一列寫「給X」—— 跟「打X」一樣不點開也看得到; mango 的匯出圖卡同一套) */
-function moveTexts(cmd: Cmd, r: Row | null, pair: EnginePair | undefined, ally?: string) {
+/** 有威力的招打中了卻是 0 (2026-12-12 使用者看 d45622ee: 爆裂拳打了 15 下全是 0, 畫面上什麼都沒寫):
+ *  道館戰的每一輪規則 (「僅限一般屬性或效果絕佳」「特殊傷害0」…) 寫出來; 不是道館戰 / 找不到那一條就寫「打不出傷害」 */
+export function zeroRules(rules: readonly string[] | undefined): string | null {
+  const hit = (rules ?? []).filter((x) => /傷害\s*0|不會受到|僅限|無效/.test(x));
+  return hit.length ? hit.join("、") : null;
+}
+
+function moveTexts(cmd: Cmd, r: Row | null, pair: EnginePair | undefined, ally?: string, zeroWhy?: string | null) {
   const move = cmd.sync ? null : pair?.moves.find((m) => m.moveId === cmd.moveId);
   const name = cmd.sync ? pair?.sync.name || "拍招" : move?.name ?? `招式 ${cmd.moveId ?? "?"}`;
   const orders = [
@@ -505,10 +543,18 @@ function moveTexts(cmd: Cmd, r: Row | null, pair: EnginePair | undefined, ally?:
   const fx = r?.fx ?? [];
   // 麻痺不能動的那一招引擎記 miss: 不再寫「沒打中」, 後面的麻痺圖 + 沒動已經講了原因 (跟 mango 的匯出圖卡同一套)
   const bad = r?.skip ?? (r?.miss && !cmd.paraSkip ? "沒打中" : r?.late ? "超時" : null);
+  // 有威力、打中了、還是 0 → 講原因 (規則擋掉)
+  const zero = !!r && !bad && !cmd.paraSkip && !cmd.sync && (move?.power ?? 0) > 0 && !(r.dmg > 0);
   const meta =
-    bad || r?.defer || orders.length > 0 || fx.length > 0 ? (
+    bad || zero || r?.defer || orders.length > 0 || fx.length > 0 ? (
       <>
         {bad && <span className="font-medium text-destructive dark:text-red-400">{bad}</span>}
+        {zero && (
+          <span className="inline-flex min-w-0 items-center gap-0.5 font-medium text-destructive dark:text-red-400" title={`傷害 0: ${zeroWhy ?? "這一招在這一關打不出傷害"}`}>
+            <Ban className="size-3 shrink-0" aria-hidden />
+            <span className="truncate">{zeroWhy ?? "打不出傷害"}</span>
+          </span>
+        )}
         {r?.defer && <span className="text-amber-800 dark:text-amber-300">{r.defer}</span>}
         {fx.map((f, k) => (
           <FxMark key={`fx${k}`} f={f} />
@@ -521,20 +567,18 @@ function moveTexts(cmd: Cmd, r: Row | null, pair: EnginePair | undefined, ally?:
   return { name, meta };
 }
 
-/** 傷害: 數字 + 底下一條 (= 佔這一份軸最痛那一招的幾成; 拍招金色); 有區間 = 骰子, 區間在 title */
+/** 傷害: 區間 (低–高, 沒有亂數才是單值) + 底下一條 (= 照中間值, 佔這一份軸最痛那一招的幾成; 拍招金色)
+ *  2026-12-12 使用者:「傷害要是區間 區間 怎麼又不見了呢」—— 收著的這一列就要看得到區間, 不要只寫平均 */
 function Dmg({ r, sync, max, stale }: { r: Row | null; sync: boolean; max: number; stale: boolean }) {
   if (!r || !(r.dmg > 0)) return <span />;
   const k = max > 0 ? Math.max(0.04, Math.min(1, r.dmg / max)) : 0;
-  const range = r.lo != null && r.hi != null && r.hi !== r.lo;
+  const [lo, hi] = rowRange(r);
   return (
     <span
-      className={cn("flex w-[4.25rem] flex-col items-end self-center tabular-nums transition-opacity duration-200 lg:w-28", stale && "opacity-40")}
-      title={range ? `平均 ${wan(r.dmg)}\n照機率會落在 ${wan(r.lo)}–${wan(r.hi)}` : undefined}
+      className={cn("flex w-[5.25rem] flex-col items-end self-center tabular-nums transition-opacity duration-200 lg:w-28", stale && "opacity-40")}
+      title={`平均 ${wan(r.dmg)}`}
     >
-      <span className="flex items-center gap-1 text-sm font-semibold leading-5">
-        {range && <Dices className="size-3 text-(--ax-faint)" aria-label="隨機" />}
-        {wan(r.dmg)}
-      </span>
+      <span className="whitespace-nowrap text-[13px] font-semibold leading-5 lg:text-sm">{wanRange(lo, hi)}</span>
       <span className="mt-[3px] block h-[3px] w-full">
         <span
           className={cn("block h-full origin-right rounded-full transition-transform duration-500 ease-(--ax-ease) motion-reduce:transition-none", sync ? "bg-(--ax-sync)" : "bg-foreground/45")}
@@ -548,12 +592,12 @@ function Dmg({ r, sync, max, stale }: { r: Row | null; sync: boolean; max: numbe
 /** 我方的一招: 遊戲時間 / 頭像 / 招式 + 旁邊那一行 / 傷害
  *  toggles = 這一招的開關 (隨機的 + 跟引擎不一樣的效果), 跟場地 / 指令排在同一行 —— 2026-12-12 起不再另起一行 */
 function MoveLine({
-  cmd, r, pair, rec, ally, limit, stale, open, maxDmg, toggles, onClick,
+  cmd, r, pair, rec, ally, zeroWhy, limit, stale, open, maxDmg, toggles, onClick,
 }: {
-  cmd: Cmd; r: Row | null; pair: EnginePair | undefined; rec: ClientPairRecord | undefined; ally?: string;
+  cmd: Cmd; r: Row | null; pair: EnginePair | undefined; rec: ClientPairRecord | undefined; ally?: string; zeroWhy?: string | null;
   limit: number; stale: boolean; open: boolean; maxDmg: number; toggles: React.ReactNode[]; onClick: () => void;
 }) {
-  const { name, meta } = moveTexts(cmd, r, pair, ally);
+  const { name, meta } = moveTexts(cmd, r, pair, ally, zeroWhy);
   return (
     <div
       role="button"
@@ -569,7 +613,7 @@ function MoveLine({
       )}
     >
       <span className="text-right text-[11px] tabular-nums text-(--ax-faint)">{clockS(limit, r?.t ?? null)}</span>
-      <PairFace rec={rec} className={cn("size-7 rounded-full lg:size-8", cmd.sync && "ring-2 ring-(--ax-sync) ring-offset-[1.5px] ring-offset-background")} />
+      <PairFace rec={rec} className={cn("size-8 lg:size-9", cmd.sync && "ring-2 ring-(--ax-sync) ring-offset-1 ring-offset-background")} />
       <span className="min-w-0">
         <span className="flex items-center gap-1.5 text-sm leading-5">
           {cmd.sync && <SyncMark />}
@@ -649,6 +693,45 @@ function nearMiss(ws: EffectWindow[] | undefined, hit: number): { gap: number; l
   return best;
 }
 
+/** 連續的敵方行動 = 一條: 時間 | 菱形 | 「對手 N 動」+ 名字一行 (拍招粗體、沒動 = 圖、改過的琥珀點) | 展開鈕; 點開 = 底下一列一列 (FoeLine) */
+function FoeGroup({ items, limit, pos, edits, children }: {
+  items: Extract<Item, { kind: "foe" }>[]; limit: number; pos: boolean; edits: EnemyEdit[]; children: React.ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  const edited = items.some((x) => x.enemy && edits.some((e) => e.foe === x.enemy!.foe && e.n === x.enemy!.n));
+  return (
+    <li className={cn("rounded-xl transition-colors duration-150", open && "bg-(--ax-fill)")}>
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        title={open ? "收起來" : "對手這幾動 —— 點開一列一列看 / 改"}
+        className={cn(GRID, "group/fg w-full rounded-xl px-2 py-[5px] text-left text-xs hover:bg-(--ax-fill)")}
+      >
+        <span className="text-right text-[11px] tabular-nums text-(--ax-faint)">{clockS(limit, items[0]!.t)}</span>
+        <FoeTick />
+        <span className="flex min-w-0 items-center gap-2">
+          <span className="shrink-0 tabular-nums text-(--ax-sub)">對手 {items.length} 動</span>
+          <span className="flex min-w-0 items-center gap-1.5 overflow-hidden whitespace-nowrap text-(--ax-foe)">
+            {items.map((x) => (
+              <span key={x.key} className="inline-flex shrink-0 items-center gap-0.5">
+                {pos && <span className="text-[10px] text-(--ax-faint)">{FOE_POS[x.foe] ?? x.foe}</span>}
+                {x.skipped ? <Named name={x.skipped} size={14} /> : <span className={x.sync ? "font-semibold" : "opacity-80"}>{x.name}</span>}
+              </span>
+            ))}
+          </span>
+          {edited && <span className="size-1.5 shrink-0 rounded-full bg-amber-500" aria-label="改過" />}
+          <span className="h-px min-w-3 flex-1 bg-(--ax-line)" />
+        </span>
+        <span className="grid w-4 place-items-center">
+          <ChevronDown className={cn("size-3.5 text-(--ax-faint) transition-transform duration-200 ease-(--ax-ease) group-hover/fg:text-foreground", open && "rotate-180")} />
+        </span>
+      </button>
+      {open && <ol className="animate-fade-in pb-1">{children}</ol>}
+    </li>
+  );
+}
+
 /** 敵方那一列在頭像那一欄的記號: 磚紅的小菱形 */
 function FoeTick() {
   return (
@@ -694,8 +777,7 @@ function FoeLine({
         <span className="flex min-w-0 items-center gap-2">
           {label && <span className="shrink-0 text-(--ax-sub)">{label}</span>}
           {it.skipped ? (
-            <span className="inline-flex shrink-0 items-center gap-1 text-(--ax-sub)" title={`${it.skipped}沒動 (隨機)`}>
-              <Dices className="size-3 shrink-0" aria-label="隨機" />
+            <span className="inline-flex shrink-0 items-center gap-1 text-(--ax-sub)" title={`${it.skipped}沒動`}>
               <Named name={it.skipped} />
               沒動
             </span>
@@ -731,9 +813,10 @@ function FoeLine({
 
 /** 選中那一招的細節: (桌機 panel = 右邊那一塊, 上面多一個標題) 效果 · 隨機 (只列這一招真的可能的) · 時機 · 打誰 / 給誰 · 詳細 (收著) · 往前 / 往後 / 刪 */
 function RowDetail({
-  panel, i, n, cmd, r, pair, rec, limit, team, nFoes, downFoes, random, editable, offKeys, userSpans, effects, onDoc, onSel,
+  panel, i, n, cmd, r, pair, rec, limit, team, nFoes, downFoes, random, editable, offKeys, userSpans, effects, zeroWhy, onDoc, onSel,
 }: {
   panel: boolean; i: number; n: number; cmd: Cmd; r: Row | null; pair: EnginePair | undefined; rec: ClientPairRecord | undefined; limit: number;
+  zeroWhy?: string | null;
   team: string[]; nFoes: number; downFoes: number[];
   /** 隨機的開關 (機率效果 / 麻痺; 要害在這裡是三段切換) */
   random: React.ReactNode[];
@@ -750,8 +833,7 @@ function RowDetail({
   // 打誰: 開場就倒下的那隻 (道館戰接力) 不給選; 已經選了的照樣列 (才改得回來)
   const targets = Array.from({ length: nFoes }, (_, f) => f).filter((f) => !downFoes.includes(f) || (cmd.target ?? 0) === f);
   const who = team[cmd.actor] ?? "";
-  const { name, meta } = moveTexts(cmd, r, pair);
-  const range = r && r.dmg > 0 && r.lo != null && r.hi != null && r.hi !== r.lo;
+  const { name, meta } = moveTexts(cmd, r, pair, undefined, zeroWhy);
   const actions = editable && (
     <span className={cn("flex shrink-0 items-center gap-0.5", !panel && "-ml-1.5 w-full")}>
       <button type="button" className={iconBtn} title="往前" aria-label="往前" disabled={i === 0} onClick={() => { onDoc((d) => moveCmd(d, i, i - 1)); onSel(i - 1); }}>
@@ -770,37 +852,23 @@ function RowDetail({
     <div className={cn(panel ? "ax-swap-in flex h-full flex-col px-5 pb-2 pt-3" : "animate-fade-in space-y-2 px-2 pb-3 pt-1 pl-[4.75rem] text-sm")}>
       {panel && (
         <header className="mb-2.5 flex shrink-0 items-center gap-3">
-          <PairFace rec={rec} className={cn("size-9 rounded-full", cmd.sync && "ring-2 ring-(--ax-sync) ring-offset-2 ring-offset-background")} />
+          <PairFace rec={rec} className={cn("size-10", cmd.sync && "ring-2 ring-(--ax-sync) ring-offset-2 ring-offset-background")} />
           <div className="min-w-0 flex-1">
             <p className="flex items-center gap-1.5 text-[15px] font-semibold leading-5">
               {cmd.sync && <SyncMark />}
               <span className="truncate" title={name}>{name}</span>
-              {r && r.dmg > 0 && <span className="ml-auto shrink-0 pl-2 tabular-nums">{wan(r.dmg)}</span>}
+              {r && r.dmg > 0 && <span className="ml-auto shrink-0 whitespace-nowrap pl-2 tabular-nums">{wanRange(...rowRange(r))}</span>}
             </p>
             <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] leading-4 text-(--ax-sub)">
               <span className="tabular-nums">{clockS(limit, r?.t ?? null)}</span>
               <span>{who}</span>
-              {range && (
-                <span className="inline-flex items-center gap-0.5 tabular-nums" title="照機率會落在的範圍">
-                  <Dices className="size-3" aria-label="隨機" />
-                  {wan(r!.lo)}–{wan(r!.hi)}
-                </span>
-              )}
               {meta}
             </p>
           </div>
           {actions && <span className="-mr-2 border-l border-(--ax-line) pl-1.5">{actions}</span>}
         </header>
       )}
-      {!panel && range && (
-        <Section label="傷害">
-          <span className="inline-flex items-center gap-1 text-xs tabular-nums text-(--ax-sub)">
-            <Dices className="size-3" aria-label="隨機" />
-            {wan(r!.lo)}–{wan(r!.hi)}
-          </span>
-        </Section>
-      )}
-      <div className={cn(panel ? "-mx-1 min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain px-1 pb-2" : "space-y-2")}>
+      <div className={cn(panel ? "scroll-fade -mx-1 min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain px-1 pb-2" : "space-y-2")}>
         {/* 沒有任何效果 = 整段不畫 (原本寫一個「沒有」) */}
         <Section label="效果" className="[&:not(:has(button))]:hidden">{effects}</Section>
         {(showCrit || random.length > 0) && (

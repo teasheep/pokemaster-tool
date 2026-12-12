@@ -9,7 +9,7 @@
 //   2026-12-12 (第二輪, 使用者:「上面不重要的內容可以縮很小 放著就好」): 桌機那一條縮成兩行小字 —— 頭像 + 名字 (迎擊 / 石盤 ⚠ 在名字後面) / 練度圖 + 潛能 / 石盤能量
 //   2026-12-12 (使用者:「AI 味很重」): 三格不再各墊一塊底色, 改用細線隔開; 頭像 = 訓練家胸像 (圓);
 //     「打了全隊幾成」桌機搬到右邊中間 (沒選招式時), 這一條只留設定 —— 手機的 modal 照舊列在每一對底下
-import { Download, Plus, TriangleAlert } from "lucide-react";
+import { CircleDashed, Download, Plus, TriangleAlert } from "lucide-react";
 
 import type { AxisPair } from "@/lib/axis/doc";
 import type { EnginePair, GearSet, GridIssue, PotentialGroup, PotentialOpt } from "@/lib/axis/engine-types";
@@ -87,7 +87,7 @@ export function TeamPanel({ team, catalogById, enginePairs, editable, importing,
       {editable && team.length > 0 && (
         <button
           type="button"
-          disabled={!enginePairs || importing}
+          disabled={importing}
           onClick={onImport}
           title="帶入我的練度 (照我在「拍組」頁記的寶數 / 星數 / 等級 / 石盤 / EX 體系 / 潛能)"
           aria-label="帶入我的練度"
@@ -116,8 +116,8 @@ function PairChip({ k, p, rec, e, common, general, orders, gridIssues, editable,
   const issue = gridIssues?.find((g) => g.actor === k);
   return (
     <div className="group/pc flex min-w-0 items-center gap-2">
-      <button type="button" onClick={() => onOpenPair(k)} title={`${e?.name ?? rec?.trainerNameZh ?? p.id} —— 練度 / 石盤 / 潛能`} className="shrink-0 rounded-full transition-transform duration-150 hover:scale-105 active:scale-95">
-        <PairFace rec={rec} className="size-9 rounded-full" />
+      <button type="button" onClick={() => onOpenPair(k)} title={`${e?.name ?? rec?.trainerNameZh ?? p.id} —— 練度 / 石盤 / 潛能`} className="shrink-0 rounded-[18%] transition-transform duration-150 hover:scale-105 active:scale-95">
+        <PairFace rec={rec} rarity={st?.currentRarity} className="size-10" />
       </button>
       <div className="min-w-0 flex-1">
         <div className="flex h-[18px] min-w-0 items-center gap-1.5">
@@ -143,11 +143,21 @@ function PairChip({ k, p, rec, e, common, general, orders, gridIssues, editable,
           )}
         </div>
         <div className="mt-1 flex h-5 min-w-0 items-center gap-1 overflow-hidden">
+          {!p.state && <DefaultMark />}
           <StateIcons st={st} rec={rec} className="mt-0 h-4 shrink-0 gap-1 [&_[data-slot=badge]]:h-4 [&_[data-slot=badge]]:px-1 [&_[data-slot=badge]]:text-[10px] [&_img]:max-h-3.5 [&>span]:text-[10px]" />
           {rec && <PairSpecs compact rec={rec} axis={p} eng={e} common={common} general={general} onOpen={(tab) => onOpenPair(k, tab)} />}
         </div>
       </div>
     </div>
+  );
+}
+
+/** 這一對的練度還是引擎預設 (= 最高練度; 沒設過也沒帶入) —— 不標的話「最高」跟「我的練度」看起來一模一樣 (2026-12-12 使用者:「帶入我的練度以後 其實還是會跳成最高練度」) */
+function DefaultMark() {
+  return (
+    <span className="inline-flex shrink-0 text-(--ax-faint)" title="練度照預設 (最高練度) —— 按「帶入我的練度」或點頭像自己設" aria-label="練度照預設">
+      <CircleDashed className="size-3.5" />
+    </span>
   );
 }
 
@@ -163,9 +173,12 @@ function PairCell({
         title={`${e?.name ?? rec?.trainerNameZh ?? p.id} —— 練度 / 石盤 / 潛能 / 裝備`}
         className="-mx-1.5 flex w-[calc(100%+0.75rem)] min-w-0 items-center gap-2.5 rounded-xl p-1.5 text-left transition-colors duration-150 hover:bg-(--ax-fill)"
       >
-        <PairFace rec={rec} className="size-10 rounded-full" />
+        <PairFace rec={rec} rarity={st?.currentRarity} className="size-11" />
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-semibold leading-tight">{pairShortName(rec, e?.name, k)}</span>
+          <span className="flex min-w-0 items-center gap-1">
+            <span className="truncate text-sm font-semibold leading-tight">{pairShortName(rec, e?.name, k)}</span>
+            {!p.state && <DefaultMark />}
+          </span>
           <StateIcons st={st} rec={rec} />
         </span>
       </button>

@@ -2,19 +2,18 @@
 
 // 排軸工具 · 裝備 = 整隊一套三件 (遊戲規則: 一隊共用 手繩 / 領巾 / 胸針; lib/axis/gear-set.ts)
 //   2026-12-12 使用者:「裝備一隊只能裝一組 這種最基本的遊戲規則你都沒搞清楚」—— 12/11 那版每一對各自一套是錯的, 整個換掉
-//   一件一列: 左邊那一件的圖 (一般裝備 = 角落的屬性圖示, 技能裝備 = 詞條數的紅點, 沒穿 = 虛線框);
+//   一件一列: 左邊那一件的圖 (一般裝備 = 遊戲裡那個屬性的那一件 (typeGearIcon), 技能裝備 = 詞條數的點, 沒穿 = 虛線框);
 //   右邊: 一般 / 技能 / 不穿 → 一般 = 屬性 + 白值, 技能 = 主題 / 白值 / 詞條 (skill-gear.tsx);
 //   最下面三個小頭像 = 這一件對三對各是全吃 / 白值一半 (屬性不同) / 不生效 (主題不符) —— 引擎也是逐對這樣判斷 (gear.js resolveGear)
 //   預設 (沒改過) = 三件弱點屬性的一般裝備 ★3 (遊戲裡大部分人會穿的); 選回預設 = 存 undefined, 不算改過
 import { useState } from "react";
 import { Ban, RotateCcw } from "lucide-react";
 
-import { TypeIcon } from "@/components/sync-pair-badges";
 import { DialogTitle } from "@/components/ui/dialog";
 import { ALL_TYPES, TYPE_LABELS } from "@/data/sync-pairs";
 import type { GearMeta, GearPiece, GearSet, GearSlot, SkillPiece } from "@/lib/axis/engine-types";
 import { defaultGearSet, pieceEffect, SET_SLOTS, sameGearSet, typePieceStats, type PieceEffect } from "@/lib/axis/gear-set";
-import { GEAR_ICON, GEAR_SLOT_ZH, GEAR_STAT_ZH } from "@/lib/axis/skill-gear";
+import { GEAR_ICON, GEAR_SLOT_ZH, GEAR_STAT_ZH, typeGearIcon } from "@/lib/axis/skill-gear";
 import { cn } from "@/lib/utils";
 import { AxisDialog } from "../dialog";
 import { segItem, segTrack } from "../ui";
@@ -25,7 +24,7 @@ export type { GearPairInfo };
 
 const EFFECT_ZH: Record<PieceEffect, string> = { full: "全部生效", half: "屬性不同, 白值一半", off: "主題不符, 不生效", none: "沒穿" };
 
-/** 這一件的圖: 一般 = 灰階的那一件 + 角落屬性圖示; 技能 = 彩色 + 下面詞條數的紅點; 沒穿 = 虛線框 */
+/** 這一件的圖: 一般 = 遊戲裡那個屬性的那一件 (每個屬性的圖都不一樣, 不加角落圖示); 技能 = 技能裝備的圖 + 下面詞條數的點; 沒穿 = 虛線框 */
 export function PieceArt({ slot, piece, size = "md", className }: { slot: GearSlot; piece: GearPiece | null; size?: "sm" | "md"; className?: string }) {
   const ty = piece?.kind === "type" ? typeOfId(piece.type) : null;
   const n = piece?.kind === "skill" ? piece.skills?.length ?? 0 : 0;
@@ -33,9 +32,8 @@ export function PieceArt({ slot, piece, size = "md", className }: { slot: GearSl
   return (
     <span className={cn("relative grid shrink-0 place-items-center", box, piece ? "bg-(--ax-fill-2)" : "ring-1 ring-dashed ring-border ring-inset", className)}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={GEAR_ICON[slot]} alt="" draggable={false}
-        className={cn(size === "sm" ? "size-6" : "size-9", !piece && "opacity-25 grayscale", piece?.kind === "type" && "opacity-55 grayscale")} />
-      {ty && <TypeIcon type={ty} className={cn("absolute drop-shadow-sm", size === "sm" ? "-bottom-0.5 -right-0.5 size-3.5" : "-bottom-1 -right-1 size-5")} />}
+      <img src={ty ? typeGearIcon(ty, slot) : GEAR_ICON[slot]} alt="" draggable={false}
+        className={cn(size === "sm" ? "size-6" : "size-9", !piece && "opacity-25 grayscale")} />
       {n > 0 && (
         <span className={cn("absolute inset-x-0 flex justify-center gap-px", size === "sm" ? "-bottom-1" : "-bottom-1.5")} aria-label={`${n} 個詞條`}>
           {Array.from({ length: n }, (_, i) => <span key={i} className={cn("rounded-full bg-foreground/55 ring-1 ring-background", size === "sm" ? "size-1" : "size-1.5")} />)}
@@ -85,9 +83,9 @@ function EffectFaces({ piece, pairs, themesReady }: { piece: GearPiece | null; p
             {p.face ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={p.face} alt="" draggable={false}
-                className={cn("size-7 rounded-full object-cover object-top transition-[opacity,filter] duration-300", e === "off" && !pending && "opacity-35 grayscale", e === "half" && "opacity-70")} />
+                className={cn("size-7 rounded-[7px] object-cover object-top transition-[opacity,filter] duration-300", e === "off" && !pending && "opacity-35 grayscale", e === "half" && "opacity-70")} />
             ) : (
-              <span className="block size-7 rounded-full bg-(--ax-fill-2)" />
+              <span className="block size-7 rounded-[7px] bg-(--ax-fill-2)" />
             )}
             {!pending && e === "half" && (
               <span className="absolute -bottom-1 -right-1 grid h-3.5 min-w-3.5 place-items-center rounded-full bg-amber-500 px-0.5 text-[9px] font-bold leading-none text-white ring-2 ring-background">½</span>
@@ -226,7 +224,8 @@ function TypePiece({ slot, piece, pairs, editable, onChange }: {
       <div className="flex flex-wrap items-center gap-1.5">
         <button type="button" disabled={!editable} onClick={() => setOpen((o) => !o)} aria-expanded={open}
           className={cn("inline-flex h-8 items-center gap-1.5 rounded-lg bg-(--ax-fill-2) pl-1.5 pr-2.5 text-sm font-medium transition-colors pointer-coarse:h-10", editable && "hover:bg-(--ax-fill-3)")}>
-          {t && <TypeIcon type={t} className="size-5" />}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {t && <img src={typeGearIcon(t, slot)} alt="" draggable={false} className="size-6" />}
           {t ? TYPE_LABELS[t] : "?"}
           <span className="text-[11px] font-normal text-(--ax-sub)">★3</span>
         </button>
@@ -253,7 +252,8 @@ function TypePiece({ slot, piece, pairs, editable, onChange }: {
                   piece.type === ty && "bg-foreground/10 ring-1 ring-inset ring-foreground/40",
                   !mine && piece.type !== ty && "opacity-45",
                 )}>
-                <TypeIcon type={name} className="size-5" />
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={typeGearIcon(name, slot)} alt="" draggable={false} className="size-7" />
                 {mine && <span className="absolute bottom-0.5 size-1 rounded-full bg-foreground/60" aria-label="隊裡有這個屬性" />}
               </button>
             );

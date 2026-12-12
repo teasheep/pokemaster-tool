@@ -60,6 +60,9 @@ function Spec({ title, onClick, children, compact }: { title: string; onClick: (
 }
 
 /** 「帶入我的練度」: 照我在「拍組」頁記的寶數 / 星數 / 等級 / 石盤 / EX 體系 / 潛能, 一次改三對 (排軸頁的出招鍵與這裡共用) */
+/** 收藏的等級沒設定 (Lv1) / 引擎還沒回來時的等級: 照 Lv200 (引擎的預設也是這個) */
+const DEFAULT_STATE = { level: 200, bonusLevel: 5, currentRarity: 5, exRoleEnabled: false };
+
 export function useImportMine({ team, enginePairs, byId, common, general, onPair }: {
   team: AxisPair[];
   /** 跟 team 對得上的引擎資料; 還在讀 = null */
@@ -70,29 +73,43 @@ export function useImportMine({ team, enginePairs, byId, common, general, onPair
   onPair: (k: number, patch: Partial<Omit<AxisPair, "id">>) => void;
 }) {
   const [importing, setImporting] = useState(false);
+  // 2026-12-12 使用者:「帶入我的練度以後 其實還是會跳成最高練度」(軸 d45622ee: 兩對都是 state null, 收藏裡明明有 寶3 / 超覺醒5)
+  //   前科 1: 引擎資料還在讀 (換了拍組、還沒算回來) 時按下去 = 靜靜 return, 畫面什麼都沒發生, 練度照舊是引擎預設 (= 最高)
+  //           → 不再等引擎: 練度只要收藏 + 圖鑑就算得出來; 潛能要引擎的清單, 引擎還沒回來就先不帶潛能 (照講)
+  //   前科 2: 收藏的等級沒設定 (Lv1) 時照引擎預設 Lv200, 一個字都沒講 → 看起來就是「還是最高」; 現在 toast 講出來是哪幾對
   async function importMine() {
-    if (!enginePairs || !team.length) return;
+    if (!team.length) return;
     setImporting(true);
     try {
       const mine = await readMyCollection(team.map((p) => p.id));
       const missing: string[] = [];
+      const noLevel: string[] = [];
+      let noPot = false;
       let n = 0;
       team.forEach((p, k) => {
         const rec = byId.get(p.id);
-        const eng = enginePairs[k]!;
+        const eng = enginePairs?.[k] ?? null;
         const e = mine.get(p.id);
-        const st = e && rec ? stateFromCollection(e, rec, eng.state) : null;
+        const name = rec ? pairName(rec) : p.id;
+        const st = e && rec ? stateFromCollection(e, rec, eng?.state ?? DEFAULT_STATE) : null;
         if (!e || !st) {
-          missing.push(rec ? pairName(rec) : p.id);
+          missing.push(name);
           return;
         }
-        const known = new Set(potentialIndex(common, eng.special, general).keys());
-        const pot = potentialFromCollection(e.luckySkills, eng.potential, known);
+        if (!(e.level > 1)) noLevel.push(name);
+        let pot: number | undefined;
+        if (eng) pot = potentialFromCollection(e.luckySkills, eng.potential, new Set(potentialIndex(common, eng.special, general).keys()));
+        else if (e.luckySkills.length) noPot = true;
         onPair(k, { state: st, ...(pot !== undefined ? { potential: pot } : {}) });
         n++;
       });
-      if (n) toast.success(`帶入 ${n} 對的練度`, missing.length ? { description: `收藏裡沒有：${missing.join("、")}` } : undefined);
-      else toast.info("收藏裡沒有這幾對");
+      const notes = [
+        missing.length ? `收藏裡沒有 (照預設練度)：${missing.join("、")}` : "",
+        noLevel.length ? `收藏沒設等級 (照 Lv${DEFAULT_STATE.level})：${noLevel.join("、")}` : "",
+        noPot ? "潛能等算完再按一次才帶得進來" : "",
+      ].filter(Boolean);
+      if (n) toast.success(`帶入 ${n} 對的練度`, notes.length ? { description: notes.join("\n") } : undefined);
+      else toast.info("收藏裡沒有這幾對", { description: "練度照預設 (最高練度); 先到「拍組」把有的點亮" });
     } catch (e) {
       const msg = e instanceof Error ? e.message : "";
       toast.error("帶入失敗", { description: /[一-鿿]/.test(msg) ? msg : "網路或連線問題, 請再試一次" });

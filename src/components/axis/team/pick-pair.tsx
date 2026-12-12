@@ -222,7 +222,7 @@ function Picker({
           )}
         </div>
         {/* 屬性: 一排圖 + 底下這個屬性有幾對 (手機橫捲); 弱點那一顆右上角一個點; 0 對的淡掉 */}
-        <div className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none]">
+        <div className="scroll-fade-x -mx-4 overflow-x-auto px-4">
           <div className="flex w-max gap-0.5 sm:w-auto sm:flex-wrap">
             <button
               type="button"
@@ -259,7 +259,7 @@ function Picker({
             })}
           </div>
         </div>
-        <div className="-mx-4 flex gap-1 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
+        <div className="scroll-fade-x -mx-4 flex gap-1 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
           {ROLES.map((r) => (
             <button key={r} type="button" aria-pressed={role === r} onClick={() => setRole((x) => (x === r ? null : r))} className={cn(chip(role === r), "shrink-0 pl-1.5")}>
               {/* eslint-disable-next-line @next/next/no-img-element */}

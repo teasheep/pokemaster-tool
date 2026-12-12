@@ -163,7 +163,7 @@ function PairFaces({ pairs }: { pairs: GearPairInfo[] }) {
       {pairs.map((p) =>
         p.face ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img key={p.key} src={p.face} alt="" className="size-5 rounded-full object-cover object-top ring-2 ring-background" draggable={false} />
+          <img key={p.key} src={p.face} alt="" className="size-5 rounded-[5px] object-cover object-top ring-2 ring-background" draggable={false} />
         ) : (
           <span key={p.key} className="size-5 rounded-full bg-muted-foreground/30 ring-2 ring-background" />
         ),
@@ -224,7 +224,7 @@ function TagPicker({ tags, pairs, value, slot, onChange, onClose }: {
   const toggle = (id: number) => onChange(value.includes(id) ? value.filter((x) => x !== id) : value.length >= GEAR_MAX.tags ? value : [...value, id]);
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="scroll-fade max-h-[85dvh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{GEAR_SLOT_ZH[slot]}的主題</DialogTitle>
           <DialogDescription>最多 3 個 · 小頭像 = 隊裡有這個主題的拍組 (有一個相符, 這一件對那一對就生效)</DialogDescription>
@@ -307,7 +307,7 @@ function SkillPicker({ skills, slot, value, onPick, onClose }: {
             <span className="ml-auto text-xs tabular-nums text-(--ax-sub)">{list.length} 個</span>
           </div>
         </div>
-        <ul className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1" aria-label="詞條">
+        <ul className="scroll-fade -mx-1 min-h-0 flex-1 overflow-y-auto px-1" aria-label="詞條">
           {value != null && (
             <li>
               <button type="button" onClick={() => onPick(null)} className="flex w-full items-center gap-1.5 rounded-lg px-2.5 py-2 text-left text-sm text-(--ax-sub) hover:bg-(--ax-fill-2)">

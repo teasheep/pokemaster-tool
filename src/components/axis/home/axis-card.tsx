@@ -25,18 +25,18 @@ import type { AxisCardData } from "./card-data";
 const VIS_ICON: Record<AxisVisibility, typeof Lock> = { private: Lock, gym: Users, link: Link2 };
 const FORK_HINT = "複製一份變成自己的";
 
-/** 三對: 訓練家胸像 (跟排軸頁同一個頭像) + 右下角寶數 (超覺醒 = 琥珀); 練度沒改過 (= 引擎預設) 不標 */
+/** 三對: 整組拍組的卡面 (跟排軸頁同一個 PairFace) + 右下角寶數 (超覺醒 = 琥珀); 練度沒改過 (= 引擎預設) 不標 */
 export function AxisFaces({ faces, byId, className }: { faces: AxisCardData["faces"]; byId: Map<string, ClientPairRecord>; className?: string }) {
   return (
     <span className={cn("flex shrink-0 items-center gap-1", className)}>
       {[0, 1, 2].map((k) => {
         const f = faces[k];
-        if (!f) return <span key={k} className="size-8 rounded-full border border-dashed border-foreground/15 sm:size-9" />;
+        if (!f) return <span key={k} className="size-9 rounded-[18%] border border-dashed border-foreground/15 sm:size-10" />;
         const rec = byId.get(f.pairId);
         const g = f.grade;
         return (
           <span key={k} className="relative" title={[rec ? pairName(rec) : f.pairId, g != null ? GRADE_LABELS[g] : ""].filter(Boolean).join(" · ")}>
-            <PairFace rec={rec} className="size-8 rounded-full sm:size-9" />
+            <PairFace rec={rec} className="size-9 sm:size-10" />
             {g != null && g > 0 && (
               <span
                 className={cn(

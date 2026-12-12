@@ -223,7 +223,7 @@ export function StagePicker({
               <PeriodRow p={period} today={today} active trailing={<ChevronDown className={cn("size-4 shrink-0 text-(--ax-sub) transition-transform", listOpen && "rotate-180")} />} />
             </button>
             {listOpen ? (
-              <div role="listbox" aria-label="期別" className="max-h-[45dvh] space-y-1.5 overflow-y-auto rounded-xl border bg-(--ax-fill) p-1.5">
+              <div role="listbox" aria-label="期別" className="scroll-fade max-h-[45dvh] space-y-1.5 overflow-y-auto rounded-xl border bg-(--ax-fill) p-1.5">
                 {periods.map((p) => (
                   <button key={p.id} type="button" role="option" aria-selected={p.id === period.id} onClick={() => choosePeriod(p)} className="block w-full rounded-xl text-left">
                     <PeriodRow p={p} today={today} active={p.id === period.id} />

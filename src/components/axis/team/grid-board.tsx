@@ -137,7 +137,7 @@ export function GridBoardView({ cells, picked, bonusLevel, cap, editable, onChan
         ) : null}
       </div>
 
-      <div ref={scrollRef} className="overflow-x-auto overscroll-x-contain">
+      <div ref={scrollRef} className="scroll-fade-x overflow-x-auto overscroll-x-contain">
       <svg viewBox={`${minX} ${minY} ${maxX - minX} ${maxY - minY}`} role="img" aria-label="拍檔石盤"
         className="mx-auto block h-auto w-full touch-manipulation select-none pointer-coarse:min-w-(--grid-min)"
         style={{ maxWidth: Math.round(maxX - minX), "--grid-min": `${Math.round((maxX - minX) * MIN_TOUCH_SCALE)}px` } as CSSProperties}>

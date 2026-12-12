@@ -374,3 +374,39 @@
     filter: drop-shadow(0 0 4px oklch(0.8 0.15 78 / 0.55));
   }
 }
+/* 排軸頁自己捲的區塊: 不畫粗的捲軸條, 用上下緣淡出提示「還有」
+   (2026-12-12 使用者:「頁面滾輪的UI要有質感一點 盡量不要用這種粗粗的條 可以靠陰影引導使用者下拉就好」)
+   捲離頂端 → 上緣才淡出; 捲到底 → 下緣的淡出消失 —— scroll-driven animation, 不用 JS, 也不用知道內容多高
+   淡出是 mask (內容淡掉, 底下的頁面格紋照樣看得到), 跟顏色無關 → 亮 / 暗色同一套
+   捲軸: 細、平常透明, 滑過去才淡淡出現; 觸控 / 鍵盤 / 滾輪照常
+   黏在上面的欄名 (出招列表): 用 --ax-fade-inset 讓淡出從欄名下面開始, 欄名本身不淡
+   不支援 animation-timeline 的瀏覽器 (Firefox): 沒有淡出, 只剩細捲軸 (不會蓋掉內容) */
+@property --ax-fade-t { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --ax-fade-b { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --ax-fade-l { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --ax-fade-r { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@keyframes ax-fade-t { to { --ax-fade-t: 32px; } }
+@keyframes ax-fade-b { from { --ax-fade-b: 32px; } to { --ax-fade-b: 0px; } }
+@keyframes ax-fade-l { to { --ax-fade-l: 24px; } }
+@keyframes ax-fade-r { from { --ax-fade-r: 24px; } to { --ax-fade-r: 0px; } }
+@utility scroll-fade {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  &:hover { scrollbar-color: color-mix(in oklch, var(--foreground) 20%, transparent) transparent; }
+  @supports (animation-timeline: scroll()) {
+    mask-image: linear-gradient(to bottom, #000 var(--ax-fade-inset, 0px), transparent var(--ax-fade-inset, 0px), #000 calc(var(--ax-fade-inset, 0px) + var(--ax-fade-t)), #000 calc(100% - var(--ax-fade-b)), transparent);
+    animation: ax-fade-t linear both, ax-fade-b linear both;
+    animation-timeline: scroll(self block), scroll(self block);
+    animation-range: 0 32px, calc(100% - 32px) 100%;
+  }
+}
+/* 橫的 (石盤 / 挑拍組的篩選列) */
+@utility scroll-fade-x {
+  scrollbar-width: none;
+  @supports (animation-timeline: scroll()) {
+    mask-image: linear-gradient(to right, transparent, #000 var(--ax-fade-l), #000 calc(100% - var(--ax-fade-r)), transparent);
+    animation: ax-fade-l linear both, ax-fade-r linear both;
+    animation-timeline: scroll(self inline), scroll(self inline);
+    animation-range: 0 24px, calc(100% - 24px) 100%;
+  }
+}

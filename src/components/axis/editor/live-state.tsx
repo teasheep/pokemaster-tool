@@ -22,7 +22,7 @@ import type { Avail, EffectWindow, EngineResult, GymCarry, StatKey } from "@/lib
 import { ALL_TYPES, TYPE_LABELS } from "@/data/sync-pairs";
 import type { SyncPairType } from "@/lib/supabase/types";
 import { cn } from "@/lib/utils";
-import { wan } from "./format";
+import { wanRange } from "./format";
 import { idOfType } from "../team/team-state";
 import { battleIconSrc, iconFileOf, iconOf, statusIconOf, TOP_NUM, type StatusIcon } from "@/lib/axis/status-icons";
 
@@ -42,8 +42,9 @@ export type StatusItem = {
   /** 滑過去多看到的 (還剩多久) */
   title?: string;
 };
-/** hit = 上一招 (出招鍵前面那一招) 打掉的, prevPct = 打之前的 % —— 「血量變化」 */
-export type FoeHp = { pct: number; fainted: boolean; left: number; full: number; hit: number; prevPct: number };
+/** hit = 上一招 (出招鍵前面那一招) 打掉的, prevPct = 打之前的 % —— 「血量變化」; 條照中間值畫
+ *  hitLo / hitHi / leftLo / leftHi = 傷害亂數的區間 (數字一律寫區間, 使用者 12/12) */
+export type FoeHp = { pct: number; fainted: boolean; left: number; full: number; hit: number; prevPct: number; hitLo: number; hitHi: number; leftLo: number; leftHi: number };
 export type LiveState = {
   /** 戰鬥時間 (ms) */
   t: number;
@@ -200,11 +201,29 @@ export function liveStateAt(
     ? Array.from({ length: n }, (_, f) => {
         const start = g.hpMax[f] ?? 0;
         const full = g.hpFull?.[f] || start;
-        let dealt = 0;
-        for (const r of result.rows.slice(0, at)) dealt += r.per?.[f] ?? 0;
+        // 每一招打這一隻的 中間 / 低 / 高 (引擎沒給 perLo / perHi 的 = 沒有亂數)
+        const of = (r: (typeof result.rows)[number]) => {
+          const m = r.per?.[f] ?? 0;
+          return [m, r.perLo?.[f] ?? m, r.perHi?.[f] ?? m] as const;
+        };
+        let dealt = 0, dLo = 0, dHi = 0;
+        for (const r of result.rows.slice(0, at)) {
+          const [m, a, b] = of(r);
+          dealt += m;
+          dLo += a;
+          dHi += b;
+        }
         const left = Math.max(0, start - dealt);
-        const hit = at > 0 ? Math.min(result.rows[at - 1]?.per?.[f] ?? 0, Math.max(0, start - dealt + (result.rows[at - 1]?.per?.[f] ?? 0))) : 0;
-        return { pct: full > 0 ? left / full : 0, fainted: left <= 0, left, full, hit, prevPct: full > 0 ? (left + hit) / full : 0 };
+        const last = at > 0 ? result.rows[at - 1] : null;
+        const [lm, la, lb] = last ? of(last) : [0, 0, 0];
+        // 打掉的不會超過打之前剩的
+        const hit = last ? Math.min(lm, Math.max(0, start - dealt + lm)) : 0;
+        const hitLo = last ? Math.min(la, Math.max(0, start - dLo + la)) : 0;
+        const hitHi = last ? Math.min(lb, Math.max(0, start - dHi + lb)) : 0;
+        return {
+          pct: full > 0 ? left / full : 0, fainted: left <= 0, left, full, hit, prevPct: full > 0 ? (left + hit) / full : 0,
+          hitLo, hitHi, leftLo: Math.max(0, start - dHi), leftHi: Math.max(0, start - dLo),
+        };
       })
     : null;
   const allyHp = realHp && st ? Array.from({ length: nAllies }, (_, k) => Math.max(0, Math.min(100, st.allies[k]?.hp ?? 100))) : null;
@@ -347,9 +366,9 @@ export function FoeRow({ live, foes, className }: { live: LiveState | null; foes
                 <StatusSlots items={items} size={17} className="min-w-0 flex-1 py-0.5" />
                 {!items.length && <span className="flex-1" />}
                 {hp && (
-                  <span className="flex w-[5.5rem] shrink-0 flex-col items-end gap-1" title={hp.hit > 0 ? `上一招打掉 ${wan(hp.hit)}` : undefined}>
-                    <span className="flex items-baseline gap-1 tabular-nums">
-                      {hp.hit > 0 && <span key={hp.hit} className="animate-fade-in text-[10px] font-semibold text-(--ax-foe)">−{wan(hp.hit)}</span>}
+                  <span className="flex w-[7.25rem] shrink-0 flex-col items-end gap-1" title={hp.hit > 0 ? `上一招打掉 ${wanRange(hp.hitLo, hp.hitHi)}` : undefined}>
+                    <span className="flex items-baseline gap-1 whitespace-nowrap tabular-nums">
+                      {hp.hit > 0 && <span key={hp.hit} className="animate-fade-in text-[10px] font-semibold text-(--ax-foe)">−{wanRange(hp.hitLo, hp.hitHi)}</span>}
                       <span className={cn("text-xs font-semibold", hp.fainted && "text-(--ax-sub)")}>{hpText(hp)}</span>
                     </span>
                     <HpBar hp={hp} className="h-1 w-full" />
@@ -369,8 +388,8 @@ export function FoeRow({ live, foes, className }: { live: LiveState | null; foes
                   <>
                     <HpBar hp={hp} className="mt-1.5 h-2" />
                     <span className="mt-1 flex h-3.5 items-center gap-1 text-[11px] tabular-nums leading-none">
-                      {!hp.fainted && <span className="text-(--ax-sub)">剩 {wan(hp.left)}</span>}
-                      {hp.hit > 0 && <span key={hp.hit} className="ml-auto animate-fade-in font-semibold text-(--ax-foe)" title="上一招打掉的">−{wan(hp.hit)}</span>}
+                      {!hp.fainted && <span className="whitespace-nowrap text-(--ax-sub)">剩 {wanRange(hp.leftLo, hp.leftHi)}</span>}
+                      {hp.hit > 0 && <span key={hp.hit} className="ml-auto animate-fade-in whitespace-nowrap font-semibold text-(--ax-foe)" title="上一招打掉的">−{wanRange(hp.hitLo, hp.hitHi)}</span>}
                     </span>
                   </>
                 )}

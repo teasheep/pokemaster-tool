@@ -28,6 +28,9 @@ export const GEAR_ICON: Record<GearSlot, string> = {
   Bandana: "/reference/ui/gear/skill_bandana.webp",
   Pin: "/reference/ui/gear/skill_pin.webp",
 };
+/** 一般 (屬性) 裝備: 每個屬性 × 部位都是遊戲裡那一件自己的圖 (2026-12-12 使用者:「如果是屬性裝備有對應的圖示 不要混用」;
+ *  scripts/fetch-type-gear-icons.mjs 從神奇寶貝百科抓的 ★3 那一張) —— 不要再畫成技能裝備的圖 + 角落屬性圖示 */
+export const typeGearIcon = (type: string, slot: GearSlot) => `/reference/ui/gear/type_${type}_${slot.toLowerCase()}.webp`;
 export const GEAR_STAT_ZH: Record<string, string> = { hp: "HP", atk: "攻擊", def: "防禦", spa: "特攻", spd: "特防", spe: "速度" };
 /** 遊戲裡一件最多幾個主題 / 幾項能力值 / 幾個詞條 */
 export const GEAR_MAX = { tags: 3, stats: 3, skills: 3 } as const;

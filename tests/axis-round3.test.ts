@@ -1,0 +1,101 @@
+// 排軸頁第三輪 (2026-12-12 使用者): 招式照遊戲上色 / 拍招在中間 / 屬性裝備各自的圖 / 整組拍組的卡面 / 捲軸改淡出 / 傷害一律區間 / 敵方收成一條 / 0 要有原因
+//   這幾條都是「壞掉沒有徵兆」的: 畫面照樣畫得出來, 只是又長回使用者否決過的樣子
+import { existsSync, readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+import { rowRange, scaleRange, sumRange, wanRange } from "@/components/axis/editor/format";
+import { zeroRules } from "@/components/axis/editor/axis-list";
+import { ALL_TYPES } from "@/data/sync-pairs";
+import { GEAR_SLOTS, typeGearIcon } from "@/lib/axis/skill-gear";
+import { iconFileOf } from "@/lib/axis/status-icons";
+
+const read = (p: string) => readFileSync(p, "utf8");
+
+describe("傷害一律區間 (「我說傷害要是區間 區間 怎麼又不見了呢」)", () => {
+  it("低–高, 單位只寫一次; 沒有亂數才是單值", () => {
+    expect(wanRange(5_770_000, 6_400_000)).toBe("577–640萬");
+    expect(wanRange(5_770_000, 5_770_000)).toBe("577萬");
+    expect(wanRange(16_090_000, 17_230_000)).toBe("1,609–1,723萬");
+    expect(wanRange(8000, 12_000)).toBe("8000–1.2萬");
+    expect(rowRange({ dmg: 10, lo: null, hi: null })).toEqual([10, 10]);
+    expect(sumRange([{ dmg: 10, lo: 9, hi: 11 }, { dmg: 5, lo: null, hi: null }])).toEqual([14, 16]);
+    expect(scaleRange(30, [{ dmg: 10, lo: 9, hi: 11 }, { dmg: 5, lo: 5, hi: 5 }])).toEqual([28, 32]);
+  });
+  it("收著那一列 / 總分 / 每一對 / 對手 HP 都走 wanRange", () => {
+    const list = read("src/components/axis/editor/axis-list.tsx");
+    expect(list).toMatch(/function Dmg[\s\S]*?wanRange\(lo, hi\)/);
+    expect(read("src/components/axis/editor/stage-hero.tsx")).toMatch(/scaleRange\(result\.score/);
+    expect(read("src/components/axis/editor/axis-editor.tsx")).toMatch(/wanRange\(lo, hi\)/);
+    expect(read("src/components/axis/editor/live-state.tsx")).toMatch(/−\{wanRange\(hp\.hitLo, hp\.hitHi\)\}/);
+  });
+});
+
+describe("出招鍵照遊戲", () => {
+  const pad = read("src/components/axis/editor/battle-pad.tsx");
+  it("招式的顏色 = 招式屬性 (站上的 TYPE_HEX), 訓練家招式 = 藍綠", () => {
+    expect(pad).toMatch(/import \{ TYPE_HEX \} from "@\/components\/gym\/export-image"/);
+    expect(pad).toMatch(/export function moveHex/);
+    expect(pad).toMatch(/if \(m\.trainer\) return TRAINER_MOVE_HEX/);
+    expect(pad).not.toMatch(/rounded-\[9px\] bg-\(--ax-fill-2\)/);
+  });
+  it("拍招六角在四招正中間 (不在名字旁邊)", () => {
+    expect(pad).toMatch(/col-start-2 row-span-2 row-start-1/);
+    expect(pad).toMatch(/sync=\{e && <SyncHex/);
+  });
+});
+
+describe("拍組一律整組拍組的卡面 (「不要只放訓練家頭像」)", () => {
+  it("PairFace 畫 cardImageUrl, 不是訓練家胸像", () => {
+    const face = read("src/components/axis/face.tsx");
+    expect(face).toMatch(/src=\{cardImageUrl\(rec, rarity\)\}/);
+    expect(face).not.toMatch(/src=\{faceUrl\(rec\)\}/);
+  });
+  it("排軸頁與首頁都不把它裁成圓", () => {
+    for (const f of ["editor/axis-list.tsx", "editor/battle-pad.tsx", "editor/team-panel.tsx", "editor/axis-editor.tsx", "home/axis-card.tsx"]) {
+      expect(read(`src/components/axis/${f}`)).not.toMatch(/<PairFace[^>]*rounded-full/);
+    }
+  });
+});
+
+describe("一般裝備 = 遊戲裡那個屬性的那一件 (「屬性裝備有對應的圖示 不要混用」)", () => {
+  it("18 屬性 × 3 部位的圖都在", () => {
+    for (const t of ALL_TYPES) for (const s of GEAR_SLOTS) expect(existsSync(`public${typeGearIcon(t, s)}`), typeGearIcon(t, s)).toBe(true);
+  });
+  it("不再是技能裝備的圖 + 角落屬性圖示", () => {
+    const g = read("src/components/axis/team/gear-set.tsx");
+    expect(g).toMatch(/typeGearIcon\(ty, slot\)/);
+    expect(g).not.toMatch(/TypeIcon/);
+  });
+});
+
+describe("捲動 = 細捲軸 + 上下緣淡出 (「盡量不要用這種粗粗的條 可以靠陰影引導」)", () => {
+  it("globals.css 有 scroll-fade, 排軸頁自己捲的區塊都掛上", () => {
+    expect(read("src/app/globals.css")).toMatch(/@utility scroll-fade \{/);
+    for (const f of ["dialog.tsx", "editor/axis-editor.tsx", "editor/axis-list.tsx", "team/potential-select.tsx", "team/skill-gear.tsx"]) {
+      expect(read(`src/components/axis/${f}`), f).toMatch(/scroll-fade/);
+    }
+    for (const f of ["team/pick-pair.tsx"]) expect(read(`src/components/axis/${f}`)).not.toMatch(/\[scrollbar-width:none\]/);
+  });
+});
+
+describe("引擎的輸出不要原封不動攤出來", () => {
+  it("連續的敵方行動收成一條", () => {
+    expect(read("src/components/axis/editor/axis-list.tsx")).toMatch(/function FoeGroup/);
+  });
+  it("0 傷害寫原因: 道館戰那一輪擋傷害的規則", () => {
+    expect(zeroRules(["我方招式計量槽上限-2", "僅限一般屬性或效果絕佳", "我方效果絕佳時威力提升5"])).toBe("僅限一般屬性或效果絕佳");
+    expect(zeroRules(["特殊傷害0"])).toBe("特殊傷害0");
+    expect(zeroRules([])).toBeNull();
+  });
+  it("「帶入我的練度」不等引擎 (前科: 引擎還在算時按了靜靜 return)", () => {
+    const b = read("src/components/axis/team/team-builder.tsx");
+    expect(b).not.toMatch(/if \(!enginePairs \|\| !team\.length\) return/);
+    expect(read("src/components/axis/editor/team-panel.tsx")).not.toMatch(/disabled=\{!enginePairs/);
+  });
+  it("敵方沒動不再掛骰子", () => {
+    expect(read("src/components/axis/editor/axis-list.tsx")).not.toMatch(/沒動 \(隨機\)/);
+  });
+  it("「中物理爆傷爆擊狀態」拿掉位置後找得到圖", () => {
+    expect(iconFileOf("物理爆傷爆擊狀態")).toBe("break_physical");
+  });
+});

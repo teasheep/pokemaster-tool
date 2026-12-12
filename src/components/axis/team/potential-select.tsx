@@ -127,7 +127,7 @@ export function PotentialSelect({ value, common, special, general, onChange, edi
           </div>
 
           {activeTab === "special" ? (
-            <div className="max-h-80 space-y-3 overflow-y-auto pr-0.5">
+            <div className="scroll-fade max-h-80 space-y-3 overflow-y-auto pr-0.5">
               {specials.map((g, i) => (
                 <div key={i} className="space-y-1">
                   <p className="flex items-center gap-1 px-1 text-xs font-medium text-(--ax-sub)">
@@ -161,7 +161,7 @@ export function PotentialSelect({ value, common, special, general, onChange, edi
                 <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-(--ax-sub)" />
                 <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="搜尋潛能" className="h-9 pl-8" />
               </div>
-              <div className="max-h-80 space-y-2 overflow-y-auto pr-0.5">
+              <div className="scroll-fade max-h-80 space-y-2 overflow-y-auto pr-0.5">
                 {shownGroups.length === 0 ? (
                   <p className="px-1 py-3 text-center text-xs text-(--ax-sub)">找不到符合的潛能</p>
                 ) : (

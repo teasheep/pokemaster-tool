@@ -8,6 +8,42 @@ export function wan(n: number | null | undefined): string {
   return `${w >= 100 ? Math.round(w).toLocaleString("en-US") : w.toFixed(1)}萬`;
 }
 
+/** 傷害一律寫區間「低–高」(2026-12-12 使用者:「我說傷害要是區間 區間 怎麼又不見了呢」) —— 單位只寫一次 (「577–640萬」);
+ *  兩頭寫出來一樣 (沒有亂數) 才寫單值。比例細條 / HP 條照中間值畫, 數字一律走這支 */
+export function wanRange(lo: number | null | undefined, hi: number | null | undefined): string {
+  if (lo == null || !Number.isFinite(lo)) return wan(hi);
+  if (hi == null || !Number.isFinite(hi)) return wan(lo);
+  if (hi < lo) [lo, hi] = [hi, lo];
+  const a = wan(lo), b = wan(hi);
+  if (a === b) return a;
+  if (a.endsWith("萬") && b.endsWith("萬")) return `${a.slice(0, -1)}–${b}`;
+  return `${a}–${b}`;
+}
+/** 一招的傷害區間 (引擎沒給 lo / hi 的 = 沒有亂數, 兩頭都是 dmg) */
+export function rowRange(r: { dmg: number; lo: number | null; hi: number | null }): [number, number] {
+  return [r.lo ?? r.dmg, r.hi ?? r.dmg];
+}
+/** 好幾招加起來的區間 (總分 / 每一對打了多少) */
+export function sumRange(rows: readonly { dmg: number; lo: number | null; hi: number | null }[]): [number, number] {
+  let lo = 0, hi = 0;
+  for (const r of rows) {
+    const [a, b] = rowRange(r);
+    lo += a;
+    hi += b;
+  }
+  return [lo, hi];
+}
+
+/** 一個總數 (總分 / 某一對打了多少) 的區間: 照那幾招的「低 / 高 ÷ 中間」等比例放 —— 總數裡可能還有不在 rows 裡的 (被動的追加傷害),
+ *  用比例的話那一份也跟著帶區間, 而且中間值 = 引擎的總數本身 */
+export function scaleRange(total: number, rows: readonly { dmg: number; lo: number | null; hi: number | null }[]): [number, number] {
+  let mid = 0;
+  for (const r of rows) mid += r.dmg;
+  if (!(mid > 0)) return [total, total];
+  const [lo, hi] = sumRange(rows);
+  return [total * (lo / mid), total * (hi / mid)];
+}
+
 /** 遊戲畫面上的倒數 (limit − 戰鬥時間), m:ss.s */
 export function clock(limitMs: number, ms: number | null | undefined): string {
   if (ms == null || !Number.isFinite(ms)) return "—";

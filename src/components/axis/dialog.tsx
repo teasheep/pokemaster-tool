@@ -37,7 +37,7 @@ export function AxisDialog({
           <DialogDescription className={description ? "mt-0.5 text-xs text-(--ax-sub)" : "sr-only"}>{description ?? title}</DialogDescription>
         </div>
         {bar && <div className="shrink-0 px-4 pb-3">{bar}</div>}
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-5">{children}</div>
+        <div className="scroll-fade min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-5">{children}</div>
       </DialogContent>
     </Dialog>
   );

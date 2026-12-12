@@ -39,7 +39,7 @@ import { cn } from "@/lib/utils";
 import { PairFace } from "../face";
 import { AxisList } from "./axis-list";
 import { BattlePad, pairShortName, type PadState } from "./battle-pad";
-import { wan } from "./format";
+import { scaleRange, wanRange } from "./format";
 import { AllyStatus, FieldPills, FoeRow, liveStateAt } from "./live-state";
 import { AxisCardButton } from "./axis-card-button";
 import { CarrySummary, OpeningDialog } from "./opening-dialog";
@@ -478,7 +478,7 @@ export function AxisEditor({
         </div>
 
         {/* 出招列表 (桌機: 左邊, 從上到下) */}
-        <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable] lg:col-start-1 lg:row-span-3 lg:row-start-2 lg:pr-3">
+        <div className="scroll-fade min-h-0 flex-1 overflow-y-auto [--ax-fade-inset:1.75rem] lg:col-start-1 lg:row-span-3 lg:row-start-2 lg:pr-3">
           {doc.script.length ? (
             <AxisList
               doc={doc}
@@ -662,26 +662,28 @@ function TeamShare({ team, catalogById, pairs, result, stale, onOpenPair }: {
   if (!team.length || !result || !(result.score > 0)) return null;
   const syncs = result.rows.filter((r) => r.sync).length;
   return (
-    <div className={cn("ax-swap-in mx-auto flex h-full w-full max-w-xl flex-col justify-center overflow-y-auto px-5 py-2 transition-opacity duration-200", stale && "opacity-50")}>
+    <div className={cn("ax-swap-in scroll-fade mx-auto flex h-full w-full max-w-xl flex-col justify-center overflow-y-auto px-5 py-2 transition-opacity duration-200", stale && "opacity-50")}>
       {team.map((p, k) => {
         const rec = catalogById.get(p.id);
         const v = result.perActor[k] ?? 0;
         const share = v / result.score;
+        // 數字寫區間 (使用者 12/12), 條照中間值
+        const [lo, hi] = scaleRange(v, result.rows.filter((r) => r.actor === k));
         return (
           <button
             key={k}
             type="button"
             onClick={() => onOpenPair(k)}
-            className="grid grid-cols-[2rem_5.5rem_minmax(0,1fr)_4.5rem] items-center gap-3 rounded-xl px-2 py-1 text-left transition-colors duration-150 hover:bg-(--ax-fill)"
+            className="grid grid-cols-[2.25rem_5.5rem_minmax(0,1fr)_6.5rem] items-center gap-3 rounded-xl px-2 py-1 text-left transition-colors duration-150 hover:bg-(--ax-fill)"
           >
-            <PairFace rec={rec} className="size-8 rounded-full" />
+            <PairFace rec={rec} className="size-9" />
             <span className="truncate text-sm font-medium">{pairShortName(rec, pairs?.[k]?.name, k)}</span>
             <span className="h-1.5 overflow-hidden rounded-full bg-(--ax-fill-2)">
               <span className="block h-full origin-left rounded-full bg-foreground/55 transition-transform duration-500 ease-(--ax-ease) motion-reduce:transition-none" style={{ transform: `scaleX(${Math.max(0.01, Math.min(1, share))})` }} />
             </span>
             <span className="text-right tabular-nums leading-tight">
               <span className="block text-sm font-semibold">{Math.round(share * 100)}%</span>
-              <span className="block text-[11px] text-(--ax-sub)">{wan(v)}</span>
+              <span className="block whitespace-nowrap text-[11px] text-(--ax-sub)">{wanRange(lo, hi)}</span>
             </span>
           </button>
         );

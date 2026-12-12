@@ -15,13 +15,19 @@
 //   長按 (滑鼠: 右鍵) = 看招式說明; 點 = 打進軸裡
 //   readOnly (別人的軸): 只有頭像 + 狀態圖, 沒有出招鍵
 //   2026-12-12 使用者:「AI 味很重」「icon 大小的調度 操作的流暢度」「一點點的高級動效」→
-//     頭像 = 訓練家胸像 (圓); 招式鍵 = 墨色 8% 的實心塊, 按下去縮一點 + 漣漪; 拍招剛好了亮一下 (只播那一次);
+//     頭像 = 整組拍組的卡面 (第三輪; 上午那版的訓練家胸像被否決); 招式鍵 = 墨色 8% 的實心塊, 按下去縮一點 + 漣漪; 拍招剛好了亮一下 (只播那一次);
 //     上面那一條: 復原 / 重做 · (選了某一招才有)「接在第 N 招後面」· 我方場地圖 (手機只畫圖) · 隊伍 · 存檔狀態 (圖示);
 //     手機多一顆「收起出招鍵」: 只看軸的時候把下面整塊收掉, 出招列表就有整個螢幕
+//   2026-12-12 第三輪 使用者:「招式的顏色 底色或外框什麼的 跟遊戲一樣吧 然後拍招放中間」「就是訓練家招式會是藍色那種 各屬性招式會有不同顏色」
+//     → 照遊戲的出招盤 (帳號實打的畫面, poma-sim data/video/emu): 寶可夢的招式 = 招式屬性的顏色 (變化招式也是, 例: 大晴天 = 火的紅),
+//       訓練家招式 = 遊戲的藍綠 (TRAINER_MOVE_HEX); 屬性色用站上既有的 TYPE_HEX, 不另配一組。字照遊戲是白字 + 深色陰影
+//     拍招六角 = 四招正中間 (遊戲裡四招的圓圍著中間那顆六角, 倒數寫在六角上); 頭像那一行只剩人
+//     「每一對一個顏色」照舊不要 —— 顏色跟著招式走, 不跟著人走
 import { useEffect, useRef, useState } from "react";
 import { Check, ChevronDown, Loader2, Lock, Plus, Redo2, TriangleAlert, Undo2, X } from "lucide-react";
 import { toast } from "sonner";
 
+import { TYPE_HEX } from "@/components/gym/export-image";
 import { typeIconUrl } from "@/data/sync-pairs";
 import type { AxisDoc } from "@/lib/axis/doc";
 import type { Avail, Cmd, EngineMove, EnginePair } from "@/lib/axis/engine-types";
@@ -48,6 +54,15 @@ export type PadState = {
 
 /** 拍招六角 (平頂) —— 出招列表的拍招也用同一個形狀 */
 export const HEX_POINTS = "26,3 74,3 97,45 74,87 26,87 3,45";
+
+/** 訓練家招式的顏色 = 遊戲出招盤上的藍綠 (C15 實打畫面取樣: 傷藥 / 果然厲害 / 木子果 都是這個色) */
+export const TRAINER_MOVE_HEX = "#3f8ea2";
+/** 一招的顏色: 訓練家招式 = 藍綠; 寶可夢的招式 = 招式屬性 (變化招式也照屬性) */
+export function moveHex(m: Pick<EngineMove, "trainer" | "typeId">): string {
+  if (m.trainer) return TRAINER_MOVE_HEX;
+  const t = typeOfId(m.typeId);
+  return t ? TYPE_HEX[t] : TRAINER_MOVE_HEX;
+}
 
 export function BattlePad({
   doc, pairs, catalogById, state, after, onClearAfter, onAdd, onEmpty, undo, redo, onUndo, onRedo, save, readOnly, onOpenPair, tools, status, above, fieldIcons,
@@ -199,7 +214,7 @@ export function BattlePad({
   );
 }
 
-/** 一對一欄: 頭像 + 名字 (點了開設定) + 拍招六角 / 狀態圖 / 四招 2×2 (+ 招式欄以外的: 太晶…) */
+/** 一對一欄: 頭像 + 名字 (點了開設定) / 狀態圖 / 四招 2×2 + 正中間的拍招六角 (+ 招式欄以外的: 太晶…) */
 function PairColumn({
   k, rec, e, state, readOnly, onOpenPair, status, onAdd, onInfo,
 }: {
@@ -218,17 +233,19 @@ function PairColumn({
           type="button"
           onClick={() => onOpenPair?.(k)}
           title={`${e?.name ?? name} —— 練度 / 石盤 / 潛能 / 裝備`}
-          className="flex min-w-0 flex-1 items-center gap-1 rounded-full p-0.5 pr-1 text-left transition-colors duration-150 hover:bg-(--ax-fill-2) pointer-coarse:min-h-10 @[8rem]:gap-1.5 @[8rem]:pr-2 @[11rem]:gap-2"
+          className="flex min-w-0 flex-1 items-center gap-1 rounded-xl p-0.5 pr-1 text-left transition-colors duration-150 hover:bg-(--ax-fill-2) pointer-coarse:min-h-10 @[8rem]:gap-1.5 @[8rem]:pr-2 @[11rem]:gap-2"
         >
-          <PairFace rec={rec} className="size-6 rounded-full @[8rem]:size-7 @[11rem]:size-8" />
+          <PairFace rec={rec} rarity={e?.state.currentRarity} className="size-7 @[8rem]:size-8 @[11rem]:size-9" />
           <span className="min-w-0 truncate text-xs font-semibold @[11rem]:text-sm">{name}</span>
         </button>
-        {!readOnly && e && (
-          <SyncHex ok={sync.ok} why={sync.why} cd={cd} type={typeOfId(e.sync.typeId)} onPress={() => onAdd({ actor: k, sync: true, wait: true })} onInfo={() => onInfo("sync")} />
-        )}
       </div>
       <div className="min-w-0 self-start">{status}</div>
-      {!readOnly && <Keys k={k} e={e} state={state} onAdd={onAdd} onInfo={onInfo} />}
+      {!readOnly && (
+        <Keys
+          k={k} e={e} state={state} onAdd={onAdd} onInfo={onInfo}
+          sync={e && <SyncHex ok={sync.ok} why={sync.why} cd={cd} type={typeOfId(e.sync.typeId)} onPress={() => onAdd({ actor: k, sync: true, wait: true })} onInfo={() => onInfo("sync")} />}
+        />
+      )}
     </div>
   );
 }
@@ -257,12 +274,17 @@ function moveOk(state: PadState, k: number, m: EngineMove): { ok: boolean; why: 
   return { ok: left !== 0, why: left === 0 ? "沒有次數" : null, left, cost: m.gauge, wait: gauge != null && gauge < m.gauge };
 }
 
-/** 一對的四招: 2×2 (招式欄 1 左上 / 2 右上 / 3 左下 / 4 右下); 招式欄以外的 (太晶…) 排下面 */
-function Keys({ k, e, state, onAdd, onInfo }: { k: number; e: EnginePair | null; state: PadState; onAdd: (cmd: Cmd) => void; onInfo: (m: EngineMove | "sync") => void }) {
+/** 一對的四招: 照遊戲 —— 招式欄 1 左上 / 2 右上 / 3 左下 / 4 右下, 拍招六角在四招正中間; 招式欄以外的 (太晶…) 排下面 */
+const KEY_GRID = "grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] grid-rows-2 items-center gap-x-[3px] gap-y-[3px] @[11rem]:gap-x-1.5 @[11rem]:gap-y-1.5";
+const KEY_POS = ["col-start-1 row-start-1", "col-start-3 row-start-1", "col-start-1 row-start-2", "col-start-3 row-start-2"];
+function Keys({ k, e, state, onAdd, onInfo, sync }: { k: number; e: EnginePair | null; state: PadState; onAdd: (cmd: Cmd) => void; onInfo: (m: EngineMove | "sync") => void; sync?: React.ReactNode }) {
   if (!e) {
     return (
-      <div className="@container grid grid-cols-2 gap-1" aria-hidden>
-        {[0, 1, 2, 3].map((i) => <span key={i} className="skeleton h-12 rounded-[9px] lg:h-14 lg:rounded-[11px]" />)}
+      <div className="@container" aria-hidden>
+        <div className={KEY_GRID}>
+          {[0, 1, 2, 3].map((i) => <span key={i} className={cn("skeleton h-12 rounded-[9px] lg:h-14 lg:rounded-[11px]", KEY_POS[i])} />)}
+          <span className="skeleton col-start-2 row-span-2 row-start-1 aspect-[10/9] w-7 rounded-[30%] @[11rem]:w-10" />
+        </div>
       </div>
     );
   }
@@ -270,15 +292,16 @@ function Keys({ k, e, state, onAdd, onInfo }: { k: number; e: EnginePair | null;
   const extra = e.moves.filter((m) => m.extra || !base.includes(m));
   return (
     <div className="@container space-y-1">
-      <div className="grid grid-cols-2 gap-[3px] @[11rem]:gap-1.5">
+      <div className={KEY_GRID}>
         {[0, 1, 2, 3].map((i) => {
           const m = base[i];
           return m ? (
-            <MoveBar key={m.moveId} m={m} s={moveOk(state, k, m)} onPress={() => onAdd({ actor: k, moveId: m.moveId })} onInfo={() => onInfo(m)} />
+            <MoveBar key={m.moveId} className={KEY_POS[i]} m={m} s={moveOk(state, k, m)} onPress={() => onAdd({ actor: k, moveId: m.moveId })} onInfo={() => onInfo(m)} />
           ) : (
-            <span key={`e${i}`} className="h-12 rounded-[9px] bg-(--ax-fill) lg:h-14 lg:rounded-[11px]" />
+            <span key={`e${i}`} className={cn("h-12 rounded-[9px] bg-(--ax-fill) lg:h-14 lg:rounded-[11px]", KEY_POS[i])} />
           );
         })}
+        <span className="col-start-2 row-span-2 row-start-1 grid place-items-center">{sync}</span>
       </div>
       {extra.length > 0 && (
         <div className="flex flex-wrap gap-1">
@@ -291,10 +314,11 @@ function Keys({ k, e, state, onAdd, onInfo }: { k: number; e: EnginePair | null;
                 why={s.why}
                 onPress={() => onAdd({ actor: k, moveId: m.moveId })}
                 onInfo={() => onInfo(m)}
-                className={cn("inline-flex h-7 max-w-full items-center gap-1 rounded-full bg-(--ax-fill-2) px-2 text-[10px] hover:bg-(--ax-line) pointer-coarse:h-9 @[11rem]:text-[11px]", !s.ok && "opacity-35")}
+                style={{ "--mv": moveHex(m) } as React.CSSProperties}
+                className={cn("inline-flex h-7 max-w-full items-center gap-1 rounded-full px-2 text-[10px] text-white pointer-coarse:h-9 @[11rem]:text-[11px]", MOVE_FILL, !s.ok && MOVE_OFF)}
               >
-                <span className="max-w-[9rem] truncate font-semibold">{m.name}</span>
-                {s.left != null && m.uses != null && <span className="tabular-nums text-(--ax-sub)">{s.left}/{m.uses}</span>}
+                <span className="max-w-[9rem] truncate font-semibold [text-shadow:var(--mv-ink)]">{m.name}</span>
+                {s.left != null && m.uses != null && <span className="tabular-nums text-white/80">{s.left}/{m.uses}</span>}
               </PressButton>
             );
           })}
@@ -306,9 +330,9 @@ function Keys({ k, e, state, onAdd, onInfo }: { k: number; e: EnginePair | null;
 
 /** 按下去會「啵」一下 (遊戲按鈕的回饋); 不能按的點了說為什麼; 長按 / 右鍵看說明 */
 function PressButton({
-  ok, why, onPress, onInfo, className, children, label,
+  ok, why, onPress, onInfo, className, style, children, label,
 }: {
-  ok: boolean; why: string | null; onPress: () => void; onInfo: () => void; className?: string; children: React.ReactNode; label?: string;
+  ok: boolean; why: string | null; onPress: () => void; onInfo: () => void; className?: string; style?: React.CSSProperties; children: React.ReactNode; label?: string;
 }) {
   const [ping, setPing] = useState(0);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -322,6 +346,7 @@ function PressButton({
       type="button"
       aria-disabled={!ok}
       aria-label={label}
+      style={style}
       title={!ok && why ? why : label}
       onPointerDown={(ev) => {
         if (ev.pointerType === "mouse" && ev.button !== 0) return;
@@ -347,7 +372,7 @@ function PressButton({
         setPing((n) => n + 1);
         onPress();
       }}
-      className={cn("relative outline-none transition-[scale,background-color,opacity] duration-150 ease-(--ax-ease) focus-visible:ring-2 focus-visible:ring-foreground/30 active:scale-[0.96] [-webkit-touch-callout:none]", !ok && "cursor-not-allowed", className)}
+      className={cn("relative outline-none transition-[scale,background-color,opacity,filter] duration-150 ease-(--ax-ease) focus-visible:ring-2 focus-visible:ring-foreground/30 active:scale-[0.96] [-webkit-touch-callout:none]", !ok && "cursor-not-allowed", className)}
     >
       {children}
       {ping > 0 && <span key={ping} aria-hidden className="pointer-events-none absolute inset-0 animate-tap-ripple rounded-[inherit] bg-foreground/15 motion-reduce:hidden" />}
@@ -360,14 +385,20 @@ function Pips({ n, wait }: { n: number; wait?: boolean }) {
   return (
     <span className="inline-flex shrink-0 gap-0.5" title={wait ? `要 ${n} 格, 現在不夠 (會等槽滿再按)` : `要 ${n} 格`}>
       {Array.from({ length: Math.min(6, Math.ceil(n)) }, (_, i) => (
-        <span key={i} className={cn("h-1 w-1.5 rounded-full", wait ? "ring-1 ring-inset ring-foreground/30" : "bg-foreground/40")} />
+        <span key={i} className={cn("h-1 w-1.5 rounded-full", wait ? "ring-1 ring-inset ring-white/70" : "bg-white/90 shadow-[0_0_0_0.5px_rgb(0_0_0/0.2)]")} />
       ))}
     </span>
   );
 }
 
-/** 一招: 實心長條 —— 名稱 (窄欄兩行) + 計量槽格數 / 威力 (寬欄才寫) / 剩幾次 */
-function MoveBar({ m, s, onPress, onInfo }: { m: EngineMove; s: ReturnType<typeof moveOk>; onPress: () => void; onInfo: () => void }) {
+/** 招式的底: --mv (招式的顏色) 上淡下深, 上緣一道亮邊; 白字 + 深色陰影 (遊戲是白字描邊) */
+const MOVE_FILL =
+  "[--mv-ink:0_1px_1.5px_rgb(0_0_0/0.45)] bg-[linear-gradient(to_bottom,color-mix(in_oklab,var(--mv)_86%,white),color-mix(in_oklab,var(--mv)_82%,black))] shadow-[inset_0_1px_0_rgb(255_255_255/0.28),inset_0_-1px_0_rgb(0_0_0/0.12)] hover:brightness-[1.06]";
+/** 現在不能按: 遊戲裡是整顆暗下去 */
+const MOVE_OFF = "opacity-45 saturate-[.35]";
+
+/** 一招: 招式顏色的實心塊 —— 名稱 (窄欄兩行) + 計量槽格數 / 威力 (寬欄才寫) / 剩幾次 */
+function MoveBar({ m, s, onPress, onInfo, className }: { m: EngineMove; s: ReturnType<typeof moveOk>; onPress: () => void; onInfo: () => void; className?: string }) {
   const locked = !s.ok && !!m.unlock;
   return (
     <PressButton
@@ -376,34 +407,37 @@ function MoveBar({ m, s, onPress, onInfo }: { m: EngineMove; s: ReturnType<typeo
       onPress={onPress}
       onInfo={onInfo}
       label={m.name}
+      style={{ "--mv": moveHex(m) } as React.CSSProperties}
       className={cn(
-        "flex h-12 w-full min-w-0 flex-col justify-between rounded-[9px] bg-(--ax-fill-2) px-1 py-1.5 text-left hover:bg-(--ax-fill-3) @[11rem]:px-2.5 pointer-coarse:h-[3.25rem] lg:h-14 lg:rounded-[11px]",
-        !s.ok && "opacity-35",
+        "flex h-12 w-full min-w-0 flex-col justify-between rounded-[9px] px-1 py-1.5 text-left text-white @[11rem]:px-2.5 pointer-coarse:h-[3.25rem] lg:h-14 lg:rounded-[11px]",
+        MOVE_FILL,
+        !s.ok && MOVE_OFF,
+        className,
       )}
     >
       <span
         className={cn(
-          "line-clamp-2 break-all text-[10px] leading-[1.2] @[7rem]:text-[10.5px] @[11rem]:line-clamp-1 @[11rem]:pr-1.5 @[11rem]:text-xs @[11rem]:leading-tight lg:@[11rem]:line-clamp-2 lg:@[11rem]:text-[13px]",
+          "line-clamp-2 break-all text-[10px] leading-[1.2] [text-shadow:var(--mv-ink)] @[7rem]:text-[10.5px] @[11rem]:line-clamp-1 @[11rem]:pr-1.5 @[11rem]:text-xs @[11rem]:leading-tight lg:@[11rem]:line-clamp-2 lg:@[11rem]:text-[13px]",
           m.category === "status" ? "font-medium" : "font-semibold",
         )}
       >
         {m.name}
       </span>
-      <span className="flex h-2.5 items-center gap-1.5 text-[9.5px] tabular-nums leading-none text-(--ax-sub) @[11rem]:text-[10px]">
+      <span className="flex h-2.5 items-center gap-1.5 text-[9.5px] tabular-nums leading-none text-white/75 [text-shadow:var(--mv-ink)] @[11rem]:text-[10px]">
         {s.cost > 0 && <Pips n={s.cost} wait={s.wait} />}
         {m.power > 0 && <span className="hidden @[11rem]:inline">{m.power}</span>}
-        {s.left != null && m.uses != null && <span className={cn("ml-auto", s.left > 0 && "text-foreground")}>{s.left}/{m.uses}</span>}
+        {s.left != null && m.uses != null && <span className={cn("ml-auto", s.left > 0 && "text-white")}>{s.left}/{m.uses}</span>}
       </span>
-      {locked && <Lock className="absolute right-1 top-1 size-2.5 text-(--ax-sub)" />}
+      {locked && <Lock className="absolute right-1 top-1 size-2.5 text-white/80" />}
     </PressButton>
   );
 }
 
-/** 拍招六角 (在那一對的名字右邊): 好了 = 金色 + 屬性圖示 (剛變成可以按時亮一下); 還沒 = 灰色 + 倒數 */
+/** 拍招六角 (四招正中間, 跟遊戲一樣): 好了 = 金色 + 屬性圖示 (剛變成可以按時亮一下); 還沒 = 灰色 + 倒數 */
 function SyncHex({ ok, why, cd, type, onPress, onInfo }: { ok: boolean; why: string | null; cd: number | null; type: ReturnType<typeof typeOfId>; onPress: () => void; onInfo: () => void }) {
   const counting = !ok && cd != null && cd > 0;
   return (
-    <PressButton ok={ok} why={why} onPress={onPress} onInfo={onInfo} label={counting ? `拍招 (倒數 ${cd})` : "拍招"} className="grid aspect-[10/9] w-8 shrink-0 place-items-center rounded-[30%] @[8rem]:w-9 @[11rem]:w-10">
+    <PressButton ok={ok} why={why} onPress={onPress} onInfo={onInfo} label={counting ? `拍招 (倒數 ${cd})` : "拍招"} className="grid aspect-[10/9] w-7 shrink-0 place-items-center rounded-[30%] @[11rem]:w-10 lg:@[14rem]:w-12">
       {/* key 換了 = 重新掛載 = 動畫重播: 只在 ok 變成 true 的那一刻 */}
       <svg key={ok ? "on" : "off"} viewBox="0 0 100 90" className={cn("absolute inset-0 size-full", ok && "ax-sync-ready")} aria-hidden>
         <polygon points={HEX_POINTS} strokeWidth="4" strokeLinejoin="round" className={ok ? "fill-(--ax-sync) stroke-(--ax-sync-ink)" : "fill-(--ax-fill-2) stroke-foreground/10"} />

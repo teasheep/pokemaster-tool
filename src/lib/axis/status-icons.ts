@@ -21,6 +21,9 @@ export const ICON_OF: Record<string, string> = {
   // 爆擊狀態 (對手身上; carry 的名字是「物理爆傷」, 畫面上叫「物理爆擊」)
   物理爆傷: "break_physical", 特殊爆傷: "break_special", 拍招爆傷: "break_sync", 拍組招式爆傷: "break_sync",
   物理爆擊: "break_physical", 特殊爆擊: "break_special", 拍招爆擊: "break_sync",
+  // spans 的 label 帶「爆擊狀態」尾巴 (「中物理爆傷爆擊狀態」拿掉位置之後) —— mango 12/12 抓到退回一個字的方塊
+  物理爆傷爆擊狀態: "break_physical", 特殊爆傷爆擊狀態: "break_special", 拍招爆傷爆擊狀態: "break_sync", 拍組招式爆傷爆擊狀態: "break_sync",
+  物理招式爆擊狀態: "break_physical", 特殊招式爆擊狀態: "break_special", 拍組招式爆擊狀態: "break_sync",
   // 「>」下次招式威力增強 (遊戲裡是「>」+ 圖案, 層數寫在右上方)
   下次物理招式威力增強: "boost_physical", 下次特殊招式威力增強: "boost_special", 下次拍組招式威力增強: "boost_sync",
   // 特殊狀態
