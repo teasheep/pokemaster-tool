@@ -25,7 +25,7 @@
 //     「每一對一個顏色」照舊不要 —— 顏色跟著招式走, 不跟著人走
 //   2026-12-12 第四輪 使用者:「招式顏色超醜」「拍招擺在中間一定要那麼寬那麼醜嗎? 能不能是有個六角的外框 然後其他四招是切一個斜角跟他切齊的樣式」
 //     「點了招式以後…卡一下 然後所有東西動一下 畫面閃一下」
-//     → 招式 = 深的屬性色 (遊戲出招盤的質感: 往深藍墨色混, 白字; globals.css .ax-key-fill), 拍招 = 正中間一顆正六角外框, 四招切口沿著六角的邊 (.ax-key)
+//     → 招式 = 屬性本色 (上亮下暗一點點 + 白字深描邊; 12/13 使用者「跟屬性顏色貼近」, globals.css .ax-key-fill), 拍招 = 正中間一顆正六角外框, 四招切口沿著六角的邊 (.ax-key)
 //       算的期間不再整塊淡掉; 按下去那一刻就扣次數 / 計量槽 (axis-editor 的樂觀狀態, lib/axis/stale.ts)
 import { useEffect, useRef, useState } from "react";
 import { Check, ChevronDown, Loader2, Lock, Plus, Redo2, TriangleAlert, Undo2, X } from "lucide-react";

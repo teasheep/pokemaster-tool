@@ -50,9 +50,11 @@ describe("出招鍵照遊戲", () => {
     const css = read("src/app/globals.css");
     for (const c of ["tl", "tr", "bl", "br"]) expect(css).toContain(`.ax-key[data-c="${c}"] { clip-path: polygon(`);
   });
-  it("招式的上色 = 深的屬性色 (亮度壓到同一階, 不是 TYPE_HEX 平塗); 不能按 = 整顆暗下去", () => {
+  it("招式的上色 = 屬性本色 (12/13 使用者「跟屬性顏色貼近」: 不再把亮度壓到同一階); 不能按 = 整顆暗下去", () => {
     const css = read("src/app/globals.css");
-    expect(css).toMatch(/\.ax-key-fill \{[^}]*oklch\(from var\(--mv\)/);
+    expect(css).toMatch(/\.ax-key-fill \{[^}]*oklch\(from var\(--mv\) min\(calc\(l \+ 0\.02\), 0\.74\) c h\)/);
+    // 第四輪的「壓到 L .47–.57 / .36–.44」不要長回來 (電變土褐、冰變深青)
+    expect(css).not.toMatch(/clamp\(0\.47, calc\(l \* 0\.64\)/);
     expect(css).toMatch(/\.ax-key-off \{[^}]*brightness\(0\.6/);
   });
 });
