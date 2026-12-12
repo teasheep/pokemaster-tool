@@ -316,8 +316,9 @@ function Keys({ k, e, state, onAdd, onInfo, sync }: { k: number; e: EnginePair |
         })}
         {sync}
       </div>
+      {/* 招式欄以外的 (極巨 / 太晶…): 在那一對的欄裡置中, 對齊中間的六角 (12/13 使用者「極巨招跟太晶招還是置中 比置左好一點」) */}
       {extra.length > 0 && (
-        <div className="flex flex-wrap gap-1">
+        <div className="flex flex-wrap justify-center gap-1">
           {extra.map((m) => {
             const s = moveOk(state, k, m);
             return (

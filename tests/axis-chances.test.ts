@@ -138,6 +138,8 @@ describe("機率開關一律是圖", () => {
     expect(body).not.toMatch(/\{m\.tag\}/);
     expect(src).toMatch(/type Mark = \{ name: string; p\?: number \| null; tag\?: Tag \| null \}/);
     expect(src).toContain("<FoePosDots foe={t} />");
-    expect(src).toMatch(/tagOf=\{\(t\) => \(t != null && teamNames\[t\] \? \{ node: <PairFace/);
+    // 我方那一對 = 小卡面 (敵方那一列打到誰 / 對手讓我方中的狀態, 共用 allyTag)
+    expect(src).toMatch(/const allyTag = \(t: number \| undefined\): Tag \| null =>\s+t != null && teamNames\[t\] \? \{ node: <PairFace/);
+    expect(src).toContain("tagOf={allyTag}");
   });
 });

@@ -19,6 +19,38 @@ export function chanceName(c: Chance): string {
   const seg = c.id.split("|")[2] ?? "";
   return seg.split("：").pop() || "追加效果";
 }
+/** 同一個效果連抽好幾次的多選一 (娜姿「隨機降 10 次能力」: id = `rank|2|<能力>|-1|<第幾隻>#<第幾次>`, sim fyxi):
+ *  同一隻的那幾次收成一組 —— key = id 去掉「#第幾次」; foe = 第幾隻 (id 倒數第二段; 有 target 以 target 為準)
+ *  只有一次的不算 (照舊一顆) */
+export type PickChance = Extract<Chance, { what: "pick" }>;
+const PICK_RUN = /^(.*)\|(\d+)#(\d+)$/;
+export function pickRuns(list: Chance[]): Map<string, { foe: number; picks: PickChance[] }> {
+  const all = new Map<string, { foe: number; picks: PickChance[] }>();
+  for (const c of list) {
+    if (c.what !== "pick") continue;
+    const m = PICK_RUN.exec(c.id);
+    if (!m) continue;
+    const key = `${m[1]}|${m[2]}`;
+    const g = all.get(key) ?? { foe: c.target ?? Number(m[2]), picks: [] };
+    g.picks.push(c);
+    all.set(key, g);
+  }
+  for (const [k, g] of all) if (g.picks.length < 2) all.delete(k);
+  return all;
+}
+export const pickRunKey = (c: Chance): string | null => {
+  if (c.what !== "pick") return null;
+  const m = PICK_RUN.exec(c.id);
+  return m ? `${m[1]}|${m[2]}` : null;
+};
+/** 這一組抽到了什麼: 照選項的順序, 每一種幾次 (0 次的不列) */
+export function pickCounts(picks: PickChance[]): { option: string; n: number }[] {
+  const options = picks[0]?.options ?? [];
+  const n = options.map(() => 0);
+  for (const c of picks) if (c.pick >= 0 && c.pick < n.length) n[c.pick]!++;
+  return options.map((option, k) => ({ option, n: n[k]! })).filter((x) => x.n > 0);
+}
+
 /** 被動的名字 (title 用): id 第三段「被動名：效果」的前半; 招式本身的追加效果沒有 */
 export function chanceSource(c: Chance): string | null {
   if (c.what !== "effect") return null;

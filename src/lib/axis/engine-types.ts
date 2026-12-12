@@ -85,8 +85,10 @@ export type Cmd = {
 export type Chance =
   | { id: string; what: "hit" | "crit" | "effect" | "para" | "confuse"; label: string; target?: number; p: number; def: boolean; on: boolean; set: boolean;
       /** 被動的機率事件: 被動名 (label 是效果名; sim d718e6fe) */
-      source?: string }
-  | { id: string; what: "pick"; label?: string; target?: number; options: string[]; probs: number[]; def: number; pick: number; set: boolean };
+      source?: string;
+      /** 事件的種類 (proc / crit / acc / rank / status …); "foe" = 對手讓我方中的 (中毒 / 劇毒 / 灼傷, sim 0fa73d26) —— 那時 target = 我方第幾對 */
+      kind?: string }
+  | { id: string; what: "pick"; label?: string; target?: number; options: string[]; probs: number[]; def: number; pick: number; set: boolean; kind?: string };
 export type ChanceSet = Record<string, boolean | number>;
 /** 影片上敵方什麼時候出什麼招 (影片軸才有; 使用者自己排的不帶 = 敵方照 AI) */
 export type EnemyCmd = {

@@ -31,7 +31,7 @@ import { ArrowDown, ArrowRight, ArrowUp, Ban, ChevronDown, Clapperboard, Dices, 
 
 import { followsVideoEnemy, forceOf, noShow, setForce, type AxisDoc } from "@/lib/axis/doc";
 import type { CancelRow, Chance, Cmd, EffectWindow, EnemyEdit, EnemyRow, EnginePair, EngineResult, EngineStageInfo, FoeRow, Row, Span } from "@/lib/axis/engine-types";
-import { chanceName, chanceShown, chanceSource, legacyForced, setCmdChances, setFoeChances, setOpenChances, toggleChance } from "@/lib/axis/chances";
+import { chanceName, chanceShown, chanceSource, legacyForced, pickCounts, pickRunKey, pickRuns, setCmdChances, setFoeChances, setOpenChances, toggleChance, type PickChance } from "@/lib/axis/chances";
 import { colId, columnsOf, covers, effectiveSpans, isPinned, moveCmd, paint, patchCmd, removeCmd, resetEffect, type SpanCol } from "@/lib/axis/spans";
 import { fxText, fxWhy, paraHint, procsOf, usesEffect, type ParaHint, type Proc } from "@/lib/axis/row-hints";
 import { battleIconSrc, effectIconFile, iconFileOf } from "@/lib/axis/status-icons";
@@ -218,6 +218,9 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
       onPaint: (c, on) => edit((d) => ({ ...d, spans: paint(d.spans, engineSpans, c, i, i, on, d.script.length) })),
     });
   };
+  // 我方那一對的小卡面 (敵方的機率事件打到誰 / 我方那一招讓對手反過來中的狀態)
+  const allyTag = (t: number | undefined): Tag | null =>
+    t != null && teamNames[t] ? { node: <PairFace rec={catalogById.get(doc.team[t]?.id ?? "")} rarity={rarityOf(t)} className="size-[15px]" />, name: teamNames[t]! } : null;
   // 隨機的開關 (收著那一列; 點開的那一招也是同一排)
   const randomOf = (i: number, size?: number, noCrit?: boolean) => {
     const cmd = doc.script[i]!;
@@ -232,6 +235,7 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
         ...chanceToggles({
           list: possibleChances(r.chances, cmd, pair),
           tagOf: (t) => (nFoes > 1 && t != null ? { node: <FoePosDots foe={t} />, name: FOE_POS[t] ?? String(t) } : null),
+          allyTagOf: allyTag,
           editable,
           size,
           onToggle: (c) => edit((d) => setCmdChances(d, i, toggleChance(d.script[i]?.chances, c))),
@@ -314,7 +318,7 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
               editable={editable && !followsVideoEnemy(doc)}
               onEdit={(e) => onDoc((d) => setEnemyEdit(d, e))}
               chanceEditable={editable}
-              tagOf={(t) => (t != null && teamNames[t] ? { node: <PairFace rec={catalogById.get(doc.team[t]?.id ?? "")} rarity={rarityOf(t)} className="size-[15px]" />, name: teamNames[t]! } : null)}
+              tagOf={allyTag}
               onChance={(c) => edit((d) => setFoeChances(d, `${x.foe}:${x.n}`, toggleChance(d.foeChances?.[`${x.foe}:${x.n}`], c)))}
             />
           );
@@ -605,16 +609,25 @@ function SyncMark({ className }: { className?: string }) {
 
 /** 機率事件的開關 (新引擎, chance: "majority"; 我方那一招 / 敵方那一格 / 開場共用):
  *  一個事件一顆 = 遊戲的圖 + 機率; 亮 = 這次算發生、灰 = 沒發生; 預設 = 機率大的那一邊 (剛好 50% 算發生), 改過的右上角琥珀點
- *  同一種事件打好幾個對象 (全體招式) 才在圖前面標是哪一隻 / 哪一對 (也是圖, 名字在 title) */
-function chanceToggles({ list, tagOf, editable, size, onToggle }: {
-  list: Chance[]; tagOf: (target: number | undefined) => Tag | null; editable: boolean; size?: number; onToggle: (c: Chance) => void;
+ *  同一種事件打好幾個對象 (全體招式) 才在圖前面標是哪一隻 / 哪一對 (也是圖, 名字在 title)
+ *  kind "foe" (對手讓我方中的: 中毒 / 劇毒 / 灼傷, 掛在我方那一招底下) 一律標那一對的小卡面 —— 不標的話看起來像是我方讓對手中毒 (12/13 sim 25t2) */
+function chanceToggles({ list, tagOf, allyTagOf, editable, size, onToggle }: {
+  list: Chance[]; tagOf: (target: number | undefined) => Tag | null; allyTagOf?: (target: number | undefined) => Tag | null; editable: boolean; size?: number; onToggle: (c: Chance) => void;
 }): React.ReactNode[] {
   const shown = list.filter(chanceShown);
   const count = new Map<string, number>();
   for (const c of shown) count.set(`${c.what}|${chanceName(c)}`, (count.get(`${c.what}|${chanceName(c)}`) ?? 0) + 1);
-  return shown.map((c) => {
+  // 同一隻連抽好幾次的多選一收成一格 (排在第一次的位置)
+  const runs = pickRuns(shown);
+  return shown.flatMap((c) => {
+    const rk = pickRunKey(c);
+    const run = rk ? runs.get(rk) : undefined;
+    if (run) {
+      if (run.picks[0] !== c) return [];
+      return [<PickRun key={rk} picks={run.picks} tag={tagOf(run.foe)} editable={editable} size={size} onToggle={onToggle} />];
+    }
     const name = chanceName(c);
-    const tag = (count.get(`${c.what}|${name}`) ?? 0) > 1 ? tagOf(c.target) : null;
+    const tag = c.kind === "foe" && allyTagOf ? allyTagOf(c.target) : (count.get(`${c.what}|${name}`) ?? 0) > 1 ? tagOf(c.target) : null;
     if (c.what === "pick") {
       const p = c.probs[c.pick] ?? null;
       return (
@@ -644,6 +657,63 @@ function chanceToggles({ list, tagOf, editable, size, onToggle }: {
       />
     );
   });
+}
+
+/** 同一隻連抽好幾次的多選一 = 一格 (12/13 sim fyxi: 娜姿拍招後「隨機降 10 次能力」× 三隻 = 30 顆開關擠在一列):
+ *  對手三個點 + 這一隻抽到的能力圖 × 次數 (改過的琥珀點); 點了展開, 一次一次選 (點一下 = 換下一種) */
+function PickRun({ picks, tag, editable, size = 17, onToggle }: {
+  picks: PickChance[]; tag: Tag | null; editable: boolean; size?: number; onToggle: (c: Chance) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const counts = pickCounts(picks);
+  const label = picks[0]?.label ?? "隨機";
+  const title = `${label}${tag ? ` ${tag.name}` : ""}: ${counts.map((x) => `${x.option} ×${x.n}`).join("、")}`;
+  return (
+    <span className="inline-flex flex-wrap items-center gap-2">
+      <button
+        type="button"
+        aria-expanded={open}
+        title={title}
+        aria-label={title}
+        onClick={(e) => {
+          e.stopPropagation();
+          setOpen((o) => !o);
+        }}
+        onKeyDown={(e) => e.stopPropagation()}
+        className={cn(
+          "relative inline-flex shrink-0 items-center gap-1.5 rounded-md leading-none outline-none transition-colors duration-150",
+          "after:absolute after:-inset-x-1 after:-inset-y-1.5 after:content-[''] pointer-coarse:after:-inset-2",
+          "hover:bg-(--ax-fill-2) focus-visible:ring-2 focus-visible:ring-foreground/30",
+          open && "bg-(--ax-fill-2) px-1",
+        )}
+      >
+        {tag?.node}
+        {counts.map((x) => (
+          <span key={x.option} className="inline-flex items-center gap-[2px]">
+            <StatusBadge it={{ ...toggleItem(x.option), name: x.option }} size={size} plain />
+            {x.n > 1 && <span className="text-[10.5px] font-medium tabular-nums text-foreground">×{x.n}</span>}
+          </span>
+        ))}
+        {picks.some((c) => c.set) && <span aria-hidden className="absolute -right-1 -top-1 size-[5px] rounded-full bg-amber-500 ring-[1.5px] ring-background" />}
+      </button>
+      {open &&
+        picks.map((c) => {
+          const o = c.options[c.pick] ?? "隨機";
+          return (
+            <IconToggle
+              key={c.id}
+              size={size}
+              marks={[{ name: o }]}
+              on
+              changed={c.set}
+              disabled={!editable}
+              title={`${label}: ${c.options.map((x, k) => `${x} ${pct(c.probs[k] ?? 0)}`).join("、")}`}
+              onToggle={() => onToggle(c)}
+            />
+          );
+        })}
+    </span>
+  );
 }
 
 /** 舊的強制旗標 (影片軸 / 機率開關之前存的軸) —— 引擎照舊尊重, 那些事件不會出現在 chances; 一顆琥珀點的開關, 點了 = 拿掉旗標、回到照機率 */

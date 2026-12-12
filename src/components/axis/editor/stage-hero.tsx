@@ -14,7 +14,7 @@ import { useEffect, useRef, useState } from "react";
 import { Clapperboard, Loader2, TriangleAlert } from "lucide-react";
 
 import { typeIconUrl, TYPE_LABELS } from "@/data/sync-pairs";
-import { followsVideoEnemy, type AxisDoc } from "@/lib/axis/doc";
+import { followsVideoEnemy, modeOf, type AxisDoc } from "@/lib/axis/doc";
 import type { EngineResult } from "@/lib/axis/engine-types";
 import { cn } from "@/lib/utils";
 import { typeOfId } from "../team/team-state";
@@ -126,10 +126,17 @@ export function StageHero({
               </div>
               <div className="mt-1 flex items-center justify-end gap-2.5 whitespace-nowrap text-[11px] tabular-nums leading-tight text-(--ax-sub)">
                 {/* 影片軸: 影片上的分數並排 (12/12 sim / gym: 標題寫 87.8M、這裡寫 4,359–4,843萬, 看不出差多少) */}
+                {/* 道館戰的影片分數是「分」(100,000 = 三隻打光, 跟「打倒 X 分」同一個單位; sim 7elx), 傷害挑戰 / 激鬥是傷害 */}
                 {doc.videoScore ? (
-                  <span title={`影片 ${doc.videoScore.toLocaleString("en-US")}`}>
-                    影片 <span className="font-semibold text-foreground">{wan(doc.videoScore)}</span>
-                  </span>
+                  modeOf(doc.dcId) === "gvg" ? (
+                    <span>
+                      影片 <span className="font-semibold text-foreground">{doc.videoScore.toLocaleString("en-US")} 分</span>
+                    </span>
+                  ) : (
+                    <span title={`影片 ${doc.videoScore.toLocaleString("en-US")}`}>
+                      影片 <span className="font-semibold text-foreground">{wan(doc.videoScore)}</span>
+                    </span>
+                  )
                 ) : null}
                 {g && (
                   <span>

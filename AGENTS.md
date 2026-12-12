@@ -208,7 +208,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   「倒數幾秒才按」的輸入框已拿掉 (影片軸的 `waitUntil` 照舊存在, 只顯示「照影片晚按」, 可以 × 清掉); 「差一點」不寫差幾秒。測試擋 `inputMode="decimal"` 長回來。
   **影片軸: 每一招影片上的秒數 + 影片分數只拿來對照** (2026-12-12 sim / gym: 引擎比影片慢時最後幾招靜靜變成「時間到」; 標題寫 87.8M、分數寫 4,359–4,843萬, 看不出差多少):
   `script[i].vt` (秒, 戰鬥時鐘, 對 `Row.t / 1000`) + `doc.videoScore`, 由 `docFromVideo` 複製時留下; 12/12 以前複製的 (forked_from = `v:<id>`) 頁面照「同一對的同一招」對齊補回 (`withVideoTimes`)。
-  **vt 不送引擎** (`toRunBody` 拿掉)。畫面 = 時鐘底下淡淡一行「🎬 m:ss」, 差 >2 秒 (`VIDEO_GAP_S`) 或引擎沒出手 = 琥珀色; 總分底下「影片 X萬」。**不是輸入框**, 不要長出改秒數的地方。
+  **vt 不送引擎** (`toRunBody` 拿掉)。畫面 = 時鐘底下淡淡一行「🎬 m:ss」, 差 >2 秒 (`VIDEO_GAP_S`) 或引擎沒出手 = 琥珀色; 總分底下「影片 X萬」(**道館戰寫「影片 125,000 分」** —— 那一關的影片分數是分數不是傷害, 跟「打倒 X 分」同一個單位, sim 7elx)。**不是輸入框**, 不要長出改秒數的地方。
   手機的關卡卡片: 分數自己一行 (左邊寫「石盤不合練度」「敵方照影片」—— 名稱, 不是只剩圖示), 標題最多兩行不截斷。`tests/axis-video-times.test.ts` 擋。
   **沒有的可能就不要給選** (同日:「很多效果如果拍組沒有不需要顯示讓他加 … 對面麻痺不能動那要先前面有某一張讓他麻痺才可以」, `lib/axis/row-hints.ts`):
   (下面這兩條是**舊引擎** (沒有 `rows[i].chances`) 的退路; 新引擎一律走下面「機率事件的預設」那條)
@@ -247,7 +247,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   **機率事件的預設 = 機率大的那一邊** (12/12 使用者:「不要幫使用者判斷機率的東西 超過50%就預設中 低於50%就預設不中 但都要有開關讓使用者開」):
   命中 / 要害 / 機率效果 / 麻痺 / 混亂自傷 / 敵方的機率都一樣, 剛好 50% 算發生; 不要再用 expected 的累加器 (第幾次才沒中 —— 那就是「命中率不是這樣用的」的來源)。
   做法 (sim c42a7589): `toRunBody` 一律帶 `chance: "majority"`; 引擎回 `rows[i].chances` / `enemyRows[j].chances` / `openChances`, 一個事件一顆 `IconToggle` (`chanceToggles`, 圖 + %, 亮 = 這次算發生, 改過的琥珀點;
-  全體招式打好幾隻才在圖前標是哪一隻 / 哪一對 —— 也是圖: 對手 = 三個點 (左 中 右, 實心的是牠, `FoePosDots`)、我方 = 那一對的小卡面)。改過的存 `script[i].chances` / `doc.foeChances["隻:次"]` / `doc.openChances` (key = 引擎給的 id 原封不動), **改回預設 = 把那一鍵拿掉** (`lib/axis/chances.ts`, 不可以標 use client)。
+  全體招式打好幾隻才在圖前標是哪一隻 / 哪一對 —— 也是圖: 對手 = 三個點 (左 中 右, 實心的是牠, `FoePosDots`)、我方 = 那一對的小卡面 (`allyTag`))。
+  **對手讓我方中的** (`kind: "foe"`: 中毒 / 劇毒 / 灼傷, sim 0fa73d26, 掛在我方那一招底下) **一律**標那一對的小卡面 —— 不標的話看起來像我方讓對手中毒。
+  **同一隻連抽好幾次的多選一收成一格** (12/13 sim fyxi: 娜姿拍招後「隨機降 10 次能力」× 三隻 = 30 顆擠在一列): id `rank|2|<能力>|-1|<第幾隻>#<第幾次>` 去掉「#第幾次」同一組 (`pickRuns`),
+  一格 = 對手的點 + 抽到的能力圖 ×次數 (`PickRun`, 1 次不寫 ×1; 改過琥珀點), 點了展開才一次一次選。不寫字。改過的存 `script[i].chances` / `doc.foeChances["隻:次"]` / `doc.openChances` (key = 引擎給的 id 原封不動), **改回預設 = 把那一鍵拿掉** (`lib/axis/chances.ts`, 不可以標 use client)。
   改機率走 `setCmdChances` 不走 `patchCmd` —— 後者會拿掉影片的敵方出招 (那是給改出招用的)。舊的 `crit` / `procs` / `paraSkip` 引擎照舊當「強制」, 畫成一顆琥珀點的開關, 點了 = 拿掉旗標回到照機率。
   敵方那一格有麻痺的開關時, 選單不再給一次「麻痺沒動」(一件事一條路)。總分區間用引擎的 `result.lo` / `hi`。
   「傷害怎麼算的」收在 `<details>` 裡, 不要攤開。
