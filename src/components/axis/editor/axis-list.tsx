@@ -38,7 +38,7 @@ import type { ClientPairRecord } from "@/lib/pairs/types";
 import { cn } from "@/lib/utils";
 import { PairFace, useMedia } from "../face";
 import { chip, iconBtn, segItem, segTrack } from "../ui";
-import { HEX_POINTS } from "./battle-pad";
+import { HEX_POINTS, pairShortName } from "./battle-pad";
 import { clockS, wan } from "./format";
 import { StatusBadge, statusItem, type StatusItem } from "./live-state";
 
@@ -135,7 +135,8 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
   const foeNames = info?.gym?.foes?.map((f) => f.pokemon) ?? [];
   const nFoes = info?.nFoes ?? Math.max(1, ...(result?.foes ?? []).map((f) => f.foe + 1));
   const downFoes = (doc.carry ?? []).flatMap((c, f) => (c?.hpPct != null && c.hpPct <= 0 ? [f] : []));
-  const teamNames = doc.team.map((p, k) => pairs[k]?.name ?? catalogById.get(p.id)?.trainerNameZh ?? `第 ${k + 1} 對`);
+  // 隊友的名字一律跟出招鍵頁籤同一支 (pairShortName: 訓練家名, 服裝 / 季節括號切掉) —— 「給X」與點開那一招的「給」才不會寫成兩個名字
+  const teamNames = doc.team.map((p, k) => pairShortName(catalogById.get(p.id), pairs[k]?.name, k));
   const offKeys = [...new Set(doc.spans.filter((s) => s.value === false).map((s) => s.effect))].filter((k) => !cols.some((c) => c.effect === k));
 
   // 選中那一招的細節 (手機: 那一列底下; 桌機: inspector)
@@ -238,7 +239,7 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
                 r={r}
                 pair={pairs[cmd.actor]}
                 rec={catalogById.get(doc.team[cmd.actor]?.id ?? "")}
-                ally={cmd.allyTarget != null ? teamNames[cmd.allyTarget]?.split(/\s*&\s*/)[0] : undefined}
+                ally={cmd.allyTarget != null ? teamNames[cmd.allyTarget] : undefined}
                 limit={limit}
                 stale={stale}
                 open={open}
@@ -803,7 +804,7 @@ function RowDetail({
           <Section label="給">
             {team.map((t, k) => (
               <button key={k} type="button" className={chip((cmd.allyTarget ?? -1) === k)} disabled={!editable} onClick={() => patch({ allyTarget: cmd.allyTarget === k ? undefined : k })}>
-                {t.split(/\s*&\s*/)[0]}
+                {t}
               </button>
             ))}
           </Section>
