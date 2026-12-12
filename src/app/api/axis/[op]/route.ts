@@ -43,7 +43,9 @@ export async function GET(req: Request, ctx: { params: Promise<{ op: string }> }
 }
 
 export async function POST(req: Request, ctx: { params: Promise<{ op: string }> }) {
+  const t0 = Date.now();
   if (!(await getSessionUser())) return bad("請先登入", 401);
+  const auth = Date.now() - t0;
   const { op } = await ctx.params;
   const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
   if (!body) return bad("格式不對");
@@ -57,7 +59,11 @@ export async function POST(req: Request, ctx: { params: Promise<{ op: string }> 
     if (op === "run") {
       const doc = normalizeDoc(body.doc);
       if (!doc) return bad("軸的格式不對");
-      return ok(await runDoc(doc));
+      // 每一段花多久寫在 Server-Timing (devtools 的 Network → Timing 看得到; 點一招之後卡在哪一段, 量這個)
+      const timing: Record<string, number> = { auth };
+      const res = ok(await runDoc(doc, timing));
+      res.headers.set("server-timing", Object.entries(timing).map(([k, v]) => `${k};dur=${v}`).join(", "));
+      return res;
     }
     return bad("沒有這個動作", 404);
   } catch (err) {

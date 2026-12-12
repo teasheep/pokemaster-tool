@@ -29,7 +29,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowDown, ArrowRight, ArrowUp, Ban, ChevronDown, Dices, RotateCcw, Trash2, X } from "lucide-react";
 
-import type { AxisDoc } from "@/lib/axis/doc";
+import { followsVideoEnemy, type AxisDoc } from "@/lib/axis/doc";
 import type { CancelRow, Chance, Cmd, EffectWindow, EnemyEdit, EnemyRow, EnginePair, EngineResult, EngineStageInfo, FoeRow, Row, Span } from "@/lib/axis/engine-types";
 import { chanceName, chanceShown, chanceSource, chanceWords, legacyForced, setCmdChances, setFoeChances, setOpenChances, toggleChance } from "@/lib/axis/chances";
 import { colId, columnsOf, covers, effectiveSpans, isPinned, moveCmd, paint, patchCmd, removeCmd, resetEffect, type SpanCol } from "@/lib/axis/spans";
@@ -284,7 +284,7 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
               foeName={foeNames[x.foe] ?? ""}
               names={info?.foeMoves?.[x.foe]?.moves ?? []}
               edits={doc.enemyEdit ?? []}
-              editable={editable && !doc.enemy?.length}
+              editable={editable && !followsVideoEnemy(doc)}
               onEdit={(e) => onDoc((d) => setEnemyEdit(d, e))}
               chanceEditable={editable}
               tagOf={(t) => (t != null && teamNames[t] ? { node: <PairFace rec={catalogById.get(doc.team[t]?.id ?? "")} rarity={rarityOf(t)} className="size-[15px]" />, name: teamNames[t]! } : null)}

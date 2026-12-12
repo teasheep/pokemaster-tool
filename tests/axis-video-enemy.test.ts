@@ -1,0 +1,38 @@
+// 影片軸的敵方出招: 每個模式都送 enemy, 跟畫面的「敵方照影片」同一條 (followsVideoEnemy)
+//   2026-12-12 前科: 只有道館戰送, 激鬥 / 傷害挑戰的影片軸畫面寫照影片、引擎照 AI (sim 測試軸 4,359 萬 vs 5,705 萬)
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+import { emptyDoc, followsVideoEnemy } from "@/lib/axis/doc";
+import { toRunBody } from "@/lib/axis/engine";
+import type { EnginePair } from "@/lib/axis/engine-types";
+
+const pairs = [{ id: "1", state: { level: 200, bonusLevel: 5, currentRarity: 5, exRoleEnabled: false }, potential: null, grid: [] }] as unknown as EnginePair[];
+const team = [{ id: "1", state: null, grid: null }];
+const enemy = [{ t: 12000, foe: 0, moveId: 7 }];
+
+describe("送不送影片的敵方出招", () => {
+  for (const dcId of ["gvg-8110-7-12-3", "lab-8100-26", "dc-123"]) {
+    it(`${dcId}: 有 doc.enemy 就送 enemy, 不送 enemyEdit`, () => {
+      const doc = { ...emptyDoc(dcId, 0), team, enemy, enemyEdit: [{ foe: 0, n: 1, moveId: 3 }] };
+      const body = toRunBody(doc as never, pairs, null)!;
+      expect(body.enemy).toEqual(enemy);
+      expect("enemyEdit" in body).toBe(false);
+      expect(followsVideoEnemy(doc as never)).toBe(true);
+    });
+  }
+  it("沒有影片: 送使用者改的那幾次; carry / cheer 只給道館戰", () => {
+    const doc = { ...emptyDoc("lab-8100-26", 0), team, enemyEdit: [{ foe: 0, n: 1, moveId: 3 }] };
+    const body = toRunBody(doc as never, pairs, null)!;
+    expect("enemy" in body).toBe(false);
+    expect(body.enemyEdit).toHaveLength(1);
+    expect("carry" in body).toBe(false);
+  });
+  it("畫面上的「敵方照影片」與能不能改敵方出招都吃同一支", () => {
+    const hero = readFileSync("src/components/axis/editor/stage-hero.tsx", "utf8");
+    const list = readFileSync("src/components/axis/editor/axis-list.tsx", "utf8");
+    expect(hero).toMatch(/followsVideoEnemy\(doc\) \?/);
+    expect(list).toMatch(/editable=\{editable && !followsVideoEnemy\(doc\)\}/);
+    expect(hero + list).not.toMatch(/doc\.enemy\?\.length/);
+  });
+});

@@ -14,7 +14,7 @@ import { useEffect, useRef, useState } from "react";
 import { Clapperboard, Loader2, TriangleAlert } from "lucide-react";
 
 import { typeIconUrl, TYPE_LABELS } from "@/data/sync-pairs";
-import type { AxisDoc } from "@/lib/axis/doc";
+import { followsVideoEnemy, type AxisDoc } from "@/lib/axis/doc";
 import type { EngineResult } from "@/lib/axis/engine-types";
 import { cn } from "@/lib/utils";
 import { typeOfId } from "../team/team-state";
@@ -54,7 +54,7 @@ export function StageHero({
 }) {
   const ty = typeOfId(hero.weakId);
   const g = result?.gym;
-  const notes = !!(result?.gridIssues?.length || doc.enemy?.length);
+  const notes = !!(result?.gridIssues?.length || followsVideoEnemy(doc));
   return (
     <header className="shrink-0 border-b border-(--ax-line) px-1 pb-2 lg:px-0 lg:pb-2.5">
       <div className="flex items-center gap-3 lg:gap-4">
@@ -144,7 +144,7 @@ export function StageHero({
               <span className="max-lg:sr-only">石盤不合目前練度，分數偏高</span>
             </span>
           ) : null}
-          {doc.enemy?.length ? (
+          {followsVideoEnemy(doc) ? (
             <span className="inline-flex shrink-0 items-center gap-1 text-(--ax-sub)" title="敵方的出招照影片 (改了我方的出招之後, 敵方改照 AI)">
               <Clapperboard className="size-3.5" />
               <span className="max-lg:sr-only">敵方照影片</span>

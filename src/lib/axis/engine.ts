@@ -6,7 +6,7 @@
 //   只開白名單: 關卡清單 / 一關的資訊 / 三對的招式 / 算一份軸 / 影片軸 / 一般潛能 —— 推薦、計算佇列、機率樹那些一律不經過這裡
 //   ⚠ 呼叫前登入與「這份軸你看得到嗎」由呼叫端 (route handler) 自己擋; 引擎不知道使用者是誰
 import type { AxisDoc } from "./doc";
-import { defaultOrders } from "./doc";
+import { defaultOrders, followsVideoEnemy } from "./doc";
 import { effectiveGearSet, gearSetBody } from "./gear-set";
 import type { EngineEventIndex, EnginePair, GearSlot, EngineResult, EngineStageInfo, EngineStages, PotentialGroup, VideoAxis } from "./engine-types";
 import type { GridBoard } from "@/components/axis/team/grid-state";
@@ -77,9 +77,10 @@ export function toRunBody(doc: AxisDoc, pairs: EnginePair[], weak: number | null
       potential: p.potential !== undefined ? p.potential : pairs[k].potential, grid: p.grid ?? pairs[k].grid, noGrid: false,
     })),
     script: doc.script,
-    ...(doc.dcId.startsWith("gvg-") ? { carry: doc.carry ?? null, cheer: !!doc.cheer, ...(doc.enemy?.length ? { enemy: doc.enemy } : {}) } : {}),
+    ...(doc.dcId.startsWith("gvg-") ? { carry: doc.carry ?? null, cheer: !!doc.cheer } : {}),
     // 敵方: 影片的時間軸 (enemy) 與使用者改的那幾次 (enemyEdit) 不能同時帶 —— 有影片以影片為準 (sim-ntd7)
-    ...(!doc.enemy?.length && doc.enemyEdit?.length ? { enemyEdit: doc.enemyEdit } : {}),
+    //   enemy 每個模式都送 (引擎 checkLab 收; 自訂關卡自己丟), 跟畫面的「敵方照影片」同一條 followsVideoEnemy
+    ...(followsVideoEnemy(doc) ? { enemy: doc.enemy } : doc.enemyEdit?.length ? { enemyEdit: doc.enemyEdit } : {}),
     ...(doc.spans.length ? { spans: doc.spans } : {}),
     mult: true,
     // 機率一律「過半預設發生 + 逐項開關」(2026-12-12 使用者:「不要幫使用者判斷機率的東西 超過50%就預設中 低於50%就預設不中 但都要有開關讓使用者開」)
@@ -90,9 +91,14 @@ export function toRunBody(doc: AxisDoc, pairs: EnginePair[], weak: number | null
 }
 
 /** 算一份軸 (route handler 與排軸頁的 server 端共用): 先問引擎這三對的預設, 再照軸跑 */
-export async function runDoc(doc: AxisDoc): Promise<{ pairs: EnginePair[]; result: EngineResult | null }> {
+export async function runDoc(doc: AxisDoc, timing?: Record<string, number>): Promise<{ pairs: EnginePair[]; result: EngineResult | null }> {
   if (!doc.team.length) return { pairs: [], result: null };
   const e = await engine();
+  let t = Date.now();
+  const lap = (k: string) => {
+    if (timing) timing[k] = Date.now() - t;
+    t = Date.now();
+  };
   // 使用者改過練度就帶寶數 / 段數: 沒改過石盤時, 預設石盤要跟著練度 (不然降了寶數還在用寶5 / 70 的格子, 分數偏高)
   // 裝備沒改過 = 預設看這一關的弱點, 那要問一次關卡 (跟三對的預設平行問)
   const [pairs, weak] = await Promise.all([
@@ -102,8 +108,11 @@ export async function runDoc(doc: AxisDoc): Promise<{ pairs: EnginePair[]; resul
     }))),
     doc.gearSet ? Promise.resolve(null) : e.stage(doc.dcId, doc.stage).then((s) => s.weak ?? null, () => null),
   ]);
+  lap("team");
   const body = toRunBody(doc, pairs, weak);
   // 還沒出招也算一次: 要的是開場的狀態 (result.start = 拍招倒數 / 計量槽 / 能按什麼; sim-ntd7), 出招鍵照它亮 / 暗
   if (!body) return { pairs, result: null };
-  return { pairs, result: await e.run(body) };
+  const result = await e.run(body);
+  lap("run");
+  return { pairs, result };
 }

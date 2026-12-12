@@ -108,6 +108,12 @@ export function normalizeDoc(x: unknown): AxisDoc | null {
   };
 }
 
+/** 敵方出招照不照影片 —— 送不送 `enemy` 給引擎 (engine.ts toRunBody) 與畫面上「敵方照影片」用同一條
+ *  ⚠ 不分模式: 2026-12-12 以前只有道館戰送, 激鬥 / 傷害挑戰的影片軸畫面寫照影片、引擎其實照 AI (sim 測試軸 4,359 萬 vs 5,705 萬); 自訂關卡引擎自己丟 */
+export function followsVideoEnemy(doc: Pick<AxisDoc, "enemy">): boolean {
+  return !!doc.enemy?.length;
+}
+
 /** 影片軸 → 一份自己的軸 (複製; 敵方出招照影片) */
 export function docFromVideo(v: VideoAxis): AxisDoc | null {
   if (!v.site) return null;
