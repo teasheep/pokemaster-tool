@@ -20,7 +20,7 @@ import { effectiveGearSet, SET_SLOTS } from "@/lib/axis/gear-set";
 import { procsOf, paraHint } from "@/lib/axis/row-hints";
 import type { AxisVisibility } from "@/lib/axis/rows";
 import { GEAR_ICON, GEAR_STAT_ZH, loadSkillGear, type SkillGearData } from "@/lib/axis/skill-gear";
-import { statusIconOf, type StatusIcon } from "@/lib/axis/status-icons";
+import { battleIconSrc, iconFileOf, statusIconOf, type StatusIcon } from "@/lib/axis/status-icons";
 import { GRADE_LABELS } from "@/lib/gym/types";
 import type { ClientPairRecord } from "@/lib/pairs/types";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
@@ -263,46 +263,54 @@ function gearLine(slot: (typeof SET_SLOTS)[number], piece: GearPiece | null, dat
   return { icon: GEAR_ICON[slot], type: null, dim: false, head: tags.join("・") || "技能裝備", side: stats.join(" "), lines };
 }
 
-// 一招旁邊那一行: 失敗 / 延後 / 場地 (圖 + 一個動詞) / 隨機 / 指令 —— axis-list.tsx 的 moveTexts 同一套內容, 場地改成畫圖
-type Seg = { icon?: StatusIcon; dice?: boolean; text?: string; color?: string; weight?: number };
+// 一招旁邊那一行: 失敗 / 延後 / 場地 (圖 + 一個動詞) / 隨機 / 指令 —— axis-list.tsx 的 moveTexts 逐項同一套 (lamb 改那一段會通知 mango);
+//   只多一個「給X」(指定隊友): 排軸頁要點開那一招才看得到, 圖卡點不開
+type Seg = { icon?: StatusIcon; dim?: boolean; dice?: boolean; text?: string; color?: string; weight?: number };
 type Chip = Seg[];
-const FX_VERB: Record<RowFx["op"], [string, boolean]> = {
-  // [字, 字放在圖前面]
-  open: ["開", true],
-  replace: ["換成", true],
-  refresh: ["重新計時", false],
-  keep: ["沒重算", false],
-  exExtend: ["延長", false],
-  extend: ["延長", false],
-  fail: ["沒開成", false],
-};
+const FX_VERB: Record<RowFx["op"], string> = { open: "開", refresh: "重新計時", keep: "沒重算", exExtend: "延長", extend: "延長", replace: "換成", fail: "沒開成" };
+/** 能力的名字 → 圖檔的 key (「特防↓」這種機率效果畫能力圖) */
+const STAT_KEY: Record<string, string> = { 攻擊: "atk", 防禦: "def", 特攻: "spa", 特防: "spd", 速度: "spe", 命中: "acc", 閃避: "eva", 要害: "crit" };
+/** 效果名字 → 遊戲的圖 (axis-list 的 iconItem 同一條規則); 沒有圖 = null, 寫字 */
+function namedIcon(name: string): StatusIcon | null {
+  if (iconFileOf(name)) return statusIconOf(name);
+  const m = name.match(/^(攻擊|防禦|特攻|特防|速度|命中|閃避|要害)\s*(↓|↑)$/);
+  return m ? { kind: "img", src: battleIconSrc(`stat_${STAT_KEY[m[1]!]}${m[2] === "↓" ? "_down" : ""}`) } : null;
+}
 function metaOf(cmd: Cmd, r: Row | null, input: AxisCardInput): Chip[] {
   const out: Chip[] = [];
-  // 「麻痺不能動」的那一招引擎記成沒打中 —— 圖上只留麻痺那顆 (原因已經講了)
+  // 「麻痺不能動」的那一招引擎記成沒打中 —— 不寫, 後面的麻痺圖 + 沒動已經講了原因
   const bad = r?.skip ?? (r?.miss && !cmd.paraSkip ? "沒打中" : r?.late ? "超時" : null);
-  if (bad) out.push([{ text: bad, color: C.bad, weight: 600 }]);
+  if (bad) out.push([{ text: bad, color: C.bad, weight: 500 }]);
   if (r?.defer) out.push([{ text: r.defer, color: C.warn }]);
+  // 場地 / 領域 / 鬥陣 / 天氣: 圖 + 動詞 (只有「換成」是動詞在前); 沒開成 = 圖變灰 + 紅字
   for (const f of r?.fx ?? []) {
-    const [verb, before] = FX_VERB[f.op] ?? [f.op as string, false];
+    const verb = FX_VERB[f.op] ?? f.op;
     const color = f.op === "fail" ? C.bad : f.op === "refresh" || f.op === "keep" ? C.sub : C.text;
-    const icon: Seg = { icon: statusIconOf(f.name) };
-    const word: Seg = { text: verb, color, weight: f.op === "fail" ? 600 : 500 };
-    out.push(before ? [word, icon] : [icon, word]);
+    const weight = f.op === "fail" || f.op === "refresh" || f.op === "keep" ? 400 : 500;
+    const ic = namedIcon(f.name);
+    const icon: Seg = ic ? { icon: ic, dim: f.op === "fail" } : { text: f.name, color, weight };
+    const word: Seg = { text: verb, color, weight };
+    out.push(f.op === "replace" ? [word, icon] : [icon, word]);
   }
+  // 隨機的一律有骰子; 使用者指定的 (要害 / 不要害 / 機率效果發生 / 麻痺沒動) = 深色字, 照機率的 = 灰字
+  const fixed = (segs: Seg[]): Chip => [{ dice: true, color: C.text }, ...segs.map((s) => (s.text != null ? { color: C.text, weight: 500, ...s } : s))];
   const pair = input.pairs[cmd.actor];
   const desc = cmd.sync ? pair?.sync.desc : pair?.moves.find((m) => m.moveId === cmd.moveId)?.desc;
   const odds = r && r.dmg > 0 && r.crit != null && r.crit > 0 && r.crit < 1 ? r.crit : null;
-  if (cmd.crit === true) out.push([{ dice: true }, { text: "要害", color: C.text, weight: 500 }]);
-  else if (cmd.crit === false) out.push([{ dice: true }, { text: "不要害", color: C.text, weight: 500 }]);
+  if (cmd.crit === true) out.push(fixed([{ text: "要害" }]));
+  else if (cmd.crit === false) out.push(fixed([{ text: "不要害" }]));
   else if (odds != null) out.push([{ dice: true }, { text: `要害 ${Math.round(odds * 100)}%` }]);
   if (cmd.passiveProcs || cmd.procs) {
-    const ps = procsOf(r, desc);
-    out.push([{ dice: true }, { text: `${ps.length ? [...new Set(ps.map((x) => x.name))].join("、") : "機率效果"} 發生`, color: C.text, weight: 500 }]);
+    const names = [...new Set(procsOf(r, desc).map((x) => x.name))];
+    const segs: Seg[] = names.length ? names.map((n) => { const ic = namedIcon(n); return ic ? { icon: ic } : { text: n }; }) : [{ text: "機率效果" }];
+    out.push(fixed([...segs, { text: "發生" }]));
   }
-  if (cmd.paraSkip) out.push([{ icon: statusIconOf("麻痺") }, { text: "不能動", color: C.text, weight: 500 }]);
+  const paraIcon: Seg = { icon: statusIconOf("麻痺") };
+  if (cmd.paraSkip) out.push(fixed([paraIcon, { text: "沒動" }]));
   else {
     const para = paraHint(r);
-    if (para) out.push([{ dice: true }, { icon: statusIconOf("麻痺") }, { text: para.p >= 1 ? "麻痺中" : `可能 ${Math.min(99, Math.max(1, Math.round(para.p * 100)))}%` }]);
+    // 一定麻痺 = 只有圖; 可能 = 機率
+    if (para) out.push([{ dice: true }, paraIcon, ...(para.p < 1 ? [{ text: `${Math.round(para.p * 100)}%` }] : [])]);
   }
   if (cmd.waitFoe) out.push([{ text: "等對面出招" }]);
   if (cmd.waitUntil != null) out.push([{ text: "照影片晚按" }]);
@@ -481,10 +489,17 @@ function flow(ctx: CanvasRenderingContext2D, img: Img, chips: Chip[], x: number,
       chip.forEach((s, k) => {
         if (k) sx += 3;
         if (s.dice) {
-          drawDice(ctx, sx, cy, SEG_ICON - 3, C.sub);
+          drawDice(ctx, sx, cy, SEG_ICON - 3, s.color ?? C.sub);
           sx += SEG_ICON - 3;
         } else if (s.icon) {
+          ctx.save();
+          if (s.dim) {
+            // 沒開成: 圖變灰變淡 (排軸頁同一個樣子; 不支援 filter 的瀏覽器只會變淡)
+            ctx.globalAlpha *= 0.5;
+            ctx.filter = "grayscale(1)";
+          }
           drawStatus(ctx, img, { icon: s.icon }, sx, cy - SEG_ICON / 2, SEG_ICON);
+          ctx.restore();
           sx += SEG_ICON;
         } else {
           const f = font(SEG_FONT, s.weight ?? 400);
@@ -899,7 +914,8 @@ function drawMoves(ctx: CanvasRenderingContext2D, m: Model, img: Img, y0: number
     const metaLines = flow(ctx, img, meta, NAME_X, 0, NAME_W, false);
     const h = 8 + 19 + (metaLines ? 1 + metaLines * SEG_LINE : 0) + 8;
     const cy = y + h / 2;
-    const skipped = !!r?.skip || !!cmd.paraSkip;
+    // 劃掉 = 引擎說這一招沒出 (排軸頁同一條); 麻痺沒動照常寫名字, 旁邊的麻痺圖 + 沒動已經講了
+    const skipped = !!r?.skip;
     if (cmd.sync) {
       roundRect(ctx, X0 - 8, y + 1, CW + 16, h - 2, 12);
       ctx.fillStyle = C.syncWash;
