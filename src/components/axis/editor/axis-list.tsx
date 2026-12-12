@@ -27,7 +27,7 @@
 //   「龍之領域 沒開成」=「[龍之領域圖] 沒開成」、「可能麻痺 30%」=「🎲[麻痺圖] 30%」、「麻痺沒動」=「[麻痺圖] 沒動」
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowDown, ArrowUp, Ban, ChevronDown, Dices, RotateCcw, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUp, Ban, ChevronDown, Dices, RotateCcw, Trash2, X } from "lucide-react";
 
 import type { AxisDoc } from "@/lib/axis/doc";
 import type { CancelRow, Chance, Cmd, EffectWindow, EnemyEdit, EnemyRow, EnginePair, EngineResult, EngineStageInfo, FoeRow, Row, Span } from "@/lib/axis/engine-types";
@@ -35,6 +35,7 @@ import { chanceName, chanceShown, chanceSource, chanceWords, legacyForced, setCm
 import { colId, columnsOf, covers, effectiveSpans, isPinned, moveCmd, paint, patchCmd, removeCmd, resetEffect, type SpanCol } from "@/lib/axis/spans";
 import { fxText, fxWhy, paraHint, procsOf, usesEffect, type ParaHint, type Proc } from "@/lib/axis/row-hints";
 import { battleIconSrc, effectIconFile, iconFileOf } from "@/lib/axis/status-icons";
+import { aimable, nextTarget, SCREEN_ORDER } from "@/lib/axis/target";
 import type { ClientPairRecord } from "@/lib/pairs/types";
 import { cn } from "@/lib/utils";
 import { PairFace, useMedia } from "../face";
@@ -321,7 +322,28 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
                 r={r}
                 pair={pairs[cmd.actor]}
                 rec={catalogById.get(doc.team[cmd.actor]?.id ?? "")}
-                ally={cmd.allyTarget != null ? teamNames[cmd.allyTarget] : undefined}
+                ally={
+                  cmd.allyTarget != null && teamNames[cmd.allyTarget]
+                    ? { name: teamNames[cmd.allyTarget]!, face: <PairFace rec={catalogById.get(doc.team[cmd.allyTarget]?.id ?? "")} rarity={rarityOf(cmd.allyTarget)} className="size-4" /> }
+                    : undefined
+                }
+                target={
+                  nFoes > 1 && aimable(cmd, pairs[cmd.actor])
+                    ? (() => {
+                        const cur = cmd.target ?? 0;
+                        const nx = nextTarget(cur, nFoes, downFoes);
+                        const nameOf = (f: number) => `${FOE_POS[f] ?? f}${foeNames[f] ? ` ${foeNames[f]}` : ""}`;
+                        return (
+                          <TargetDots
+                            foe={cur}
+                            nFoes={nFoes}
+                            title={`打${nameOf(cur)}${editable && nx !== cur ? `\n點一下: 改打${nameOf(nx)}` : ""}`}
+                            onClick={editable && nx !== cur ? () => edit((d) => patchCmd(d, i, { target: nx === 0 ? undefined : nx })) : undefined}
+                          />
+                        );
+                      })()
+                    : null
+                }
                 limit={limit}
                 stale={stale}
                 open={open}
@@ -417,6 +439,38 @@ function FoePosDots({ foe }: { foe: number }) {
         <span key={k} className={cn("size-[4px] rounded-full", k === at ? "bg-(--ax-foe)" : "bg-(--ax-line)")} />
       ))}
     </span>
+  );
+}
+
+/** 單體招式打誰 = 三個點 (左 中 右, 實心的是牠; 對手那一排的準星同一個意思); 點了 = 換下一隻 (倒下的跳過)
+ *  2026-12-12 使用者:「攻擊招式要可以選打對面哪一隻欸」—— 收著那一列就看得到、改得到, 不用點開 */
+function TargetDots({ foe, nFoes, title, onClick }: { foe: number; nFoes: number; title: string; onClick?: () => void }) {
+  const order = nFoes === 3 ? [...SCREEN_ORDER] : Array.from({ length: nFoes }, (_, f) => f);
+  const dots = (
+    <span aria-hidden className="inline-flex items-center gap-[3px]">
+      {order.map((f) => (
+        <span key={f} className={cn("size-[5px] rounded-full transition-colors duration-150", f === foe ? "bg-(--ax-foe)" : "bg-(--ax-line)")} />
+      ))}
+    </span>
+  );
+  if (!onClick) return <span title={title} aria-label={title} className="inline-flex h-4 items-center">{dots}</span>;
+  return (
+    <button
+      type="button"
+      title={title}
+      aria-label={title}
+      onClick={(e) => {
+        e.stopPropagation();
+        onClick();
+      }}
+      onKeyDown={(e) => e.stopPropagation()}
+      className={cn(
+        "relative inline-flex h-4 items-center rounded-md px-1 outline-none transition-colors duration-150 hover:bg-(--ax-fill-2) focus-visible:ring-2 focus-visible:ring-foreground/30",
+        "after:absolute after:-inset-x-1 after:-inset-y-1.5 after:content-[''] pointer-coarse:after:-inset-2",
+      )}
+    >
+      {dots}
+    </button>
   );
 }
 
@@ -649,14 +703,13 @@ export function zeroRules(rules: readonly string[] | undefined): string | null {
   return hit.length ? hit.join("、") : null;
 }
 
-function moveTexts(cmd: Cmd, r: Row | null, pair: EnginePair | undefined, ally?: string, zeroWhy?: string | null) {
+type Ally = { name: string; face: React.ReactNode };
+function moveTexts(cmd: Cmd, r: Row | null, pair: EnginePair | undefined, ally?: Ally, zeroWhy?: string | null, target?: React.ReactNode) {
   const move = cmd.sync ? null : pair?.moves.find((m) => m.moveId === cmd.moveId);
   const name = cmd.sync ? pair?.sync.name || "拍招" : move?.name ?? `招式 ${cmd.moveId ?? "?"}`;
   const orders = [
     cmd.waitFoe && "等對面出招",
     cmd.waitUntil != null && "照影片晚按",
-    cmd.target != null && `打${FOE_POS[cmd.target] ?? cmd.target}`,
-    cmd.allyTarget != null && ally && `給${ally}`,
   ].filter(Boolean) as string[];
   const fx = r?.fx ?? [];
   // 麻痺不能動的那一招引擎記 miss: 不再寫「沒打中」, 後面的麻痺圖 + 沒動已經講了原因 (跟 mango 的匯出圖卡同一套)
@@ -664,8 +717,16 @@ function moveTexts(cmd: Cmd, r: Row | null, pair: EnginePair | undefined, ally?:
   // 有威力、打中了、還是 0 → 講原因 (規則擋掉)
   const zero = !!r && !bad && !cmd.paraSkip && !cmd.sync && (move?.power ?? 0) > 0 && !(r.dmg > 0);
   const meta =
-    bad || zero || r?.defer || orders.length > 0 || fx.length > 0 ? (
+    bad || zero || r?.defer || orders.length > 0 || fx.length > 0 || target || ally ? (
       <>
+        {/* 打誰 / 給誰排最前面 (接在場地的「換成 X」後面會讀成換給誰; 0 傷害的原因會被截斷, 放前面才一定看得到) */}
+        {target}
+        {ally && (
+          <span className="inline-flex items-center gap-0.5 text-(--ax-sub)" title={`給${ally.name}`} aria-label={`給${ally.name}`}>
+            <ArrowRight className="size-3" aria-hidden />
+            {ally.face}
+          </span>
+        )}
         {bad && <span className="font-medium text-destructive dark:text-red-400">{bad}</span>}
         {zero && (
           <span className="inline-flex min-w-0 items-center gap-0.5 font-medium text-destructive dark:text-red-400" title={`傷害 0: ${zeroWhy ?? "這一招在這一關打不出傷害"}`}>
@@ -710,12 +771,12 @@ function Dmg({ r, sync, max, stale }: { r: Row | null; sync: boolean; max: numbe
 /** 我方的一招: 遊戲時間 / 頭像 / 招式 + 旁邊那一行 / 傷害
  *  toggles = 這一招的開關 (隨機的 + 跟引擎不一樣的效果), 跟場地 / 指令排在同一行 —— 2026-12-12 起不再另起一行 */
 function MoveLine({
-  cmd, r, pair, rec, rarity, ally, zeroWhy, limit, stale, open, maxDmg, toggles, onClick,
+  cmd, r, pair, rec, rarity, ally, target, zeroWhy, limit, stale, open, maxDmg, toggles, onClick,
 }: {
-  cmd: Cmd; r: Row | null; pair: EnginePair | undefined; rec: ClientPairRecord | undefined; rarity?: number; ally?: string; zeroWhy?: string | null;
+  cmd: Cmd; r: Row | null; pair: EnginePair | undefined; rec: ClientPairRecord | undefined; rarity?: number; ally?: Ally; target?: React.ReactNode; zeroWhy?: string | null;
   limit: number; stale: boolean; open: boolean; maxDmg: number; toggles: React.ReactNode[]; onClick: () => void;
 }) {
-  const { name, meta } = moveTexts(cmd, r, pair, ally, zeroWhy);
+  const { name, meta } = moveTexts(cmd, r, pair, ally, zeroWhy, target);
   return (
     <div
       role="button"
@@ -950,13 +1011,13 @@ function RowDetail({
 }) {
   const move = cmd.sync ? null : pair?.moves.find((m) => m.moveId === cmd.moveId);
   const patch = (p: Partial<Record<keyof Cmd, unknown>>) => onDoc((d) => patchCmd(d, i, p));
-  const single = !cmd.sync && move && !move.ally && Number(move.target) === 2;
+  const single = aimable(cmd, pair);
   const odds = critOdds(r);
   const desc = cmd.sync ? pair?.sync.desc : move?.desc;
   // 要害: 有機率才給選 (一定 / 不會要害的招, 選了也沒有意義); 已經指定的照樣給 (才改得回來)
   const showCrit = !r?.chances && !cmd.sync && (move?.power ?? 0) > 0 && (odds != null || cmd.crit != null);
   // 打誰: 開場就倒下的那隻 (道館戰接力) 不給選; 已經選了的照樣列 (才改得回來)
-  const targets = Array.from({ length: nFoes }, (_, f) => f).filter((f) => !downFoes.includes(f) || (cmd.target ?? 0) === f);
+  const targets = (nFoes === 3 ? [...SCREEN_ORDER] : Array.from({ length: nFoes }, (_, f) => f)).filter((f) => !downFoes.includes(f) || (cmd.target ?? 0) === f);
   const who = team[cmd.actor] ?? "";
   const { name, meta } = moveTexts(cmd, r, pair, undefined, zeroWhy);
   const actions = editable && (

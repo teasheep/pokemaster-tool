@@ -31,6 +31,7 @@ import { defaultOrders, modeOf, type AxisDoc, type AxisPair } from "@/lib/axis/d
 import type { Cmd, EnginePair, EngineResult, EngineStageInfo } from "@/lib/axis/engine-types";
 import { createAxis, deleteAxis, setAxisShares, updateAxis, VISIBILITY_LABELS, type AxisRow } from "@/lib/axis/rows";
 import { insertCmd, removePair, replacePair } from "@/lib/axis/spans";
+import { aimAt, liveAim, withAim } from "@/lib/axis/target";
 import { createClient } from "@/lib/supabase/client";
 import { foeCarryParts } from "@/lib/axis/carry";
 import { effectiveGearSet, SET_SLOTS } from "@/lib/axis/gear-set";
@@ -247,11 +248,6 @@ export function AxisEditor({
     };
   }, [calc.result, at, doc.script, computing]);
 
-  const add = (cmd: Cmd) => {
-    edit((d) => insertCmd(d, at, cmd));
-    if (sel != null) setSel(at);
-    setFlash((f) => ({ i: at, n: (f?.n ?? 0) + 1 }));
-  };
 
   const fork = async () => {
     if (!loggedIn) return router.push(`/login?redirect=/axes/${row.id}`);
@@ -279,6 +275,21 @@ export function AxisEditor({
   }));
   // 這一刻的場上狀態 (= 出招鍵的那一刻)
   const live = useMemo(() => liveStateAt(calc.result, pad.avail, pad.t ?? (at === 0 ? 0 : null), at, nFoes, doc.team.length, modeOf(doc.dcId) === "strong"), [calc.result, pad.avail, pad.t, at, nFoes, doc.team.length, doc.dcId]);
+
+  // 目標 (2026-12-12 使用者:「攻擊招式要可以選打對面哪一隻欸」): 照遊戲先點對手 = 之後的單體招式打牠 (lib/axis/target.ts)
+  //   沒點過 = 前面最後一招單體招式打的那隻 (遊戲裡選了就一直是牠); 點了只記在「這個位置」—— 換到別的位置 (選了別的招) 就回到照軸推的
+  //   牠倒下了 = 還活著的第一隻 (跟引擎的 retarget 同一條)
+  const enginePairsAll = pairsOk ? calc.pairs : [];
+  const [aimPick, setAimPick] = useState<{ at: number; foe: number } | null>(null);
+  const fainted = Array.from({ length: nFoes }, (_, f) => !!live?.foeHp?.[f]?.fainted);
+  const aim = liveAim(aimPick?.at === at ? aimPick.foe : aimAt(doc.script, at, enginePairsAll), fainted, nFoes);
+  const add = (cmd: Cmd) => {
+    edit((d) => insertCmd(d, at, withAim(cmd, aim, enginePairsAll[cmd.actor])));
+    // 點過的目標跟著往後帶 (中間夾了一招輔助, 下一招單體照樣打牠)
+    if (aimPick?.at === at) setAimPick({ at: at + 1, foe: aimPick.foe });
+    if (sel != null) setSel(at);
+    setFlash((f) => ({ i: at, n: (f?.n ?? 0) + 1 }));
+  };
 
   // ── 隊伍 (原本 team-builder 那一塊; 現在拆到出招鍵上 + 幾個 modal) ──
   const general = useGeneralPotentials();
@@ -468,7 +479,7 @@ export function AxisEditor({
         </div>
 
         {/* 對手: 遊戲畫面上方 (桌機: 右邊最上面) —— 左上角的天氣 / 場地 / 領域 + 每一隻的 HP 與頭上那一排狀態圖 (出招鍵那一刻) */}
-        <FoeRow live={live} foes={foes} className="lg:col-start-2 lg:row-start-2 lg:border-l lg:border-l-(--ax-line) lg:pl-6" />
+        <FoeRow live={live} foes={foes} aim={editable && nFoes > 1 ? aim : null} onAim={(f) => setAimPick({ at, foe: f })} className="lg:col-start-2 lg:row-start-2 lg:border-l lg:border-l-(--ax-line) lg:pl-6" />
         {/* 桌機: 右邊中間 = 選中那一招的細節 (AxisList 用 portal 畫進來); 沒選 = 三對各打了幾成 */}
         <div className="relative min-h-0 max-lg:hidden lg:col-start-2 lg:row-start-3 lg:border-l lg:border-(--ax-line) lg:pl-1">
           {sel == null && (

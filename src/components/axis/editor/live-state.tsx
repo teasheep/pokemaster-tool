@@ -17,7 +17,8 @@
 //   對手頭上一排圖 (FoeRow) / 我方在出招鍵那一對的頭像底下 (AllyStatus); 全名在每一顆的 title
 //   (桌機原本左邊有一欄「場上」= 圖 + 全名, 2026-12-11 使用者:「左邊放的東西好像不是很重要」→ 拿掉, 空間給中間)
 //   顏色: 只有遊戲本來的顏色 (圖本身 + 升橘降藍的數字), 外面不加任何「每一對一個顏色」
-import type { CSSProperties } from "react";
+import type { CSSProperties, KeyboardEvent } from "react";
+import { Crosshair } from "lucide-react";
 import type { Avail, EffectWindow, EngineResult, GymCarry, StatKey } from "@/lib/axis/engine-types";
 import { ALL_TYPES, TYPE_LABELS } from "@/data/sync-pairs";
 import type { SyncPairType } from "@/lib/supabase/types";
@@ -338,7 +339,11 @@ const hpColor = (pct: number) => (pct > 0.5 ? "bg-[oklch(0.72_0.17_142)]" : pct 
 /** 對手 (遊戲: 對手頭上 = HP 條 + 底下一排狀態圖)
  *  2026-12-11 使用者:「對面如果有三隻 那個狀態顯示要清楚 然後血量變化也想要清楚」:
  *    HP 條加粗, 上一招打掉的那一段留成淡紅色 (= 遊戲裡扣血那一下), 底下寫「−X萬」(桌機另外寫剩多少); 倒下的不畫狀態 */
-export function FoeRow({ live, foes, className }: { live: LiveState | null; foes: { pos: string; name: string }[]; className?: string }) {
+export function FoeRow({ live, foes, aim = null, onAim, className }: {
+  live: LiveState | null; foes: { pos: string; name: string }[];
+  /** 目標 (照遊戲: 點一隻 = 之後的單體招式打牠; null = 不給選 —— 只有一隻 / 唯讀) */
+  aim?: number | null; onAim?: (f: number) => void; className?: string;
+}) {
   const three = foes.length === 3;
   // 遊戲畫面的位置 左 / 中 / 右 (foe 編號是 中 / 右 / 左)
   const order = three ? [2, 0, 1] : foes.map((_, i) => i);
@@ -355,13 +360,38 @@ export function FoeRow({ live, foes, className }: { live: LiveState | null; foes
           const name = foes[f]?.name ?? "";
           const pos = three ? foes[f]?.pos : "";
           const dim = hp?.fainted && !hp.hit;
+          // 選目標: 倒下的不給點; 瞄準的那隻 = 淡底 + 準星 (遊戲裡是目標頭上一個準星)
+          const pickable = aim != null && !!onAim && !hp?.fainted;
+          const aimed = aim === f && !hp?.fainted;
+          const pickTitle = pickable ? (aimed ? `目標: ${name} (之後的單體招式打牠)` : `點一下: 之後的單體招式打${name}`) : undefined;
           return (
-            <div key={f} className="min-w-0">
+            <div
+              key={f}
+              className={cn(
+                "relative min-w-0 rounded-lg transition-colors duration-150",
+                aim != null && "-mx-1.5 px-1.5 lg:-mx-2 lg:px-2 lg:py-1",
+                pickable && "cursor-pointer outline-none hover:bg-(--ax-fill) focus-visible:ring-2 focus-visible:ring-foreground/30",
+                aimed && "bg-(--ax-fill-2) hover:bg-(--ax-fill-2)",
+              )}
+              {...(pickable
+                ? {
+                    role: "button",
+                    tabIndex: 0,
+                    "aria-pressed": aimed,
+                    title: pickTitle,
+                    onClick: () => onAim!(f),
+                    onKeyDown: (e: KeyboardEvent) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onAim!(f)),
+                  }
+                : {})}
+            >
               {/* 手機 */}
               <div className={cn("flex min-h-6 items-center gap-2 leading-none lg:hidden", dim && "opacity-45")}>
-                <span className="w-[5rem] shrink-0 truncate text-xs font-semibold" title={name}>
-                  {pos && <span className="mr-1 font-normal text-(--ax-sub)">{pos}</span>}
-                  {name}
+                <span className={cn("flex shrink-0 items-center gap-1 text-xs font-semibold", aim != null ? "w-[6rem]" : "w-[5rem]")} title={pickTitle ?? name}>
+                  {aim != null && <AimMark on={aimed} />}
+                  <span className="truncate">
+                    {pos && <span className="mr-1 font-normal text-(--ax-sub)">{pos}</span>}
+                    {name}
+                  </span>
                 </span>
                 <StatusSlots items={items} size={17} className="min-w-0 flex-1 py-0.5" />
                 {!items.length && <span className="flex-1" />}
@@ -378,7 +408,8 @@ export function FoeRow({ live, foes, className }: { live: LiveState | null; foes
               {/* 桌機 */}
               <div className={cn("max-lg:hidden", dim && "opacity-45")}>
                 <div className="flex items-baseline gap-1 leading-tight">
-                  <span className="min-w-0 truncate text-sm font-semibold" title={name}>
+                  {aim != null && <AimMark on={aimed} className="self-center" />}
+                  <span className="min-w-0 truncate text-sm font-semibold" title={pickTitle ?? name}>
                     {pos && <span className="mr-1 font-normal text-(--ax-sub)">{pos}</span>}
                     {name}
                   </span>
@@ -401,6 +432,17 @@ export function FoeRow({ live, foes, className }: { live: LiveState | null; foes
         })}
       </div>
     </div>
+  );
+}
+
+/** 準星: 瞄準的那隻 = 磚紅實心, 其他 = 淡淡的空心 (點得到的提示) */
+function AimMark({ on, className }: { on: boolean; className?: string }) {
+  return (
+    <Crosshair
+      aria-hidden
+      strokeWidth={on ? 2.6 : 2}
+      className={cn("size-3.5 shrink-0 transition-[color,opacity,scale] duration-150", on ? "text-(--ax-foe)" : "text-(--ax-faint) opacity-60", on && "ax-pop", className)}
+    />
   );
 }
 
