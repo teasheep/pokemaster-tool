@@ -3,18 +3,48 @@ import { describe, expect, it } from "vitest";
 
 // 匯出圖卡出招那一行 = 排軸頁收著那一列 (axis-list.tsx 的 MoveLine) 逐項同一套 ——
 // 2026-12-12 使用者:「那些中束縛 晚一點才開始 差一點就吃到 這類的通通拿掉 你加一個icon … 旁邊寫個機率」
+const src = readFileSync("src/components/axis/editor/axis-card-image.ts", "utf8");
+
 describe("匯出圖卡: 不確定的東西 = 遊戲的圖 + 機率, 不寫字", () => {
-  const src = readFileSync("src/components/axis/editor/axis-card-image.ts", "utf8");
   it("出招那一行不寫「要害 N% / 不要害 / 發生 / 沒動 / 手動 / 晚一點才開始」", () => {
     expect(src).not.toMatch(/`要害 \$\{/);
     expect(src).not.toMatch(/text: "(要害|不要害|發生|沒動|手動)"/);
     expect(src).not.toMatch(/"晚一點才開始"|"剛結束"/);
     expect(src).toMatch(/function drawToggle/);
   });
-  it("出招那一行沒有骰子 (骰子只剩傷害區間)", () => {
+  it("整張圖沒有骰子 (排軸頁第三輪: 傷害本身就是區間, 敵方沒動也不掛骰子)", () => {
     expect(src).not.toMatch(/dice: true/);
+    expect(src).not.toMatch(/drawDice/);
   });
   it("對手身上的效果 (「中束縛」) 拿掉位置再找圖", () => {
     expect(src).toMatch(/\^\(\[中右左\]\)/);
+  });
+  it("有威力的招打中還是 0 = 🚫 + 擋掉它的那一輪規則 (排軸頁的 zeroRules, 同一支)", () => {
+    expect(src).toMatch(/import \{ zeroRules \} from "\.\/axis-list"/);
+    expect(src).toMatch(/zeroWhy \?\? "打不出傷害"/);
+  });
+});
+
+// 排軸頁第三輪 (84f682c) 跟著改的: 這幾條壞掉都沒有徵兆 —— 圖照樣畫得出來, 只是又長回使用者否決過的樣子
+describe("匯出圖卡: 跟排軸頁第三輪同一套", () => {
+  it("傷害一律區間 (「我說傷害要是區間 區間 怎麼又不見了呢」): 每一招 / 總分 / 每一對", () => {
+    expect(src).toMatch(/wanRange\(\.\.\.rowRange\(r\)\)/);
+    expect(src).toMatch(/wanRange\(\.\.\.scaleRange\(result\.score, result\.rows\)\)/);
+    expect(src).toMatch(/wanRange\(p\.range\[0\], p\.range\[1\]\)/);
+    // 平均的那個單值不要長回來
+    expect(src).not.toMatch(/\bwan\(r\.dmg\)|\bwan\(result\.score\)/);
+  });
+  it("拍組一律整組拍組的官方卡面, 不是訓練家胸像 (「不要只放訓練家頭像」)", () => {
+    expect(src).toMatch(/drawPairFace\(ctx, img, pv\?\.card/);
+    expect(src).not.toMatch(/faceUrl\(rec\)/);
+    expect(src).not.toMatch(/function drawFace\b/);
+  });
+  it("一般裝備 = 那個屬性的那一件 (「屬性裝備有對應的圖示 不要混用」), 不是技能裝備的圖 + 角落屬性圖示", () => {
+    expect(src).toMatch(/typeGearIcon\(t, slot\)/);
+    expect(src).not.toMatch(/type: t \? typeIconUrl\(t\)/);
+  });
+  it("連續的敵方行動收成「對手 N 動」一條 (「為什麼敵人那麼多動」)", () => {
+    expect(src).toMatch(/`對手 \$\{g\.items\.length\} 動`/);
+    expect(src).toMatch(/kind: "foes"/);
   });
 });
