@@ -29,7 +29,8 @@ describe("匯出圖卡: 不確定的東西 = 遊戲的圖 + 機率, 不寫字", 
 describe("匯出圖卡: 跟排軸頁第三輪同一套", () => {
   it("傷害一律區間 (「我說傷害要是區間 區間 怎麼又不見了呢」): 每一招 / 總分 / 每一對", () => {
     expect(src).toMatch(/wanRange\(\.\.\.rowRange\(r\)\)/);
-    expect(src).toMatch(/wanRange\(\.\.\.scaleRange\(result\.score, result\.rows\)\)/);
+    // 總分: 引擎的 lo / hi (照目前的機率開關), 舊引擎沒有才等比例放 (stage-hero 同一條)
+    expect(src).toMatch(/wanRange\(\.\.\.\(result\.lo != null && result\.hi != null \? \[result\.lo, result\.hi\] as const : scaleRange\(result\.score, result\.rows\)\)\)/);
     expect(src).toMatch(/wanRange\(p\.range\[0\], p\.range\[1\]\)/);
     // 平均的那個單值不要長回來
     expect(src).not.toMatch(/\bwan\(r\.dmg\)|\bwan\(result\.score\)/);
@@ -46,5 +47,22 @@ describe("匯出圖卡: 跟排軸頁第三輪同一套", () => {
   it("連續的敵方行動收成「對手 N 動」一條 (「為什麼敵人那麼多動」)", () => {
     expect(src).toMatch(/`對手 \$\{g\.items\.length\} 動`/);
     expect(src).toMatch(/kind: "foes"/);
+  });
+});
+
+// 排軸頁的機率開關換成引擎的新格式 (b83c661, sim c42a7589 的 chance: "majority"):
+// 2026-12-12 使用者:「不要幫使用者判斷機率的東西 超過50%就預設中 低於50%就預設不中 但都要有開關讓使用者開」
+describe("匯出圖卡: 機率事件一個一顆 (新引擎)", () => {
+  it("名字 / 畫不畫 / 舊的強制旗標都用 lib/axis/chances.ts 那一份 (排軸頁的 chanceToggles / legacyToggles)", () => {
+    expect(src).toMatch(/import \{ chanceName, chanceShown, legacyForced \} from "@\/lib\/axis\/chances"/);
+    expect(src).toMatch(/if \(r\?\.chances\) \{/);
+    expect(src).toMatch(/const shown = list\.filter\(chanceShown\)/);
+    // 命中有自己的圖 (stat_acc), 不是一小塊字
+    expect(src).toMatch(/name === "命中" \? HIT_ICON/);
+  });
+  it("敵方那一格與開場的開關也畫 (收成一條的那幾動只剩琥珀點)", () => {
+    expect(src).toMatch(/chances: chanceChips\(e\.chances \?\? \[\], allyTag, FOE_TOG_ICON\)/);
+    expect(src).toMatch(/chanceChips\(result\?\.openChances \?\? \[\]/);
+    expect(src).toMatch(/x\.edited \|\| x\.chanceSet/);
   });
 });
