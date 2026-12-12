@@ -72,27 +72,7 @@ export function GearSetButton({ set, onClick, className }: { set: GearSet | null
   );
 }
 
-/** 一對身上: 三件各自對這一對有沒有效 (小圖; 一半 = 淡 + 琥珀點, 不生效 = 灰掉) */
-export function PairGearMarks({ set, pair, themesReady, onClick }: { set: GearSet | null; pair: { type: number | null; themes: number[] }; themesReady: boolean; onClick: () => void }) {
-  const eff = SET_SLOTS.map((s) => [s, set?.[s] ?? null, pieceEffect(set?.[s] ?? null, pair)] as const);
-  return (
-    <button type="button" onClick={onClick}
-      title={eff.map(([s, p, e]) => `${GEAR_SLOT_ZH[s]}: ${p ? (themesReady || p.kind === "type" ? EFFECT_ZH[e] : "…") : "沒穿"}`).join("\n")}
-      aria-label="裝備對這一對的效果"
-      className="flex h-7 items-center gap-0.5 rounded-md px-1 transition-colors hover:bg-(--ax-fill-2) pointer-coarse:h-10">
-      {eff.map(([s, p, e]) => (
-        <span key={s} className="relative">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={GEAR_ICON[s]} alt="" draggable={false}
-            className={cn("size-[18px] transition-[opacity,filter] duration-300", !p ? "opacity-20 grayscale" : e === "off" ? "opacity-25 grayscale" : e === "half" ? "opacity-60" : "")} />
-          {e === "half" && <span className="absolute -bottom-px -right-px size-1.5 rounded-full bg-amber-500 ring-1 ring-background" />}
-        </span>
-      ))}
-    </button>
-  );
-}
-
-/** 一件對三對的效果: 三個小頭像 */
+/** 一件對三對的效果: 三個小頭像 —— 「這件對誰有效」只在這裡標 (2026-12-12 使用者:「裝備是否對拍組生效放在裝備modal裡面就好」, 排軸頁每一對身上的三個小圖已拿掉) */
 function EffectFaces({ piece, pairs, themesReady }: { piece: GearPiece | null; pairs: GearPairInfo[]; themesReady: boolean }) {
   if (!piece || !pairs.length) return null;
   return (

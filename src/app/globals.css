@@ -303,6 +303,14 @@
   --ax-foe: oklch(0.72 0.13 28);
   --ax-foe-wash: oklch(0.72 0.13 28 / 0.12);
 }
+/* 排軸頁本身沒有卡片了 (2026-12-12 使用者:「整個畫面不需要再一層東西包著」): 頁面上的填色 / 次要字以頁面底色為準 */
+.axis-ui {
+  --ax-fill: color-mix(in oklch, var(--foreground) 4.5%, var(--background));
+  --ax-fill-2: color-mix(in oklch, var(--foreground) 8%, var(--background));
+  --ax-fill-3: color-mix(in oklch, var(--foreground) 12%, var(--background));
+  --ax-sub: color-mix(in oklch, var(--foreground) 62%, var(--background));
+  --ax-faint: color-mix(in oklch, var(--foreground) 46%, var(--background));
+}
 /* 新的一招: 從上面 4px 淡入, 底色亮一下再退掉 */
 @keyframes ax-row-in {
   from { opacity: 0; transform: translateY(-4px); }

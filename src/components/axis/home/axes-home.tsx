@@ -2,7 +2,8 @@
 
 // 排軸工具首頁 (mango, 2026-12-10; 規格 C:\code\team\axis-tool\SPEC.md)
 //   三塊: 我的軸 (可以改名 / 刪) / 道館成員分享的軸 / 影片軸 (只收有公開影片的)
-//   「新增軸」= 我的軸的第一格 → 選關卡側板 (?new=1) → createAxis (只有自己看得到) → /axes/<id>
+//   2026-12-12 使用者:「不喜歡現在這樣的卡片式 去參考 poma 的一列一列的方式」→ 每一塊是一張清單 (一份軸一列, 列與列之間細線), 不是卡片格
+//   「新增軸」= 我的軸標題右邊那一顆 → 選關卡側板 (?new=1) → createAxis (只有自己看得到) → /axes/<id>
 //   影片軸沒有 id: 點了 = 複製一份變成自己的 (docFromVideo, forkedFrom = v:<id>, 影片連結跟著帶) → /axes/<id>
 //   寫入一律走 lib/axis/rows.ts (gym 的), 不另寫查詢
 import { startTransition, useEffect, useMemo, useRef, useState, useTransition } from "react";
@@ -16,10 +17,9 @@ import { createAxis, deleteAxis, updateAxis } from "@/lib/axis/rows";
 import type { ClientPairRecord } from "@/lib/pairs/types";
 import { createClient } from "@/lib/supabase/client";
 import { useUrlState } from "@/lib/use-url-state";
-import { cn } from "@/lib/utils";
 
 import { StagePickerPanel, type PickedStage } from "../stage-picker";
-import { AxisCard } from "./axis-card";
+import { AxisRow } from "./axis-card";
 import type { AxisCardData } from "./card-data";
 import type { TrainerNames } from "./stage-text";
 
@@ -144,44 +144,53 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, trainerNam
   };
 
   return (
-    <div className="space-y-6">
-      <Section title="我的軸" bar="bg-primary" count={mine.length}>
-        <Grid>
+    <div className="axis-ui space-y-8">
+      <Section
+        title="我的軸"
+        count={mine.length}
+        action={
           <button
             type="button"
             onClick={() => setPickerOpen(true)}
-            className="flex min-h-14 items-center justify-center gap-1.5 rounded-xl border-2 border-dashed text-sm font-medium text-(--ax-sub) transition-[color,border-color,transform] hover:border-primary/60 hover:text-foreground active:scale-[0.99] sm:min-h-60 sm:flex-col sm:gap-2"
+            className="inline-flex h-8 items-center gap-1 rounded-full bg-foreground pl-2.5 pr-3.5 text-xs font-medium text-background transition-[opacity,scale] duration-150 hover:opacity-90 active:scale-95 pointer-coarse:h-10"
           >
-            <Plus className="size-5 sm:size-8" />
+            <Plus className="size-4" />
             新增軸
           </button>
-          {mine.map((c) => (
-            <AxisCard key={c.key} card={c} byId={byId} onRename={rename} onDelete={remove} />
-          ))}
-        </Grid>
+        }
+      >
+        {mine.length ? (
+          <List>
+            {mine.map((c) => (
+              <AxisRow key={c.key} card={c} byId={byId} onRename={rename} onDelete={remove} />
+            ))}
+          </List>
+        ) : (
+          <Empty>還沒有 —— 按「新增軸」選一關開始排</Empty>
+        )}
       </Section>
 
       {hasGym ? (
-        <Section title="道館成員分享的軸" bar="bg-sky-500" count={shared.length}>
+        <Section title="道館成員分享的軸" count={shared.length}>
           {shared.length ? (
-            <Grid>
+            <List>
               {shared.map((c) => (
-                <AxisCard key={c.key} card={c} byId={byId} />
+                <AxisRow key={c.key} card={c} byId={byId} />
               ))}
-            </Grid>
+            </List>
           ) : (
             <Empty>還沒有</Empty>
           )}
         </Section>
       ) : null}
 
-      <Section title="影片軸" bar="bg-red-500" count={videos.length}>
+      <Section title="影片軸" count={videos.length}>
         {videos.length ? (
-          <Grid>
+          <List>
             {videos.map((c) => (
-              <AxisCard key={c.key} card={c} byId={byId} onFork={onFork} forking={forking && forkKey === c.key} locked={forking} />
+              <AxisRow key={c.key} card={c} byId={byId} onFork={onFork} forking={forking && forkKey === c.key} locked={forking} />
             ))}
-          </Grid>
+          </List>
         ) : (
           <Empty>還沒有</Empty>
         )}
@@ -192,25 +201,25 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, trainerNam
   );
 }
 
-/** 一塊: 色條 + 標題 + 幾份 (跟隊伍庫的分類同一個長相) */
-function Section({ title, bar, count, children }: { title: string; bar: string; count: number; children: React.ReactNode }) {
+/** 一塊: 標題 + 幾份 (+ 右邊的動作) + 一條線 (pomatools 清單的段頭) */
+function Section({ title, count, action, children }: { title: string; count: number; action?: React.ReactNode; children: React.ReactNode }) {
   return (
     <section>
-      <div className="mb-1.5 flex items-center gap-2">
-        <span className={cn("h-4 w-1 rounded-full", bar)} />
-        <h2 className="text-sm font-semibold">{title}</h2>
-        {count > 0 ? <span className="tabular-nums text-xs text-(--ax-sub)">{count} 份</span> : null}
+      <div className="flex h-10 items-center gap-2 border-b border-foreground/15">
+        <h2 className="text-[15px] font-semibold">{title}</h2>
+        {count > 0 ? <span className="rounded-full bg-(--ax-fill-2) px-1.5 py-0.5 text-[11px] leading-none tabular-nums text-(--ax-sub)">{count}</span> : null}
+        {action ? <span className="ml-auto">{action}</span> : null}
       </div>
       {children}
     </section>
   );
 }
 
-/** 卡片格: 一張卡 = 三張 96px 拍組卡的寬度 (手機一欄) */
-function Grid({ children }: { children: React.ReactNode }) {
-  return <div className="grid grid-cols-[repeat(auto-fill,minmax(20.5rem,1fr))] gap-2 max-sm:grid-cols-1">{children}</div>;
+/** 清單: 一份軸一列, 列與列之間一條細線 */
+function List({ children }: { children: React.ReactNode }) {
+  return <ul className="divide-y divide-(--ax-line)">{children}</ul>;
 }
 
 function Empty({ children }: { children: React.ReactNode }) {
-  return <p className="rounded-xl border border-dashed px-3 py-4 text-center text-xs text-(--ax-sub)">{children}</p>;
+  return <p className="py-6 text-center text-xs text-(--ax-sub)">{children}</p>;
 }

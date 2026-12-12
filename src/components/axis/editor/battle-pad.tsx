@@ -149,7 +149,7 @@ export function BattlePad({
       {doc.team.length ? (
         // 三對並排 (2026-12-11 使用者:「三隻拍組都能直接點 不要切」)
         // 三欄共用列高 (subgrid): 某一對的狀態圖多一排時, 三對的招式還是對齊在同一條線上
-        <div className={cn("grid grid-cols-3 grid-rows-[auto_auto_auto] gap-x-2.5 gap-y-1.5 transition-opacity duration-200 lg:gap-x-5", state.stale && "opacity-70", folded && "max-lg:hidden")}>
+        <div className={cn("grid grid-cols-3 grid-rows-[auto_auto_auto] gap-x-1.5 gap-y-1.5 transition-opacity duration-200 sm:gap-x-2.5 lg:gap-x-5", state.stale && "opacity-70", folded && "max-lg:hidden")}>
           {[0, 1, 2].map((k) => {
             const p = doc.team[k];
             if (!p) {
@@ -262,7 +262,7 @@ function Keys({ k, e, state, onAdd, onInfo }: { k: number; e: EnginePair | null;
   if (!e) {
     return (
       <div className="@container grid grid-cols-2 gap-1" aria-hidden>
-        {[0, 1, 2, 3].map((i) => <span key={i} className="skeleton h-12 rounded-[10px] lg:h-[3.25rem]" />)}
+        {[0, 1, 2, 3].map((i) => <span key={i} className="skeleton h-12 rounded-[9px] lg:h-14 lg:rounded-[11px]" />)}
       </div>
     );
   }
@@ -270,13 +270,13 @@ function Keys({ k, e, state, onAdd, onInfo }: { k: number; e: EnginePair | null;
   const extra = e.moves.filter((m) => m.extra || !base.includes(m));
   return (
     <div className="@container space-y-1">
-      <div className="grid grid-cols-2 gap-1 @[11rem]:gap-1.5">
+      <div className="grid grid-cols-2 gap-[3px] @[11rem]:gap-1.5">
         {[0, 1, 2, 3].map((i) => {
           const m = base[i];
           return m ? (
             <MoveBar key={m.moveId} m={m} s={moveOk(state, k, m)} onPress={() => onAdd({ actor: k, moveId: m.moveId })} onInfo={() => onInfo(m)} />
           ) : (
-            <span key={`e${i}`} className="h-12 rounded-[10px] bg-(--ax-fill) lg:h-[3.25rem]" />
+            <span key={`e${i}`} className="h-12 rounded-[9px] bg-(--ax-fill) lg:h-14 lg:rounded-[11px]" />
           );
         })}
       </div>
@@ -377,13 +377,13 @@ function MoveBar({ m, s, onPress, onInfo }: { m: EngineMove; s: ReturnType<typeo
       onInfo={onInfo}
       label={m.name}
       className={cn(
-        "flex h-12 w-full min-w-0 flex-col justify-between rounded-[10px] bg-(--ax-fill-2) px-1.5 py-1.5 text-left hover:bg-(--ax-fill-3) @[11rem]:px-2.5 pointer-coarse:h-[3.25rem] lg:h-[3.25rem]",
+        "flex h-12 w-full min-w-0 flex-col justify-between rounded-[9px] bg-(--ax-fill-2) px-1 py-1.5 text-left hover:bg-(--ax-fill-3) @[11rem]:px-2.5 pointer-coarse:h-[3.25rem] lg:h-14 lg:rounded-[11px]",
         !s.ok && "opacity-35",
       )}
     >
       <span
         className={cn(
-          "line-clamp-2 break-all pr-1.5 text-[10.5px] leading-[1.2] @[11rem]:line-clamp-1 @[11rem]:text-xs @[11rem]:leading-tight lg:@[11rem]:line-clamp-2",
+          "line-clamp-2 break-all text-[10px] leading-[1.2] @[7rem]:text-[10.5px] @[11rem]:line-clamp-1 @[11rem]:pr-1.5 @[11rem]:text-xs @[11rem]:leading-tight lg:@[11rem]:line-clamp-2 lg:@[11rem]:text-[13px]",
           m.category === "status" ? "font-medium" : "font-semibold",
         )}
       >

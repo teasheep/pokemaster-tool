@@ -1,7 +1,7 @@
 "use client";
 
 // 排軸工具 · 隊伍的兩個零件 (原本整塊 TeamBuilder 已拆掉, 2026-12-12):
-//   PairSpecs = 一對身上的潛能 / 石盤能量 / 裝備三個小圖 (點了開那一頁的 modal)
+//   PairSpecs = 一對身上的潛能 / 石盤能量 (點了開那一頁的 modal); 裝備對誰有效只在整隊裝備的 modal 裡標 (2026-12-12 使用者)
 //   useImportMine = 「帶入我的練度」(照 /pairs 的收藏)
 //   ⚠ onPair 可能在同一個 tick 對好幾對各呼叫一次 (「帶入我的練度」): 接的那一邊要用 functional setState
 //   挑拍組在 pick-pair.tsx; 一對的設定在 pair-settings.tsx; 整隊裝備在 gear-set.tsx
@@ -22,9 +22,11 @@ import { potentialIndex } from "./potential-select";
 import { effPotential, effState, gridOf, potentialFromCollection, stateFromCollection } from "./team-state";
 
 /** 一對身上的三個小東西: 潛能 / 石盤能量 / 裝備 (裝備是整隊一套, 這裡畫「對這一對有沒有效」, 由呼叫端給) —— 點了開那一頁 */
-export function PairSpecs({ rec, axis, eng, gear, common, general, onOpen }: {
-  rec: ClientPairRecord; axis: AxisPair; eng: EnginePair | null; gear?: ReactNode;
+export function PairSpecs({ rec, axis, eng, common, general, onOpen, compact = false }: {
+  rec: ClientPairRecord; axis: AxisPair; eng: EnginePair | null;
   common: PotentialOpt[]; general: PotentialGroup[] | null; onOpen: (tab: PairTab) => void;
+  /** 排軸頁最上面那一條: 縮小 */
+  compact?: boolean;
 }) {
   const st = effState(axis, eng);
   const pot = eng ? effPotential(axis, eng) : undefined;
@@ -34,25 +36,24 @@ export function PairSpecs({ rec, axis, eng, gear, common, general, onOpen }: {
   const used = grid.board && picked ? usedEnergy(grid.board.cells, litOf(grid.board.cells, picked)) : null;
   const cap = st ? gridCap(gridOf(st)) : null;
   return (
-    <div className="flex items-center justify-center gap-0.5">
-      <Spec title={potInfo ? `潛能: ${potInfo.o.name}` : pot === null ? "潛能: 不帶" : "潛能"} onClick={() => onOpen("potential")}>
-        {eng == null ? <Sk className="size-5 rounded-full" /> : potInfo ? <CookieIcon src={potInfo.icon} className="size-5" /> : <span className="size-5 rounded-full bg-(--ax-fill-2)" />}
+    <div className={cn("flex items-center justify-center gap-0.5", compact && "gap-0")}>
+      <Spec compact={compact} title={potInfo ? `潛能: ${potInfo.o.name}` : pot === null ? "潛能: 不帶" : "潛能"} onClick={() => onOpen("potential")}>
+        {eng == null ? <Sk className={cn("rounded-full", compact ? "size-4" : "size-5")} /> : potInfo ? <CookieIcon src={potInfo.icon} className={compact ? "size-4" : "size-5"} /> : <span className={cn("rounded-full bg-(--ax-fill-2)", compact ? "size-4" : "size-5")} />}
       </Spec>
-      <Spec title={grid.board?.academy ? `石盤: 點了 ${picked?.length ?? 0} 格` : used != null && cap != null ? `石盤: 能量 ${used} / ${cap}` : "石盤"} onClick={() => onOpen("grid")}>
-        <svg viewBox="0 0 20 22" className="size-3.5 shrink-0 text-(--ax-sub)" aria-hidden>
+      <Spec compact={compact} title={grid.board?.academy ? `石盤: 點了 ${picked?.length ?? 0} 格` : used != null && cap != null ? `石盤: 能量 ${used} / ${cap}` : "石盤"} onClick={() => onOpen("grid")}>
+        <svg viewBox="0 0 20 22" className={cn("shrink-0 text-(--ax-sub)", compact ? "size-3" : "size-3.5")} aria-hidden>
           <polygon points="10,1 19,6 19,16 10,21 1,16 1,6" fill="currentColor" opacity="0.35" />
         </svg>
-        <span className={cn("text-[11px] tabular-nums", used != null && cap != null && used > cap && "text-destructive")}>{grid.board?.academy ? picked?.length : used ?? "–"}</span>
+        <span className={cn("tabular-nums", compact ? "text-[10px]" : "text-[11px]", used != null && cap != null && used > cap && "text-destructive")}>{grid.board?.academy ? picked?.length : used ?? "–"}</span>
       </Spec>
-      {gear}
     </div>
   );
 }
 
-function Spec({ title, onClick, children }: { title: string; onClick: () => void; children: ReactNode }) {
+function Spec({ title, onClick, children, compact }: { title: string; onClick: () => void; children: ReactNode; compact?: boolean }) {
   return (
     <button type="button" title={title} aria-label={title} onClick={onClick}
-      className="flex h-7 min-w-7 items-center justify-center gap-0.5 rounded-md px-1 transition-colors hover:bg-(--ax-fill-2) pointer-coarse:h-10 pointer-coarse:min-w-9">
+      className={cn("flex items-center justify-center gap-0.5 rounded-md px-1 transition-colors hover:bg-(--ax-fill-2)", compact ? "h-5 min-w-5" : "h-7 min-w-7 pointer-coarse:h-10 pointer-coarse:min-w-9")}>
       {children}
     </button>
   );

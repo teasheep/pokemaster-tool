@@ -1,75 +1,60 @@
 "use client";
 
-// 排軸工具首頁: 一份軸一張卡 (mango, 2026-12-10)
-//   上: 弱點屬性 + 關卡 (種類 / 期別 / 第幾關 / 輪與券) + 權限 (影片軸: 複製)
-//   中: 標題 + 三對拍組 (這份軸的寶數與星數; 長相跟隊伍庫的隊伍卡一樣)
-//   下: 分數 / 作者 (影片軸: 頻道) / 影片連結
-//   整張卡可點 (標題那一個連結撐滿整張卡); 卡上其他按鈕疊在它上面 (z-10), 不要把按鈕塞進 <a> 裡
+// 排軸工具首頁: 一份軸一列 (mango 2026-12-10 是一張卡; 2026-12-12 使用者:「最外面可以選軸 排軸 我的軸的那個畫面 不喜歡現在這樣的卡片式
+//   去參考 poma 的一列一列的方式」→ 照 pomatools 的清單 (活動日程那種): 左邊圖示, 中間兩行字, 右邊數字, 列與列之間一條細線)
+//   一列 = 弱點屬性 | 三對 (訓練家胸像, 右下角寶數) | 標題 / 關卡 (種類 · 期別 · 第幾關 · 輪與券) | 誰的 (道館成員 / 頻道) | 分數 (完整數字) | 權限 · 影片 · 選單
+//   手機: 屬性 | 標題 / 關卡 / 三對 + 誰的 | 分數 —— 三對換到字的底下
+//   整列可點 (標題那一個連結撐滿整列); 列上其他按鈕疊在它上面 (z-10), 不要把按鈕塞進 <a> 裡
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Copy, Link2, Loader2, Lock, MoreHorizontal, Play, Users } from "lucide-react";
 
 import { MemberAvatar, memberLabel } from "@/components/gym/member-card";
-import { SyncPairCard } from "@/components/sync-pair-card";
 import { TypeIcon } from "@/components/sync-pair-badges";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { GRADE_LABELS } from "@/lib/gym/types";
 import { VISIBILITY_LABELS, type AxisVisibility } from "@/lib/axis/rows";
 import { pairName } from "@/lib/pairs/name";
 import type { ClientPairRecord } from "@/lib/pairs/types";
 import { cn } from "@/lib/utils";
 
+import { PairFace } from "../face";
 import { typeOfId } from "../team/team-state";
 import type { AxisCardData } from "./card-data";
 
 const VIS_ICON: Record<AxisVisibility, typeof Lock> = { private: Lock, gym: Users, link: Link2 };
 const FORK_HINT = "複製一份變成自己的";
 
-/** 三對拍組 —— 跟隊伍庫的 TeamPairs 同一個長相 (96px 卡 + 兩行名字, 沒滿三對畫虛線空格);
- *  不直接用 TeamPairs 是因為軸的練度可能「沒改過」(= 引擎預設, 不標寶數), 而且要畫這份軸的星數 */
-export function AxisFaces({ faces, byId }: { faces: AxisCardData["faces"]; byId: Map<string, ClientPairRecord> }) {
+/** 三對: 訓練家胸像 (跟排軸頁同一個頭像) + 右下角寶數 (超覺醒 = 琥珀); 練度沒改過 (= 引擎預設) 不標 */
+export function AxisFaces({ faces, byId, className }: { faces: AxisCardData["faces"]; byId: Map<string, ClientPairRecord>; className?: string }) {
   return (
-    <div className="flex gap-2 overflow-x-auto">
-      {faces.map((f, k) => {
+    <span className={cn("flex shrink-0 items-center gap-1", className)}>
+      {[0, 1, 2].map((k) => {
+        const f = faces[k];
+        if (!f) return <span key={k} className="size-8 rounded-full border border-dashed border-foreground/15 sm:size-9" />;
         const rec = byId.get(f.pairId);
-        if (!rec) {
-          return (
-            <div key={k} className="flex w-24 shrink-0 flex-col items-center gap-0.5">
-              <div className="aspect-square w-full rounded-xl border bg-(--ax-fill)" />
-              <span className="h-[2.5em] text-[10px] text-(--ax-sub) max-sm:text-xs">?</span>
-            </div>
-          );
-        }
-        const awaken = (f.grade ?? 0) > 5;
+        const g = f.grade;
         return (
-          <div key={k} className="flex w-24 shrink-0 flex-col items-center gap-0.5">
-            <SyncPairCard
-              pair={rec}
-              size="sm"
-              showName={false}
-              minimal
-              promotion={f.star ?? undefined}
-              potential={f.grade == null ? null : Math.min(5, Math.max(1, f.grade))}
-              superAwakening={awaken ? Math.min(5, (f.grade ?? 0) - 5) : 0}
-              awakenable={rec.hasAwakening}
-            />
-            <span className="line-clamp-2 h-[2.5em] w-24 text-center text-[10px] leading-tight text-(--ax-sub) max-sm:text-xs" title={pairName(rec)}>
-              {pairName(rec)}
-            </span>
-          </div>
+          <span key={k} className="relative" title={[rec ? pairName(rec) : f.pairId, g != null ? GRADE_LABELS[g] : ""].filter(Boolean).join(" · ")}>
+            <PairFace rec={rec} className="size-8 rounded-full sm:size-9" />
+            {g != null && g > 0 && (
+              <span
+                className={cn(
+                  "absolute -bottom-0.5 -right-0.5 grid h-3.5 min-w-3.5 place-items-center rounded-full px-[3px] text-[9px] font-bold leading-none tabular-nums ring-2 ring-background",
+                  g > 5 ? "bg-amber-500 text-white" : "bg-foreground text-background",
+                )}
+              >
+                {g > 5 ? g - 5 : g}
+              </span>
+            )}
+          </span>
         );
       })}
-      {Array.from({ length: Math.max(0, 3 - faces.length) }, (_, k) => (
-        <div key={`empty-${k}`} className="flex w-24 shrink-0 flex-col items-center gap-0.5">
-          <div className="aspect-square w-full rounded-xl border-2 border-dashed" />
-          {/* 字級要跟有名字的那格一樣 —— 2.5em 吃的是這裡的字級, 沒寫就是 16px 的 2.5 倍, 整張卡高一截 */}
-          <span className="h-[2.5em] text-[10px] max-sm:text-xs" />
-        </div>
-      ))}
-    </div>
+    </span>
   );
 }
 
-export function AxisCard({
+export function AxisRow({
   card,
   byId,
   onFork,
@@ -82,9 +67,9 @@ export function AxisCard({
   byId: Map<string, ClientPairRecord>;
   /** 影片軸: 複製一份變成自己的 → 進排軸頁 */
   onFork?: (card: AxisCardData) => void;
-  /** 這一張正在複製 (轉圈到新頁面出來) */
+  /** 這一列正在複製 (轉圈到新頁面出來) */
   forking?: boolean;
-  /** 別張正在複製: 先不給按 */
+  /** 別列正在複製: 先不給按 */
   locked?: boolean;
   /** 我的軸才有 */
   onRename?: (card: AxisCardData, title: string) => void;
@@ -94,84 +79,91 @@ export function AxisCard({
   const ty = typeOfId(label.weakId);
   const Vis = card.visibility ? VIS_ICON[card.visibility] : null;
   const [editing, setEditing] = useState(false);
-  const stageLine = [label.modeLabel, label.period, label.stage, label.round].filter(Boolean).join(" · ");
+  const stageParts = [label.modeLabel, label.period, label.stage, label.round].filter(Boolean) as string[];
+  const stageLine = stageParts.join(" · ");
   const title = card.title.trim() || stageLine;
+  const who = card.author ? (
+    <span className="flex min-w-0 items-center gap-1.5">
+      <MemberAvatar member={{ id: card.key, ...card.author }} size="sm" className="size-5 text-[9px]" />
+      <span className="truncate">{memberLabel(card.author)}</span>
+    </span>
+  ) : card.channel ? (
+    <span className="truncate" title={card.channel}>{card.channel}</span>
+  ) : null;
 
   return (
-    <article
+    <li
       aria-busy={forking || undefined}
       className={cn(
-        "group relative flex min-w-0 flex-col gap-2 rounded-xl border-2 border-border bg-card p-2.5 transition-[border-color,box-shadow,transform,opacity] hover:border-primary/50 hover:shadow-sm has-[a.stretch:active,button.stretch:active]:scale-[0.99]",
+        "group relative isolate grid grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-x-3 py-2.5 transition-opacity duration-150",
+        "before:absolute before:-inset-x-2 before:inset-y-0.5 before:-z-10 before:rounded-lg before:transition-colors before:duration-150 before:content-[''] hover:before:bg-(--ax-fill) has-[a.stretch:active,button.stretch:active]:before:bg-(--ax-fill-2)",
+        "sm:grid-cols-[2rem_auto_minmax(0,1fr)_minmax(0,11rem)_8rem_auto] sm:gap-x-5",
         locked && !forking && "opacity-60",
       )}
     >
-      <header className="flex min-h-6 items-center gap-1.5 text-xs text-(--ax-sub)">
-        {ty ? <TypeIcon type={ty} className="size-4" /> : null}
-        <span className="min-w-0 flex-1 truncate" title={stageLine}>
-          <span className="font-medium text-foreground">{label.modeLabel}</span>
-          {[label.period, label.stage, label.round].filter(Boolean).map((s) => (
-            <span key={s}> · {s}</span>
-          ))}
+      {/* 弱點屬性 */}
+      <span className="grid size-8 place-items-center rounded-full bg-(--ax-fill-2)" title={stageLine}>
+        {ty ? <TypeIcon type={ty} className="size-5" /> : null}
+      </span>
+
+      {/* 桌機: 三對在標題前面 */}
+      <AxisFaces faces={card.faces} byId={byId} className="max-sm:hidden" />
+
+      <span className="min-w-0">
+        {editing && onRename ? (
+          <TitleInput
+            initial={card.title}
+            onDone={(t) => {
+              setEditing(false);
+              if (t !== null && t !== card.title) onRename(card, t);
+            }}
+          />
+        ) : card.id ? (
+          <Link
+            href={`/axes/${card.id}`}
+            className="stretch block truncate text-sm font-semibold leading-5 after:absolute after:-inset-x-2 after:inset-y-0.5 after:rounded-lg focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
+          >
+            {title}
+          </Link>
+        ) : (
+          <button
+            type="button"
+            onClick={() => onFork?.(card)}
+            disabled={locked || forking}
+            title={FORK_HINT}
+            className="stretch block w-full truncate text-left text-sm font-semibold leading-5 after:absolute after:-inset-x-2 after:inset-y-0.5 after:rounded-lg focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring disabled:cursor-default"
+          >
+            {title}
+          </button>
+        )}
+        {(card.title.trim() || card.gymName) && (
+          <span className="mt-0.5 flex min-w-0 gap-x-1.5 truncate text-xs leading-4 text-(--ax-sub)" title={stageLine}>
+            {card.title.trim()
+              ? stageParts.map((s, i) => (
+                  <span key={i} className={cn(i === 0 && "text-foreground/80", /^(R\d|Ex\d|\d+ 張)/.test(s) && "font-medium text-foreground/80")}>{s}</span>
+                ))
+              : null}
+            {card.gymName ? <span className="truncate">{card.title.trim() ? "· " : ""}{card.gymName}</span> : null}
+          </span>
+        )}
+        {/* 手機: 三對 + 誰的 在字的底下 */}
+        <span className="mt-2 flex min-w-0 items-center gap-3 text-xs text-(--ax-sub) sm:hidden">
+          <AxisFaces faces={card.faces} byId={byId} />
+          {who}
         </span>
-        {card.gymName ? <span className="max-w-24 shrink-0 truncate">{card.gymName}</span> : null}
+      </span>
+
+      <span className="min-w-0 text-xs text-(--ax-sub) max-sm:hidden">{who}</span>
+
+      {/* 分數 (完整數字) */}
+      <span className="col-start-3 row-start-1 self-start text-right text-[15px] font-semibold leading-5 tabular-nums sm:col-start-auto sm:row-start-auto sm:self-center">
+        {card.score != null ? card.score.toLocaleString("en-US") : <span className="text-sm font-normal text-(--ax-faint)">—</span>}
+      </span>
+
+      <span className="col-start-3 row-start-1 flex items-center justify-end gap-0.5 self-end text-(--ax-sub) empty:hidden sm:col-start-auto sm:row-start-auto sm:w-[4.5rem] sm:self-center">
         {Vis && card.visibility ? (
-          <span className="relative z-10 shrink-0" title={VISIBILITY_LABELS[card.visibility]}>
+          <span className="relative z-10 grid size-7 place-items-center" title={VISIBILITY_LABELS[card.visibility]}>
             <Vis className="size-3.5" aria-label={VISIBILITY_LABELS[card.visibility]} />
-          </span>
-        ) : null}
-        {card.kind === "video" ? (
-          forking ? (
-            <Loader2 className="size-3.5 shrink-0 animate-spin" aria-label="複製中" />
-          ) : (
-            <span className="relative z-10 shrink-0" title={FORK_HINT}>
-              <Copy className="size-3.5" aria-hidden />
-            </span>
-          )
-        ) : null}
-        {onRename || onDelete ? <CardMenu card={card} onRename={() => setEditing(true)} onDelete={onDelete} /> : null}
-      </header>
-
-      {editing && onRename ? (
-        <TitleInput
-          initial={card.title}
-          onDone={(t) => {
-            setEditing(false);
-            if (t !== null && t !== card.title) onRename(card, t);
-          }}
-        />
-      ) : card.id ? (
-        <Link
-          href={`/axes/${card.id}`}
-          className="stretch truncate text-sm font-semibold after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
-        >
-          {title}
-        </Link>
-      ) : (
-        <button
-          type="button"
-          onClick={() => onFork?.(card)}
-          disabled={locked || forking}
-          title={FORK_HINT}
-          className="stretch truncate text-left text-sm font-semibold after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring disabled:cursor-default"
-        >
-          {title}
-        </button>
-      )}
-
-      <AxisFaces faces={card.faces} byId={byId} />
-
-      <footer className="flex min-h-7 items-center gap-2 text-xs">
-        <span className="min-w-0 flex-1 truncate text-base font-bold tabular-nums">
-          {card.score != null ? card.score.toLocaleString() : <span className="text-sm font-normal text-(--ax-sub)">—</span>}
-        </span>
-        {card.author ? (
-          <span className="flex min-w-0 items-center gap-1.5 text-(--ax-sub)">
-            <MemberAvatar member={{ id: card.key, ...card.author }} size="sm" className="size-6 text-[10px]" />
-            <span className="max-w-28 truncate">{memberLabel(card.author)}</span>
-          </span>
-        ) : card.channel ? (
-          <span className="max-w-36 truncate text-(--ax-sub)" title={card.channel}>
-            {card.channel}
           </span>
         ) : null}
         {card.videoUrl ? (
@@ -181,13 +173,23 @@ export function AxisCard({
             rel="noopener noreferrer"
             title="看影片"
             aria-label="看影片"
-            className="relative z-10 -my-1 inline-flex size-9 shrink-0 items-center justify-center rounded-full text-(--ax-sub) transition-colors hover:bg-(--ax-fill-3) hover:text-foreground pointer-coarse:-my-2 pointer-coarse:size-11"
+            className="relative z-10 grid size-7 place-items-center rounded-full transition-colors hover:bg-(--ax-fill-3) hover:text-foreground pointer-coarse:size-10"
           >
-            <Play className="size-4 fill-current" />
+            <Play className="size-3.5 fill-current" />
           </a>
         ) : null}
-      </footer>
-    </article>
+        {card.kind === "video" ? (
+          forking ? (
+            <Loader2 className="size-3.5 shrink-0 animate-spin" aria-label="複製中" />
+          ) : (
+            <span className="relative z-10 grid size-7 place-items-center" title={FORK_HINT}>
+              <Copy className="size-3.5" aria-hidden />
+            </span>
+          )
+        ) : null}
+        {onRename || onDelete ? <CardMenu card={card} onRename={() => setEditing(true)} onDelete={onDelete} /> : null}
+      </span>
+    </li>
   );
 }
 
@@ -198,10 +200,9 @@ function CardMenu({ card, onRename, onDelete }: { card: AxisCardData; onRename: 
   const renameNext = useRef(false);
   return (
     <DropdownMenu onOpenChange={(o) => !o && setArmed(false)}>
-      {/* 手機放大成 44px, 用負邊距吃掉多出來的那截: 關卡列一律 24px 高, 跟骨架與沒有選單的卡一樣 */}
       <DropdownMenuTrigger
         aria-label="更多"
-        className="relative z-10 -my-1 -mr-1 inline-flex size-8 shrink-0 items-center justify-center rounded-full text-(--ax-sub) transition-colors hover:bg-(--ax-fill-3) hover:text-foreground pointer-coarse:-my-2.5 pointer-coarse:-mr-2.5 pointer-coarse:size-11"
+        className="relative z-10 inline-flex size-7 shrink-0 items-center justify-center rounded-full text-(--ax-sub) transition-colors hover:bg-(--ax-fill-3) hover:text-foreground pointer-coarse:size-10"
       >
         <MoreHorizontal className="size-4" />
       </DropdownMenuTrigger>

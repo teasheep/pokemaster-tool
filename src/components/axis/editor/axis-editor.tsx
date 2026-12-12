@@ -344,9 +344,10 @@ export function AxisEditor({
 
   return (
     <div>
-      {/* 排軸畫面 (一整張卡, 剛好一個螢幕高)
+      {/* 排軸畫面 (剛好一個螢幕高; 2026-12-12 使用者:「整個畫面不需要再一層東西包著 攤開到原本的版面上」→ 沒有外框 / 底色 / 陰影, 各塊之間只有細線)
           手機 = 遊戲的戰鬥畫面, 由上而下: 關卡 + 分數 / 對手 (HP + 頭上的狀態圖) / 出招列表 (自己捲) / 出招鍵 (三對並排)
-          桌機 (2026-12-11 使用者第三版:「左邊是排招 整個流程 從上到下 右邊是對手 還有按技能的區塊」「標題阿 三隻拍組的練度那些 直接全部移到上面一塊」):
+          桌機 (2026-12-11 使用者第三版:「左邊是排招 整個流程 從上到下 右邊是對手 還有按技能的區塊」「標題阿 三隻拍組的練度那些 直接全部移到上面一塊」;
+            12/12:「左邊可以小一點 右邊可以再大一點 上面不重要的內容可以縮很小」→ 左 30rem (窄的桌機 2/5), 右邊吃剩下的; 最上面一條細的):
             ┌ 關卡 + 分數 + 三對的練度 (一塊) ──────────────┐
             │ 出招列表 (從上到下, 自己捲)  │ 對手 (HP + 狀態)   │
             │                               │ (空)               │
@@ -355,7 +356,7 @@ export function AxisEditor({
           DOM 順序 = 手機的順序; 桌機只靠 grid 的位置排, 兩邊同一份元件 */}
       <section
         aria-label="排軸"
-        className="axis-ui flex h-[calc(100dvh-8.5rem-env(safe-area-inset-bottom))] min-h-[30rem] flex-col overflow-hidden rounded-2xl border border-(--ax-line) bg-card shadow-[0_1px_2px_rgb(0_0_0/0.04),0_8px_24px_-12px_rgb(0_0_0/0.08)] sm:h-[calc(100dvh-6.5rem)] lg:grid lg:h-[calc(100dvh-5.5rem)] lg:max-h-[62rem] lg:grid-cols-[minmax(0,1fr)_minmax(32rem,40rem)] lg:grid-rows-[auto_auto_minmax(0,1fr)_auto]"
+        className="axis-ui -mt-1 flex h-[calc(100dvh-7.5rem-env(safe-area-inset-bottom))] min-h-[30rem] flex-col overflow-hidden sm:-mt-3 sm:h-[calc(100dvh-5.5rem)] lg:grid lg:h-[calc(100dvh-5rem)] lg:max-h-[64rem] lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-rows-[auto_auto_minmax(0,1fr)_auto] xl:grid-cols-[30rem_minmax(0,1fr)]"
       >
         <div className="flex shrink-0 flex-col lg:col-span-2 lg:row-start-1">
         <StageHero
@@ -429,7 +430,7 @@ export function AxisEditor({
           below={
             <TeamPanel
               layout="row"
-              className="mt-2.5 max-lg:hidden"
+              className="max-lg:hidden"
               team={doc.team}
               catalogById={catalogById}
               enginePairs={enginePairs}
@@ -467,9 +468,9 @@ export function AxisEditor({
         </div>
 
         {/* 對手: 遊戲畫面上方 (桌機: 右邊最上面) —— 左上角的天氣 / 場地 / 領域 + 每一隻的 HP 與頭上那一排狀態圖 (出招鍵那一刻) */}
-        <FoeRow live={live} foes={foes} className="lg:col-start-2 lg:row-start-2 lg:border-l lg:border-l-(--ax-line)" />
+        <FoeRow live={live} foes={foes} className="lg:col-start-2 lg:row-start-2 lg:border-l lg:border-l-(--ax-line) lg:pl-6" />
         {/* 桌機: 右邊中間 = 選中那一招的細節 (AxisList 用 portal 畫進來); 沒選 = 三對各打了幾成 */}
-        <div className="relative min-h-0 max-lg:hidden lg:col-start-2 lg:row-start-3 lg:border-l lg:border-(--ax-line)">
+        <div className="relative min-h-0 max-lg:hidden lg:col-start-2 lg:row-start-3 lg:border-l lg:border-(--ax-line) lg:pl-1">
           {sel == null && (
             <TeamShare team={doc.team} catalogById={catalogById} pairs={enginePairs} result={doc.script.length ? calc.result : null} stale={computing} onOpenPair={(k) => openPair(k)} />
           )}
@@ -477,7 +478,7 @@ export function AxisEditor({
         </div>
 
         {/* 出招列表 (桌機: 左邊, 從上到下) */}
-        <div className="min-h-0 flex-1 overflow-y-auto px-1.5 [scrollbar-gutter:stable] lg:col-start-1 lg:row-span-3 lg:row-start-2 lg:px-3">
+        <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable] lg:col-start-1 lg:row-span-3 lg:row-start-2 lg:pr-3">
           {doc.script.length ? (
             <AxisList
               doc={doc}
@@ -501,7 +502,7 @@ export function AxisEditor({
         </div>
 
         {/* 出招鍵 (桌機: 右邊最下面) */}
-        <div className="shrink-0 border-t border-(--ax-line) px-2.5 pb-3 lg:col-start-2 lg:row-start-4 lg:border-l lg:px-4">
+        <div className="shrink-0 border-t border-(--ax-line) px-1 pb-2 lg:col-start-2 lg:row-start-4 lg:border-l lg:pb-1 lg:pl-6 lg:pr-0">
           <BattlePad
             doc={doc}
             pairs={pairsOk ? calc.pairs : []}
@@ -536,7 +537,8 @@ export function AxisEditor({
                 className="inline-flex h-8 items-center gap-1 rounded-lg px-2 transition-colors duration-150 hover:bg-(--ax-fill-2) hover:text-foreground pointer-coarse:h-10 lg:hidden"
               >
                 <Users className="size-3.5" />
-                隊伍
+                {/* 手機選了某一招時上面那一條多一顆「第 N 招後」, 字拿掉免得場地圖被切掉 */}
+                <span className={cn(sel != null && "max-sm:sr-only")}>隊伍</span>
               </button>
             }
           />
@@ -660,7 +662,7 @@ function TeamShare({ team, catalogById, pairs, result, stale, onOpenPair }: {
   if (!team.length || !result || !(result.score > 0)) return null;
   const syncs = result.rows.filter((r) => r.sync).length;
   return (
-    <div className={cn("ax-swap-in flex h-full flex-col justify-center overflow-y-auto px-5 py-2 transition-opacity duration-200", stale && "opacity-50")}>
+    <div className={cn("ax-swap-in mx-auto flex h-full w-full max-w-xl flex-col justify-center overflow-y-auto px-5 py-2 transition-opacity duration-200", stale && "opacity-50")}>
       {team.map((p, k) => {
         const rec = catalogById.get(p.id);
         const v = result.perActor[k] ?? 0;

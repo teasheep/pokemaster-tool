@@ -108,6 +108,25 @@ describe("出招列表: 機率效果 / 場地", () => {
   });
 });
 
+describe("不確定的效果 = 圖示開關 (2026-12-12 使用者:「通通拿掉 你加一個icon 讓我點 … 旁邊寫個機率」)", () => {
+  const list = readFileSync("src/components/axis/editor/axis-list.tsx", "utf8");
+  it("收著那一列不寫「晚一點才開始 / 剛結束 / 發生 / 沒動 / 手動」", () => {
+    expect(list).not.toMatch(/"晚一點才開始"/);
+    expect(list).not.toMatch(/<span>發生<\/span>/);
+    expect(list).not.toMatch(/<span>沒動<\/span>/);
+    expect(list).not.toMatch(/>手動<\/span>/);
+    expect(list).toMatch(/function IconToggle/);
+  });
+  it("對手身上的效果 (「中束縛」) 拿掉位置再找圖", () => {
+    expect(list).toMatch(/\^\(\[中右左\]\)/);
+  });
+  it("裝備對誰有效只在裝備 modal 裡標, 每一對身上不再掛三個小圖", () => {
+    expect(readFileSync("src/components/axis/team/gear-set.tsx", "utf8")).not.toMatch(/export function PairGearMarks/);
+    expect(readFileSync("src/components/axis/editor/team-panel.tsx", "utf8")).not.toMatch(/PairGearMarks/);
+    expect(readFileSync("src/components/axis/team/gear-set.tsx", "utf8")).toMatch(/function EffectFaces/);
+  });
+});
+
 describe("排軸頁不給輸入秒數", () => {
   it("出招列表沒有「倒數幾秒才按」的輸入框", () => {
     const src = readFileSync("src/components/axis/editor/axis-list.tsx", "utf8");
