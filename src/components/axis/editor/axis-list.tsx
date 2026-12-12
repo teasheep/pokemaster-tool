@@ -407,7 +407,8 @@ function moveTexts(cmd: Cmd, r: Row | null, pair: EnginePair | undefined, procs:
     cmd.target != null && `打${FOE_POS[cmd.target] ?? cmd.target}`,
   ].filter(Boolean) as string[];
   const fx = r?.fx ?? [];
-  const bad = r?.skip ?? (r?.miss ? "沒打中" : r?.late ? "超時" : null);
+  // 麻痺不能動的那一招引擎記 miss: 不再寫「沒打中」, 後面的麻痺圖 + 沒動已經講了原因 (跟 mango 的匯出圖卡同一套)
+  const bad = r?.skip ?? (r?.miss && !cmd.paraSkip ? "沒打中" : r?.late ? "超時" : null);
   const meta =
     bad || r?.defer || rng.length > 0 || orders.length > 0 || fx.length > 0 ? (
       <>
