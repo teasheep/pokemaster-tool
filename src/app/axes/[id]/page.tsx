@@ -69,6 +69,7 @@ export default async function AxisPage({ params }: { params: Promise<{ id: strin
           initial={"error" in initial ? { pairs: [] as EnginePair[], result: null as EngineResult | null, error: initial.error } : initial}
           gyms={gyms}
           loggedIn={!!user}
+          email={user ? (user.email ?? "") : null}
         />
       </PageShell>
     </main>

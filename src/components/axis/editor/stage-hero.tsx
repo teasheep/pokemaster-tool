@@ -34,7 +34,7 @@ export type StageHeroData = {
 };
 
 export function StageHero({
-  hero, title, result, error, computing, doc, action, opening, showHp = true, below,
+  hero, title, result, error, computing, doc, action, lead, opening, showHp = true, below,
 }: {
   hero: StageHeroData;
   /** 使用者取的名字 (沒取 = 空字串) */
@@ -45,6 +45,8 @@ export function StageHero({
   doc: AxisDoc;
   /** 右上角 (自己的: 分享; 別人的: 複製一份) */
   action?: React.ReactNode;
+  /** 最左邊 (手機: 「‹」回排軸工具 —— 站名列在這一頁收起來了) */
+  lead?: React.ReactNode;
   /** 道館戰: HP 那一排的右邊 (開場狀態) */
   opening?: React.ReactNode;
   /** 畫不畫最後剩多少 HP 的那幾條 (排軸頁: 不畫 —— 對手那一排已經有「這一刻」的 HP) */
@@ -75,6 +77,7 @@ export function StageHero({
   return (
     <header className="shrink-0 border-b border-(--ax-line) px-1 pb-2 lg:px-0 lg:pb-2.5">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 lg:flex-nowrap lg:gap-4">
+        {lead}
         {/* 頭目立繪 + 弱點屬性 (像選關卡那張卡); 沒有立繪 (NPC) 就只放屬性 */}
         <span className="relative size-10 shrink-0">
           {hero.art ? (

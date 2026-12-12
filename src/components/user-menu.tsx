@@ -18,7 +18,8 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { createClient } from "@/lib/supabase/client";
 import { openTour } from "@/components/tour/tour-store";
 
-export function UserMenu({ email }: { email: string }) {
+/** compact = 排軸頁 (手機) 關卡那一行右邊的那一顆: 頭像 28px, 跟旁邊的分享圖示一樣大 (同一個選單, 不另做一份) */
+export function UserMenu({ email, compact }: { email: string; compact?: boolean }) {
   const router = useRouter();
   const supabase = createClient();
   const { resolvedTheme, setTheme } = useTheme();
@@ -45,9 +46,9 @@ export function UserMenu({ email }: { email: string }) {
           // 只有一顆頭像圓圈, 沒有文字 → 讀螢幕的人只聽得到「button」。
           // QA 腳本也靠這個名字找它 (2026-09-10: gym-code-test 找不到而靜靜失敗)。
           aria-label="帳號選單"
-          className="rounded-full pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+          className={compact ? "size-8 rounded-full" : "rounded-full pointer-coarse:min-h-11 pointer-coarse:min-w-11"}
         >
-          <Avatar className="h-8 w-8">
+          <Avatar className={compact ? "size-7 text-xs" : "h-8 w-8"}>
             <AvatarFallback>{initial}</AvatarFallback>
           </Avatar>
         </Button>

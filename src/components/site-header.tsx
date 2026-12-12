@@ -14,7 +14,8 @@ export async function SiteHeader() {
   const user = await getSessionUser();
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-border/60 bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+    // data-site-header: 手機的排軸頁 (/axes/[id]) 不畫這一列 —— 那一頁放了 data-hide-site-header, 規則在 globals.css
+    <header data-site-header className="sticky top-0 z-40 w-full border-b border-border/60 bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <ShellRow className="flex h-14 min-w-0 items-center gap-2 sm:gap-4">
         {/* 觸控裝置把命中區撐到 44px (pointer-coarse, 與寬度無關); 視覺大小不變,
             header 本身是固定的 h-14 所以這一列高度也不受影響 */}

@@ -55,6 +55,27 @@ describe("道館戰的影片分數是「分」(sim 7elx), 傷害挑戰 / 激鬥�
   });
 });
 
+describe("手機的排軸頁不畫站名列 (gym 12/13: 站名不帶資訊, 出招列表每多 1.5 招都看得到)", () => {
+  it("只在 < sm (底部分頁列還在的寬度), 靠頁面上的標記; 離開那一頁站名列自己回來", () => {
+    expect(read("src/components/site-header.tsx")).toContain("<header data-site-header");
+    expect(read("src/app/globals.css")).toMatch(/@media \(width < 40rem\) \{\s*body:has\(\[data-hide-site-header\]\) \[data-site-header\] \{ display: none; \}/);
+  });
+  it("標記只給已登入的 (訪客照舊有站名列 = 登入鈕的保底入口); loading 也放, 不然載入完整頁往上跳", () => {
+    const ed = read("src/components/axis/editor/axis-editor.tsx");
+    expect(ed).toContain("{loggedIn && <span data-hide-site-header hidden />}");
+    expect(read("src/app/axes/[id]/loading.tsx")).toContain("<span data-hide-site-header hidden />");
+    // 少了站名列 (57px) 的高度
+    expect(ed).toContain('loggedIn ? "h-[calc(100dvh-4rem-env(safe-area-inset-bottom))]" : "h-[calc(100dvh-7.5rem-env(safe-area-inset-bottom))]"');
+  });
+  it("關卡那一行: 左邊「‹」回排軸工具, 右邊是同一個頭像選單 (compact), 兩個都只在手機", () => {
+    const ed = read("src/components/axis/editor/axis-editor.tsx");
+    expect(ed).toMatch(/<Link href="\/axes" title="排軸工具" aria-label="排軸工具" className="[^"]*sm:hidden"/);
+    expect(ed).toMatch(/<span className="[^"]*sm:hidden">\s*<UserMenu email=\{email\} compact \/>/);
+    expect(read("src/components/user-menu.tsx")).toContain("export function UserMenu({ email, compact }");
+    expect(read("src/app/axes/[id]/page.tsx")).toContain('email={user ? (user.email ?? "") : null}');
+  });
+});
+
 describe("極巨 / 太晶招在那一對的欄裡置中 (12/13 使用者「極巨招跟太晶招還是置中 比置左好一點」)", () => {
   it("四招下面那一排 justify-center", () => {
     expect(read("src/components/axis/editor/battle-pad.tsx")).toContain('<div className="flex flex-wrap justify-center gap-1">');

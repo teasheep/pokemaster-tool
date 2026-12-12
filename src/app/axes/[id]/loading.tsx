@@ -13,6 +13,8 @@ export default function Loading() {
         <span className="sr-only" role="status">
           載入中
         </span>
+        {/* 手機不畫站名列 (跟排軸頁同一個標記; 不然載入完那一刻整頁往上跳 57px) */}
+        <span data-hide-site-header hidden />
         <div className="space-y-3 sm:space-y-4">
           <div className="space-y-1 px-1">
             <Sk className="h-7 w-56 sm:h-8" />

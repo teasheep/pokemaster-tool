@@ -13,7 +13,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ChevronRight, Copy, ExternalLink, Users } from "lucide-react";
+import { ChevronLeft, ChevronRight, Copy, ExternalLink, Users } from "lucide-react";
 import { toast } from "sonner";
 
 import { AxisDialog } from "@/components/axis/dialog";
@@ -39,6 +39,7 @@ import { fxEvents, hasFx } from "@/lib/axis/fx";
 import { effectiveGearSet, SET_SLOTS } from "@/lib/axis/gear-set";
 import type { ClientPairRecord } from "@/lib/pairs/types";
 import { cn } from "@/lib/utils";
+import { UserMenu } from "@/components/user-menu";
 import { PairFace } from "../face";
 import { AxisList } from "./axis-list";
 import { BattlePad, pairShortName, type PadState } from "./battle-pad";
@@ -58,7 +59,7 @@ const HISTORY = 100;
 type Meta = AxisMeta;
 
 export function AxisEditor({
-  row, stageLabel, hero, initial, gyms, loggedIn,
+  row, stageLabel, hero, initial, gyms, loggedIn, email = null,
 }: {
   row: AxisRow;
   /** 關卡的預設標題 (沒取名字 = 這一句) */
@@ -67,6 +68,8 @@ export function AxisEditor({
   initial: Computed;
   gyms: { id: string; name: string }[];
   loggedIn: boolean;
+  /** 已登入的信箱 (手機關卡那一行的頭像選單用; 訪客 = null) */
+  email?: string | null;
 }) {
   const router = useRouter();
   const sb = useMemo(() => createClient(), []);
@@ -413,11 +416,21 @@ export function AxisEditor({
           DOM 順序 = 手機的順序; 桌機只靠 grid 的位置排, 兩邊同一份元件 */}
       <section
         aria-label="排軸"
-        className="axis-ui -mt-1 flex h-[calc(100dvh-7.5rem-env(safe-area-inset-bottom))] min-h-[30rem] flex-col overflow-hidden sm:-mt-3 sm:h-[calc(100dvh-5.5rem)] lg:grid lg:h-[calc(100dvh-5rem)] lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-rows-[auto_auto_minmax(0,1fr)_auto] xl:grid-cols-[30rem_minmax(0,1fr)]"
+        className={cn("axis-ui -mt-1 flex min-h-[30rem]", loggedIn ? "h-[calc(100dvh-4rem-env(safe-area-inset-bottom))]" : "h-[calc(100dvh-7.5rem-env(safe-area-inset-bottom))]", " flex-col overflow-hidden sm:-mt-3 sm:h-[calc(100dvh-5.5rem)] lg:grid lg:h-[calc(100dvh-5rem)] lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-rows-[auto_auto_minmax(0,1fr)_auto] xl:grid-cols-[30rem_minmax(0,1fr)]")}
       >
         <div className="flex shrink-0 flex-col lg:col-span-2 lg:row-start-1">
+        {/* 手機不畫站名列 (globals.css); 訪客照舊有 (登入鈕的保底入口) */}
+        {loggedIn && <span data-hide-site-header hidden />}
         <StageHero
           hero={hero}
+          // 手機: 站名列收起來了 (globals.css 的 data-hide-site-header) → 「‹」回排軸工具 + 右邊的頭像選單; 訪客照舊有站名列 (登入鈕的保底入口)
+          lead={
+            loggedIn && (
+              <Link href="/axes" title="排軸工具" aria-label="排軸工具" className="-ml-1.5 -mr-2 grid h-10 w-6 shrink-0 place-items-center rounded-lg text-(--ax-sub) transition-colors hover:text-foreground sm:hidden">
+                <ChevronLeft className="size-5" />
+              </Link>
+            )
+          }
           title={customTitle}
           result={calc.result}
           error={calc.error}
@@ -457,6 +470,12 @@ export function AxisEditor({
                 <Copy className="mr-1 size-3.5" />
                 複製一份
               </Button>
+            )}
+            {/* 手機: 站名列收起來了, 頭像選單 (同一個 UserMenu) 縮成這一顆 */}
+            {email != null && (
+              <span className="ml-0.5 flex sm:hidden">
+                <UserMenu email={email} compact />
+              </span>
             )}
             </span>
           }
