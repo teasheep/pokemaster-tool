@@ -135,6 +135,7 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
   const foeNames = info?.gym?.foes?.map((f) => f.pokemon) ?? [];
   const nFoes = info?.nFoes ?? Math.max(1, ...(result?.foes ?? []).map((f) => f.foe + 1));
   const downFoes = (doc.carry ?? []).flatMap((c, f) => (c?.hpPct != null && c.hpPct <= 0 ? [f] : []));
+  const teamNames = doc.team.map((p, k) => pairs[k]?.name ?? catalogById.get(p.id)?.trainerNameZh ?? `第 ${k + 1} 對`);
   const offKeys = [...new Set(doc.spans.filter((s) => s.value === false).map((s) => s.effect))].filter((k) => !cols.some((c) => c.effect === k));
 
   // 選中那一招的細節 (手機: 那一列底下; 桌機: inspector)
@@ -154,7 +155,7 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
         pair={pairs[cmd.actor]}
         rec={catalogById.get(doc.team[cmd.actor]?.id ?? "")}
         limit={limit}
-        team={doc.team.map((p, k) => pairs[k]?.name ?? catalogById.get(p.id)?.trainerNameZh ?? `第 ${k + 1} 對`)}
+        team={teamNames}
         nFoes={nFoes}
         downFoes={downFoes}
         para={para}
@@ -237,6 +238,7 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
                 r={r}
                 pair={pairs[cmd.actor]}
                 rec={catalogById.get(doc.team[cmd.actor]?.id ?? "")}
+                ally={cmd.allyTarget != null ? teamNames[cmd.allyTarget]?.split(/\s*&\s*/)[0] : undefined}
                 limit={limit}
                 stale={stale}
                 open={open}
@@ -384,7 +386,8 @@ function SyncMark({ className }: { className?: string }) {
 }
 
 /** 一招的名字 / 旁邊那一行 (失敗 / 延後 / 場地 / 隨機 / 指令) —— 列表與細節共用 */
-function moveTexts(cmd: Cmd, r: Row | null, pair: EnginePair | undefined, procs: Proc[], para: ParaHint | null, paraWhy: string) {
+/** ally = 指定給哪一位隊友 (人名, 收著那一列寫「給X」—— 跟「打X」一樣不點開也看得到; mango 的匯出圖卡同一套) */
+function moveTexts(cmd: Cmd, r: Row | null, pair: EnginePair | undefined, procs: Proc[], para: ParaHint | null, paraWhy: string, ally?: string) {
   const move = cmd.sync ? null : pair?.moves.find((m) => m.moveId === cmd.moveId);
   const name = cmd.sync ? pair?.sync.name || "拍招" : move?.name ?? `招式 ${cmd.moveId ?? "?"}`;
   const odds = critOdds(r);
@@ -405,6 +408,7 @@ function moveTexts(cmd: Cmd, r: Row | null, pair: EnginePair | undefined, procs:
     cmd.waitFoe && "等對面出招",
     cmd.waitUntil != null && "照影片晚按",
     cmd.target != null && `打${FOE_POS[cmd.target] ?? cmd.target}`,
+    cmd.allyTarget != null && ally && `給${ally}`,
   ].filter(Boolean) as string[];
   const fx = r?.fx ?? [];
   // 麻痺不能動的那一招引擎記 miss: 不再寫「沒打中」, 後面的麻痺圖 + 沒動已經講了原因 (跟 mango 的匯出圖卡同一套)
@@ -452,12 +456,12 @@ function Dmg({ r, sync, max, stale }: { r: Row | null; sync: boolean; max: numbe
 
 /** 我方的一招: 遊戲時間 / 頭像 / 招式 + 旁邊那一行 / 傷害; children = 跟引擎不一樣的效果 */
 function MoveLine({
-  cmd, r, pair, rec, limit, stale, open, maxDmg, procs, para, paraWhy, onClick, children,
+  cmd, r, pair, rec, ally, limit, stale, open, maxDmg, procs, para, paraWhy, onClick, children,
 }: {
-  cmd: Cmd; r: Row | null; pair: EnginePair | undefined; rec: ClientPairRecord | undefined;
+  cmd: Cmd; r: Row | null; pair: EnginePair | undefined; rec: ClientPairRecord | undefined; ally?: string;
   limit: number; stale: boolean; open: boolean; maxDmg: number; procs: Proc[]; para: ParaHint | null; paraWhy: string; onClick: () => void; children: React.ReactNode;
 }) {
-  const { name, meta } = moveTexts(cmd, r, pair, procs, para, paraWhy);
+  const { name, meta } = moveTexts(cmd, r, pair, procs, para, paraWhy, ally);
   return (
     <div
       role="button"
