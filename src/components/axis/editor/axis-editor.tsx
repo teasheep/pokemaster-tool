@@ -676,7 +676,7 @@ function TeamShare({ team, catalogById, pairs, result, stale, onOpenPair }: {
             onClick={() => onOpenPair(k)}
             className="grid grid-cols-[2.25rem_5.5rem_minmax(0,1fr)_6.5rem] items-center gap-3 rounded-xl px-2 py-1 text-left transition-colors duration-150 hover:bg-(--ax-fill)"
           >
-            <PairFace rec={rec} className="size-9" />
+            <PairFace rec={rec} rarity={p.state?.currentRarity ?? pairs?.[k]?.state.currentRarity} className="size-9" />
             <span className="truncate text-sm font-medium">{pairShortName(rec, pairs?.[k]?.name, k)}</span>
             <span className="h-1.5 overflow-hidden rounded-full bg-(--ax-fill-2)">
               <span className="block h-full origin-left rounded-full bg-foreground/55 transition-transform duration-500 ease-(--ax-ease) motion-reduce:transition-none" style={{ transform: `scaleX(${Math.max(0.01, Math.min(1, share))})` }} />

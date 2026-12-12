@@ -36,7 +36,7 @@ export function AxisFaces({ faces, byId, className }: { faces: AxisCardData["fac
         const g = f.grade;
         return (
           <span key={k} className="relative" title={[rec ? pairName(rec) : f.pairId, g != null ? GRADE_LABELS[g] : ""].filter(Boolean).join(" · ")}>
-            <PairFace rec={rec} className="size-9 sm:size-10" />
+            <PairFace rec={rec} rarity={f.star ?? undefined} className="size-9 sm:size-10" />
             {g != null && g > 0 && (
               <span
                 className={cn(

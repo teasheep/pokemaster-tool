@@ -50,6 +50,13 @@ describe("拍組一律整組拍組的卡面 (「不要只放訓練家頭像」)"
     expect(face).toMatch(/src=\{cardImageUrl\(rec, rarity\)\}/);
     expect(face).not.toMatch(/src=\{faceUrl\(rec\)\}/);
   });
+  it("每一個 PairFace 都帶星數 (同一對在出招列表 / 隊伍 / 出招鍵是同一張卡; mango 12/12 抓到列表沒帶)", () => {
+    for (const f of ["editor/axis-list.tsx", "editor/battle-pad.tsx", "editor/team-panel.tsx", "editor/axis-editor.tsx", "home/axis-card.tsx"]) {
+      const calls = read(`src/components/axis/${f}`).match(/<PairFace [^>]*>/g) ?? [];
+      expect(calls.length, f).toBeGreaterThan(0);
+      for (const c of calls) expect(c, f).toMatch(/rarity=/);
+    }
+  });
   it("排軸頁與首頁都不把它裁成圓", () => {
     for (const f of ["editor/axis-list.tsx", "editor/battle-pad.tsx", "editor/team-panel.tsx", "editor/axis-editor.tsx", "home/axis-card.tsx"]) {
       expect(read(`src/components/axis/${f}`)).not.toMatch(/<PairFace[^>]*rounded-full/);

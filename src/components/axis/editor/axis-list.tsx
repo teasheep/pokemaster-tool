@@ -74,6 +74,8 @@ type Item =
 export function AxisList({ doc, pairs, result, info, stale, catalogById, editable, sel, onSel, onDoc, flash, inspector }: Props) {
   const engineSpans = useMemo(() => result?.spans ?? [], [result]);
   const zeroWhy = zeroRules(info?.gym?.rules);
+  // 卡面的星數 = 這一對的練度 (自己設的 → 引擎預設), 跟隊伍那一條 / 出招鍵同一張
+  const rarityOf = (k: number) => doc.team[k]?.state?.currentRarity ?? pairs[k]?.state.currentRarity;
   const eff = useMemo(() => effectiveSpans(doc.spans, engineSpans), [doc.spans, engineSpans]);
   // 效果一旦出現過就留著 (整條關掉之後才點得回來)
   const [known, setKnown] = useState<SpanCol[]>([]);
@@ -170,6 +172,7 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
     return (
       <RowDetail
         zeroWhy={zeroWhy}
+        rarity={rarityOf(cmd.actor)}
         key={inPanel ? `p${i}` : undefined}
         panel={inPanel}
         i={i}
@@ -281,6 +284,7 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
             <li key={`m${i}`} data-row={i} className={cn("relative", flash?.i === i && "ax-row-in rounded-xl")} >
               <MoveLine
                 zeroWhy={zeroWhy}
+                rarity={rarityOf(cmd.actor)}
                 cmd={cmd}
                 r={r}
                 pair={pairs[cmd.actor]}
@@ -592,9 +596,9 @@ function Dmg({ r, sync, max, stale }: { r: Row | null; sync: boolean; max: numbe
 /** 我方的一招: 遊戲時間 / 頭像 / 招式 + 旁邊那一行 / 傷害
  *  toggles = 這一招的開關 (隨機的 + 跟引擎不一樣的效果), 跟場地 / 指令排在同一行 —— 2026-12-12 起不再另起一行 */
 function MoveLine({
-  cmd, r, pair, rec, ally, zeroWhy, limit, stale, open, maxDmg, toggles, onClick,
+  cmd, r, pair, rec, rarity, ally, zeroWhy, limit, stale, open, maxDmg, toggles, onClick,
 }: {
-  cmd: Cmd; r: Row | null; pair: EnginePair | undefined; rec: ClientPairRecord | undefined; ally?: string; zeroWhy?: string | null;
+  cmd: Cmd; r: Row | null; pair: EnginePair | undefined; rec: ClientPairRecord | undefined; rarity?: number; ally?: string; zeroWhy?: string | null;
   limit: number; stale: boolean; open: boolean; maxDmg: number; toggles: React.ReactNode[]; onClick: () => void;
 }) {
   const { name, meta } = moveTexts(cmd, r, pair, ally, zeroWhy);
@@ -613,7 +617,7 @@ function MoveLine({
       )}
     >
       <span className="text-right text-[11px] tabular-nums text-(--ax-faint)">{clockS(limit, r?.t ?? null)}</span>
-      <PairFace rec={rec} className={cn("size-8 lg:size-9", cmd.sync && "ring-2 ring-(--ax-sync) ring-offset-1 ring-offset-background")} />
+      <PairFace rec={rec} rarity={rarity} className={cn("size-8 lg:size-9", cmd.sync && "ring-2 ring-(--ax-sync) ring-offset-1 ring-offset-background")} />
       <span className="min-w-0">
         <span className="flex items-center gap-1.5 text-sm leading-5">
           {cmd.sync && <SyncMark />}
@@ -813,10 +817,10 @@ function FoeLine({
 
 /** 選中那一招的細節: (桌機 panel = 右邊那一塊, 上面多一個標題) 效果 · 隨機 (只列這一招真的可能的) · 時機 · 打誰 / 給誰 · 詳細 (收著) · 往前 / 往後 / 刪 */
 function RowDetail({
-  panel, i, n, cmd, r, pair, rec, limit, team, nFoes, downFoes, random, editable, offKeys, userSpans, effects, zeroWhy, onDoc, onSel,
+  panel, i, n, cmd, r, pair, rec, rarity, limit, team, nFoes, downFoes, random, editable, offKeys, userSpans, effects, zeroWhy, onDoc, onSel,
 }: {
   panel: boolean; i: number; n: number; cmd: Cmd; r: Row | null; pair: EnginePair | undefined; rec: ClientPairRecord | undefined; limit: number;
-  zeroWhy?: string | null;
+  zeroWhy?: string | null; rarity?: number;
   team: string[]; nFoes: number; downFoes: number[];
   /** 隨機的開關 (機率效果 / 麻痺; 要害在這裡是三段切換) */
   random: React.ReactNode[];
@@ -852,7 +856,7 @@ function RowDetail({
     <div className={cn(panel ? "ax-swap-in flex h-full flex-col px-5 pb-2 pt-3" : "animate-fade-in space-y-2 px-2 pb-3 pt-1 pl-[4.75rem] text-sm")}>
       {panel && (
         <header className="mb-2.5 flex shrink-0 items-center gap-3">
-          <PairFace rec={rec} className={cn("size-10", cmd.sync && "ring-2 ring-(--ax-sync) ring-offset-2 ring-offset-background")} />
+          <PairFace rec={rec} rarity={rarity} className={cn("size-10", cmd.sync && "ring-2 ring-(--ax-sync) ring-offset-2 ring-offset-background")} />
           <div className="min-w-0 flex-1">
             <p className="flex items-center gap-1.5 text-[15px] font-semibold leading-5">
               {cmd.sync && <SyncMark />}
