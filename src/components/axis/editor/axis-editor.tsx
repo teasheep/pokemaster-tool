@@ -570,8 +570,8 @@ export function AxisEditor({
         </div>
 
         {/* 出招列表 (桌機: 左邊, 從上到下) */}
-        {/* 手機: 最少留 3 列高 (欄名 + 3 招) —— 對手那一塊再高也不會把列表擠沒; 放不下就整塊捲 (出招鍵黏在底下) */}
-        <div className="scroll-fade min-h-[9rem] flex-1 overflow-y-auto [--ax-fade-inset:1.5rem] lg:min-h-0 lg:col-start-1 lg:[--ax-fade-inset:1.75rem] lg:row-span-3 lg:row-start-2 lg:pr-3">
+        {/* 手機: 最少留 3 招多一點的高度 —— 對手那一塊再高也不會把列表擠沒; 放不下就整塊捲 (出招鍵黏在底下) */}
+        <div className="scroll-fade min-h-[9rem] flex-1 overflow-y-auto lg:min-h-0 lg:col-start-1 lg:row-span-3 lg:row-start-2 lg:pr-3">
           {doc.script.length ? (
             <AxisList
               doc={doc}

@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
  *   最上面一條 (stage-hero.tsx): 頭目 size-10 + 三行字 (11px / 15px / 11px) | 桌機 = 三對 (team-panel.tsx PairChip: 卡 w-16 xl:w-[4.5rem] + 名字 18px + 練度 h-5) + 裝備 + 帶入 | 分數 (1.35rem / lg 1.6rem + 一行 11px; 手機自己一行) | 右上角的鈕
  *     + 開場狀態那一行 (h-5, 觸控 32px; 道館戰才有, 骨架照道館戰畫)
  *   對手 (live-state.tsx FoeRow): 手機一隻一列 min-h-6; 桌機三隻並排 = 名字 + HP 條 h-2 + 剩多少 h-3.5 + 狀態一排 (reserve 21px)
- *   出招列表 (axis-list.tsx): 欄名 h-6 / lg:h-7 + 一列一招 (GRID 照抄)
+ *   出招列表 (axis-list.tsx): 一列一招 (GRID 照抄; 欄名那一條 12/13 拿掉了)
  *   出招鍵 (battle-pad.tsx): 上面那一條 h-10 + 三對並排 (頭像列 h-8 / 觸控 h-10、狀態一排 17 / lg 19px、四招 2×2 = h-12 / 觸控 3.25rem / lg h-14) + 計量槽 mt-3 h-1.5
  *   桌機右邊中間 = 三對各打了幾成 (TeamShare)
  * 訪客 (site-header.tsx 的 data-guest) 的真頁面不一樣: 站名列在 (排軸那一塊矮 3.5rem) / 沒有「‹」與頭像 / 右上角是「複製一份」/
@@ -189,16 +189,10 @@ function Foes() {
   );
 }
 
-/** 出招列表: 欄名 + 一列一招 (桌機左邊, 從上到下) */
+/** 出招列表: 一列一招 (桌機左邊, 從上到下) */
 function List() {
   return (
     <div className="min-h-[9rem] flex-1 overflow-hidden lg:col-start-1 lg:row-span-3 lg:row-start-2 lg:min-h-0 lg:pr-3">
-      <div className={cn(GRID, "h-6 border-b border-(--ax-line) px-2 lg:h-7")}>
-        <Sk className="h-2 w-5 justify-self-end" />
-        <span />
-        <Sk className="h-2 w-9" />
-        <Sk className="h-2 w-5 justify-self-end" />
-      </div>
       <ol className="py-1.5">
         {Array.from({ length: 14 }, (_, i) => (
           <li key={i} className={cn(GRID, "min-h-11 px-2 py-1.5")}>

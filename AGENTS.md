@@ -179,7 +179,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   不要再加 hover 浮起、每個區塊滑入那種到處都在動的東西。
   **自己捲的區塊一律 `scroll-fade` / `scroll-fade-x`** (globals.css; 12/12 使用者:「頁面滾輪的UI要有質感一點 盡量不要用這種粗粗的條 可以靠陰影引導使用者下拉就好」):
   捲軸細、平常透明 (滑過去才淡淡出現), 上下緣用 mask 淡出提示「還有」—— 捲離頂端上緣才淡、捲到底下緣就不淡 (scroll-driven animation, 不用 JS);
-  黏在上面的欄名用 `--ax-fade-inset` 讓淡出從它下面開始。新的捲動區塊照用, 不要再自己寫 `[scrollbar-width:none]` 或留預設的粗捲軸。
+  捲動框裡有黏在上面的東西時用 `--ax-fade-inset` 讓淡出從它下面開始 (出招列表的欄名已拿掉, 目前沒有人用)。新的捲動區塊照用, 不要再自己寫 `[scrollbar-width:none]` 或留預設的粗捲軸。
   **場上狀態** (`editor/live-state.tsx`, 同日:「即時顯示的是自己跟對手的屬性 降抗 天氣領域鬥陣那些」): 時間點 = 出招鍵的那一刻 (選了某一招 = 那一招之後)。
   天氣 / 場地 / 領域 / 鬥陣 / 對手異常照 `result.windows` 切; 能力 ± / 屬性抵抗↓ / 有名字的狀態吃引擎的 `avail.state` (沒有 = 舊引擎, 只畫前面那些);
   對手 HP (道館戰) = 開場的 `gym.hpMax` 減掉前面那幾招的 `rows[i].per`。
@@ -197,7 +197,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   數字 = 白字 + 升橘 / 降藍描邊在右下角, 「>」下次威力增強的層數在右上方; 到頂 (能力 6 / 抵抗 3 / 要害 3) = 金字 / 青字; 倒下的對手不畫狀態。
   尺寸**全部是 CSS 變數 `--s` 的比例** (`StatusBadge` / `Num` / `StatusSlots`), 調大小只改 `size` (手機) / `sizeLg` (桌機); 一排放幾個看寬度 (auto-fill)。
   對手的 HP 條: 上一招打掉的那一段留成淡紅色 + 「−X萬」(12/11:「血量變化也想要清楚」), 桌機另外寫剩多少; 手機一隻一列 =「名字｜狀態圖 (同一行, 多了往下換)｜短 HP 條 + %」, 天氣 / 場地 / 領域併進出招鍵上面那一條 (只有圖) —— 12/12 改: 原本狀態圖另起一行, 出招列表只剩 1-2 招看得到。
-  出招列表最上面黏著欄名 (時間 / 招式 N / 傷害, `data-list-head`), 捲到某一招時要扣掉它的高度; 新出現的狀態 / 場地 `ax-pop` 彈一下 (只播那一次)。
+  出招列表**沒有欄名那一條** (12/13 使用者:「左上不需要」—— 時間 / 招式 / 傷害一看就知道是什麼, 不要長回來); 新出現的狀態 / 場地 `ax-pop` 彈一下 (只播那一次)。
   pomatools filter 版的圖外圈有一道粗白邊 (遊戲裡沒有), 抓圖腳本從透明處往內淹掉; 每張都裁邊後置中成 64×64 —— 原圖大小不一, 不統一的話一排排起來大大小小。`--sheet` 輸出對照表檢查。
   **設定一律收進 modal** (2026-12-11 使用者:「該收起來收起來 像分享權限這種就應該去右上角然後跳 modal」「裝備石盤潛能 … 新的 modal 去編輯」):
   共用外殼 `components/axis/dialog.tsx` 的 `AxisDialog` (手機 = 底部抽屜、桌機置中; 標題 / 分頁固定在上面, 內容自己捲)。
@@ -304,7 +304,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   ⚠ `loading.tsx` 不知道是不是訪客、照樣放標記, 所以 SiteHeader 沒登入時帶 `data-guest`, globals.css 那條是 `[data-site-header]:not([data-guest])` ——
   訪客的站名列從頭到尾不藏 (少了它, 訪客的骨架那一刻沒有站名列, 內容一到整頁往下 57px)。骨架裡訪客才有的差別 (高度 `-7.5rem` / 作者列 / 唯讀出招鍵)
   也靠 `body:has([data-site-header][data-guest])` 切 (`loading.tsx` 的 `GUEST`)。
-  **手機對手狀態多時列表不會被擠掉** (12/13 gym: ea061b12 第 13 招那一刻每隻 7-9 個狀態 = 三排, 出招列表只剩 4px): 出招列表最少 `9rem` (欄名 + 3 招);
+  **手機對手狀態多時列表不會被擠掉** (12/13 gym: ea061b12 第 13 招那一刻每隻 7-9 個狀態 = 三排, 出招列表只剩 4px): 出招列表最少 `9rem` (3 招多一點);
   對手的狀態照舊全攤開, 有一隻一排放不下就三隻一起縮一階 (`FOE_S` 17 → `FOE_S_DENSE` 14, 照那一欄實際寬度算); 還是放不下 = 排軸那一塊整塊捲 (`max-lg:overflow-y-auto`), 出招鍵 `sticky bottom-0`。
   ⚠ 放不下時**預設停在最底下** (`pinBottom`): 黏底的出招鍵會蓋住列表下半, 停在頂端 = 新按的招看不到; 往上滑過就不再自動往下, 滑回底部才又黏住。桌機不動 (`lg:overflow-hidden`)。
   **不要把時間軸 / 直的效果欄長回來** (使用者否決過)。九件事:

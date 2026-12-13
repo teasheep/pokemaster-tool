@@ -283,15 +283,6 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
 
   return (
     <>
-      {/* 欄名 (記錄紙的表頭, 捲動時黏在上面): 時間 / 招式 · 幾招 / 傷害 */}
-      <div aria-hidden data-list-head className={cn(GRID, "sticky top-0 z-20 h-6 border-b border-(--ax-line) bg-background/92 px-2 text-[10px] tracking-wide text-(--ax-faint) backdrop-blur-sm lg:h-7")}>
-        <span className="text-right">時間</span>
-        <span />
-        <span>
-          招式 <span className="tabular-nums">{n}</span>
-        </span>
-        <span className="w-[4.25rem] text-right lg:w-28">傷害</span>
-      </div>
       <ol ref={listRef} className="relative py-1.5" aria-label="出招">
         {result?.openChances?.some(chanceShown) && (
           <li className={cn(GRID, "px-2 py-1 text-xs")}>
@@ -455,10 +446,8 @@ function revealRow(list: HTMLElement | null, i: number) {
   let box = el?.parentElement ?? null;
   while (box && !/(auto|scroll)/.test(getComputedStyle(box).overflowY)) box = box.parentElement;
   if (!el || !box) return;
-  // 上緣扣掉黏在上面的欄名那一條 (不然捲過去的那一列會被它蓋住)
-  const head = box.querySelector("[data-list-head]")?.getBoundingClientRect().height ?? 0;
   const bb = box.getBoundingClientRect(), r = el.getBoundingClientRect();
-  const b = { top: bb.top + head, bottom: bb.bottom };
+  const b = { top: bb.top, bottom: bb.bottom };
   let dy = r.bottom > b.bottom ? r.bottom - b.bottom + 8 : 0;
   if (r.top - dy < b.top) dy = r.top - b.top - 8;
   if (Math.abs(dy) < 1) return;
