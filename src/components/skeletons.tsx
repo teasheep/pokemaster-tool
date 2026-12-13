@@ -283,50 +283,99 @@ export function BattleListSkeleton({ items = 5 }: { items?: number }) {
   );
 }
 
-/** 單場看板的關卡卡 (標題列 + 挑戰隊伍 + 輪次列) */
+/**
+ * 單場看板 (stage-board.tsx), 照一般成員看到的樣子 (管理員多一顆弱點下拉與幾個編輯框):
+ *   手機才有的 8 關摘要 (一行小字 + 4×2 格, 每格 44px) → 關卡卡片 (桌機兩欄)。
+ * 關卡卡片:
+ *   標題列 36px = badge / 弱點 / 館主 (text-sm 20px) / 本輪進度 (20px) / 收合鈕 (-my-1 只佔 16px);
+ *     手機 (認得出是哪一回 = 有館主名) 第一行放不下收合鈕, 它掉到第二行 → 60px
+ *   「挑戰隊伍」那一行: 桌機 22px (右邊那顆 py-0.5 的小鈕), 觸控 44px
+ *   一套隊伍 (手機預設收起, 只有桌機畫): 分類 + 隊名一行 (19px) + 三張 96px 卡 + 兩行名 (25px)
+ *   輪次: 「前 N 輪已完成」或「展開 R3」那一行 (24px) + 本輪 + 下一輪 (一列 42px; 觸控都是 44 / 52px)
+ */
 export function StageBoardSkeleton({ stages = 4 }: { stages?: number }) {
   return (
-    <div className="grid gap-3 lg:grid-cols-2">
-      {range(stages).map((i) => (
-        <div key={i} className="overflow-hidden rounded-xl border">
-          {/* 標題列: 弱點屬性 + 本輪進度 */}
-          <div className="flex flex-wrap items-center gap-2 bg-muted/40 px-3 py-2">
-            <Sk className="h-5 w-16 rounded-full" delay={wave(i)} />
-            <Sk className="h-7 w-[110px]" delay={wave(i)} />
-            <Sk className="ml-auto h-5 w-24 rounded-full" delay={wave(i)} />
-            {/* 收合鈕 (stage-board 的 ChevronDown) */}
-            <Sk className="h-5 w-5 rounded-full" delay={wave(i)} />
-          </div>
-          <div className="space-y-3 p-3">
-            <div className="space-y-2">
-              <div className="flex items-center gap-2">
-                <Sk className="h-3.5 w-16" delay={wave(i)} />
-                <Sk className="ml-auto h-5 w-16 rounded-full" delay={wave(i)} />
+    <div className="space-y-3">
+      {/* 手機的 8 關摘要: 「本輪 R2 — 點屬性跳到該關」+ 4×2 格 */}
+      <div className="sm:hidden">
+        <div className="mb-1 flex h-4 items-center">
+          <Sk className="h-3 w-48" />
+        </div>
+        <div className="grid grid-cols-4 gap-1.5">
+          {range(8).map((s) => (
+            <Sk key={s} className="h-11 rounded-lg" delay={wave(s)} />
+          ))}
+        </div>
+      </div>
+
+      <div className="grid items-start gap-3 lg:grid-cols-2">
+        {range(stages).map((i) => (
+          <div key={i} className="overflow-hidden rounded-xl border">
+            <div className="flex flex-wrap items-center gap-2 bg-muted/40 px-3 py-2">
+              <Sk className="h-5 w-12 rounded-full" delay={wave(i)} />
+              <span className="flex h-5 items-center">
+                <Sk className="h-3.5 w-12" delay={wave(i)} />
+              </span>
+              <span className="flex h-5 items-center">
+                <Sk className="h-3.5 w-20" delay={wave(i) + 50} />
+              </span>
+              <Sk className="ml-auto h-5 w-24 rounded-full" delay={wave(i)} />
+              {/* 收合鈕: 手機上館主名一出現, 第一行就放不下它, 自己掉到第二行 (只佔 16px) */}
+              <span className="flex max-sm:basis-full">
+                <Sk className="h-4 w-4 rounded-full" delay={wave(i)} />
+              </span>
+            </div>
+            <div className="space-y-3 p-3">
+              <div className="space-y-2">
+                <div className="flex items-center gap-2">
+                  <span className="flex items-center pointer-coarse:min-h-11">
+                    <Sk className="h-3 w-14" delay={wave(i)} />
+                  </span>
+                  <Sk className="ml-auto h-[22px] w-20 rounded-full pointer-coarse:h-11" delay={wave(i)} />
+                </div>
+                <div className="flex gap-2 max-sm:hidden">
+                  <Sk className="w-1 shrink-0 rounded-full" delay={wave(i)} />
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex h-[19px] items-center gap-1.5">
+                      <Sk className="h-[15px] w-10 rounded" delay={wave(i)} />
+                      <Sk className="h-3 w-16" delay={wave(i)} />
+                    </div>
+                    <div className="flex gap-2">
+                      {range(3).map((p) => (
+                        <div key={p} className="flex w-24 shrink-0 flex-col items-center gap-0.5">
+                          <Sk className="h-24 w-24 rounded-xl" delay={wave(i * 3 + p)} />
+                          <span className="flex h-[25px] items-start pt-0.5">
+                            <Sk className="h-2 w-20" delay={wave(i * 3 + p)} />
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
               </div>
-              {/* 隊伍的三張拍組卡 (96px 卡 + 兩行名) */}
-              <div className="flex gap-2">
-                {range(3).map((p) => (
-                  <div key={p} className="shrink-0">
-                    <Sk className="h-24 w-24 rounded-xl" delay={wave(i * 3 + p)} />
-                    <Sk className="mx-auto mt-0.5 h-2 w-20" delay={wave(i * 3 + p)} />
+              <div className="space-y-1 border-t pt-2">
+                <div className="flex items-center px-1.5 py-1 pointer-coarse:min-h-11">
+                  <span className="flex h-4 items-center">
+                    <Sk className="h-3 w-40" delay={wave(i)} />
+                  </span>
+                </div>
+                {range(2).map((r) => (
+                  <div key={r} className="flex items-center gap-1.5 rounded-md px-1.5 py-1">
+                    <span className="flex w-10 shrink-0 items-center">
+                      <Sk className="h-3 w-6" delay={wave(r)} />
+                    </span>
+                    <Sk className="h-[34px] w-12 rounded-full pointer-coarse:h-11" delay={wave(r) + 50} />
+                    <Sk
+                      className="ml-auto h-[34px] w-[34px] rounded-full pointer-coarse:h-11 pointer-coarse:w-11"
+                      delay={wave(r)}
+                    />
                   </div>
                 ))}
               </div>
             </div>
-            {/* 輪次列 R1-R3 */}
-            <div className="space-y-1 border-t pt-2">
-              {range(3).map((r) => (
-                <div key={r} className="flex items-center gap-2 px-1.5 py-1">
-                  <Sk className="h-3.5 w-10" delay={wave(r)} />
-                  <Sk className="h-6 w-6 rounded-full" delay={wave(r)} />
-                  <Sk className="h-6 w-6 rounded-full" delay={wave(r) + 50} />
-                  <Sk className="ml-auto h-8 w-8 rounded-full" delay={wave(r)} />
-                </div>
-              ))}
-            </div>
           </div>
-        </div>
-      ))}
+        ))}
+      </div>
     </div>
   );
 }
