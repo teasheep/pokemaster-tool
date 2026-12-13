@@ -393,8 +393,9 @@ export function TeamGridSkeleton({ tags = 5 }: { tags?: number }) {
  * 背包 (糖果 7 + 體系與潛力 6 + 突破界限 2 + 其他 3) — candy.tsx 的 CandyBar
  * 手機/桌機是兩套版面, 骨架也要兩套,
  * 否則資料一到手機整排重排:
- *   手機 (sm 以下): 每種各佔滿一列 = 44px 圖 + 名稱 + 兩顆 44px 的 −/＋ (py-1.5 → 56px/列)
- *   桌機: 原本的橫排小卡 (± 鈕平常隱形, 只留位置)
+ *   手機 (sm 以下): 每種各佔滿一列 = 48px 圓盤 + 名稱 + 兩顆 44px 的 −/＋ + 數量框
+ *     (py-1.5 + 邊框 → 62px/列)
+ *   桌機: 原本的橫排小卡 (± 鈕平常隱形, 只留位置) = 60px 圓盤 + 22.5px 數量 → 96.5px/格
  * ⚠ 這裡的格數與組名那一行是照 candy.tsx 的 CANDY_GROUPS 手抄的 (那邊是 "use client",
  *   這個檔沒有 —— loading.tsx 是 server 元件, import 過來會拿到 client reference)。
  *   加糖或改分組時要回來一起改, 不然資料一到就重排。
@@ -406,34 +407,44 @@ export function CandyBarSkeleton() {
         <div key={gi} className="space-y-1.5">
           {/* 組名 (text-xs = 16px 行高) */}
           <Sk className="h-4 w-14" delay={wave(gi)} />
-          <div className="flex flex-col gap-2 sm:hidden">
-            {range(n).map((i) => (
-              <div
-                key={i}
-                className="flex w-full items-center gap-2 rounded-xl border py-1.5 pl-2.5 pr-1.5"
-              >
-                <Sk className="h-11 w-11 shrink-0 rounded-full" delay={wave(i)} />
-                <Sk className="h-5 min-w-0 flex-1" delay={wave(i)} />
-                <span className="h-11 w-11 shrink-0" />
-                <span className="w-10 shrink-0" />
-                <span className="h-11 w-11 shrink-0" />
-              </div>
-            ))}
-          </div>
-          <div className="flex flex-wrap items-center gap-2 max-sm:hidden">
-            {range(n).map((i) => (
-              <div
-                key={i}
-                className="inline-flex items-center gap-1 rounded-xl border px-1.5 py-1.5"
-              >
-                <span className="h-7 w-7" />
-                <span className="flex flex-col items-center gap-1 px-0.5">
-                  <Sk className="h-14 w-14 rounded-full" delay={wave(i)} />
-                  <Sk className="h-4 w-6" delay={wave(i)} />
-                </span>
-                <span className="h-7 w-7" />
-              </div>
-            ))}
+          {/* 兩套版面外面包一層, 跟 CandyBar 一樣: 直接放進 space-y-1.5 的話, 手機那一套
+              不是最後一個子節點 → 多一段 margin-bottom, 最後一組會把卡片撐高 6px */}
+          <div>
+            <div className="flex flex-col gap-2 sm:hidden">
+              {range(n).map((i) => (
+                <div
+                  key={i}
+                  className="flex w-full items-center gap-2 rounded-xl border py-1.5 pl-2.5 pr-1.5"
+                >
+                  {/* 道具圓盤 48px (CandyPlate size={48}) 決定這一列的高度 → 62px */}
+                  <Sk className="h-12 w-12 shrink-0 rounded-full" delay={wave(i)} />
+                  <Sk className="h-5 min-w-0 flex-1" delay={wave(i)} />
+                  <span className="h-11 w-11 shrink-0" />
+                  {/* 數量輸入框 (CountInput h-11 w-16) */}
+                  <span className="w-16 shrink-0" />
+                  <span className="h-11 w-11 shrink-0" />
+                </div>
+              ))}
+            </div>
+            <div className="flex flex-wrap items-center gap-2 max-sm:hidden">
+              {range(n).map((i) => (
+                <div
+                  key={i}
+                  className="inline-flex items-center gap-1 rounded-xl border px-1.5 py-1.5"
+                >
+                  {/* −/＋ 鈕平常隱形但佔位 (h-7, 觸控裝置 h-11) */}
+                  <span className="h-7 w-7 pointer-coarse:h-11 pointer-coarse:w-11" />
+                  <span className="flex flex-col items-center px-0.5">
+                    {/* 道具圓盤 60px + 數量 (CountInput: text-lg leading-tight = 22.5px 高) */}
+                    <Sk className="h-15 w-15 rounded-full" delay={wave(i)} />
+                    <span className="flex h-[1.25em] items-center text-lg">
+                      <Sk className="h-4 w-6" delay={wave(i)} />
+                    </span>
+                  </span>
+                  <span className="h-7 w-7 pointer-coarse:h-11 pointer-coarse:w-11" />
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       ))}

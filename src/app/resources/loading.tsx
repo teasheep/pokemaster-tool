@@ -3,8 +3,11 @@ import { CandyBarSkeleton, PageHeadingSkeleton, Sk, TypeFocusGridSkeleton } from
 
 /**
  * /resources 的載入骨架 — 版面對照 page.tsx + resources-client.tsx:
- *   標題 → 糖果 → 想投入資源的屬性 → 已投入較多資源的屬性 (三張卡, 每張 rounded-xl border)。
+ *   標題 → 道具 → 想投入資源的屬性 → 已投入較多資源的屬性 (三張卡, 每張 rounded-xl border)。
  * 這頁的 page.tsx 自己包了 main + PageShell (道館子頁才是 layout 包), fallback 要跟著包同一層。
+ *
+ * 每張卡的標題列都是 text-base (行高 24px; 道具那一列是 22px 的背包圖 + 字) ——
+ * 骨架的灰條比字矮, 所以外面包一層 h-6 撐出同樣的行高, 下面的格子才不會差 4px。
  *
  * **為什麼一定要有這個檔** (2026-09-07): `force-dynamic` 的路由**沒有 loading.tsx 就不會被
  * prefetch** (Next 文件「Dynamic Route: prefetching is skipped, or partially prefetched if
@@ -25,9 +28,12 @@ export default function Loading() {
         <PageHeadingSkeleton width="w-24" />
         <div className="space-y-3 sm:space-y-4">
           <section className="rounded-xl border bg-card p-3 sm:p-4">
-            {/* 標題列: h2 (text-base) + 右側「共 N 顆」 */}
+            {/* 標題列: 背包圖 (22px) + 「道具」 + 右側「共 N 個」 */}
             <div className="mb-2 flex items-baseline justify-between gap-2 sm:mb-3">
-              <Sk className="h-5 w-12" />
+              <div className="flex h-6 items-center gap-1.5">
+                <Sk className="h-[22px] w-[22px] rounded-full" />
+                <Sk className="h-4 w-8" />
+              </div>
               <Sk className="h-4 w-14" delay={100} />
             </div>
             <CandyBarSkeleton />
@@ -37,7 +43,9 @@ export default function Loading() {
           {[0, 1].map((i) => (
             <section key={i} className="rounded-xl border bg-card p-3 sm:p-4">
               <div className="mb-2.5 flex items-baseline justify-between gap-2 sm:mb-3">
-                <Sk className="h-5 w-64 max-w-full" delay={i * 100} />
+                <div className="flex h-6 min-w-0 items-center">
+                  <Sk className="h-5 w-64 max-w-full" delay={i * 100} />
+                </div>
               </div>
               <TypeFocusGridSkeleton />
             </section>
