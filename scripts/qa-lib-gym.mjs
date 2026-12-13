@@ -8,6 +8,9 @@
 
 const MISSING_TABLE = /schema cache|does not exist/i;
 
+// 這一支腳本用 createTestGym 建過的道館 (碼 → 道館): dropTestGymCode 收尾時順便清掉那一館的道館紀錄
+const madeGyms = new Map();
+
 /**
  * @param admin  service role client (發碼要用 —— gym_create_codes 沒有任何 RLS policy)
  * @param asUser 測試帳號的 client (建館要用他的身分, 他才會是管理員)
@@ -35,10 +38,33 @@ export async function createTestGym(admin, asUser, name) {
   // 舊版回 uuid 字串, 新版回 { gym_id }
   const gymId = typeof data === "string" ? data : data?.gym_id;
   if (!gymId) throw new Error("建道館: " + JSON.stringify(data));
+  if (code) madeGyms.set(code, gymId);
   return { gymId, code };
 }
 
-/** 收尾: 把 QA 用掉的建館碼刪掉 (不要在正式資料裡留下一堆 QA 的紀錄) */
+/** 收尾: 把 QA 用掉的建館碼刪掉 (不要在正式資料裡留下一堆 QA 的紀錄); 用這組碼建的道館, 它的道館紀錄一起刪 (dropTestGymActivity) */
 export async function dropTestGymCode(admin, code) {
+  const gymId = code ? madeGyms.get(code) : null;
+  if (gymId) {
+    madeGyms.delete(code);
+    await dropTestGymActivity(admin, gymId);
+  }
   if (code) await admin.from("gym_create_codes").delete().eq("code", code);
+}
+
+/**
+ * 收尾: 測試道館的道館紀錄 (gym_activity) —— 刪道館不會跟著刪: gym_id 沒有外鍵, 0082 也刻意不封存它,
+ * 而且刪館的 cascade 還會再記一串。不清的話每跑一次 QA 就留一批沒有人看得到的孤兒
+ * (2026-12-13 查: 線上 173 個已經不存在的道館留著 5,312 筆; 那些是正式資料庫裡的舊帳, 不動)。
+ * **只刪「已經刪掉的」那一館** —— 道館還在 = 呼叫順序錯了 (要先刪館), 不刪, 留一行警告。
+ */
+export async function dropTestGymActivity(admin, gymId) {
+  if (!gymId) return;
+  const { data: still } = await admin.from("gyms").select("id").eq("id", gymId).maybeSingle();
+  if (still) {
+    console.warn("道館還在, 道館紀錄先不刪 (要先刪道館): " + gymId);
+    return;
+  }
+  const { error } = await admin.from("gym_activity").delete().eq("gym_id", gymId);
+  if (error) console.warn("刪測試道館的道館紀錄: " + error.message);
 }

@@ -10,6 +10,7 @@
 import fs from "node:fs";
 import { chromium } from "playwright";
 import { createClient } from "@supabase/supabase-js";
+import { dropTestGymActivity } from "./qa-lib-gym.mjs";
 
 const BASE = process.env.QA_BASE ?? "http://localhost:3030";
 const DOMAIN = new URL(BASE).hostname;
@@ -147,6 +148,7 @@ try {
 } finally {
   if (browser) await browser.close();
   if (gymId) await admin.from("gyms").delete().eq("id", gymId);
+  await dropTestGymActivity(admin, gymId);
   for (const c of codes) await admin.from("gym_create_codes").delete().eq("code", c);
   if (userId) {
     await admin.from("code_attempts").delete().eq("user_id", userId);
