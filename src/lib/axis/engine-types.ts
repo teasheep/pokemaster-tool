@@ -149,11 +149,17 @@ export type RowFx = {
   from?: string; why?: "ex" | "locked" | string;
 };
 /** 某一刻「能按什麼」(sim-ntd7, 12/10): ok = 放在這裡引擎會出這一招 —— 計量槽不夠不算不行 (遊戲裡就是等槽滿再按); why = 中文原因 */
-export type MoveAvail = { ok: boolean; why?: string; left: number | null; cost: number };
+export type MoveAvail = {
+  ok: boolean; why?: string; left: number | null; cost: number;
+  /** 那一刻真的用的屬性 (被動換過屬性才給, 跟招式資料的 typeId 不一樣時; sim 5d4035c7) */
+  type?: number;
+};
 export type Avail = {
   t: number; cd: number; gauge: number;
   /** 每一對現在能不能放拍招 / 不能的原因 */
   sync: boolean[]; syncWhy: (string | null)[];
+  /** 三對的拍招換過的屬性 (沒換 = null; 三對都沒換就沒有這一欄; sim 5d4035c7) */
+  syncType?: (number | null)[];
   max?: boolean[];
   /** [actor][moveId] (拍招不在這裡, 看 sync) */
   moves: Record<number, Record<number, MoveAvail>>;

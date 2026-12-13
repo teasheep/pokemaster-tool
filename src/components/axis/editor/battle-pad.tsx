@@ -63,10 +63,11 @@ export type PadState = {
 /** 拍招六角 (平頂) —— 出招列表的拍招也用同一個形狀 */
 export const HEX_POINTS = "26,3 74,3 97,45 74,87 26,87 3,45";
 
-/** 一招的顏色: 訓練家招式 = 遊戲的藍綠; 寶可夢的招式 = 招式屬性的遊戲色 (變化招式也照屬性; 色票在 lib/axis/move-colors.ts) */
-export function moveHex(m: Pick<EngineMove, "trainer" | "typeId">): string {
+/** 一招的顏色: 訓練家招式 = 遊戲的藍綠; 寶可夢的招式 = 招式屬性的遊戲色 (變化招式也照屬性; 色票在 lib/axis/move-colors.ts)
+ *  typeId = 那一刻真的用的屬性 (被動換過屬性 = 引擎 avail 的 type, 遊戲的鍵也是換過的顏色); 沒給 = 招式原本的 */
+export function moveHex(m: Pick<EngineMove, "trainer" | "typeId">, typeId: number | null = m.typeId): string {
   if (m.trainer) return TRAINER_MOVE_HEX;
-  const t = typeOfId(m.typeId);
+  const t = typeOfId(typeId);
   return t ? MOVE_TYPE_HEX[t] : TRAINER_MOVE_HEX;
 }
 
@@ -259,7 +260,7 @@ function PairColumn({
       {!readOnly && (
         <Keys
           k={k} e={e} state={state} onAdd={onAdd} onInfo={onInfo}
-          sync={e && <SyncHex k={k} ok={sync.ok} why={sync.why} cd={cd} type={typeOfId(e.sync.typeId)} onPress={() => onAdd({ actor: k, sync: true, wait: true })} onInfo={() => onInfo("sync")} />}
+          sync={e && <SyncHex k={k} ok={sync.ok} why={sync.why} cd={cd} type={typeOfId(state.avail?.syncType?.[k] ?? e.sync.typeId)} onPress={() => onAdd({ actor: k, sync: true, wait: true })} onInfo={() => onInfo("sync")} />}
         />
       )}
     </div>
@@ -281,13 +282,13 @@ function syncOk(state: PadState, k: number): { ok: boolean; why: string | null }
 }
 
 /** 一招能不能按 / 剩幾次 / 要幾格 */
-function moveOk(state: PadState, k: number, m: EngineMove): { ok: boolean; why: string | null; left: number | null; cost: number; wait: boolean } {
+function moveOk(state: PadState, k: number, m: EngineMove): { ok: boolean; why: string | null; left: number | null; cost: number; wait: boolean; type: number | null } {
   const a = state.avail?.moves?.[k]?.[m.moveId];
   const gauge = state.avail?.gauge ?? state.gauge;
-  if (a) return { ok: a.ok, why: a.why ?? null, left: a.left, cost: a.cost, wait: gauge != null && gauge < a.cost };
+  if (a) return { ok: a.ok, why: a.why ?? null, left: a.left, cost: a.cost, wait: gauge != null && gauge < a.cost, type: a.type ?? m.typeId };
   const used = state.used.get(`${k}:${m.moveId}`) ?? 0;
   const left = m.uses != null ? Math.max(0, m.uses - used) : null;
-  return { ok: left !== 0, why: left === 0 ? "沒有次數" : null, left, cost: m.gauge, wait: gauge != null && gauge < m.gauge };
+  return { ok: left !== 0, why: left === 0 ? "沒有次數" : null, left, cost: m.gauge, wait: gauge != null && gauge < m.gauge, type: m.typeId };
 }
 
 /** 一對的四招 + 正中間的拍招六角 (2026-12-12 第四輪 使用者:「拍招擺在中間一定要那麼寬那麼醜嗎? 能不能是有個六角的外框 然後其他四招是切一個斜角跟他切齊的樣式」)
@@ -337,7 +338,7 @@ function Keys({ k, e, state, onAdd, onInfo, sync }: { k: number; e: EnginePair |
                 onPress={() => onAdd({ actor: k, moveId: m.moveId })}
                 onInfo={() => onInfo(m)}
                 ripple="bg-white/25"
-                style={{ "--mv": moveHex(m) } as React.CSSProperties}
+                style={{ "--mv": moveHex(m, s.type) } as React.CSSProperties}
                 className={cn("ax-key-fill inline-flex h-7 max-w-full items-center gap-1 rounded-full px-2.5 text-[10px] pointer-coarse:h-9 @[11rem]:text-[11px]", !s.ok && "ax-key-off")}
               >
                 <span className="max-w-[9rem] truncate font-semibold">{m.name}</span>
@@ -439,7 +440,7 @@ function MoveBar({ m, s, corner, onPress, onInfo }: { m: EngineMove; s: ReturnTy
       label={m.name}
       ripple="bg-white/25"
       data-c={corner}
-      style={{ "--mv": moveHex(m) } as React.CSSProperties}
+      style={{ "--mv": moveHex(m, s.type) } as React.CSSProperties}
       className={cn(
         "ax-key ax-key-fill flex h-12 w-full min-w-0 justify-between rounded-[9px] px-1.5 py-1.5 text-left @[11rem]:px-2.5 pointer-coarse:h-[3.25rem] lg:h-14 lg:rounded-[11px]",
         top ? "flex-col" : "flex-col-reverse",

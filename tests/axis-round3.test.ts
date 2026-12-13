@@ -44,6 +44,13 @@ describe("出招鍵照遊戲", () => {
   it("拍招六角在四招正中間 (不在名字旁邊)", () => {
     expect(pad).toMatch(/sync=\{e && <SyncHex/);
   });
+  // 被動換屬性 (「一般屬性的招式會變成超能力屬性」…): 遊戲的鍵是換過的顏色; 引擎 avail 的 type / syncType (sim 5d4035c7), 沒有才用招式原本的
+  it("招式 / 拍招的顏色照那一刻的有效屬性", () => {
+    expect(pad).toMatch(/type: a\.type \?\? m\.typeId/);
+    expect(pad).toMatch(/moveHex\(m, s\.type\)/);
+    expect(pad).not.toMatch(/"--mv": moveHex\(m\) \}/);
+    expect(pad).toMatch(/typeOfId\(state\.avail\?\.syncType\?\.\[k\] \?\? e\.sync\.typeId\)/);
+  });
   // 第四輪 (12/12 使用者:「拍招擺在中間一定要那麼寬那麼醜嗎? 能不能是有個六角的外框 然後其他四招是切一個斜角跟他切齊的樣式」)
   it("拍招不再佔一欄: 四招 2×2, 六角疊在正中間, 每一格靠六角的那一角切掉 (切口在 globals.css)", () => {
     expect(pad).not.toMatch(/grid-cols-\[minmax\(0,1fr\)_auto_minmax\(0,1fr\)\]/);
