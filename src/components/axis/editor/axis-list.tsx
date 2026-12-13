@@ -704,7 +704,7 @@ function PickRun({ picks, tag, editable, size = 17, onToggle }: {
   const label = picks[0]?.label ?? "隨機";
   const title = `${label}${tag ? ` ${tag.name}` : ""}: ${counts.map((x) => `${x.option} ×${x.n}`).join("、")}`;
   return (
-    <span className="inline-flex flex-wrap items-center gap-2">
+    <span className="inline-flex max-w-full flex-wrap items-center gap-2">
       <button
         type="button"
         aria-expanded={open}
@@ -716,7 +716,8 @@ function PickRun({ picks, tag, editable, size = 17, onToggle }: {
         }}
         onKeyDown={(e) => e.stopPropagation()}
         className={cn(
-          "relative inline-flex shrink-0 items-center gap-1.5 rounded-md leading-none outline-none transition-colors duration-150",
+          // 窄的那一欄 (手機) 放不下就在格子裡換行, 不要壓到右邊的傷害
+          "relative inline-flex max-w-full flex-wrap items-center gap-x-1.5 gap-y-1 rounded-md leading-none outline-none transition-colors duration-150",
           "after:absolute after:-inset-x-1 after:-inset-y-1.5 after:content-[''] pointer-coarse:after:-inset-2",
           "hover:bg-(--ax-fill-2) focus-visible:ring-2 focus-visible:ring-foreground/30",
           open && "bg-(--ax-fill-2) px-1",

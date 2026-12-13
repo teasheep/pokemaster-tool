@@ -90,3 +90,28 @@ describe("挑拍組的屬性一排 / 搜尋框 = 共用的 filters.tsx (mango 9n
     expect(pick).not.toMatch(/<input|typeIconUrl/);
   });
 });
+
+describe("手機: 對手狀態多時出招列表不會被擠掉 (12/13 gym: ea061b12 第 13 招那一刻列表只剩 4px)", () => {
+  const editor = read("src/components/axis/editor/axis-editor.tsx");
+  const live = read("src/components/axis/editor/live-state.tsx");
+  it("列表最少留 3 列高; 放不下就整塊捲 (桌機照舊), 出招鍵黏在底下", () => {
+    expect(editor).toContain('scroll-fade min-h-[9rem] flex-1 overflow-y-auto');
+    expect(editor).toContain('" flex-col overflow-y-auto sm:-mt-3 lg:overflow-hidden ');
+    expect(editor).toContain("max-lg:sticky max-lg:bottom-0 max-lg:z-20 max-lg:bg-background");
+  });
+  it("放不下時預設停在最底下 (列表不被黏底的出招鍵蓋住); 往上滑過就不再自動往下", () => {
+    expect(editor).toMatch(/ref=\{shellRef\}\s+onScroll=\{onShellScroll\}/);
+    expect(editor).toContain("pinBottom.current = el.scrollHeight - el.clientHeight - el.scrollTop < 4;");
+    expect(editor).toContain('if (!pinBottom.current || getComputedStyle(el).overflowY !== "auto") return;');
+  });
+  it("對手的狀態照舊全攤開 (不輪播 / 不 +N), 一排放不下時三隻一起縮一階", () => {
+    expect(live).toContain("const FOE_S = 17;");
+    expect(live).toContain("const FOE_S_DENSE = 14;");
+    expect(live).toContain("setDense(w > 0 && maxN > Math.floor(w / (FOE_S * 1.3)));");
+    expect(live).toContain("size={dense ? FOE_S_DENSE : FOE_S}");
+    expect(live).not.toMatch(/\+\{?\s*items\.length\s*-|slice\(0,\s*4\)/);
+  });
+  it("多選一那一格在窄的那一欄裡換行, 不壓到右邊的傷害", () => {
+    expect(read("src/components/axis/editor/axis-list.tsx")).toContain('"relative inline-flex max-w-full flex-wrap items-center gap-x-1.5 gap-y-1 rounded-md');
+  });
+});

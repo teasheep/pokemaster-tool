@@ -17,7 +17,7 @@
 //   對手頭上一排圖 (FoeRow) / 我方在出招鍵那一對的頭像底下 (AllyStatus); 全名在每一顆的 title
 //   (桌機原本左邊有一欄「場上」= 圖 + 全名, 2026-12-11 使用者:「左邊放的東西好像不是很重要」→ 拿掉, 空間給中間)
 //   顏色: 只有遊戲本來的顏色 (圖本身 + 升橘降藍的數字), 外面不加任何「每一對一個顏色」
-import type { CSSProperties, KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { Crosshair } from "lucide-react";
 import type { Avail, EffectWindow, EngineResult, GymCarry, StatKey } from "@/lib/axis/engine-types";
 import { ALL_TYPES, TYPE_LABELS } from "@/data/sync-pairs";
@@ -336,6 +336,10 @@ export function FieldPills({ items, className, iconsOnly = false }: { items: Sta
 // 照遊戲: 綠 / 黃 / 紅 (稍微壓低彩度, 跟紙色的底放在一起不刺眼)
 const hpColor = (pct: number) => (pct > 0.5 ? "bg-[oklch(0.72_0.17_142)]" : pct > 0.2 ? "bg-[oklch(0.8_0.15_85)]" : "bg-[oklch(0.64_0.2_22)]");
 
+/** 手機對手狀態圖的大小; 一排放不下就縮一階 (FoeRow 的 dense) */
+const FOE_S = 17;
+const FOE_S_DENSE = 14;
+
 /** 對手 (遊戲: 對手頭上 = HP 條 + 底下一排狀態圖)
  *  2026-12-11 使用者:「對面如果有三隻 那個狀態顯示要清楚 然後血量變化也想要清楚」:
  *    HP 條加粗, 上一招打掉的那一段留成淡紅色 (= 遊戲裡扣血那一下), 底下寫「−X萬」(桌機另外寫剩多少); 倒下的不畫狀態 */
@@ -347,8 +351,23 @@ export function FoeRow({ live, foes, aim = null, onAim, className }: {
   const three = foes.length === 3;
   // 遊戲畫面的位置 左 / 中 / 右 (foe 編號是 中 / 右 / 左)
   const order = three ? [2, 0, 1] : foes.map((_, i) => i);
+  // 手機: 有一隻的狀態一排放不下 (會換行) = 三隻的圖一起縮一階 (17 → 14px; 12/13 gym: ea061b12 每隻 7-9 個 = 三排, 出招列表被擠到 4px)
+  //   一排放幾個照「那一欄實際多寬」算 (手機寬度不同), 一律用原本的大小算 —— 縮了之後不會又放大回去來回跳
+  const maxN = Math.max(0, ...order.map((f) => (live?.foeHp?.[f]?.fainted ? 0 : (live?.foes[f]?.length ?? 0))));
+  const ref = useRef<HTMLDivElement>(null);
+  const [dense, setDense] = useState(false);
+  useEffect(() => {
+    const root = ref.current;
+    if (!root || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => {
+      const w = root.querySelector<HTMLElement>("[data-foe-slots]")?.clientWidth ?? 0; // 桌機那一份是 display:none = 0
+      setDense(w > 0 && maxN > Math.floor(w / (FOE_S * 1.3)));
+    });
+    ro.observe(root);
+    return () => ro.disconnect();
+  }, [maxN]);
   return (
-    <div data-fx-arena className={cn("shrink-0 border-b border-(--ax-line) px-3 py-1.5 lg:px-5 lg:pb-3 lg:pt-3", className)}>
+    <div ref={ref} data-fx-arena className={cn("shrink-0 border-b border-(--ax-line) px-3 py-1.5 lg:px-5 lg:pb-3 lg:pt-3", className)}>
       {/* 天氣 / 場地 / 領域: 桌機在這裡; 手機併進出招鍵上面那一條 (跟遊戲一樣在畫面左邊, 省一整列) */}
       {live && live.field.length > 0 && <FieldPills items={live.field} className="mb-2 max-lg:hidden" />}
       {/* 手機: 一隻一列 = 名字 | 狀態圖 (同一行, 多了往下換) | 短 HP 條 + % —— 2026-12-12 改: 原本狀態圖另起一行, 三隻就吃掉出招列表一半的高度;
@@ -393,8 +412,9 @@ export function FoeRow({ live, foes, aim = null, onAim, className }: {
                     {name}
                   </span>
                 </span>
-                <StatusSlots items={items} size={17} className="min-w-0 flex-1 py-0.5" />
-                {!items.length && <span className="flex-1" />}
+                <span data-foe-slots className="min-w-0 flex-1">
+                  <StatusSlots items={items} size={dense ? FOE_S_DENSE : FOE_S} className="py-0.5" />
+                </span>
                 {hp && (
                   <span data-fx-hit={f} className="flex w-[7.25rem] shrink-0 flex-col items-end gap-1" title={hp.hit > 0 ? `上一招打掉 ${wanRange(hp.hitLo, hp.hitHi)}` : undefined}>
                     <span className="flex items-baseline gap-1 whitespace-nowrap tabular-nums">

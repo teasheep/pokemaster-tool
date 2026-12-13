@@ -399,6 +399,25 @@ export function AxisEditor({
   const carryParts = perFoe(foeCarryParts);
   const VisIcon = VISIBILITY_ICON[meta.visibility];
 
+  // ── 手機: 排軸那一塊放不下時 (對手狀態多 = 對手那一塊長高) 整塊捲, 出招鍵黏在底下 (12/13 gym) ——
+  //   黏底的出招鍵會蓋住出招列表的下半, 所以預設停在最底下 (標題先捲走, 列表與出招鍵都看得到); 使用者往上滑過就不再自動往下, 滑回底部才又黏住
+  const shellRef = useRef<HTMLElement>(null);
+  const pinBottom = useRef(true);
+  const onShellScroll = useCallback(() => {
+    const el = shellRef.current;
+    if (el) pinBottom.current = el.scrollHeight - el.clientHeight - el.scrollTop < 4;
+  }, []);
+  useEffect(() => {
+    const el = shellRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => {
+      if (!pinBottom.current || getComputedStyle(el).overflowY !== "auto") return; // 桌機是 hidden
+      if (el.scrollHeight > el.clientHeight) el.scrollTop = el.scrollHeight;
+    });
+    for (const c of el.children) ro.observe(c);
+    return () => ro.disconnect();
+  }, []);
+
   return (
     <div>
       {/* 排軸畫面 (剛好一個螢幕高; 2026-12-12 使用者:「整個畫面不需要再一層東西包著 攤開到原本的版面上」→ 沒有外框 / 底色 / 陰影, 各塊之間只有細線)
@@ -413,8 +432,10 @@ export function AxisEditor({
           桌機一律到畫面底, 不設高度上限 —— 原本 max-h 64rem, 高的螢幕 (1440p) 下面空一塊 207px + 頁尾 (12/12 使用者:「底部的空間我覺得蠻大的 … 空著一塊bottom不知道是什麼意思」)
           DOM 順序 = 手機的順序; 桌機只靠 grid 的位置排, 兩邊同一份元件 */}
       <section
+        ref={shellRef}
+        onScroll={onShellScroll}
         aria-label="排軸"
-        className={cn("axis-ui -mt-1 flex min-h-[30rem]", loggedIn ? "h-[calc(100dvh-4rem-env(safe-area-inset-bottom))]" : "h-[calc(100dvh-7.5rem-env(safe-area-inset-bottom))]", " flex-col overflow-hidden sm:-mt-3 sm:h-[calc(100dvh-5.5rem)] lg:grid lg:h-[calc(100dvh-5rem)] lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-rows-[auto_auto_minmax(0,1fr)_auto] xl:grid-cols-[30rem_minmax(0,1fr)]")}
+        className={cn("axis-ui -mt-1 flex min-h-[30rem]", loggedIn ? "h-[calc(100dvh-4rem-env(safe-area-inset-bottom))]" : "h-[calc(100dvh-7.5rem-env(safe-area-inset-bottom))]", " flex-col overflow-y-auto sm:-mt-3 lg:overflow-hidden sm:h-[calc(100dvh-5.5rem)] lg:grid lg:h-[calc(100dvh-5rem)] lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-rows-[auto_auto_minmax(0,1fr)_auto] xl:grid-cols-[30rem_minmax(0,1fr)]")}
       >
         <div className="flex shrink-0 flex-col lg:col-span-2 lg:row-start-1">
         {/* 手機不畫站名列 (globals.css); 訪客照舊有 (登入鈕的保底入口) */}
@@ -549,7 +570,8 @@ export function AxisEditor({
         </div>
 
         {/* 出招列表 (桌機: 左邊, 從上到下) */}
-        <div className="scroll-fade min-h-0 flex-1 overflow-y-auto [--ax-fade-inset:1.5rem] lg:col-start-1 lg:[--ax-fade-inset:1.75rem] lg:row-span-3 lg:row-start-2 lg:pr-3">
+        {/* 手機: 最少留 3 列高 (欄名 + 3 招) —— 對手那一塊再高也不會把列表擠沒; 放不下就整塊捲 (出招鍵黏在底下) */}
+        <div className="scroll-fade min-h-[9rem] flex-1 overflow-y-auto [--ax-fade-inset:1.5rem] lg:min-h-0 lg:col-start-1 lg:[--ax-fade-inset:1.75rem] lg:row-span-3 lg:row-start-2 lg:pr-3">
           {doc.script.length ? (
             <AxisList
               doc={doc}
@@ -572,7 +594,7 @@ export function AxisEditor({
         </div>
 
         {/* 出招鍵 (桌機: 右邊最下面) */}
-        <div className="shrink-0 border-t border-(--ax-line) px-1 pb-2 lg:col-start-2 lg:row-start-4 lg:border-l lg:pb-1 lg:pl-6 lg:pr-0">
+        <div className="shrink-0 border-t border-(--ax-line) px-1 pb-2 max-lg:sticky max-lg:bottom-0 max-lg:z-20 max-lg:bg-background lg:col-start-2 lg:row-start-4 lg:border-l lg:pb-1 lg:pl-6 lg:pr-0">
           <BattlePad
             doc={doc}
             pairs={pairsOk ? calc.pairs : []}
