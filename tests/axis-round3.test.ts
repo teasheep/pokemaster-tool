@@ -123,7 +123,8 @@ describe("一般裝備 = 遊戲裡那個屬性的那一件 (「屬性裝備有�
 describe("捲動 = 細捲軸 + 上下緣淡出 (「盡量不要用這種粗粗的條 可以靠陰影引導」)", () => {
   it("globals.css 有 scroll-fade, 排軸頁自己捲的區塊都掛上", () => {
     expect(read("src/app/globals.css")).toMatch(/@utility scroll-fade \{/);
-    for (const f of ["dialog.tsx", "editor/axis-editor.tsx", "editor/axis-list.tsx", "team/potential-select.tsx", "team/skill-gear.tsx"]) {
+    // axis-list.tsx 沒有自己捲的區塊了 (12/13 那一招的細節不再畫在右邊中間那個會捲的框; 手機的抽屜是 dialog.tsx)
+    for (const f of ["dialog.tsx", "editor/axis-editor.tsx", "team/potential-select.tsx", "team/skill-gear.tsx"]) {
       expect(read(`src/components/axis/${f}`), f).toMatch(/scroll-fade/);
     }
     for (const f of ["team/pick-pair.tsx"]) expect(read(`src/components/axis/${f}`)).not.toMatch(/\[scrollbar-width:none\]/);

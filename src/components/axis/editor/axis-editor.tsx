@@ -84,8 +84,6 @@ export function AxisEditor({
   const [toolsOpen, setToolsOpen] = useState(false);
   /** 剛加進來的那一招 (列表滑進來 + 捲過去) */
   const [flash, setFlash] = useState<{ i: number; n: number } | null>(null);
-  // 桌機: 右邊中間那一塊 = 選中那一招的細節 (AxisList 用 portal 畫進來)
-  const [inspector, setInspector] = useState<HTMLDivElement | null>(null);
   // ── 復原 / 重做: 每一次修改都經過 edit() ──
   //   docRef 同步更新 → 同一個 tick 裡連續好幾次修改會一個接一個疊上去 (隊伍的「帶入我的練度」一次改三對), 而且只算一步
   //   touched = 使用者動過 (沒動過就不重算、不存檔; 第一次的結果是 server 算好的)
@@ -545,12 +543,9 @@ export function AxisEditor({
 
         {/* 對手: 遊戲畫面上方 (桌機: 右邊最上面) —— 左上角的天氣 / 場地 / 領域 + 每一隻的 HP 與頭上那一排狀態圖 (出招鍵那一刻) */}
         <FoeRow live={live} foes={foes} aim={editable && nFoes > 1 ? aim : null} onAim={(f) => setAimPick({ at, foe: f })} className="lg:col-start-2 lg:row-start-2 lg:border-l lg:border-l-(--ax-line) lg:pl-6" />
-        {/* 桌機: 右邊中間 = 選中那一招的細節 (AxisList 用 portal 畫進來); 沒選 = 三對各打了幾成 */}
+        {/* 桌機: 右邊中間 = 三對各打了幾成 (選中那一招的細節在左邊那一列底下 —— 12/13 使用者嫌這裡擠、要捲, 不要搬回來) */}
         <div className="relative min-h-0 max-lg:hidden lg:col-start-2 lg:row-start-3 lg:border-l lg:border-(--ax-line) lg:pl-1">
-          {sel == null && (
-            <TeamShare team={doc.team} catalogById={catalogById} pairs={enginePairs} result={doc.script.length ? calc.result : null} onOpenPair={(k) => openPair(k)} />
-          )}
-          <div ref={setInspector} className={cn("absolute inset-0", sel == null && "pointer-events-none")} />
+          <TeamShare team={doc.team} catalogById={catalogById} pairs={enginePairs} result={doc.script.length ? calc.result : null} onOpenPair={(k) => openPair(k)} />
         </div>
 
         {/* 出招列表 (桌機: 左邊, 從上到下) */}
@@ -568,7 +563,6 @@ export function AxisEditor({
               onSel={setSel}
               onDoc={edit}
               flash={flash}
-              inspector={inspector}
             />
           ) : (
             <div className="grid h-full min-h-24 place-items-center p-6 text-center text-sm text-(--ax-sub)">

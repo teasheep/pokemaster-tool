@@ -22,11 +22,13 @@
 //   - 傷害右邊一條細長條 = 這一招佔「這一份軸裡最痛的那一招」幾成 (拍招金色), 一路看下來就看得出節奏; 區間收進 title 與細節 (有區間 = 骰子)
 //   - 敵方的出手 = 一條細分隔線 (磚紅字), 把我方的招切成一段一段 (= 遊戲裡的一巡)
 //   - 選中 = 底色 + 底下一條「接在這裡」的線 (從左邊畫出來); 新的一招滑進來、底色亮一下再退掉
-//   - 桌機: 細節不在列表裡攤開 (會把下面整排推走), 畫在右邊對手與出招鍵中間那一塊 (inspector, createPortal); 手機照舊在那一列底下
+//   - 點開的那一招: 展開在那一列底下 (那一列 + 細節 = 一張卡); 手機 (< sm) = 底部抽屜 —— 出招列表在手機上只有 100-150px 高, 攤開就是小框捲動
+//     (抽屜關掉照舊選著 = 新的一招接在它後面; 再點一下那一列 = 再打開)
+//     2026-12-13 使用者:「中間這塊的使用體驗很差 沒有確實把層級還有跟其他東西分開 … 這個區域還要上下拉動的體驗真的很爛欸」
+//     —— 原本桌機畫在右邊對手與出招鍵中間 (inspector portal): 1440×900 只有 150px 高, 在裡面捲、跟對手那一排黏在一起; 不要搬回去
 //   2026-12-12 使用者:「麻毒燒睡凍 那些 都用icon 不要文字 文字真的好醜」→ 狀態 / 場地 / 領域 / 鬥陣 / 天氣一律畫遊戲的圖 (lib/axis/status-icons.ts), 名字在 title:
 //   「龍之領域 沒開成」=「[龍之領域圖] 沒開成」、「可能麻痺 30%」=「🎲[麻痺圖] 30%」、「麻痺沒動」=「[麻痺圖] 沒動」
 import { useEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { ArrowDown, ArrowRight, ArrowUp, Ban, ChevronDown, Clapperboard, Dices, RotateCcw, Trash2, X } from "lucide-react";
 
 import { followsVideoEnemy, forceOf, noShow, setForce, type AxisDoc } from "@/lib/axis/doc";
@@ -39,6 +41,8 @@ import { aimable, nextTarget, SCREEN_ORDER } from "@/lib/axis/target";
 import type { ClientPairRecord } from "@/lib/pairs/types";
 import { cn } from "@/lib/utils";
 import { PairFace, useMedia } from "../face";
+import { AxisDialog } from "../dialog";
+import { DialogTitle } from "@/components/ui/dialog";
 import { chip, iconBtn, segItem, segTrack } from "../ui";
 import { HEX_POINTS, pairShortName } from "./battle-pad";
 import { clockS, rowRange, videoOff, wan, wanRange } from "./format";
@@ -64,8 +68,6 @@ type Props = {
   onDoc: (f: (d: AxisDoc) => AxisDoc) => void;
   /** 剛加進來的那一招 (滑進來 + 捲過去) */
   flash: { i: number; n: number } | null;
-  /** 桌機: 選中那一招的細節畫在這裡 (排軸頁右邊中間那一塊); 沒給 / 手機 = 在那一列底下攤開 */
-  inspector?: HTMLElement | null;
 };
 
 type Item =
@@ -73,7 +75,7 @@ type Item =
   | { kind: "foe"; key: string; t: number; foe: number; n?: number; name: string; sync: boolean; enemy: EnemyRow | null; skipped: string | null; chances?: Chance[] }
   | { kind: "cancel"; key: string; t: number; c: CancelRow };
 
-export function AxisList({ doc, pairs, result, info, stale, catalogById, editable, sel, onSel, onDoc, flash, inspector }: Props) {
+export function AxisList({ doc, pairs, result, info, stale, catalogById, editable, sel, onSel, onDoc, flash }: Props) {
   const engineSpans = useMemo(() => result?.spans ?? [], [result]);
   const zeroWhy = zeroRules(info?.gym?.rules);
   // 卡面的星數 = 這一對的練度 (自己設的 → 引擎預設), 跟隊伍那一條 / 出招鍵同一張
@@ -99,8 +101,10 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
   const n = doc.script.length;
   // 傷害條的基準 = 這一份軸裡最痛的那一招
   const maxDmg = useMemo(() => Math.max(0, ...(result?.rows ?? []).map((r) => r.dmg || 0)), [result]);
-  const wide = useMedia("(min-width: 1024px)");
-  const panel = wide && !!inspector;
+  // 手機: 那一招的細節開在底部抽屜 (關掉照舊選著)
+  const narrow = useMedia("(max-width: 639.98px)");
+  const [sheet, setSheet] = useState(false);
+  const sheetOpen = narrow && sheet && sel != null && !!doc.script[sel];
 
   // 打開頁面時就在的敵方行動 (之後才長出來的 = 引擎算完多出來的那幾動: 淡入, 不要啪一下冒出來; 一開始就在的不動)
   const [bornKeys] = useState(() => new Set(foeKeysOf(result)));
@@ -170,28 +174,25 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
   const teamNames = doc.team.map((p, k) => pairShortName(catalogById.get(p.id), pairs[k]?.name, k));
   const offKeys = [...new Set(doc.spans.filter((s) => s.value === false).map((s) => s.effect))].filter((k) => !cols.some((c) => c.effect === k));
 
-  // 選中那一招的細節 (手機: 那一列底下; 桌機: inspector)
-  const detailOf = (i: number, inPanel: boolean) => {
+  // 選中那一招的細節 (那一列底下)
+  const detailOf = (i: number, inSheet = false) => {
     const cmd = doc.script[i];
     if (!cmd) return null;
     const r = rowsByI.get(i) ?? null;
     return (
       <RowDetail
-        zeroWhy={zeroWhy}
-        rarity={rarityOf(cmd.actor)}
-        key={inPanel ? `p${i}` : undefined}
-        panel={inPanel}
+        sheet={inSheet}
+        onClose={() => setSheet(false)}
         i={i}
         n={n}
         cmd={cmd}
         r={r}
         pair={pairs[cmd.actor]}
-        rec={catalogById.get(doc.team[cmd.actor]?.id ?? "")}
-        limit={limit}
         team={teamNames}
         nFoes={nFoes}
         downFoes={downFoes}
-        random={randomOf(i, 19, !r?.chances)}
+        random={randomOf(i, 19, !r?.chances, false)}
+        force={forceToggle(i, 19)}
         editable={editable}
         offKeys={offKeys}
         userSpans={doc.spans}
@@ -222,7 +223,9 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
   const allyTag = (t: number | undefined): Tag | null =>
     t != null && teamNames[t] ? { node: <PairFace rec={catalogById.get(doc.team[t]?.id ?? "")} rarity={rarityOf(t)} className="size-[15px]" />, name: teamNames[t]! } : null;
   // 隨機的開關 (收著那一列; 點開的那一招也是同一排)
-  const randomOf = (i: number, size?: number, noCrit?: boolean) => {
+  //   withForce = 碼錶 (當作有出手) 也排進來; 點開那一招的碼錶在「時機」那一列, 不在隨機
+  const randomOf = (i: number, size?: number, noCrit?: boolean, withForce = true) => {
+    const force = withForce ? forceToggle(i, size) : [];
     const cmd = doc.script[i]!;
     const r = rowsByI.get(i) ?? null;
     const pair = pairs[cmd.actor];
@@ -230,7 +233,7 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
     if (r?.chances) {
       const procs = procsOf(r, cmd.sync ? pair?.sync.desc : pair?.moves.find((m) => m.moveId === cmd.moveId)?.desc);
       return [
-        ...forceToggle(i, size),
+        ...force,
         ...legacyToggles(cmd, procs, editable, size, (p) => edit((d) => patchCmd(d, i, p))),
         ...chanceToggles({
           list: possibleChances(r.chances, cmd, pair),
@@ -243,7 +246,7 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
       ];
     }
     const para = cmd.sync ? null : paraHint(r);
-    return [...forceToggle(i, size), ...randomToggles({
+    return [...force, ...randomToggles({
       cmd,
       r,
       pair,
@@ -346,6 +349,8 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
           const open = sel === i;
           return (
             <li key={`m${i}`} data-row={i} className={cn("relative", flash?.i === i && "ax-row-in rounded-xl")} >
+              {/* 點開 = 那一列 + 細節一張卡 (同一塊底色; 底色放在裡面這一層 —— li 的 ax-row-flash 動畫最後把底色停在透明) */}
+              <div className={cn(open && "rounded-xl bg-(--ax-fill-2)")}>
               <MoveLine
                 zeroWhy={zeroWhy}
                 rarity={rarityOf(cmd.actor)}
@@ -379,11 +384,16 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
                 stale={stale}
                 open={open}
                 maxDmg={maxDmg}
-                // 手機點開的那一招: 效果全部列在底下 (含吃到的), 這一行就只留隨機的
-                toggles={open && !panel ? [] : [...randomOf(i), ...chipsOf(i, false)]}
-                onClick={() => onSel(open ? null : i)}
+                // 點開的那一招: 開關全部在底下的細節裡 (含吃到的), 這一行不再重複 (手機的細節在抽屜裡, 這一行照舊)
+                toggles={open && !narrow ? [] : [...randomOf(i), ...chipsOf(i, false)]}
+                onClick={() => {
+                  if (!narrow) return onSel(open ? null : i);
+                  if (!open) onSel(i);
+                  setSheet(true);
+                }}
               />
-              {open && !panel && detailOf(i, false)}
+              {open && !narrow && detailOf(i)}
+              </div>
               {/* 選了這一招 = 新的一招接在它後面 */}
               {open && editable && (
                 <span aria-hidden className="pointer-events-none absolute inset-x-2 -bottom-[3px] z-10 flex items-center">
@@ -395,7 +405,32 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
           );
         })}
       </ol>
-      {panel && sel != null && inspector && createPortal(detailOf(sel, true), inspector)}
+      {sheetOpen && (() => {
+        const i = sel!;
+        const cmd = doc.script[i]!;
+        const r = rowsByI.get(i) ?? null;
+        return (
+          <AxisDialog
+            open
+            onOpenChange={(o) => !o && setSheet(false)}
+            title={moveTexts(cmd, r, pairs[cmd.actor], undefined, zeroWhy).name}
+            head={
+              <DetailHead
+                cmd={cmd}
+                r={r}
+                pair={pairs[cmd.actor]}
+                rec={catalogById.get(doc.team[cmd.actor]?.id ?? "")}
+                rarity={rarityOf(cmd.actor)}
+                who={teamNames[cmd.actor] ?? ""}
+                limit={limit}
+                zeroWhy={zeroWhy}
+              />
+            }
+          >
+            {detailOf(i, true)}
+          </AxisDialog>
+        );
+      })()}
     </>
   );
 }
@@ -916,7 +951,7 @@ function MoveLine({
       className={cn(
         GRID,
         "cursor-pointer rounded-xl px-2 py-1 outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-foreground/30 lg:py-2",
-        open ? "bg-(--ax-fill-2)" : "hover:bg-(--ax-fill)",
+        !open && "hover:bg-(--ax-fill)",
         r?.skip && "opacity-55",
       )}
     >
@@ -1137,18 +1172,24 @@ function FoeLine({
   );
 }
 
-/** 選中那一招的細節: (桌機 panel = 右邊那一塊, 上面多一個標題) 效果 · 隨機 (只列這一招真的可能的) · 時機 · 打誰 / 給誰 · 詳細 (收著) · 往前 / 往後 / 刪 */
+/** 選中那一招的細節 (桌機手機同一份, 展開在那一列底下; 那一列本身就是標題: 時間 / 誰 / 招式 / 傷害)
+ *  中間 = 改得到的, 一項一列 (效果 / 隨機 / 時機 / 打 / 給 / 已關), 標籤對齊左邊的時間欄、開關對齊招式名;
+ *  最下面 = 詳細 (收著) · 往前 / 往後 / 刪。不設高度、不在裡面捲 (12/13 使用者:「不用這麼擠阿 這個區域還要上下拉動的體驗真的很爛欸」) */
 function RowDetail({
-  panel, i, n, cmd, r, pair, rec, rarity, limit, team, nFoes, downFoes, random, editable, offKeys, userSpans, effects, zeroWhy, onDoc, onSel,
+  sheet, onClose, i, n, cmd, r, pair, team, nFoes, downFoes, random, force, editable, offKeys, userSpans, effects, onDoc, onSel,
 }: {
-  panel: boolean; i: number; n: number; cmd: Cmd; r: Row | null; pair: EnginePair | undefined; rec: ClientPairRecord | undefined; limit: number;
-  zeroWhy?: string | null; rarity?: number;
+  /** 手機的底部抽屜 (標題那一列是 DetailHead, 這裡只畫下面) */
+  sheet?: boolean; onClose?: () => void;
+  i: number; n: number; cmd: Cmd; r: Row | null; pair: EnginePair | undefined;
   team: string[]; nFoes: number; downFoes: number[];
-  /** 隨機的開關 (機率效果 / 麻痺; 要害在這裡是三段切換) */
+  /** 隨機的開關 (機率事件 / 麻痺; 舊引擎的要害在這裡是三段切換) */
   random: React.ReactNode[];
+  /** 碼錶 (當作有出手): 時機那一列 */
+  force: React.ReactNode[];
   editable: boolean; offKeys: string[]; userSpans: Span[]; effects: React.ReactNode[];
   onDoc: Props["onDoc"]; onSel: Props["onSel"];
 }) {
+  const [more, setMore] = useState(false);
   const move = cmd.sync ? null : pair?.moves.find((m) => m.moveId === cmd.moveId);
   const patch = (p: Partial<Record<keyof Cmd, unknown>>) => onDoc((d) => patchCmd(d, i, p));
   const single = aimable(cmd, pair);
@@ -1158,45 +1199,11 @@ function RowDetail({
   const showCrit = !r?.chances && !cmd.sync && (move?.power ?? 0) > 0 && (odds != null || cmd.crit != null);
   // 打誰: 開場就倒下的那隻 (道館戰接力) 不給選; 已經選了的照樣列 (才改得回來)
   const targets = (nFoes === 3 ? [...SCREEN_ORDER] : Array.from({ length: nFoes }, (_, f) => f)).filter((f) => !downFoes.includes(f) || (cmd.target ?? 0) === f);
-  const who = team[cmd.actor] ?? "";
-  const { name, meta } = moveTexts(cmd, r, pair, undefined, zeroWhy);
-  const actions = editable && (
-    <span className={cn("flex shrink-0 items-center gap-0.5", !panel && "-ml-1.5 w-full")}>
-      <button type="button" className={iconBtn} title="往前" aria-label="往前" disabled={i === 0} onClick={() => { onDoc((d) => moveCmd(d, i, i - 1)); onSel(i - 1); }}>
-        <ArrowUp className="size-4" />
-      </button>
-      <button type="button" className={iconBtn} title="往後" aria-label="往後" disabled={i === n - 1} onClick={() => { onDoc((d) => moveCmd(d, i, i + 1)); onSel(i + 1); }}>
-        <ArrowDown className="size-4" />
-      </button>
-      <button type="button" className={cn(iconBtn, !panel && "ml-auto", "hover:bg-destructive/10 hover:text-destructive")} title="刪掉這一招" aria-label="刪掉這一招" onClick={() => { onDoc((d) => removeCmd(d, i)); onSel(i > 0 ? i - 1 : null); }}>
-        <Trash2 className="size-4" />
-      </button>
-    </span>
-  );
+  const hasMore = !!desc || !!r?.mult || !!r?.passives?.length;
   return (
-    // 桌機 panel: 對手與出招鍵中間那一塊常常只有 150px 高 (1440×900) —— 標題一行講完, 往前 / 往後 / 刪 在標題右邊, 下面的開關自己捲
-    <div className={cn(panel ? "ax-swap-in flex h-full flex-col px-5 pb-2 pt-3" : "animate-fade-in space-y-2 px-2 pb-3 pt-1 pl-[4.5rem] text-sm")}>
-      {panel && (
-        <header className="mb-2.5 flex shrink-0 items-center gap-3">
-          <PairFace rec={rec} rarity={rarity} className={cn("size-10", cmd.sync && "ring-2 ring-(--ax-sync) ring-offset-2 ring-offset-background")} />
-          <div className="min-w-0 flex-1">
-            <p className="flex items-center gap-1.5 text-[15px] font-semibold leading-5">
-              {cmd.sync && <SyncMark />}
-              <span className="truncate" title={name}>{name}</span>
-              {r && r.dmg > 0 && <span className="ml-auto shrink-0 whitespace-nowrap pl-2 tabular-nums">{wanRange(...rowRange(r))}</span>}
-            </p>
-            <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] leading-4 text-(--ax-sub)">
-              <span className="tabular-nums">{clockS(limit, r?.t ?? null)}</span>
-              <span>{who}</span>
-              {meta}
-            </p>
-          </div>
-          {actions && <span className="-mr-2 border-l border-(--ax-line) pl-1.5">{actions}</span>}
-        </header>
-      )}
-      <div className={cn(panel ? "scroll-fade -mx-1 min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain px-1 pb-2" : "space-y-2")}>
-        {/* 沒有任何效果 = 整段不畫 (原本寫一個「沒有」) */}
-        <Section label="效果" className="[&:not(:has(button))]:hidden">{effects}</Section>
+    <div className={cn("border-t border-(--ax-line) pt-3", sheet ? "pb-0" : "animate-fade-in mx-2 pb-1.5")}>
+      <div className={cn(GRID, "gap-y-2.5")}>
+        {effects.length > 0 && <Section label="效果">{effects}</Section>}
         {(showCrit || random.length > 0) && (
           <Section label={<><Dices className="size-3.5" aria-hidden />隨機</>}>
             {showCrit && (
@@ -1207,11 +1214,12 @@ function RowDetail({
                 onChange={(v) => patch({ crit: v })}
               />
             )}
-            {random.length > 0 && <span className="flex items-center gap-3 pl-1">{random}</span>}
+            {random}
           </Section>
         )}
-        {(!cmd.sync || cmd.waitUntil != null) && (
+        {(!cmd.sync || cmd.waitUntil != null || force.length > 0) && (
           <Section label="時機">
+            {force}
             {!cmd.sync && (
               <button type="button" className={chip(!!cmd.waitFoe)} disabled={!editable} aria-pressed={!!cmd.waitFoe} onClick={() => patch({ waitFoe: !cmd.waitFoe })}>
                 等對面出招再按
@@ -1260,40 +1268,88 @@ function RowDetail({
             ))}
           </Section>
         )}
-        {(!!desc || !!r?.mult || !!r?.passives?.length) && (
-          <details className="group text-xs text-(--ax-sub)">
-            <summary className="flex w-fit cursor-pointer list-none items-center gap-1 py-1 hover:text-foreground pointer-coarse:min-h-9 [&::-webkit-details-marker]:hidden">
-              <ChevronDown className="size-3.5 transition-transform duration-200 ease-(--ax-ease) group-open:rotate-180" />
-              詳細
-            </summary>
-            <div className="mt-1 space-y-1.5 tabular-nums">
-              {desc && <p className="leading-relaxed">{desc}</p>}
-              {r?.mult && (
-                <p className="flex flex-wrap gap-x-3 gap-y-0.5">
-                  <span>威力 {r.mult.base.power}　攻 {r.mult.base.atk}　防 {r.mult.base.def}</span>
-                  {r.mult.z.map((z) => (
-                    <span key={z.k} title={[z.note, ...(z.src ?? []).map((s) => `${s.n} ${s.v}`)].filter(Boolean).join("\n") || undefined}>
-                      {z.k} ×{z.x}
-                    </span>
-                  ))}
-                </p>
-              )}
-              {r?.passives?.length ? <p>發動：{r.passives.join("、")}</p> : null}
-            </div>
-          </details>
-        )}
       </div>
-      {!panel && actions}
+      {/* 最下面一條: 詳細 (傷害怎麼算的, 收著) · 往前 / 往後 / 刪 —— 次要的動作, 淡、靠右 */}
+      {(hasMore || editable) && (
+        <div className="mt-2 flex min-h-9 items-center gap-0.5 text-xs text-(--ax-sub)">
+          {hasMore && (
+            <button
+              type="button"
+              aria-expanded={more}
+              onClick={() => setMore((m) => !m)}
+              className="-ml-1 inline-flex h-8 items-center gap-1 rounded-lg px-1.5 transition-colors duration-150 hover:bg-(--ax-fill) hover:text-foreground pointer-coarse:h-10"
+            >
+              <ChevronDown className={cn("size-3.5 transition-transform duration-200 ease-(--ax-ease)", more && "rotate-180")} />
+              詳細
+            </button>
+          )}
+          {editable && (
+            <span className="ml-auto flex items-center gap-0.5">
+              <button type="button" className={iconBtn} title="往前" aria-label="往前" disabled={i === 0} onClick={() => { onDoc((d) => moveCmd(d, i, i - 1)); onSel(i - 1); }}>
+                <ArrowUp className="size-4" />
+              </button>
+              <button type="button" className={iconBtn} title="往後" aria-label="往後" disabled={i === n - 1} onClick={() => { onDoc((d) => moveCmd(d, i, i + 1)); onSel(i + 1); }}>
+                <ArrowDown className="size-4" />
+              </button>
+              <span aria-hidden className="mx-1 h-4 w-px bg-(--ax-line)" />
+              <button type="button" className={cn(iconBtn, "-mr-1 hover:bg-destructive/10 hover:text-destructive")} title="刪掉這一招" aria-label="刪掉這一招" onClick={() => { onDoc((d) => removeCmd(d, i)); onSel(i > 0 ? i - 1 : null); if (sheet) onClose?.(); }}>
+                <Trash2 className="size-4" />
+              </button>
+            </span>
+          )}
+        </div>
+      )}
+      {more && hasMore && (
+        <div className="animate-fade-in mb-2 space-y-1.5 border-t border-(--ax-line) pt-2.5 text-xs leading-relaxed text-(--ax-sub) tabular-nums">
+          {desc && <p>{desc}</p>}
+          {r?.mult && (
+            <p className="flex flex-wrap gap-x-3 gap-y-0.5">
+              <span>威力 {r.mult.base.power}　攻 {r.mult.base.atk}　防 {r.mult.base.def}</span>
+              {r.mult.z.map((z) => (
+                <span key={z.k} title={[z.note, ...(z.src ?? []).map((s) => `${s.n} ${s.v}`)].filter(Boolean).join("\n") || undefined}>
+                  {z.k} ×{z.x}
+                </span>
+              ))}
+            </p>
+          )}
+          {r?.passives?.length ? <p>發動：{r.passives.join("、")}</p> : null}
+        </div>
+      )}
     </div>
   );
 }
 
-function Section({ label, children, className }: { label: React.ReactNode; children: React.ReactNode; className?: string }) {
+/** 手機抽屜的標題: 跟出招列表那一列同一個格線 (時間 / 誰 / 招式 / 傷害), 字大一階 */
+function DetailHead({ cmd, r, pair, rec, rarity, who, limit, zeroWhy }: {
+  cmd: Cmd; r: Row | null; pair: EnginePair | undefined; rec: ClientPairRecord | undefined; rarity?: number; who: string; limit: number; zeroWhy?: string | null;
+}) {
+  const { name, meta } = moveTexts(cmd, r, pair, undefined, zeroWhy);
   return (
-    <div className={cn("flex flex-wrap items-center gap-1.5", className)}>
-      <span className="flex w-11 shrink-0 items-center gap-0.5 text-[11px] text-(--ax-sub)">{label}</span>
-      {children}
+    <div className={cn(GRID, "items-start")}>
+      <span className="text-right text-[11px] tabular-nums leading-5 text-(--ax-sub)">{clockS(limit, r?.t ?? null)}</span>
+      <PairFace rec={rec} rarity={rarity} className={cn("size-6", cmd.sync && "ring-2 ring-(--ax-sync) ring-offset-1 ring-offset-background")} />
+      <span className="min-w-0">
+        <DialogTitle className="flex items-center gap-1.5 text-[15px] font-semibold leading-5">
+          {cmd.sync && <SyncMark />}
+          <span className={cn(r?.skip && "line-through decoration-foreground/40")}>{name}</span>
+        </DialogTitle>
+        <span className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] leading-4 text-(--ax-sub)">
+          <span>{who}</span>
+          {meta}
+        </span>
+      </span>
+      {r && r.dmg > 0 ? <span className="whitespace-nowrap text-[15px] font-semibold leading-5 tabular-nums">{wanRange(...rowRange(r))}</span> : <span />}
     </div>
+  );
+}
+
+/** 細節的一項: 標籤在時間 + 頭像那兩欄 (靠右, 貼著開關), 開關在招式名那一欄起 */
+function Section({ label, children }: { label: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <>
+      <span className="col-span-2 flex min-h-8 items-center justify-end gap-0.5 self-start text-[11px] text-(--ax-sub)">{label}</span>
+      <div className="col-span-2 flex min-h-8 min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">{children}</div>
+    </>
   );
 }
 

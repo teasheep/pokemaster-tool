@@ -147,7 +147,13 @@ export function BattlePad({
               <X className="size-3.5 shrink-0 opacity-70" />
             </button>
           )}
-          {fieldIcons && <span className="ml-1.5 flex min-w-0 overflow-hidden lg:ml-3">{fieldIcons}</span>}
+          {/* 我方全體的場地 / 效果: 前面一條細線, 跟「接在第 N 招後面」分開 (12/13 gym: 兩顆計時的膠囊跟它混在一起, 看不出是誰的) */}
+          {fieldIcons && (
+            <>
+              <span aria-hidden className="mx-1.5 h-4 w-px shrink-0 bg-(--ax-line) lg:mx-3" />
+              <span className="flex min-w-0 overflow-hidden">{fieldIcons}</span>
+            </>
+          )}
           <span className="ml-auto flex shrink-0 items-center gap-0.5">
             {tools}
             <SaveMark save={save} />
