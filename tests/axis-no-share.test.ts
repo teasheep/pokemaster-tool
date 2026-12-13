@@ -1,0 +1,34 @@
+// 排軸頁不畫「每一對打了全隊幾成」(12/13 使用者:「不需要顯示傷害占比吧 沒什麼意義」)
+//   原本有四個地方: 桌機右邊中間 (TeamShare) / 手機隊伍 modal 每一對底下 (PairBar) / 匯出圖卡的隊伍那一塊 / 骨架 —— 全部拿掉, 不要再長回來
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const walk = (dir: string): string[] =>
+  readdirSync(dir).flatMap((n) => {
+    const p = join(dir, n);
+    return statSync(p).isDirectory() ? walk(p) : /\.(tsx?|css)$/.test(n) ? [p] : [];
+  });
+const files = [...walk("src/components/axis"), ...walk("src/app/axes")];
+const src = files.map((f) => [f, readFileSync(f, "utf8")] as const);
+
+describe("排軸頁沒有傷害占比", () => {
+  it("沒有 TeamShare、沒有人讀 perActor (每一對打了多少)", () => {
+    for (const [f, s] of src) {
+      expect(s, f).not.toMatch(/TeamShare/);
+      expect(s, f).not.toMatch(/perActor/);
+    }
+  });
+  it("PairBar / TeamPanel 沒有 share 這個 prop", () => {
+    const bar = readFileSync("src/components/axis/editor/pair-bar.tsx", "utf8");
+    const panel = readFileSync("src/components/axis/editor/team-panel.tsx", "utf8");
+    expect(bar).not.toMatch(/\bshare\??:/);
+    expect(panel).not.toMatch(/\bshare\??:|share=\{/);
+  });
+  it("畫面上不寫「打了全隊 / 佔總分」", () => {
+    for (const [f, s] of src) {
+      const code = s.replace(/^\s*(\/\/|\*|\/\*).*$/gm, ""); // 註解不算
+      expect(code, f).not.toMatch(/打了全隊|佔總分|打了總分/);
+    }
+  });
+});

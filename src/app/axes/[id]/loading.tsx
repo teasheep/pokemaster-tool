@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
  *   對手 (live-state.tsx FoeRow): 手機一隻一列 min-h-6; 桌機三隻並排 = 名字 + HP 條 h-2 + 剩多少 h-3.5 + 狀態一排 (reserve 21px)
  *   出招列表 (axis-list.tsx): 一列一招 (GRID 照抄; 欄名那一條 12/13 拿掉了)
  *   出招鍵 (battle-pad.tsx): 上面那一條 h-10 + 三對並排 (頭像列 h-8 / 觸控 h-10、狀態一排 17 / lg 19px、四招 2×2 = h-12 / 觸控 3.25rem / lg h-14) + 計量槽 mt-3 h-1.5
- *   桌機右邊中間 = 三對各打了幾成 (TeamShare)
+ *   桌機右邊中間 = 空著 (只有分隔線; 12/13 拿掉「每一對打了幾成」)
  * 訪客 (site-header.tsx 的 data-guest) 的真頁面不一樣: 站名列在 (排軸那一塊矮 57px) / 沒有「‹」與頭像 / 右上角是「複製一份」/
  *   最上面一條底下多一列作者 + 看影片 (45px) / 開場狀態那一行: 手機沒有, 桌機只剩「敵方照影片」(11px 字, 16.5px;
  *   訪客打得開的軸 = 分享連結的那些, 2026-12-13 線上 17 份: 開場狀態 0 份、敵方照影片 13 份) /
@@ -58,19 +58,8 @@ export default function Loading() {
         >
           <Hero />
           <Foes />
-          {/* 桌機右邊中間: 三對各打了幾成 */}
-          <div className="relative min-h-0 max-lg:hidden lg:col-start-2 lg:row-start-3 lg:border-l lg:border-(--ax-line) lg:pl-1">
-            <div className="mx-auto flex h-full w-full max-w-xl flex-col justify-center px-5 py-2">
-              {[0, 1, 2].map((k) => (
-                <div key={k} className="grid grid-cols-[2.25rem_5.5rem_minmax(0,1fr)_6.5rem] items-center gap-3 px-2 py-1">
-                  <Sk className="size-9 rounded-[18%]" delay={300 + k * 100} />
-                  <Sk className="h-3.5 w-14" delay={300 + k * 100} />
-                  <Sk className="h-1.5 rounded-full" delay={300 + k * 100} />
-                  <Sk className="h-3.5 w-10 justify-self-end" delay={300 + k * 100} />
-                </div>
-              ))}
-            </div>
-          </div>
+          {/* 桌機右邊中間: 空著, 只留分隔線 (axis-editor.tsx 同一個) */}
+          <div className="min-h-0 max-lg:hidden lg:col-start-2 lg:row-start-3 lg:border-l lg:border-(--ax-line)" />
           <List />
           <Pad />
         </section>

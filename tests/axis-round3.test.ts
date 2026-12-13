@@ -21,11 +21,10 @@ describe("傷害一律區間 (「我說傷害要是區間 區間 怎麼又不見
     expect(sumRange([{ dmg: 10, lo: 9, hi: 11 }, { dmg: 5, lo: null, hi: null }])).toEqual([14, 16]);
     expect(scaleRange(30, [{ dmg: 10, lo: 9, hi: 11 }, { dmg: 5, lo: 5, hi: 5 }])).toEqual([28, 32]);
   });
-  it("收著那一列 / 總分 / 每一對 / 對手 HP 都走 wanRange", () => {
+  it("收著那一列 / 總分 / 對手 HP 都走 wanRange", () => {
     const list = read("src/components/axis/editor/axis-list.tsx");
     expect(list).toMatch(/function Dmg[\s\S]*?wanRange\(lo, hi\)/);
     expect(read("src/components/axis/editor/stage-hero.tsx")).toMatch(/scaleRange\(result\.score/);
-    expect(read("src/components/axis/editor/axis-editor.tsx")).toMatch(/wanRange\(lo, hi\)/);
     expect(read("src/components/axis/editor/live-state.tsx")).toMatch(/−\{wanRange\(hp\.hitLo, hp\.hitHi\)\}/);
   });
 });
@@ -108,7 +107,7 @@ describe("拍組一律整組拍組的卡面 (「不要只放訓練家頭像」)"
     expect(face).not.toMatch(/src=\{faceUrl\(rec\)\}/);
   });
   it("每一個 PairFace 都帶星數 (同一對在出招列表 / 隊伍 / 出招鍵是同一張卡; mango 12/12 抓到列表沒帶)", () => {
-    for (const f of ["editor/axis-list.tsx", "editor/battle-pad.tsx", "editor/axis-editor.tsx"]) {
+    for (const f of ["editor/axis-list.tsx", "editor/battle-pad.tsx"]) {
       const calls = read(`src/components/axis/${f}`).match(/<PairFace [^>]*>/g) ?? [];
       expect(calls.length, f).toBeGreaterThan(0);
       for (const c of calls) expect(c, f).toMatch(/rarity=/);

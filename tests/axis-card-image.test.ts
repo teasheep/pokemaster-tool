@@ -27,11 +27,10 @@ describe("匯出圖卡: 不確定的東西 = 遊戲的圖 + 機率, 不寫字", 
 
 // 排軸頁第三輪 (84f682c) 跟著改的: 這幾條壞掉都沒有徵兆 —— 圖照樣畫得出來, 只是又長回使用者否決過的樣子
 describe("匯出圖卡: 跟排軸頁第三輪同一套", () => {
-  it("傷害一律區間 (「我說傷害要是區間 區間 怎麼又不見了呢」): 每一招 / 總分 / 每一對", () => {
+  it("傷害一律區間 (「我說傷害要是區間 區間 怎麼又不見了呢」): 每一招 / 總分", () => {
     expect(src).toMatch(/wanRange\(\.\.\.rowRange\(r\)\)/);
     // 總分: 引擎的 lo / hi (照目前的機率開關), 舊引擎沒有才等比例放 (stage-hero 同一條)
     expect(src).toMatch(/wanRange\(\.\.\.\(result\.lo != null && result\.hi != null \? \[result\.lo, result\.hi\] as const : scaleRange\(result\.score, result\.rows\)\)\)/);
-    expect(src).toMatch(/wanRange\(p\.range\[0\], p\.range\[1\]\)/);
     // 平均的那個單值不要長回來
     expect(src).not.toMatch(/\bwan\(r\.dmg\)|\bwan\(result\.score\)/);
   });

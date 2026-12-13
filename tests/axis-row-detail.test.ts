@@ -9,10 +9,9 @@ const editor = read("src/components/axis/editor/axis-editor.tsx");
 const detail = list.slice(list.indexOf("function RowDetail("), list.indexOf("function DetailHead("));
 
 describe("不再畫在桌機右邊中間 (inspector portal)", () => {
-  it("沒有 portal / inspector; 右邊中間一律是每一對打了幾成", () => {
+  it("沒有 portal / inspector", () => {
     expect(list).not.toMatch(/createPortal|inspector[=?:]/);
     expect(editor).not.toMatch(/inspector|setInspector/);
-    expect(editor).toMatch(/lg:row-start-3[^"]*">\s*<TeamShare /);
   });
 });
 

@@ -4,12 +4,12 @@
 //   2026-12-11 使用者:「一些不需要的像是標題阿 三隻拍組的練度那些 直接全部移到上面一塊」「不要靠文字要靠UI」
 //   → 練度一律官方圖、疊在卡面上 (PairCard = 卡牆的 SyncPairCard: 寶數六角 / 超覺醒旋風 / 星數 / Lv / EX 體系; 12/12 使用者:「星6 LV200 蛋糕也都是 放在拍組的圖片上」),
 //     拍檔石盤 = 官方的力量圖放在卡外 (60 不畫, 跟卡牆一樣);
-//     底下一排 = 潛能 / 石盤能量 / 裝備三件 (點了開那一頁) · 迎擊 · 打了全隊幾成
+//     底下一排 = 潛能 / 石盤能量 / 裝備三件 (點了開那一頁) · 迎擊
 //   裝備 = 整隊一套三件 (2026-12-12 使用者:「裝備一隊只能裝一組」): 三對旁邊那一顆 (三件的圖) 開裝備;
 //     那三件對哪一對有效只在裝備的 modal 裡標 (2026-12-12 使用者:「裝備是否對拍組生效放在裝備modal裡面就好」) —— 每一對身上不再掛三個小圖
 //   2026-12-12 (第二輪, 使用者:「上面不重要的內容可以縮很小 放著就好」): 桌機那一條縮成兩行小字 —— 頭像 + 名字 (迎擊 / 石盤 ⚠ 在名字後面) / 練度圖 + 潛能 / 石盤能量
-//   2026-12-12 (使用者:「AI 味很重」): 三格不再各墊一塊底色, 改用細線隔開;
-//     「打了全隊幾成」桌機搬到右邊中間 (沒選招式時), 這一條只留設定 —— 手機的 modal 照舊列在每一對底下
+//   2026-12-12 (使用者:「AI 味很重」): 三格不再各墊一塊底色, 改用細線隔開
+//   「打了全隊幾成」全站拿掉 (12/13 使用者:「不需要顯示傷害占比吧 沒什麼意義」) —— 不要再長回來
 import { Download, Plus, TriangleAlert } from "lucide-react";
 
 import type { AxisPair } from "@/lib/axis/doc";
@@ -35,7 +35,6 @@ type Props = {
   common: PotentialOpt[];
   general: PotentialGroup[] | null;
   orders: number[];
-  share?: number[];
   gridIssues?: GridIssue[];
   editable: boolean;
   importing: boolean;
@@ -153,7 +152,7 @@ function PairChip({ k, p, rec, e, common, general, orders, gridIssues, editable,
 }
 
 function PairCell({
-  k, p, rec, e, common, general, orders, share, gridIssues, editable, onOpenPair, onOrder,
+  k, p, rec, e, common, general, orders, gridIssues, editable, onOpenPair, onOrder,
 }: CellProps) {
   const st = p.state ?? e?.state ?? null;
   return (
@@ -178,7 +177,6 @@ function PairCell({
         common={common}
         general={general}
         order={orders[k] ?? k + 1}
-        share={share?.[k]}
         issue={gridIssues?.find((g) => g.actor === k)}
         editable={editable}
         onOpen={(tab) => onOpenPair(k, tab)}

@@ -68,7 +68,7 @@ describe("出招鍵的樂觀狀態", () => {
 
 describe("算的期間不淡、不閃 (原本整塊淡到 70% / 每一列淡到 40%, 結果回來再亮回來)", () => {
   const read = (p: string) => readFileSync(p, "utf8");
-  it("出招鍵 / 傷害 / 每一對打了幾成 都沒有 stale 時的 opacity", () => {
+  it("出招鍵 / 傷害 都沒有 stale 時的 opacity", () => {
     expect(read("src/components/axis/editor/battle-pad.tsx")).not.toMatch(/stale && "opacity-/);
     expect(read("src/components/axis/editor/axis-list.tsx")).not.toMatch(/stale && "opacity-/);
     expect(read("src/components/axis/editor/axis-editor.tsx")).not.toMatch(/stale && "opacity-/);

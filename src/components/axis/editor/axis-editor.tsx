@@ -37,13 +37,10 @@ import { createClient } from "@/lib/supabase/client";
 import { foeCarryParts } from "@/lib/axis/carry";
 import { fxEvents, hasFx } from "@/lib/axis/fx";
 import { effectiveGearSet, SET_SLOTS } from "@/lib/axis/gear-set";
-import type { ClientPairRecord } from "@/lib/pairs/types";
 import { cn } from "@/lib/utils";
 import { UserMenu } from "@/components/user-menu";
-import { PairFace } from "../face";
 import { AxisList } from "./axis-list";
 import { BattlePad, pairShortName, type PadState } from "./battle-pad";
-import { scaleRange, wanRange } from "./format";
 import { AllyStatus, FieldPills, FoeRow, liveStateAt } from "./live-state";
 import { AxisCardButton } from "./axis-card-button";
 import { playFx } from "./fx-play";
@@ -342,7 +339,6 @@ export function AxisEditor({
   const common = info?.potentials ?? [];
   const enginePairs = pairsOk ? calc.pairs : null;
   const ord = ordersOf(doc.orders, doc.team.length);
-  const share = calc.result && calc.result.score > 0 ? calc.result.perActor.map((x) => x / calc.result!.score) : undefined;
   const onPair = (k: number, patch: Partial<Omit<AxisPair, "id">>) => edit((d) => ({ ...d, team: d.team.map((p, i) => (i === k ? ({ ...p, ...patch } as AxisPair) : p)) }));
   const onPick = (k: number, id: string) =>
     edit((d) => (k >= d.team.length ? (d.team.length >= 3 ? d : { ...d, team: [...d.team, { id, state: null, grid: null }], orders: [] }) : replacePair(d, k, id)));
@@ -567,10 +563,8 @@ export function AxisEditor({
 
         {/* 對手: 遊戲畫面上方 (桌機: 右邊最上面) —— 左上角的天氣 / 場地 / 領域 + 每一隻的 HP 與頭上那一排狀態圖 (出招鍵那一刻) */}
         <FoeRow live={live} foes={foes} aim={editable && nFoes > 1 ? aim : null} onAim={(f) => setAimPick({ at, foe: f })} className="lg:col-start-2 lg:row-start-2 lg:border-l lg:border-l-(--ax-line) lg:pl-6" />
-        {/* 桌機: 右邊中間 = 三對各打了幾成 (選中那一招的細節在左邊那一列底下 —— 12/13 使用者嫌這裡擠、要捲, 不要搬回來) */}
-        <div className="relative min-h-0 max-lg:hidden lg:col-start-2 lg:row-start-3 lg:border-l lg:border-(--ax-line) lg:pl-1">
-          <TeamShare team={doc.team} catalogById={catalogById} pairs={enginePairs} result={doc.script.length ? calc.result : null} onOpenPair={(k) => openPair(k)} />
-        </div>
+        {/* 桌機右邊中間: 先空著 (12/13 拿掉「每一對打了幾成」, 使用者還在想這裡放什麼) —— 只留分隔線; 選中那一招的細節在左邊那一列底下, 不要搬回來 */}
+        <div aria-hidden className="min-h-0 max-lg:hidden lg:col-start-2 lg:row-start-3 lg:border-l lg:border-(--ax-line)" />
 
         {/* 出招列表 (桌機: 左邊, 從上到下) */}
         {/* 手機: 最少留 3 招多一點的高度 —— 對手那一塊再高也不會把列表擠沒; 放不下就整塊捲 (出招鍵黏在底下) */}
@@ -682,7 +676,6 @@ export function AxisEditor({
           common={common}
           general={general}
           orders={ord}
-          share={share}
           gridIssues={calc.result?.gridIssues}
           editable={editable}
           importing={importing}
@@ -746,47 +739,6 @@ export function AxisEditor({
           onChange={(carry, cheer) => edit((d) => ({ ...d, carry, cheer: cheer || undefined }))}
         />
       )}
-    </div>
-  );
-}
-
-/** 桌機右邊中間沒選招式時: 三對各打了全隊幾成 (= 原本擠在隊伍那一條的小長條, 2026-12-12 搬來這裡, 上面那一條只留設定) */
-function TeamShare({ team, catalogById, pairs, result, onOpenPair }: {
-  team: AxisPair[]; catalogById: Map<string, ClientPairRecord>; pairs: EnginePair[] | null; result: EngineResult | null; onOpenPair: (k: number) => void;
-}) {
-  if (!team.length || !result || !(result.score > 0)) return null;
-  const syncs = result.rows.filter((r) => r.sync).length;
-  return (
-    <div className="ax-swap-in scroll-fade mx-auto flex h-full w-full max-w-xl flex-col justify-center overflow-y-auto px-5 py-2">
-      {team.map((p, k) => {
-        const rec = catalogById.get(p.id);
-        const v = result.perActor[k] ?? 0;
-        const share = v / result.score;
-        // 數字寫區間 (使用者 12/12), 條照中間值
-        const [lo, hi] = scaleRange(v, result.rows.filter((r) => r.actor === k));
-        return (
-          <button
-            key={k}
-            type="button"
-            onClick={() => onOpenPair(k)}
-            className="grid grid-cols-[2.25rem_5.5rem_minmax(0,1fr)_6.5rem] items-center gap-3 rounded-xl px-2 py-1 text-left transition-colors duration-150 hover:bg-(--ax-fill)"
-          >
-            <PairFace rec={rec} rarity={p.state?.currentRarity ?? pairs?.[k]?.state.currentRarity} className="size-9" />
-            <span className="truncate text-sm font-medium">{pairShortName(rec, pairs?.[k]?.name, k)}</span>
-            <span className="h-1.5 overflow-hidden rounded-full bg-(--ax-fill-2)">
-              <span className="block h-full origin-left rounded-full bg-foreground/55 transition-transform duration-500 ease-(--ax-ease) motion-reduce:transition-none" style={{ transform: `scaleX(${Math.max(0.01, Math.min(1, share))})` }} />
-            </span>
-            <span className="text-right tabular-nums leading-tight">
-              <span className="block text-sm font-semibold">{Math.round(share * 100)}%</span>
-              <span className="block whitespace-nowrap text-[11px] text-(--ax-sub)">{wanRange(lo, hi)}</span>
-            </span>
-          </button>
-        );
-      })}
-      <p className="mt-1.5 flex gap-4 px-2 text-[11px] tabular-nums text-(--ax-sub)">
-        <span>{result.rows.length} 招</span>
-        {syncs > 0 && <span>拍招 {syncs} 次</span>}
-      </p>
     </div>
   );
 }

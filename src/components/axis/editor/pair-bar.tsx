@@ -1,7 +1,8 @@
 "use client";
 
 // 出招鍵上每一對的那一條 (2026-12-11 使用者:「拍組相關的 就放下面跟招式部分結合」):
-//   潛能 / 石盤兩個小圖示 (點了開那一頁) · 石盤 ⚠ · 迎擊順位 · 打了全隊幾成 (裝備對誰有效: 只在整隊裝備的 modal 裡, 2026-12-12 使用者) —— 原本在隊伍那一塊 (team-builder), 現在跟招式放一起
+//   潛能 / 石盤兩個小圖示 (點了開那一頁) · 石盤 ⚠ · 迎擊順位 (裝備對誰有效: 只在整隊裝備的 modal 裡, 2026-12-12 使用者) —— 原本在隊伍那一塊 (team-builder), 現在跟招式放一起
+//   「打了全隊幾成」拿掉了 (12/13 使用者:「不需要顯示傷害占比吧 沒什麼意義」)
 //   這一刻的狀態圖不在這裡: 在頁籤裡名字底下 (三對一起看得到, 跟遊戲我方 HP 條上那一排一樣)
 //   桌機右邊的「隊伍」那一欄也用這一條 (team-panel.tsx)
 import { TriangleAlert } from "lucide-react";
@@ -14,7 +15,7 @@ import type { PairTab } from "../team/pair-settings";
 import { PairSpecs } from "../team/team-builder";
 
 export function PairBar({
-  rec, axis, eng, common, general, order, share, issue, editable, onOpen, onOrder, className,
+  rec, axis, eng, common, general, order, issue, editable, onOpen, onOrder, className,
 }: {
   rec: ClientPairRecord | undefined;
   axis: AxisPair;
@@ -23,8 +24,6 @@ export function PairBar({
   general: PotentialGroup[] | null;
   /** 迎擊順位 (1..3) */
   order: number;
-  /** 打了全隊的幾成 (0..1); 還沒算出來 = undefined */
-  share?: number;
   issue?: GridIssue;
   editable: boolean;
   onOpen: (tab: PairTab) => void;
@@ -58,20 +57,6 @@ export function PairBar({
         >
           迎擊 {order}
         </button>
-        {/* 打了幾成 (還沒算出來也留著位置, 算好時才不會跳一下) */}
-        <span className="flex min-w-0 flex-1 items-center gap-1.5 pl-1" title={share != null ? `這一對打了全隊的 ${Math.round(share * 100)}%` : undefined}>
-          {share != null && (
-            <>
-              <span className="h-[3px] min-w-0 flex-1 overflow-hidden rounded-full bg-(--ax-fill-2)">
-                <span
-                  className="block h-full w-full origin-left rounded-full bg-foreground/70 transition-transform duration-500 motion-reduce:transition-none"
-                  style={{ transform: `scaleX(${Math.max(0.02, Math.min(1, share))})` }}
-                />
-              </span>
-              <span className="w-8 shrink-0 text-right text-[10px] tabular-nums text-(--ax-sub)">{Math.round(share * 100)}%</span>
-            </>
-          )}
-        </span>
       </div>
     </div>
   );

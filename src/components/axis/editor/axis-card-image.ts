@@ -4,7 +4,7 @@
 //     - 狀態 / 場地 / 領域 / 鬥陣一律畫遊戲的圖 (lib/axis/status-icons.ts, 排軸頁同一份), 不寫「抗降 DEF0」那種字
 //     - 沒有「每一對一個顏色」(排軸頁的規則: 卡面就認得出是誰); 顏色只留拍招金 / 敵方磚紅 / 弱點屬性
 //     - 出招照時間排 (排軸頁同一套: 我方 + 敵方照時間插; 連續的敵方行動收成「對手 N 動」一條), 不硬切 Round —— 引擎是照時間算的
-//     - 傷害一律寫區間「低–高」(排軸頁同一套, format.ts 的 wanRange): 每一招 / 總分 / 每一對打了多少; 兩頭一樣才是單值
+//     - 傷害一律寫區間「低–高」(排軸頁同一套, format.ts 的 wanRange): 每一招 / 總分; 兩頭一樣才是單值
 //     - 照手機的寬度設計 (432 × 2.5 = 1080px): 大家是在手機上點開圖看的, 字的大小跟排軸頁的手機版差不多
 //   畫法: canvas 自己畫 (同 compare-image / 排刀表), 共用 components/gym/export-image.ts (字型 / 斷行 / 抓圖 / 畫布 / 頭像);
 //     圖的路徑一律走既有的函式 (拍組 = cardImageUrl 整組的官方卡面 / 館主 = faceUrl / typeIconUrl / 一般裝備 = typeGearIcon / statusIconOf / 潛能的餅乾 / GEAR_ICON),
@@ -117,9 +117,6 @@ type PairView = {
   grid: number;
   exRole: string | null;
   pot: { name: string; icon: string } | null;
-  /** 打了總分的幾成 (0..1) 與打了多少 (區間) —— 排軸頁的 TeamShare */
-  share: number;
-  range: [number, number];
 };
 type MeItem = { kind: "me"; i: number; cmd: Cmd; r: Row | null; meta: Chip[] };
 /** 敵方的一動 (排軸頁的 FoeLine): pos = 第幾隻 (只有一隻 = ""); skip = 麻痺 / 畏縮沒動的那個狀態名 (畫成 狀態圖 + 沒動);
@@ -153,7 +150,6 @@ function buildModel(input: AxisCardInput, gearData: SkillGearData | null): Model
   const { doc, pairs, result, info, general, catalogById, hero } = input;
   const ok = pairs.length === doc.team.length && pairs.every((p, k) => p.id === doc.team[k]!.id);
   const eng = (k: number) => (ok ? pairs[k] : undefined);
-  const score = result?.score ?? 0;
   const pv: PairView[] = doc.team.map((p, k) => {
     const rec = catalogById.get(p.id);
     const e = eng(k);
@@ -172,9 +168,6 @@ function buildModel(input: AxisCardInput, gearData: SkillGearData | null): Model
       // SyncPairCard 的 6c: 解鎖了 (exRoleEnabled) 而且這一組真的有 EX 體系才畫
       exRole: st?.exRoleEnabled && rec?.hasExRole && rec.exRole ? rec.exRole : null,
       pot: hit ? { name: hit.o.name, icon: hit.icon } : null,
-      // 排軸頁的 TeamShare 同一套: 幾成 = 佔總分, 打了多少 = 那幾招的區間等比例放 (被動的追加傷害也跟著帶區間)
-      share: score > 0 ? (result?.perActor[k] ?? 0) / score : 0,
-      range: scaleRange(result?.perActor[k] ?? 0, (result?.rows ?? []).filter((r) => r.actor === k)),
     };
   });
 
@@ -1083,7 +1076,8 @@ function drawOpening(ctx: CanvasRenderingContext2D, m: Model, img: Img, y0: numb
   return y + maxH + 8;
 }
 
-/** 隊伍: 三對並排 (遊戲的編制) —— 卡 (練度疊在卡面上 = 排軸頁的 PairCard, drawPairCard) / 名字 / 石盤力量 (卡外, 官方的圖; 60 不畫) / 潛能 / 打了幾成
+/** 隊伍: 三對並排 (遊戲的編制) —— 卡 (練度疊在卡面上 = 排軸頁的 PairCard, drawPairCard) / 名字 / 石盤力量 (卡外, 官方的圖; 60 不畫) / 潛能
+ *  (「打了幾成」12/13 拿掉: 使用者「不需要顯示傷害占比吧 沒什麼意義」)
  *  2026-12-12 使用者:「拍組可以長得大一點沒關係」—— 卡旁邊不再排寶數 chip / 「Lv200」字, 卡放大 */
 function drawTeam(ctx: CanvasRenderingContext2D, m: Model, img: Img, y0: number): number {
   const ps = m.pairs;
@@ -1098,7 +1092,7 @@ function drawTeam(ctx: CanvasRenderingContext2D, m: Model, img: Img, y0: number)
   const GRID_H = 16; // GridPower 的 h-4
   const POT_F = font(11, 500);
   const POT_ICON = 16;
-  // 潛能的名字先斷好行: 三欄裡最多幾行 = 下面「打了幾成」那一條對齊的位置
+  // 潛能的名字先斷好行 (兩行差不多長)
   const pots = ps.map((p) => (p.pot ? balanced(ctx, p.pot.name, colW - POT_ICON - 3, POT_F) : []));
   // 石盤力量那一行: 三對有一對升過就三欄都留 (下面的潛能才在同一條線上)
   const anyGrid = ps.some((p) => p.grid > 0);
@@ -1131,25 +1125,7 @@ function drawTeam(ctx: CanvasRenderingContext2D, m: Model, img: Img, y0: number)
     });
     bottom = Math.max(bottom, yy);
   });
-  // 打了總分的幾成: 三欄同一條線上 (細條 + 百分比; 沒打傷害 = 空的條 + 「—」), 底下一行打了多少 ——
-  //   排軸頁的 TeamShare 同一套: 數字寫區間, 條照中間值
-  const by = bottom + 4;
-  const rangeF = font(10.5, 500);
-  ps.forEach((p, k) => {
-    const cx = X0 + k * (colW + gap);
-    const bw = colW - 8 - 36;
-    roundRect(ctx, cx + 4, by, bw, 4, 2);
-    ctx.fillStyle = C.fill2;
-    ctx.fill();
-    if (p.share > 0) {
-      roundRect(ctx, cx + 4, by, Math.max(4, bw * Math.min(1, p.share)), 4, 2);
-      ctx.fillStyle = C.bar;
-      ctx.fill();
-    }
-    text(ctx, p.share > 0 ? `${Math.round(p.share * 100)}%` : "—", cx + colW - 4, by + 2, font(11, 700), p.share > 0 ? C.text : C.faint, "right");
-    if (p.share > 0) text(ctx, fit(ctx, wanRange(p.range[0], p.range[1]), colW - 8, rangeF), cx + colW - 4, by + 17, rangeF, C.sub, "right");
-  });
-  return by + 4 + 16 + (ps.some((p) => p.share > 0) ? 14 : 0);
+  return bottom + 4;
 }
 
 /** 斷成最多兩行、兩行差不多長 (中文隨處可斷; 英數字連在一起的不拆) —— 一行放得下就一行 */
