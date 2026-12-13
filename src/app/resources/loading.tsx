@@ -8,6 +8,8 @@ import { CandyBarSkeleton, PageHeadingSkeleton, Sk, TypeFocusGridSkeleton } from
  *
  * 每張卡的標題列都是 text-base (行高 24px; 道具那一列是 22px 的背包圖 + 字) ——
  * 骨架的灰條比字矮, 所以外面包一層 h-6 撐出同樣的行高, 下面的格子才不會差 4px。
+ * 道具那一列右邊的「共 N 個」跟背包圖的底緣對齊 (圖沒有 baseline, 拿底邊當 baseline), 比標題低一截 → 那一列是 27px:
+ * 骨架照真的那一串小字排 (invisible 的字撐出同樣的行盒, 灰條疊在上面), 不要換成固定高度 (字型一換就對不起來)。
  *
  * **為什麼一定要有這個檔** (2026-09-07): `force-dynamic` 的路由**沒有 loading.tsx 就不會被
  * prefetch** (Next 文件「Dynamic Route: prefetching is skipped, or partially prefetched if
@@ -28,13 +30,16 @@ export default function Loading() {
         <PageHeadingSkeleton width="w-24" />
         <div className="space-y-3 sm:space-y-4">
           <section className="rounded-xl border bg-card p-3 sm:p-4">
-            {/* 標題列: 背包圖 (22px) + 「道具」 + 右側「共 N 個」 */}
+            {/* 標題列: 背包圖 (22px) + 「道具」 + 右側「共 N 個」(resources-client 撈回來之前也用 invisible 佔著) */}
             <div className="mb-2 flex items-baseline justify-between gap-2 sm:mb-3">
               <div className="flex h-6 items-center gap-1.5">
                 <Sk className="h-[22px] w-[22px] rounded-full" />
                 <Sk className="h-4 w-8" />
               </div>
-              <Sk className="h-4 w-14" delay={100} />
+              <span className="relative text-xs tabular-nums">
+                <span className="invisible">共 00 個</span>
+                <Sk className="absolute inset-x-0 top-1/2 h-3 -translate-y-1/2" delay={100} />
+              </span>
             </div>
             <CandyBarSkeleton />
           </section>

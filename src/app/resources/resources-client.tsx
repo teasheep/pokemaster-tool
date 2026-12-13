@@ -9,6 +9,7 @@ import {
   useMyTypeFocus,
 } from "@/components/gym/type-focus";
 import { CandyBarSkeleton } from "@/components/skeletons";
+import { cn } from "@/lib/utils";
 
 /**
  * 我的背包 — 三塊:
@@ -58,9 +59,9 @@ export function ResourcesClient({
               className="select-none"
             />
             道具</h2>
-          {counts ? (
-            <span className="tabular-nums text-xs text-muted-foreground">共 {total} 個</span>
-          ) : null}
+          {/* 數量撈回來之前也佔著位置 (invisible): 這一串小字跟背包圖的底緣對齊 (圖沒有 baseline, 拿底邊當 baseline), 比標題低一截,
+              這一列是 27px —— 撈回來才長出來的話, 標題列從 24px 變 27px, 下面整片往下 3px (2026-12-13 量到) */}
+          <span className={cn("tabular-nums text-xs text-muted-foreground", !counts && "invisible")}>共 {total} 個</span>
         </div>
         {/* 資料未到就畫骨架 (尺寸對齊可編輯版): 先畫唯讀的七顆 0 再整排換成可編輯版
             = 寬度與間距整個重排, 看起來像畫面壞掉 */}
