@@ -116,6 +116,16 @@ export type PackedMemberGrades = {
   byMember: Record<string, number[]>;
 };
 
+/** 賽事切換器的一項 (選單裡的每一項 = 選好之後顯示在按鈕上的那一份) */
+function BattleOptionText({ battle }: { battle: { name: string; status: BattleStatus } }) {
+  return (
+    <>
+      {battle.name}
+      <span className="ml-1 text-xs text-muted-foreground">{BATTLE_STATUS_LABELS[battle.status]}</span>
+    </>
+  );
+}
+
 function unpackLogs(packed: PackedLogs): BattleLogRow[] {
   return packed.rows.map(([id, mi, si, role, ticketsUsed, round, createdAt]) => ({
     id,
@@ -231,6 +241,8 @@ export function BattleClient({
   const router = useRouter();
   /** 換賽事是 router.push (不是 Link, 吃不到 useLinkStatus) → 用 transition 自己給回饋 */
   const [switchingBattle, startSwitchBattle] = useTransition();
+  /** 賽事切換器上顯示的那一項 (跟選單裡的那一項同一份資料) */
+  const currentOption = allBattles.find((b) => b.id === battle.id);
   const supabase = useMemo(() => createClient(), []);
   const [stages, setStages] = useState(initialStages);
   const [tickets, setTickets] = useState(initialTickets);
@@ -525,15 +537,16 @@ export function BattleClient({
                   switchingBattle ? " opacity-60" : ""
                 }`}
               >
-                <SelectValue />
+                {/* 直接給內容 (跟選單裡那一項同一個元件): 不給的話 Radix 要等選單 mount 之後才把那一項的字搬進來,
+                    SSR 那一刻這顆是空的 → hydration 之後變寬, 旁邊的狀態 / 日期往右挪 (CLS 0.0005, 2026-12-13 量到) */}
+                <SelectValue>
+                  {currentOption ? <BattleOptionText battle={currentOption} /> : undefined}
+                </SelectValue>
               </SelectTrigger>
               <SelectContent>
                 {allBattles.map((b) => (
                   <SelectItem key={b.id} value={b.id}>
-                    {b.name}
-                    <span className="ml-1 text-xs text-muted-foreground">
-                      {BATTLE_STATUS_LABELS[b.status]}
-                    </span>
+                    <BattleOptionText battle={b} />
                   </SelectItem>
                 ))}
               </SelectContent>

@@ -8,6 +8,7 @@ import { Sk, StageBoardSkeleton } from "@/components/skeletons";
  *
  * 頂部列 (手機一組一整列, 桌機一列):
  *   賽事切換下拉 (h-7, 觸控 44px) + 狀態 badge │ 賽期 (text-xs) │ 規則 / 挑戰券 / 對戰紀錄 (h-7)。
+ *   下拉照選好的那一項畫 (battle-client 的 BattleOptionText, SSR 就有字): 賽事名 (text-lg 粗體, 照「第五次道館戰」6 個字) + 狀態小字 + 箭頭。
  *   管理員那一版是日期輸入框與刪除鈕, 高度一樣。
  * 排刀表預設收著: 一條 min-h-9 (觸控 44px) 的標題。
  * 手機底下那條「我要出刀」是 fixed 的 (疊在底部分頁列上面), 骨架也放一條, 不然內容一到它才冒出來;
@@ -26,9 +27,12 @@ export default function Loading() {
         <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-card px-3 py-2">
           <div className="flex min-w-0 basis-full items-center gap-1.5 sm:basis-auto sm:gap-2">
             <span className="flex h-7 min-w-0 flex-1 items-center px-1 pointer-coarse:h-11 sm:flex-none">
-              <Sk className="h-5 w-36" />
+              <Sk className="h-5 w-[108px]" />
+              <Sk className="ml-1 h-3 w-9" delay={50} />
+              {/* 箭頭 (size-4, 前面 gap-2) */}
+              <span className="ml-2 size-4 shrink-0" />
             </span>
-            <Sk className="h-5 w-12 rounded-full" delay={100} />
+            <Sk className="h-5 w-[54px] rounded-full" delay={100} />
           </div>
           <span className="mx-1 hidden h-4 w-px bg-border sm:block" />
           <span className="flex h-4 items-center">
