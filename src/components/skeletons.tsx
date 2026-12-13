@@ -439,6 +439,48 @@ export function TeamGridSkeleton({ tags = 5 }: { tags?: number }) {
 }
 
 /**
+ * 道館紀錄的清單 — activity-client.tsx 的第一層 (一組一列), route 的 loading.tsx
+ * 與 activity-client 自己第一次撈資料的那一段共用同一份, 兩段之間才不會跳。
+ *   一列 = border + py-2 + 一行 (頭像 24px) → 桌機 42px;
+ *   手機放不下時間, 時間 + 展開鈕自己掉到第二行 (靠右, text-xs 16px): 24 + gap-y-1 + 16 → 62px。
+ *   照最常見的「誰 改了自己的 + 類型 + 件數」畫 (第一行的灰條總寬要塞得進 360 寬的手機);
+ *   管理員改別人的那種多一顆頭像與名字, 類型會跟著掉下去 (66px), 那是少數。
+ * 預設看「近 30 天的拍組練度」, 二十個人的道館一定比一個螢幕長 —— rows 要畫到超過一屏,
+ * 不然頁尾會先露出來。
+ */
+export function ActivityListSkeleton({ rows = 16 }: { rows?: number }) {
+  return (
+    <div className="space-y-2">
+      {range(rows).map((i) => (
+        <div key={i} className="overflow-hidden rounded-xl border bg-card">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2">
+            {/* 頭像 / 誰 / 改了自己的 / 類型 / 件數 */}
+            <span className="flex items-center gap-2">
+              <Sk className="h-6 w-6 shrink-0 rounded-full" delay={wave(i)} />
+              <span className="flex h-5 items-center">
+                <Sk className="h-3.5 w-20" delay={wave(i)} />
+              </span>
+              <span className="flex h-5 items-center">
+                <Sk className="h-3.5 w-14" delay={wave(i) + 50} />
+              </span>
+              <Sk className="h-5 w-12 rounded" delay={wave(i)} />
+              <span className="flex h-4 items-center">
+                <Sk className="h-3 w-8" delay={wave(i) + 50} />
+              </span>
+            </span>
+            {/* 時間 + 展開鈕 (桌機同一行靠右, 手機自己一行靠右) */}
+            <span className="ml-auto flex items-center justify-end gap-1 max-sm:basis-full">
+              <Sk className="h-3 w-24" delay={wave(i) + 100} />
+              <Sk className="h-4 w-4 rounded-full" delay={wave(i)} />
+            </span>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/**
  * 背包 (糖果 7 + 體系與潛力 6 + 突破界限 2 + 其他 3) — candy.tsx 的 CandyBar
  * 手機/桌機是兩套版面, 骨架也要兩套,
  * 否則資料一到手機整排重排:

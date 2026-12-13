@@ -33,6 +33,7 @@ import {
   memberLabel,
   type MemberCardData,
 } from "@/components/gym/member-card";
+import { ActivityListSkeleton } from "@/components/skeletons";
 import { SyncPairCard } from "@/components/sync-pair-card";
 import { createClient } from "@/lib/supabase/client";
 import { CANDY_LABELS, CandyIcon, type CandyType } from "@/components/gym/candy";
@@ -441,7 +442,14 @@ export function ActivityClient({
       ) : null}
 
       {loading ? (
-        <p className="text-sm text-muted-foreground">載入中…</p>
+        // 跟 route 的 loading.tsx 同一份清單骨架 (server 端不撈紀錄, 這一段接在它後面) ——
+        // 原本是一行「載入中…」, 清單從骨架縮成一行再長回來, 頁尾上下跳兩次
+        <>
+          <span className="sr-only" role="status">
+            載入中
+          </span>
+          <ActivityListSkeleton />
+        </>
       ) : groups.length === 0 ? (
         <div className="rounded-xl border border-dashed bg-card/50 p-10 text-center text-sm text-muted-foreground">
           {days === "all"

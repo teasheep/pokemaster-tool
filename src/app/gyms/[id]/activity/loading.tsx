@@ -1,13 +1,22 @@
-import { PageHeadingSkeleton, Sk } from "@/components/skeletons";
+import { ActivityListSkeleton, PageHeadingSkeleton, Sk } from "@/components/skeletons";
 
 /**
  * 道館紀錄的載入骨架 — 版面對照 activity-client.tsx:
- *   標題 → 篩選列 (成員下拉 + 類型 chips + 日期 chips) → 一面卡牆 (每張 w-24 + 三行小字)。
+ *   標題 → 篩選列 (類型 chips + 日期 chips) → 一組一列的清單。
  * 只回傳內容 — main / PageShell / 道館 tabs 都在 gyms/[id]/layout.tsx。
+ *
+ * 篩選列照一般成員畫 (管理員最前面多一個成員下拉)。chips 的寬度照字數抓
+ * (text-sm 一個字 14px + px-3 + 邊框), 所以斷行跟真的一起斷: 390 寬的手機「類型」4 + 3 兩排、日期一排,
+ * 360 寬再多斷一排, 一顆 44px 高; 桌機全部一排 (30px), 日期那一組靠右。
+ * 清單跟 activity-client 第一次撈資料時畫的是同一個元件 (ActivityListSkeleton),
+ * 這一頁的 server 端不撈紀錄, 所以骨架之後還有一段 client 的載入 —— 兩段長得一樣才不會跳兩次。
  *
  * `force-dynamic` 的路由**沒有 loading.tsx 就不會被 prefetch** (AGENTS 有這一條),
  * 少了它從分頁按過去就是整頁乾等、畫面零反應。
  */
+const KIND_CHIPS = ["w-[82px]", "w-[54px]", "w-[68px]", "w-[82px]", "w-[82px]", "w-[54px]", "w-[54px]"];
+const RANGE_CHIPS = ["w-[70px]", "w-[78px]", "w-[78px]", "w-[54px]", "w-[54px]"];
+
 export default function Loading() {
   return (
     <>
@@ -17,23 +26,18 @@ export default function Loading() {
       <PageHeadingSkeleton width="w-24" />
       <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
-          <Sk className="h-9 w-[170px] rounded-md" />
-          <div className="flex gap-1.5">
-            {[0, 1, 2, 3, 4].map((i) => (
-              <Sk key={i} className="h-7 w-16 rounded-full" delay={i * 60} />
+          <div className="flex flex-wrap gap-1.5">
+            {KIND_CHIPS.map((w, i) => (
+              <Sk key={i} className={`h-11 rounded-full sm:h-[30px] ${w}`} delay={i * 60} />
+            ))}
+          </div>
+          <div className="flex flex-wrap gap-1.5 sm:ml-auto">
+            {RANGE_CHIPS.map((w, i) => (
+              <Sk key={i} className={`h-11 rounded-full sm:h-[30px] ${w}`} delay={i * 60} />
             ))}
           </div>
         </div>
-        <div className="flex flex-wrap gap-2.5">
-          {Array.from({ length: 26 }, (_, i) => (
-            <div key={i} className="w-24">
-              <Sk className="h-24 w-24 rounded-xl" delay={(i % 13) * 60} />
-              <Sk className="mx-auto mt-1 h-3 w-16" delay={(i % 13) * 60} />
-              <Sk className="mx-auto mt-1 h-2.5 w-20" delay={(i % 13) * 60} />
-              <Sk className="mx-auto mt-1 h-2.5 w-14" delay={(i % 13) * 60} />
-            </div>
-          ))}
-        </div>
+        <ActivityListSkeleton />
       </div>
     </>
   );
