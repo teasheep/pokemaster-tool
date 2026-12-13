@@ -331,36 +331,54 @@ export function StageBoardSkeleton({ stages = 4 }: { stages?: number }) {
   );
 }
 
-/** 隊伍庫 (屬性 chips + 四個分類, 每類一排等寬隊伍卡) */
-/** tags = 分類數 (物降抗/特降抗/物攻/特攻/磨隊, 見 team-sheet.tsx 的 TEAM_TAGS) */
+/**
+ * 隊伍庫 — team-sheet.tsx 的 TeamLibrary, 照一般成員看到的樣子 (管理員多幾個下拉與「新增」):
+ *   屬性 chips: 手機 7 欄方格 (19 顆 × 44px = 三排), 桌機一列 (26px 高的小藥丸)
+ *   每個分類: 標題一行 (text-sm 20px) + mb-1.5, 隊伍卡等寬 auto-fill (19rem)
+ *   隊伍卡: border-2 + p-2.5 / 屬性 + 隊名一行 (24px) + mb-2 /
+ *     三張 96px 卡 + 兩行名 (h-[2.5em]: 桌機 10px 字 = 25px, 手機 12px 字 = 30px) /
+ *     右邊的說明欄擠不下 (min-w-[10rem]) 一定換到下一行, 空的也佔 gap-y-1 + py-0.5 = 8px
+ *   → 一張卡 187px (桌機) / 192px (手機)。
+ * tags = 分類數 (物降抗/特降抗/物攻/特攻/磨隊, 見 team-sheet.tsx 的 TEAM_TAGS)
+ */
 export function TeamGridSkeleton({ tags = 5 }: { tags?: number }) {
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap gap-1">
-        {range(10).map((i) => (
-          <Sk key={i} className="h-6 w-16 rounded-full" delay={wave(i)} />
+      <div className="grid grid-cols-7 gap-1.5 sm:flex sm:flex-wrap sm:gap-1">
+        {range(19).map((i) => (
+          <Sk
+            key={i}
+            className={cn("h-11 rounded-full sm:h-[26px]", i === 0 ? "sm:w-[46px]" : "sm:w-[62px]")}
+            delay={wave(i)}
+          />
         ))}
       </div>
       {range(tags).map((t) => (
         <section key={t}>
-          <div className="mb-1.5 flex items-center gap-2">
+          <div className="mb-1.5 flex h-5 items-center gap-2">
             <Sk className="h-4 w-1 rounded-full" delay={wave(t)} />
-            <Sk className="h-4 w-24" delay={wave(t)} />
+            <Sk className="h-3.5 w-12" delay={wave(t)} />
+            <Sk className="h-3 w-8" delay={wave(t) + 50} />
           </div>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(19rem,1fr))] gap-2">
             {range(2).map((c) => (
               <div key={c} className="rounded-xl border-2 border-border p-2.5">
-                <div className="mb-2 flex items-center gap-1.5">
+                <div className="mb-2 flex h-6 items-center gap-1.5">
                   <Sk className="h-4 w-4 rounded-full" delay={wave(t * 2 + c)} />
                   <Sk className="h-4 w-28" delay={wave(t * 2 + c)} />
                 </div>
-                <div className="flex gap-2">
-                  {range(3).map((p) => (
-                    <div key={p} className="shrink-0">
-                      <Sk className="h-24 w-24 rounded-xl" delay={wave(t * 3 + p)} />
-                      <Sk className="mx-auto mt-0.5 h-2 w-20" delay={wave(t * 3 + p)} />
-                    </div>
-                  ))}
+                <div className="flex flex-wrap items-start gap-x-3 gap-y-1">
+                  <div className="flex shrink-0 gap-2 max-sm:w-full">
+                    {range(3).map((p) => (
+                      <div key={p} className="flex w-24 shrink-0 flex-col items-center gap-0.5">
+                        <Sk className="h-24 w-24 rounded-xl" delay={wave(t * 3 + p)} />
+                        <span className="flex h-[2.5em] items-start pt-0.5 text-[10px] leading-tight max-sm:text-xs">
+                          <Sk className="h-2 w-20" delay={wave(t * 3 + p)} />
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="min-w-[10rem] flex-1 py-0.5" />
                 </div>
               </div>
             ))}
