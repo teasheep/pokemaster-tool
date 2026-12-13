@@ -358,31 +358,53 @@
 .ax-key[data-c="tr"] { clip-path: polygon(0 0, 100% 0, 100% 100%, var(--bx) 100%, var(--lx) calc(100% - var(--nh)), 0 calc(100% - var(--nh))); }
 .ax-key[data-c="bl"] { clip-path: polygon(0 0, calc(100% - var(--bx)) 0, calc(100% - var(--lx)) var(--nh), 100% var(--nh), 100% 100%, 0 100%); }
 .ax-key[data-c="br"] { clip-path: polygon(var(--bx) 0, 100% 0, 100% 100%, 0 100%, 0 var(--nh), var(--lx) var(--nh)); }
-/* 招式的顏色 (--mv = 招式屬性 / 訓練家招式的藍綠, 元件給): 屬性本色 + 白字
-   第一版 TYPE_HEX 平塗 (12/12 使用者「超醜」) → 第四輪把亮度全部壓到同一階 (L .5 → .4) → 12/13 使用者:
-   「招式顏色可以跟屬性顏色貼近嗎? 可以差一點點沒關係但現在是差很多且很醜」(黃變土褐、冰變深青、地面變咖啡)
-   → 現在: 就是屬性本色, 只有兩個微調 —— 上亮下暗一點點 (L −.07) 的漸層; 太淺的 (電 / 冰 / 地面 / 鋼 / 妖精 / 飛行) 頂端壓到 L .74;
-     白字讀得到靠一圈同色相的深描邊 (遊戲的出招鍵也是白字 + 深描邊), 不靠把底色壓暗
-     相對色 (oklch from) 只改亮度不改色相; 不支援的瀏覽器退回前面那一行 color-mix (往黑混一點點, 黃不會變橄欖綠) */
+/* 招式的顏色 (--mv = 招式屬性 / 訓練家招式的藍綠, 元件給; 色票 lib/axis/move-colors.ts): 遊戲的屬性色 + 白字深描邊
+   第一版 TYPE_HEX 平塗 (12/12「超醜」) → 第四輪壓到同一階 (12/13「差很多且很醜」) → 屬性本色 (站上的 TYPE_HEX) →
+   12/13 使用者:「瞪眼應該是灰色的 你再看看遊戲影片那些的好不好」→ 現在: 色票照遊戲截格 (一般灰 / 格鬥橘 / 龍藍綠, 對照表
+   C:\code\team\axis-tool\move-colors-1213.md), 上亮下深一點點 (遊戲的招式圓也是上亮下深); 不再把淺色壓到 L .74 ——
+   遊戲的電 / 一般 / 妖精本來就是淺的, 白字讀得到靠一圈同色相的深描邊 (遊戲也是白字 + 粗深描邊)
+     相對色 (oklch from) 只改亮度不改色相; 不支援的瀏覽器退回前面那一行 color-mix */
 .ax-key-fill {
-  background: linear-gradient(to bottom, color-mix(in oklab, var(--mv) 94%, #000), color-mix(in oklab, var(--mv) 82%, #000));
+  background: linear-gradient(to bottom, color-mix(in oklab, var(--mv) 96%, #fff), color-mix(in oklab, var(--mv) 86%, #000));
   background: linear-gradient(
     to bottom,
-    oklch(from var(--mv) min(calc(l + 0.02), 0.74) c h),
-    oklch(from var(--mv) calc(min(l, 0.74) - 0.07) min(calc(c * 1.08), 0.21) h)
+    oklch(from var(--mv) min(calc(l + 0.035), 0.93) c h),
+    oklch(from var(--mv) calc(l - 0.075) min(calc(c * 1.06), 0.22) h)
   );
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3), inset 0 0 0 1px rgb(0 0 0 / 0.07);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), inset 0 0 0 1px rgb(0 0 0 / 0.08);
   color: #fff;
-  text-shadow: 0 0 1.5px rgb(0 0 0 / 0.55), 0 1px 1.5px rgb(0 0 0 / 0.45);
+  text-shadow: 0 0 1.5px rgb(0 0 0 / 0.6), 0 1px 1.5px rgb(0 0 0 / 0.5);
   text-shadow:
-    1px 0 0 oklch(from var(--mv) 0.32 calc(c * 0.7) h / 0.75), -1px 0 0 oklch(from var(--mv) 0.32 calc(c * 0.7) h / 0.75),
-    0 1px 0 oklch(from var(--mv) 0.32 calc(c * 0.7) h / 0.75), 0 -1px 0 oklch(from var(--mv) 0.32 calc(c * 0.7) h / 0.75),
+    1px 0 0 oklch(from var(--mv) 0.3 calc(c * 0.75) h / 0.9), -1px 0 0 oklch(from var(--mv) 0.3 calc(c * 0.75) h / 0.9),
+    0 1px 0 oklch(from var(--mv) 0.3 calc(c * 0.75) h / 0.9), 0 -1px 0 oklch(from var(--mv) 0.3 calc(c * 0.75) h / 0.9),
     0 1px 2px rgb(0 0 0 / 0.35);
-  &:hover { filter: brightness(1.08); }
-  &:active { filter: brightness(1.18); }
+  &:hover { filter: brightness(1.06); }
+  &:active { filter: brightness(1.14); }
 }
-/* 現在不能按: 遊戲裡就是整顆暗下去 (灰掉 + 變暗; 原本是淡掉 = 米色底上一塊淺灰, 白字讀不到) */
-.ax-key-off { opacity: 0.85; filter: grayscale(0.8) brightness(0.62); &:hover, &:active { filter: grayscale(0.8) brightness(0.62); } }
+/* 用完 / 不能按: 遊戲的「0/1」—— 不管什麼屬性都變成暗的藍灰, 字變灰 (原本是灰階 + 壓暗) */
+.ax-key-fill.ax-key-off {
+  background: linear-gradient(to bottom, #4d6d73, #354f56);
+  color: rgb(255 255 255 / 0.5);
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.3);
+  &:hover, &:active { filter: none; }
+}
+/* 計量槽不夠 (按了會等槽滿): 遊戲裡是同一個顏色暗一階 */
+.ax-key-fill.ax-key-wait { filter: brightness(0.74) saturate(0.92); &:hover { filter: brightness(0.8) saturate(0.92); } }
+/* 計量槽格子 = 遊戲的青色小格 + 深色描邊; 槽不夠 = 空心 */
+.ax-pip { background: linear-gradient(to bottom, #a4ecff, #2db7ea); box-shadow: 0 0 0 1px rgb(12 44 62 / 0.6); }
+.ax-pip-wait { background: rgb(12 44 62 / 0.35); box-shadow: inset 0 0 0 1px #6fd6f8, 0 0 0 1px rgb(12 44 62 / 0.45); }
+/* 拍招倒數的數字: 白字 + 深描邊 (遊戲掛在六角下緣的那個數字) */
+.ax-cd {
+  color: #fff;
+  text-shadow:
+    1.5px 0 0 #1d2c32, -1.5px 0 0 #1d2c32, 0 1.5px 0 #1d2c32, 0 -1.5px 0 #1d2c32,
+    1px 1px 0 #1d2c32, -1px 1px 0 #1d2c32, 1px -1px 0 #1d2c32, -1px -1px 0 #1d2c32, 0 2px 2px rgb(0 0 0 / 0.35);
+}
+/* 最下面的計量槽: 遊戲的青色; 還沒滿的那一格深一點 (遊戲也是) */
+.ax-gauge-slot { background: rgb(31 75 89 / 0.16); }
+.dark .ax-gauge-slot { background: rgb(160 220 240 / 0.12); }
+.ax-gauge-full { background: linear-gradient(to bottom, #8ee8ff, #1fb3e8); }
+.ax-gauge-part { background: #2b8fb0; }
 /* 數字換了 (引擎算完): 淡淡地浮上來 —— 只有真的變了的那幾個 (React key = 數字本身) */
 @keyframes ax-num-in {
   from { opacity: 0.35; transform: translateY(2px); }

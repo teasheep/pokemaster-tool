@@ -20,20 +20,24 @@
 //     手機多一顆「收起出招鍵」: 只看軸的時候把下面整塊收掉, 出招列表就有整個螢幕
 //   2026-12-12 第三輪 使用者:「招式的顏色 底色或外框什麼的 跟遊戲一樣吧 然後拍招放中間」「就是訓練家招式會是藍色那種 各屬性招式會有不同顏色」
 //     → 照遊戲的出招盤 (帳號實打的畫面, poma-sim data/video/emu): 寶可夢的招式 = 招式屬性的顏色 (變化招式也是, 例: 大晴天 = 火的紅),
-//       訓練家招式 = 遊戲的藍綠 (TRAINER_MOVE_HEX); 屬性色用站上既有的 TYPE_HEX, 不另配一組。字照遊戲是白字 + 深色陰影
+//       訓練家招式 = 遊戲的藍綠 (TRAINER_MOVE_HEX); 字照遊戲是白字 + 深色陰影
+//       (12/13 起顏色照遊戲截格 lib/axis/move-colors.ts, 不再用站上的 TYPE_HEX —— 使用者「瞪眼應該是灰色的」)
 //     拍招六角 = 四招正中間 (遊戲裡四招的圓圍著中間那顆六角, 倒數寫在六角上); 頭像那一行只剩人
 //     「每一對一個顏色」照舊不要 —— 顏色跟著招式走, 不跟著人走
 //   2026-12-12 第四輪 使用者:「招式顏色超醜」「拍招擺在中間一定要那麼寬那麼醜嗎? 能不能是有個六角的外框 然後其他四招是切一個斜角跟他切齊的樣式」
 //     「點了招式以後…卡一下 然後所有東西動一下 畫面閃一下」
 //     → 招式 = 屬性本色 (上亮下暗一點點 + 白字深描邊; 12/13 使用者「跟屬性顏色貼近」, globals.css .ax-key-fill), 拍招 = 正中間一顆正六角外框, 四招切口沿著六角的邊 (.ax-key)
 //       算的期間不再整塊淡掉; 按下去那一刻就扣次數 / 計量槽 (axis-editor 的樂觀狀態, lib/axis/stale.ts)
-import { useEffect, useRef, useState } from "react";
+//   2026-12-13 使用者:「瞪眼應該是灰色的 你再看看遊戲影片那些的好不好 顏色再調整一下 然後中間拍招可不可以也像遊戲一點」
+//     → 照本機片庫的出招盤截格 (對照表 C:\code\team\axis-tool\move-colors-1213.md):
+//       招式 = 遊戲的屬性色 (MOVE_TYPE_HEX: 一般灰 / 格鬥橘 / 龍藍綠…); 用完 / 不能按 = 暗的藍灰 (遊戲的「0/1」); 計量槽不夠 = 同一個顏色暗一階 (遊戲也是)
+//       計量槽格子 = 遊戲的青色小格; 拍招六角 = 遊戲那一顆: 還沒好 = 深色金屬六角 + 屬性圖 + 倒數數字掛在六角下緣 (白字深描邊), 好了 = 彩虹六角 + 亮黃外圈
+import { useEffect, useId, useRef, useState } from "react";
 import { Check, ChevronDown, Loader2, Lock, Plus, Redo2, TriangleAlert, Undo2, X } from "lucide-react";
 import { toast } from "sonner";
 
-import { TYPE_HEX } from "@/components/gym/export-image";
-import { typeIconUrl } from "@/data/sync-pairs";
 import type { AxisDoc } from "@/lib/axis/doc";
+import { MOVE_TYPE_HEX, TRAINER_MOVE_HEX, typeGlyphUrl } from "@/lib/axis/move-colors";
 import type { Avail, Cmd, EngineMove, EnginePair } from "@/lib/axis/engine-types";
 import type { ClientPairRecord } from "@/lib/pairs/types";
 import { cn } from "@/lib/utils";
@@ -59,13 +63,11 @@ export type PadState = {
 /** 拍招六角 (平頂) —— 出招列表的拍招也用同一個形狀 */
 export const HEX_POINTS = "26,3 74,3 97,45 74,87 26,87 3,45";
 
-/** 訓練家招式的顏色 = 遊戲出招盤上的藍綠 (C15 實打畫面取樣: 傷藥 / 果然厲害 / 木子果 都是這個色) */
-export const TRAINER_MOVE_HEX = "#3f8ea2";
-/** 一招的顏色: 訓練家招式 = 藍綠; 寶可夢的招式 = 招式屬性 (變化招式也照屬性) */
+/** 一招的顏色: 訓練家招式 = 遊戲的藍綠; 寶可夢的招式 = 招式屬性的遊戲色 (變化招式也照屬性; 色票在 lib/axis/move-colors.ts) */
 export function moveHex(m: Pick<EngineMove, "trainer" | "typeId">): string {
   if (m.trainer) return TRAINER_MOVE_HEX;
   const t = typeOfId(m.typeId);
-  return t ? TYPE_HEX[t] : TRAINER_MOVE_HEX;
+  return t ? MOVE_TYPE_HEX[t] : TRAINER_MOVE_HEX;
 }
 
 export function BattlePad({
@@ -411,12 +413,12 @@ function PressButton({
   );
 }
 
-/** 計量槽格數 (遊戲招式上面那一排小格); 槽不夠 = 空心 (會等槽滿再按) */
+/** 計量槽格數 (遊戲招式上面那一排青色小格, 深色描邊); 槽不夠 = 空心 (會等槽滿再按) */
 function Pips({ n, wait }: { n: number; wait?: boolean }) {
   return (
     <span className="inline-flex shrink-0 gap-[1.5px] @[11rem]:gap-[2px]" title={`要 ${n} 格`}>
       {Array.from({ length: Math.min(6, Math.ceil(n)) }, (_, i) => (
-        <span key={i} className={cn("h-[6px] w-[2.5px] rounded-[1px] @[11rem]:h-[4px] @[11rem]:w-[6px] @[11rem]:rounded-[1.5px]", wait ? "ring-1 ring-inset ring-white/55" : "bg-white/90")} />
+        <span key={i} className={cn("ax-pip h-[6px] w-[2.5px] rounded-[1px] @[11rem]:h-[4px] @[11rem]:w-[6px] @[11rem]:rounded-[1.5px]", wait && "ax-pip-wait")} />
       ))}
     </span>
   );
@@ -441,7 +443,7 @@ function MoveBar({ m, s, corner, onPress, onInfo }: { m: EngineMove; s: ReturnTy
       className={cn(
         "ax-key ax-key-fill flex h-12 w-full min-w-0 justify-between rounded-[9px] px-1.5 py-1.5 text-left @[11rem]:px-2.5 pointer-coarse:h-[3.25rem] lg:h-14 lg:rounded-[11px]",
         top ? "flex-col" : "flex-col-reverse",
-        !s.ok && "ax-key-off",
+        !s.ok ? "ax-key-off" : s.wait && "ax-key-wait",
       )}
     >
       <span
@@ -474,7 +476,39 @@ function HexShape({ className }: { className?: string }) {
   );
 }
 
-/** 拍招 = 正中間一顆六角的外框 (使用者:「有個六角的外框」): 好了 = 金色填滿 + 屬性圖示 (剛變成可以按時亮一下); 還沒 = 空心外框 + 倒數 */
+/** 拍招 = 正中間一顆六角, 照遊戲 (12/13 使用者:「中間拍招可不可以也像遊戲一點」; 截格 C:\code\team\axis-tool\move-colors-1213.md):
+ *  還沒好 = 深色金屬六角 + 淺色斜面 + 屬性圖, 倒數數字掛在六角下緣 (白字深描邊, 一半在六角外);
+ *  好了 = 彩虹六角 + 亮黃外圈 (剛變成可以按時亮一下, 之後留一圈光), 數字拿掉 */
+const HEX_PTS = "25,2 75,2 98,43.3 75,84.6 25,84.6 2,43.3";
+const HEX_IN = "28.5,8 71.5,8 91.5,43.3 71.5,78.6 28.5,78.6 8.5,43.3";
+function SyncFace({ ok }: { ok: boolean }) {
+  const id = useId().replace(/[^a-zA-Z0-9]/g, "");
+  return (
+    <svg viewBox="0 0 100 86.6" className="absolute inset-0 size-full overflow-visible" aria-hidden>
+      <defs>
+        <linearGradient id={`${id}m`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#6f8a93" />
+          <stop offset="0.5" stopColor="#4a616a" />
+          <stop offset="1" stopColor="#33464e" />
+        </linearGradient>
+        <linearGradient id={`${id}r`} x1="0.05" y1="0" x2="0.95" y2="1">
+          <stop offset="0" stopColor="#ffc4e6" />
+          <stop offset="0.2" stopColor="#fff1a1" />
+          <stop offset="0.4" stopColor="#c4f5b8" />
+          <stop offset="0.6" stopColor="#a6e2ff" />
+          <stop offset="0.8" stopColor="#d4c1ff" />
+          <stop offset="1" stopColor="#ffc4e6" />
+        </linearGradient>
+        <radialGradient id={`${id}h`} cx="0.5" cy="0.15" r="0.7">
+          <stop offset="0" stopColor="#fff" stopOpacity={ok ? 0.55 : 0.28} />
+          <stop offset="1" stopColor="#fff" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <polygon points={HEX_PTS} fill={`url(#${id}${ok ? "r" : "m"})`} stroke={ok ? "#f2ea5e" : "#24343a"} strokeWidth={ok ? 2.4 : 1.6} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+      <polygon points={HEX_IN} fill={`url(#${id}h)`} stroke={ok ? "rgb(255 255 255 / 0.7)" : "rgb(178 200 206 / 0.55)"} strokeWidth="1" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+    </svg>
+  );
+}
 function SyncHex({ k, ok, why, cd, type, onPress, onInfo }: { k: number; ok: boolean; why: string | null; cd: number | null; type: ReturnType<typeof typeOfId>; onPress: () => void; onInfo: () => void }) {
   const counting = !ok && cd != null && cd > 0;
   return (
@@ -489,16 +523,16 @@ function SyncHex({ k, ok, why, cd, type, onPress, onInfo }: { k: number; ok: boo
     >
       {/* key 換了 = 重新掛載 = 動畫重播: 只在 ok 變成 true 的那一刻 */}
       <span key={ok ? "on" : "off"} className={cn("absolute inset-0", ok && "ax-sync-ready")}>
-        <HexShape className={ok ? "fill-(--ax-sync) stroke-(--ax-sync-ink)" : "fill-background stroke-foreground/25"} />
+        <SyncFace ok={ok} />
       </span>
-      {counting ? (
-        <span className="relative text-[11px] font-bold tabular-nums text-foreground/75 @[11rem]:text-sm lg:@[15rem]:text-base">{cd}</span>
-      ) : type ? (
+      {type ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={typeIconUrl(type)} alt="" className={cn("relative size-[46%]", !ok && "opacity-40 grayscale")} draggable={false} />
+        <img src={typeGlyphUrl(type)} alt="" className={cn("relative size-[54%] drop-shadow-[0_1px_1px_rgb(0_0_0/0.4)]", counting && "-translate-y-[9%]")} draggable={false} />
       ) : (
-        <span className="relative text-[10px] font-bold">拍</span>
+        <span className="relative text-[10px] font-bold text-white">拍</span>
       )}
+      {/* 倒數: 掛在六角下緣, 一半在外面 (遊戲的位置) */}
+      {counting && <span className="ax-cd absolute left-1/2 top-[64%] -translate-x-1/2 text-[13px] font-extrabold leading-none tabular-nums @[11rem]:text-[16px] lg:@[15rem]:text-lg">{cd}</span>}
     </PressButton>
   );
 }
@@ -510,9 +544,9 @@ function GaugeBar({ gauge, cap, className }: { gauge: number | null; cap: number
       {Array.from({ length: cap }, (_, i) => {
         const fill = gauge == null ? 0 : Math.max(0, Math.min(1, gauge - i));
         return (
-          <span key={i} className="relative flex-1 overflow-hidden rounded-full bg-(--ax-fill-2)">
+          <span key={i} className="ax-gauge-slot relative flex-1 overflow-hidden rounded-full">
             <span
-              className={cn("absolute inset-0 origin-left rounded-full transition-transform duration-300 ease-(--ax-ease) motion-reduce:transition-none", fill >= 1 ? "bg-foreground/70" : "bg-foreground/40")}
+              className={cn("absolute inset-0 origin-left rounded-full transition-transform duration-300 ease-(--ax-ease) motion-reduce:transition-none", fill >= 1 ? "ax-gauge-full" : "ax-gauge-part")}
               style={{ transform: `scaleX(${fill})` }}
             />
           </span>

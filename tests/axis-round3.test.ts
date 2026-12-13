@@ -32,10 +32,13 @@ describe("傷害一律區間 (「我說傷害要是區間 區間 怎麼又不見
 
 describe("出招鍵照遊戲", () => {
   const pad = read("src/components/axis/editor/battle-pad.tsx");
-  it("招式的顏色 = 招式屬性 (站上的 TYPE_HEX), 訓練家招式 = 藍綠", () => {
-    expect(pad).toMatch(/import \{ TYPE_HEX \} from "@\/components\/gym\/export-image"/);
+  // 12/13 使用者:「瞪眼應該是灰色的 你再看看遊戲影片那些的好不好」→ 色票照遊戲截格 (lib/axis/move-colors.ts), 不是站上的 TYPE_HEX
+  it("招式的顏色 = 招式屬性的遊戲色 (MOVE_TYPE_HEX), 訓練家招式 = 藍綠", () => {
+    expect(pad).toMatch(/import \{ MOVE_TYPE_HEX, TRAINER_MOVE_HEX, typeGlyphUrl \} from "@\/lib\/axis\/move-colors"/);
+    expect(pad).not.toMatch(/import \{ TYPE_HEX \}/);
     expect(pad).toMatch(/export function moveHex/);
     expect(pad).toMatch(/if \(m\.trainer\) return TRAINER_MOVE_HEX/);
+    expect(pad).toMatch(/return t \? MOVE_TYPE_HEX\[t\] : TRAINER_MOVE_HEX/);
     expect(pad).not.toMatch(/rounded-\[9px\] bg-\(--ax-fill-2\)/);
   });
   it("拍招六角在四招正中間 (不在名字旁邊)", () => {
@@ -50,12 +53,44 @@ describe("出招鍵照遊戲", () => {
     const css = read("src/app/globals.css");
     for (const c of ["tl", "tr", "bl", "br"]) expect(css).toContain(`.ax-key[data-c="${c}"] { clip-path: polygon(`);
   });
-  it("招式的上色 = 屬性本色 (12/13 使用者「跟屬性顏色貼近」: 不再把亮度壓到同一階); 不能按 = 整顆暗下去", () => {
+  it("招式的上色 = 色票本色 (不再把亮度壓到同一階, 也不把淺色壓到 L .74); 用完 = 遊戲的暗藍灰; 槽不夠 = 暗一階", () => {
     const css = read("src/app/globals.css");
-    expect(css).toMatch(/\.ax-key-fill \{[^}]*oklch\(from var\(--mv\) min\(calc\(l \+ 0\.02\), 0\.74\) c h\)/);
-    // 第四輪的「壓到 L .47–.57 / .36–.44」不要長回來 (電變土褐、冰變深青)
+    expect(css).toMatch(/\.ax-key-fill \{[^}]*oklch\(from var\(--mv\) min\(calc\(l \+ 0\.035\), 0\.93\) c h\)/);
+    // 第四輪的「壓到 L .47–.57 / .36–.44」與 12/13 上午的「淺色壓到 .74」不要長回來 (電變土褐、遊戲的電 / 一般本來就淺)
     expect(css).not.toMatch(/clamp\(0\.47, calc\(l \* 0\.64\)/);
-    expect(css).toMatch(/\.ax-key-off \{[^}]*brightness\(0\.6/);
+    expect(css).not.toMatch(/min\(calc\(l \+ 0\.02\), 0\.74\)/);
+    expect(css).toMatch(/\.ax-key-fill\.ax-key-off \{[^}]*background: linear-gradient\(to bottom, #4d6d73, #354f56\)/);
+    expect(css).toMatch(/\.ax-key-fill\.ax-key-wait \{[^}]*brightness\(0\.74\)/);
+    expect(css).toMatch(/\.ax-pip \{/);
+    expect(pad).toMatch(/!s\.ok \? "ax-key-off" : s\.wait && "ax-key-wait"/);
+  });
+  it("色票照遊戲: 一般 = 灰 (不是卡其), 格鬥 = 橘 (不是紅), 龍 = 藍綠 (不是紫); 不可以標 use client", () => {
+    const src = read("src/lib/axis/move-colors.ts");
+    expect(src).not.toMatch(/^["']use client["']/m);
+    const hex = (k: string) => {
+      const m = src.match(new RegExp(`${k}: "#([0-9a-f]{6})"`));
+      expect(m, k).toBeTruthy();
+      const n = parseInt(m![1]!, 16);
+      return [n >> 16, (n >> 8) & 255, n & 255] as const;
+    };
+    const [nr, ng, nb] = hex("normal");
+    expect(Math.max(nr, ng, nb) - Math.min(nr, ng, nb)).toBeLessThan(8); // 灰
+    const [fr, fg] = hex("fighting");
+    expect(fg / fr).toBeGreaterThan(0.4); // 橘, 不是 #c03028 那種紅
+    const [dr, , db] = hex("dragon");
+    expect(db).toBeGreaterThan(dr * 2); // 藍綠, 不是 #7038f8 那種紫 (紫的紅也高)
+    expect(dr).toBeLessThan(80);
+  });
+  it("拍招六角照遊戲: 還沒好 = 金屬六角 + 倒數掛在下緣 (ax-cd); 好了 = 彩虹 + 亮黃外圈", () => {
+    expect(pad).toMatch(/function SyncFace/);
+    expect(pad).toMatch(/fill=\{`url\(#\$\{id\}\$\{ok \? "r" : "m"\}\)`\}/);
+    expect(pad).toMatch(/counting && <span className="ax-cd absolute left-1\/2 top-\[64%\]/);
+    // 六角裡是「只有圖形」的屬性圖 (遊戲那樣), 不是圓形徽章; 18 張都要在
+    expect(pad).toMatch(/<img src=\{typeGlyphUrl\(type\)\}/);
+    for (let i = 1; i <= 18; i++) expect(existsSync(`public/reference/ui/type-glyph/TYPE_${String(i).padStart(3, "0")}.webp`)).toBe(true);
+    // 舊的「空心外框 + 數字取代圖示」不要長回來
+    expect(pad).not.toMatch(/fill-background stroke-foreground\/25/);
+    expect(read("src/app/globals.css")).toMatch(/\.ax-cd \{/);
   });
 });
 
