@@ -558,28 +558,34 @@ export function TypeFocusGridSkeleton() {
 }
 
 /**
- * 道館子導覽那一條 (道館切換器 + 三個分頁)。
+ * 道館子導覽那一條 (道館切換器 + 四個分頁: 成員與拍組 / 道館戰 / 隊伍庫 / 道館紀錄, gym-tabs.tsx)。
  * 位置與 gyms/[id]/layout.tsx 的 sticky 列一致, 換館時上面那條才不會塌掉。
+ * 分頁的灰條照字數抓寬 (text-sm 一個字 14px), 分頁數跟著 gym-tabs.tsx 的 tabs 改。
  */
+const GYM_TAB_WIDTHS = ["w-[70px]", "w-[42px]", "w-[42px]", "w-[56px]"];
+
 export function GymNavSkeleton() {
   return (
     <div className="sticky top-14 z-30 border-b border-border/60 bg-background/85 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       {/* 版面必須與 gym-nav.tsx 逐項對齊 (flex-col → sm:flex-row):
           桌機 = 單列 38px, 高度由 tab 決定 (border-b-2 + py-2 + text-sm = 2+8+20+8);
-          手機 = 兩列 (切換器整列 + 三格等寬分頁), 觸控裝置各 44px = 共 88px。
+          手機 = 兩列 (切換器整列 + 四格等寬分頁), 觸控裝置各 44px = 共 88px。
           骨架的 tab 佔位要連 border-b-2 與 pointer-coarse:min-h-11 一起帶, 少哪一項
           資料到位時整頁就往下彈 (抽 GymNav 出來就是為了避免這個)。 */}
       <ShellRow className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-3">
         <div className="flex w-full items-center py-2 pr-1.5 pointer-coarse:min-h-11 sm:w-auto sm:shrink-0">
           <Sk className="h-5 w-32" />
         </div>
-        <div className="grid grid-cols-3 sm:flex sm:flex-1 sm:gap-1">
-          {range(3).map((i) => (
+        <div className="grid grid-cols-4 sm:flex sm:flex-1 sm:gap-1">
+          {GYM_TAB_WIDTHS.map((w, i) => (
             <div
               key={i}
               className="flex items-center justify-center border-b-2 border-transparent px-2 py-2 pointer-coarse:min-h-11 sm:shrink-0 sm:px-3"
             >
-              <Sk className="h-5 w-16" delay={wave(i)} />
+              {/* 字的行高 20px 撐出分頁高度 (桌機 38px), 灰條本身照字高 */}
+              <span className="flex h-5 items-center">
+                <Sk className={cn("h-3.5", w)} delay={wave(i)} />
+              </span>
             </div>
           ))}
         </div>
