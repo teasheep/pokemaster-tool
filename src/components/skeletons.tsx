@@ -224,35 +224,57 @@ export function MemberRosterSkeleton({ rows = 12 }: { rows?: number }) {
   );
 }
 
-/** 賽事一覽 (第一張展開 — 真頁面也是進行中那場預設展開) */
-export function BattleListSkeleton({ items = 3 }: { items?: number }) {
+/**
+ * 賽事一覽 — battles-index-client.tsx (第一張展開: 真頁面是進行中那場預設展開, 都打完了就展開最新那場)。
+ * 收合列 = 賽事名 text-base (24px 行高) + py-3 → 48px, 名字一行放得下 (手機也是);
+ * 展開的 8 關: 手機 4 欄兩排 / xl 8 欄一排, 一格 = icon 24 + 屬性名 text-xs 16 + 張數
+ *   (text-[10px] 行高 15px, 手機 text-xs 16px) + py-2 → 77/78px;
+ * 「進入看板」手機整列 44px, 下面一行「N 人參戰 ・ 使用 N 張」(桌機那一行在收合列右邊)。
+ */
+export function BattleListSkeleton({ items = 5 }: { items?: number }) {
   return (
     <div className="space-y-3">
       {range(items).map((i) => (
         <div key={i} className="overflow-hidden rounded-xl border bg-card">
-          {/* 收合列: 狀態 badge / 賽事名 / 賽期 */}
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3">
-            <Sk className="h-5 w-14 rounded-full" delay={wave(i)} />
-            <Sk className="h-5 w-40" delay={wave(i)} />
-            <Sk className="h-4 w-24" delay={wave(i) + 50} />
-            <Sk className="ml-auto h-4 w-4 rounded-full" delay={wave(i)} />
+          {/* 收合列: 狀態 badge / 賽事名 / 賽期 / (桌機) 參戰統計 + 展開鈕 */}
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 pointer-coarse:min-h-11">
+            <Sk className="h-5 w-13 rounded-full" delay={wave(i)} />
+            <span className="flex h-6 items-center">
+              <Sk className="h-5 w-24" delay={wave(i)} />
+            </span>
+            <span className="flex h-5 items-center">
+              <Sk className="h-4 w-20" delay={wave(i) + 50} />
+            </span>
+            <span className="ml-auto flex items-center gap-3">
+              <Sk className="hidden h-3 w-28 sm:block" delay={wave(i) + 50} />
+              <Sk className="h-4 w-4 rounded-full" delay={wave(i)} />
+            </span>
           </div>
           {i === 0 ? (
             <div className="space-y-3 border-t px-4 py-3">
               {/* 每關一格 (屬性 icon + 屬性名 + 出刀張數) */}
-              <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4 xl:grid-cols-8">
+              <div className="grid grid-cols-4 gap-1.5 xl:grid-cols-8">
                 {range(8).map((s) => (
                   <div
                     key={s}
-                    className="flex flex-col items-center gap-0.5 rounded-lg border px-1 py-2"
+                    className="flex flex-col items-center gap-0.5 rounded-lg border bg-background px-1 py-2"
                   >
                     <Sk className="h-6 w-6 rounded-full" delay={wave(s)} />
-                    <Sk className="h-3.5 w-10" delay={wave(s)} />
-                    <Sk className="h-3 w-8" delay={wave(s) + 50} />
+                    <span className="flex h-4 items-center">
+                      <Sk className="h-3 w-8" delay={wave(s)} />
+                    </span>
+                    <span className="flex h-[15px] items-center max-sm:h-4">
+                      <Sk className="h-2.5 w-10" delay={wave(s) + 50} />
+                    </span>
                   </div>
                 ))}
               </div>
-              <Sk className="h-7 w-28" />
+              <div className="flex flex-wrap items-center gap-2">
+                <Sk className="h-7 w-24 rounded-md max-sm:h-11 max-sm:w-full" />
+                <span className="flex h-4 items-center sm:hidden">
+                  <Sk className="h-3 w-32" delay={100} />
+                </span>
+              </div>
             </div>
           ) : null}
         </div>
