@@ -441,9 +441,10 @@
   }
 }
 /* 手機的排軸頁不畫站名列 (2026-12-13 gym: 站名在那一頁不帶資訊, 出招列表每多 1.5 招都看得到; 「‹」與頭像按鈕在關卡那一行)
-   只在 < sm (底部分頁列還在的寬度); 標記由排軸頁 (已登入) 與它的 loading.tsx 放, 離開那一頁標記跟著卸載 = 站名列自己回來 */
+   只在 < sm (底部分頁列還在的寬度); 標記由排軸頁 (已登入) 與它的 loading.tsx 放, 離開那一頁標記跟著卸載 = 站名列自己回來
+   訪客的站名列一律不藏 (site-header.tsx 的 data-guest, 登入鈕的保底入口): loading.tsx 不知道是不是訪客, 照樣放標記 */
 @media (width < 40rem) {
-  body:has([data-hide-site-header]) [data-site-header] { display: none; }
+  body:has([data-hide-site-header]) [data-site-header]:not([data-guest]) { display: none; }
 }
 /* 出招回饋 (components/axis/editor/fx-play.ts; 12/13 使用者「跳一個 -1 -2 -3 的小字 然後消失」「打在敵人身上的招式也會跳一個 2000 3000」):
    一層蓋在整頁上、點不到; 字是白字 + 深描邊 (遊戲的傷害數字), 只動 translate / scale / opacity, 播完節點就拿掉 */

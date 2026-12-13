@@ -15,7 +15,9 @@ export async function SiteHeader() {
 
   return (
     // data-site-header: 手機的排軸頁 (/axes/[id]) 不畫這一列 —— 那一頁放了 data-hide-site-header, 規則在 globals.css
-    <header data-site-header className="sticky top-0 z-40 w-full border-b border-border/60 bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+    // data-guest: 訪客的這一列一律不藏 (登入鈕的保底入口)。排軸頁的 loading.tsx 不知道是不是訪客、照樣放標記,
+    //   少了這個, 訪客的骨架那一刻沒有站名列, 內容一到整頁往下 57px; 骨架裡訪客才有的差別也靠它切 (body:has([data-guest]))
+    <header data-site-header data-guest={user ? undefined : ""} className="sticky top-0 z-40 w-full border-b border-border/60 bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <ShellRow className="flex h-14 min-w-0 items-center gap-2 sm:gap-4">
         {/* 觸控裝置把命中區撐到 44px (pointer-coarse, 與寬度無關); 視覺大小不變,
             header 本身是固定的 h-14 所以這一列高度也不受影響 */}

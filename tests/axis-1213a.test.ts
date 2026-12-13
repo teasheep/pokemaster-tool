@@ -58,14 +58,19 @@ describe("道館戰的影片分數是「分」(sim 7elx), 傷害挑戰 / 激鬥�
 describe("手機的排軸頁不畫站名列 (gym 12/13: 站名不帶資訊, 出招列表每多 1.5 招都看得到)", () => {
   it("只在 < sm (底部分頁列還在的寬度), 靠頁面上的標記; 離開那一頁站名列自己回來", () => {
     expect(read("src/components/site-header.tsx")).toContain("<header data-site-header");
-    expect(read("src/app/globals.css")).toMatch(/@media \(width < 40rem\) \{\s*body:has\(\[data-hide-site-header\]\) \[data-site-header\] \{ display: none; \}/);
+    expect(read("src/app/globals.css")).toMatch(/@media \(width < 40rem\) \{\s*body:has\(\[data-hide-site-header\]\) \[data-site-header\]:not\(\[data-guest\]\) \{ display: none; \}/);
   });
   it("標記只給已登入的 (訪客照舊有站名列 = 登入鈕的保底入口); loading 也放, 不然載入完整頁往上跳", () => {
     const ed = read("src/components/axis/editor/axis-editor.tsx");
     expect(ed).toContain("{loggedIn && <span data-hide-site-header hidden />}");
-    expect(read("src/app/axes/[id]/loading.tsx")).toContain("<span data-hide-site-header hidden />");
+    const loading = read("src/app/axes/[id]/loading.tsx");
+    expect(loading).toContain("<span data-hide-site-header hidden />");
     // 少了站名列 (57px) 的高度
     expect(ed).toContain('loggedIn ? "h-[calc(100dvh-4rem-env(safe-area-inset-bottom))]" : "h-[calc(100dvh-7.5rem-env(safe-area-inset-bottom))]"');
+    // loading 不知道是不是訪客、照樣放標記 → 訪客的站名列靠 data-guest 不藏 (少了它, 訪客的骨架沒有站名列, 內容一到整頁往下 57px; mango 12/13)
+    expect(read("src/components/site-header.tsx")).toContain('<header data-site-header data-guest={user ? undefined : ""}');
+    // 骨架的訪客版跟著真頁面的高度走
+    expect(loading).toContain('h: "max-sm:[body:has([data-site-header][data-guest])_&]:h-[calc(100dvh-7.5rem-env(safe-area-inset-bottom))]"');
   });
   it("關卡那一行: 左邊「‹」回排軸工具, 右邊是同一個頭像選單 (compact), 兩個都只在手機", () => {
     const ed = read("src/components/axis/editor/axis-editor.tsx");

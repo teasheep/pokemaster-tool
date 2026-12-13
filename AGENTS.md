@@ -301,6 +301,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   頁面放 `data-hide-site-header` 標記 (已登入才放; `loading.tsx` 也放), globals.css 用 `body:has(...)` 藏 `[data-site-header]` —— 離開那一頁標記跟著卸載, 站名列自己回來, 不用狀態。
   關卡那一行左邊「‹」回 `/axes` (線上導覽列還沒有排軸入口), 右邊是**同一個** `UserMenu` (`compact`, 頭像 28px), 兩個都 `sm:hidden`; 桌機 / 平板 / 其他頁不動, 底部分頁列照留。
   **訪客照舊有站名列** —— 那是登入鈕的保底入口 (AGENTS 登入那一條)。少了 57px, 手機的高度是 `100dvh-4rem` (訪客 `-7.5rem`)。
+  ⚠ `loading.tsx` 不知道是不是訪客、照樣放標記, 所以 SiteHeader 沒登入時帶 `data-guest`, globals.css 那條是 `[data-site-header]:not([data-guest])` ——
+  訪客的站名列從頭到尾不藏 (少了它, 訪客的骨架那一刻沒有站名列, 內容一到整頁往下 57px)。骨架裡訪客才有的差別 (高度 `-7.5rem` / 作者列 / 唯讀出招鍵)
+  也靠 `body:has([data-site-header][data-guest])` 切 (`loading.tsx` 的 `GUEST`)。
   **手機對手狀態多時列表不會被擠掉** (12/13 gym: ea061b12 第 13 招那一刻每隻 7-9 個狀態 = 三排, 出招列表只剩 4px): 出招列表最少 `9rem` (欄名 + 3 招);
   對手的狀態照舊全攤開, 有一隻一排放不下就三隻一起縮一階 (`FOE_S` 17 → `FOE_S_DENSE` 14, 照那一欄實際寬度算); 還是放不下 = 排軸那一塊整塊捲 (`max-lg:overflow-y-auto`), 出招鍵 `sticky bottom-0`。
   ⚠ 放不下時**預設停在最底下** (`pinBottom`): 黏底的出招鍵會蓋住列表下半, 停在頂端 = 新按的招看不到; 往上滑過就不再自動往下, 滑回底部才又黏住。桌機不動 (`lg:overflow-hidden`)。
