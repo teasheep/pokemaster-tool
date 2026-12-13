@@ -430,16 +430,19 @@ export function AxisEditor({
             │                               │ 出招鍵 (三對並排)  │
             └───────────────────────────────┴────────────────────┘
           桌機一律到畫面底, 不設高度上限 —— 原本 max-h 64rem, 高的螢幕 (1440p) 下面空一塊 207px + 頁尾 (12/12 使用者:「底部的空間我覺得蠻大的 … 空著一塊bottom不知道是什麼意思」)
+          而且是**剛好**到底 (12/13 使用者:「layout為什麼不到底 看起來很奇怪」): 原本離視窗底差 11px (手機反而壓到底部分頁列 5px), 底下還有頁尾可以捲 →
+            高度 = 視窗 − 上面那一段 (站名列 57 + 頁面上留白 24 − 12; 手機站名列收起來 = 16 − 4) − 底部分頁列 (手機 57 + 安全區), 頁尾不畫 (globals.css 的 data-hide-site-footer), 頁面下留白拿掉 (page.tsx)
           DOM 順序 = 手機的順序; 桌機只靠 grid 的位置排, 兩邊同一份元件 */}
       <section
         ref={shellRef}
         onScroll={onShellScroll}
         aria-label="排軸"
-        className={cn("axis-ui -mt-1 flex min-h-[30rem]", loggedIn ? "h-[calc(100dvh-4rem-env(safe-area-inset-bottom))]" : "h-[calc(100dvh-7.5rem-env(safe-area-inset-bottom))]", " flex-col overflow-y-auto sm:-mt-3 lg:overflow-hidden sm:h-[calc(100dvh-5.5rem)] lg:grid lg:h-[calc(100dvh-5rem)] lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-rows-[auto_auto_minmax(0,1fr)_auto] xl:grid-cols-[30rem_minmax(0,1fr)]")}
+        className={cn("axis-ui -mt-1 flex min-h-[30rem]", loggedIn ? "h-[calc(100dvh-4.25rem-1px-env(safe-area-inset-bottom))]" : "h-[calc(100dvh-7.75rem-2px-env(safe-area-inset-bottom))]", " flex-col overflow-y-auto sm:-mt-3 lg:overflow-hidden sm:h-[calc(100dvh-4.25rem-1px)] lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-rows-[auto_auto_minmax(0,1fr)_auto] xl:grid-cols-[30rem_minmax(0,1fr)]")}
       >
         <div className="flex shrink-0 flex-col lg:col-span-2 lg:row-start-1">
         {/* 手機不畫站名列 (globals.css); 訪客照舊有 (登入鈕的保底入口) */}
         {loggedIn && <span data-hide-site-header hidden />}
+        <span data-hide-site-footer hidden />
         <StageHero
           hero={hero}
           // 手機: 站名列收起來了 (globals.css 的 data-hide-site-header) → 「‹」回排軸工具 + 右邊的頭像選單; 訪客照舊有站名列 (登入鈕的保底入口)
@@ -594,7 +597,7 @@ export function AxisEditor({
         </div>
 
         {/* 出招鍵 (桌機: 右邊最下面) */}
-        <div className="shrink-0 border-t border-(--ax-line) px-1 pb-2 max-lg:sticky max-lg:bottom-0 max-lg:z-20 max-lg:bg-background lg:col-start-2 lg:row-start-4 lg:border-l lg:pb-1 lg:pl-6 lg:pr-0">
+        <div className="shrink-0 border-t border-(--ax-line) px-1 pb-2 max-lg:sticky max-lg:bottom-0 max-lg:z-20 max-lg:bg-background lg:col-start-2 lg:row-start-4 lg:border-l lg:pb-3 lg:pl-6 lg:pr-0">
           <BattlePad
             doc={doc}
             pairs={pairsOk ? calc.pairs : []}
@@ -792,7 +795,7 @@ function TeamShare({ team, catalogById, pairs, result, onOpenPair }: {
 function AxisFootnotes({ note, loginHref, className }: { note: string | null | undefined; loginHref: string | null; className?: string }) {
   if (!note && !loginHref) return null;
   return (
-    <div className={cn("mt-4 space-y-4", className)}>
+    <div className={cn("mt-4 space-y-4 pb-6", className)}>
       {note && <p className="whitespace-pre-wrap rounded-xl border bg-card px-3 py-2 text-sm">{note}</p>}
       {loginHref && (
         <p className="px-1 text-center text-sm text-(--ax-sub)">

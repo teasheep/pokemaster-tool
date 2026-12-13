@@ -31,7 +31,8 @@ import { REPO_URL } from "@/lib/site";
  */
 export function SiteFooter() {
   return (
-    <footer className="mt-10 pb-8 text-center text-xs text-muted-foreground">
+    // data-site-footer: 排軸頁 (/axes/[id]) 不畫頁尾 —— 那一頁剛好一個螢幕高, 規則在 globals.css
+    <footer data-site-footer className="mt-10 pb-8 text-center text-xs text-muted-foreground">
       <ShellRow>
         {/* 大師球接縫 = 這一頁的收尾線。
             線往兩端淡出 —— 收在球身上, 而不是撞到左右留白的邊界斷掉。

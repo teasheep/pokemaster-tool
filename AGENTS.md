@@ -297,10 +297,14 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   `tests/axis-no-explainers.test.ts` 擋。
   **桌機一律到畫面底, 不設高度上限** (12/12 使用者:「底部的空間我覺得蠻大的 … 空著一塊bottom不知道是什麼意思」):
   原本 `lg:max-h-[64rem]`, 1440p 的螢幕下面空 207px 還看得到頁尾; 出招列表那一欄一路捲到底。
+  **而且剛好到底、整頁不能捲** (12/13 使用者:「layout為什麼不到底 看起來很奇怪」): 原本離視窗底差 11px (手機反而壓進底部分頁列 5px), 底下還有頁尾 ——
+  捲一下整塊就往上跑。現在高度 = 視窗 − 上面那一段 (站名列 57 + 頁面上留白 24 − 12 = 69px; 手機站名列收起來 = 12px) − 底部分頁列 (手機 57px + 安全區);
+  這一頁**不畫頁尾** (排軸頁與 loading.tsx 放 `data-hide-site-footer`, globals.css 藏 `[data-site-footer]`), PageShell 下面不留白 (`pb-0`)。
+  1460×940 / 1440×900 / 1920×1080 / 1024×768 / 390 / 360 量過: scrollHeight = 視窗高。別人的軸的備註 / 訪客的「登入後複製一份」(`AxisFootnotes`) 照舊在下面, 有的話才捲得動。
   **手機 (< sm) 的排軸頁不畫站名列** (12/13 gym 判斷, 使用者交給 gym:「把頭像選單再縮小呢 變成一個按鈕之類的」): 站名在這一頁不帶資訊, 出招列表每多 1.5 招都看得到。
   頁面放 `data-hide-site-header` 標記 (已登入才放; `loading.tsx` 也放), globals.css 用 `body:has(...)` 藏 `[data-site-header]` —— 離開那一頁標記跟著卸載, 站名列自己回來, 不用狀態。
   關卡那一行左邊「‹」回 `/axes` (線上導覽列還沒有排軸入口), 右邊是**同一個** `UserMenu` (`compact`, 頭像 28px), 兩個都 `sm:hidden`; 桌機 / 平板 / 其他頁不動, 底部分頁列照留。
-  **訪客照舊有站名列** —— 那是登入鈕的保底入口 (AGENTS 登入那一條)。少了 57px, 手機的高度是 `100dvh-4rem` (訪客 `-7.5rem`)。
+  **訪客照舊有站名列** —— 那是登入鈕的保底入口 (AGENTS 登入那一條)。少了 57px, 手機的高度是 `100dvh-4.25rem-1px` (訪客 `-7.75rem-2px`; 都再扣安全區)。
   ⚠ `loading.tsx` 不知道是不是訪客、照樣放標記, 所以 SiteHeader 沒登入時帶 `data-guest`, globals.css 那條是 `[data-site-header]:not([data-guest])` ——
   訪客的站名列從頭到尾不藏 (少了它, 訪客的骨架那一刻沒有站名列, 內容一到整頁往下 57px)。骨架裡訪客才有的差別 (高度 `-7.5rem` / 作者列 / 唯讀出招鍵)
   也靠 `body:has([data-site-header][data-guest])` 切 (`loading.tsx` 的 `GUEST`)。

@@ -65,12 +65,24 @@ describe("手機的排軸頁不畫站名列 (gym 12/13: 站名不帶資訊, 出�
     expect(ed).toContain("{loggedIn && <span data-hide-site-header hidden />}");
     const loading = read("src/app/axes/[id]/loading.tsx");
     expect(loading).toContain("<span data-hide-site-header hidden />");
-    // 少了站名列 (57px) 的高度
-    expect(ed).toContain('loggedIn ? "h-[calc(100dvh-4rem-env(safe-area-inset-bottom))]" : "h-[calc(100dvh-7.5rem-env(safe-area-inset-bottom))]"');
+    // 少了站名列 (57px) 的高度; 剛好收到底部分頁列上緣 (12/13 使用者「layout為什麼不到底」: 上面 12px + 分頁列 57px)
+    expect(ed).toContain('loggedIn ? "h-[calc(100dvh-4.25rem-1px-env(safe-area-inset-bottom))]" : "h-[calc(100dvh-7.75rem-2px-env(safe-area-inset-bottom))]"');
     // loading 不知道是不是訪客、照樣放標記 → 訪客的站名列靠 data-guest 不藏 (少了它, 訪客的骨架沒有站名列, 內容一到整頁往下 57px; mango 12/13)
     expect(read("src/components/site-header.tsx")).toContain('<header data-site-header data-guest={user ? undefined : ""}');
     // 骨架的訪客版跟著真頁面的高度走
-    expect(loading).toContain('h: "max-sm:[body:has([data-site-header][data-guest])_&]:h-[calc(100dvh-7.5rem-env(safe-area-inset-bottom))]"');
+    expect(loading).toContain('h: "max-sm:[body:has([data-site-header][data-guest])_&]:h-[calc(100dvh-7.75rem-2px-env(safe-area-inset-bottom))]"');
+  });
+  it("剛好到底、整頁不能捲 (12/13 使用者:「layout為什麼不到底 看起來很奇怪」): 桌機 = 視窗 − 69px, 不畫頁尾, 下面不留白", () => {
+    const ed = read("src/components/axis/editor/axis-editor.tsx");
+    const loading = read("src/app/axes/[id]/loading.tsx");
+    for (const src of [ed, loading]) {
+      expect(src).toContain("sm:h-[calc(100dvh-4.25rem-1px)]");
+      expect(src).not.toContain("lg:h-[calc(100dvh");
+      expect(src).toContain("<span data-hide-site-footer hidden />");
+    }
+    expect(read("src/components/site-footer.tsx")).toContain("<footer data-site-footer");
+    expect(read("src/app/globals.css")).toContain("body:has([data-hide-site-footer]) [data-site-footer] { display: none; }");
+    for (const src of [read("src/app/axes/[id]/page.tsx"), loading]) expect(src).toContain('<PageShell width="wide" className="pb-0 sm:pb-0">');
   });
   it("關卡那一行: 左邊「‹」回排軸工具, 右邊是同一個頭像選單 (compact), 兩個都只在手機", () => {
     const ed = read("src/components/axis/editor/axis-editor.tsx");

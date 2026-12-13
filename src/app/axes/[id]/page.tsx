@@ -61,7 +61,8 @@ export default async function AxisPage({ params }: { params: Promise<{ id: strin
 
   return (
     <main className="flex-1">
-      <PageShell width="wide">
+      {/* 下面不留白: 排軸那一塊剛好收到視窗底 (axis-editor.tsx) */}
+      <PageShell width="wide" className="pb-0 sm:pb-0">
         <AxisEditor
           row={row}
           stageLabel={defaultTitle(st)}
