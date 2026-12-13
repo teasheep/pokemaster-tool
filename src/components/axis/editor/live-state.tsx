@@ -11,7 +11,7 @@
 //     EX 版沒有自己的圖 → 一般版 + 右上角「EX」; 還是沒有圖的 (薄霧場地 / 傷害場地 / 倒下…) = 一樣大的灰色方塊 + 一個字, 全名在 title 與桌機左欄
 //   畫法照遊戲的戰鬥畫面 (2026-12-11 使用者:「圖示的數字 大小 邊距 呈現位置 … 細細雕琢 真的很醜」; 對照 poma-sim icons.mjs 檔頭量好的畫面規則):
 //     一排固定 4 格、位置不動; 超過 4 個就換行, 全部攤開 (同日使用者:「不要用輪播的 就兩三行全部顯示出來」), 不要「+N」也不要輪播
-//     數字 = 白字 + 升橘 / 降藍描邊, 在圖的右下角 (「>」下次… 在右上方); 到頂 (能力 6 / 抵抗 3 / 要害 3) = 我方金字、對手青字
+//     數字 = 白字 + 升橘 / 降藍描邊, 一律在圖的右下角 (「>」下次… 的層數也是; 12/13 使用者:「統一一下」); 到頂 (能力 6 / 抵抗 3 / 要害 3) = 我方金字、對手青字
 //     尺寸全部是 size 的比例 —— 要調大小只改 size, 不要在個別地方寫死 px
 //   對照的 key 是引擎的名字 (sim fxName; windows 與 avail.state 共用), 鬥陣是「<地區>鬥陣 <物理|特殊|防禦>」
 //   對手頭上一排圖 (FoeRow) / 我方在出招鍵那一對的頭像底下 (AllyStatus); 全名在每一顆的 title
@@ -25,7 +25,7 @@ import type { SyncPairType } from "@/lib/supabase/types";
 import { cn } from "@/lib/utils";
 import { wanRange } from "./format";
 import { idOfType } from "../team/team-state";
-import { battleIconSrc, iconFileOf, iconOf, statusIconOf, TOP_NUM, type StatusIcon } from "@/lib/axis/status-icons";
+import { battleIconSrc, iconFileOf, iconOf, statusIconOf, LAYER_NUM, type StatusIcon } from "@/lib/axis/status-icons";
 
 export type { StatusIcon };
 export { iconOf };
@@ -38,8 +38,6 @@ export type StatusItem = {
   n?: number;
   /** 到頂的值 (能力 6 / 抵抗 3 / 要害 3): 到了換成金字 / 青字 */
   cap?: number;
-  /** 數字在右上方 (「>」下次招式威力增強那一類, 遊戲的畫法) */
-  numTop?: boolean;
   /** 滑過去多看到的 (還剩多久) */
   title?: string;
 };
@@ -76,15 +74,14 @@ const signed = (n: number) => (n > 0 ? `+${n}` : `−${-n}`);
 
 function named(name: string, key: string, n?: number, title?: string): StatusItem {
   const icon = statusIconOf(name);
-  const top = icon.kind === "img" && TOP_NUM.has(iconFileOf(name) ?? "");
+  const layer = icon.kind === "img" && LAYER_NUM.has(iconFileOf(name) ?? "");
   // 「>」那一類 1 層也寫 (遊戲就是這樣); 其他的 (異常 / 場地…) 只有疊了好幾層才寫
-  const num = top ? n || 1 : n && n > 1 ? n : undefined;
+  const num = layer ? n || 1 : n && n > 1 ? n : undefined;
   return {
     key,
     name: n && n > 1 ? `${name}×${n}` : name,
     icon,
     ...(num ? { n: num } : {}),
-    ...(top ? { numTop: true } : {}),
     ...(title ? { title } : {}),
   };
 }
@@ -231,7 +228,7 @@ export function liveStateAt(
   return { t, field, side, foes, foeHp, allies, allyHp, detailed: !!st };
 }
 
-/** 一顆狀態圖 (照遊戲): 圖 + 數字 (能力 / 抵抗 / 要害 = 右下角; 「>」下次… = 右上方) + EX 版的「EX」
+/** 一顆狀態圖 (照遊戲): 圖 + 右下角的數字 (能力 / 抵抗 / 要害 / 「>」下次… 的層數) + EX 版的「EX」
  *  比例是對著遊戲截圖量的 (圖 : 數字 ≈ 2 : 1, 數字往右下凸出圖外一點點)
  *  尺寸 = CSS 變數 --s (所有東西都是 calc(var(--s) × 比例)): 給了 size 就用 size; 沒給 = 吃外層 StatusSlots 設的 (手機 / 桌機可以不一樣大) */
 export function StatusBadge({ it, size, plain = false }: { it: StatusItem; size?: number; /** 不畫數字 (旁邊已經寫了全名) */ plain?: boolean }) {
@@ -255,7 +252,7 @@ export function StatusBadge({ it, size, plain = false }: { it: StatusItem; size?
         </span>
       )}
       {it.icon.ex && <ExMark />}
-      {!plain && it.n != null && it.n !== 0 && <Num n={it.n} cap={it.cap} top={it.numTop} />}
+      {!plain && it.n != null && it.n !== 0 && <Num n={it.n} cap={it.cap} />}
     </span>
   );
 }
@@ -272,22 +269,18 @@ function ExMark() {
   );
 }
 
-/** 數字: 白字 + 升橘 / 降藍描邊; 到頂 = 升金字 / 降青字; 「>」那一類在右上方、深色描邊 (遊戲的畫法) */
-function Num({ n, cap, top }: { n: number; cap?: number; top?: boolean }) {
+/** 數字 (右下角): 白字 + 升橘 / 降藍描邊; 到頂 = 升金字 / 降青字
+ *  「>」下次… 的層數原本照遊戲在右上方、深色描邊 —— 12/13 使用者:「狀態有些數字在右下有些在右上 統一一下」→ 全部右下、同一套 */
+function Num({ n, cap }: { n: number; cap?: number }) {
   const v = Math.abs(n);
   const maxed = cap != null && v >= cap;
-  const stroke = top ? "#2f3b57" : n < 0 ? "#2f55a4" : "#bb5d1b";
+  const stroke = n < 0 ? "#2f55a4" : "#bb5d1b";
   const fill = maxed ? (n < 0 ? "#a5f0ff" : "#ffd53d") : "#fff";
   return (
     <span
       aria-hidden
-      className={cn(
-        "pointer-events-none absolute font-black tabular-nums leading-none tracking-tighter [paint-order:stroke_fill]",
-        top
-          ? "-top-[calc(var(--s)*0.26)] -right-[calc(var(--s)*0.06)] text-[max(8px,calc(var(--s)*0.47))]"
-          : "-bottom-[calc(var(--s)*0.12)] -right-[calc(var(--s)*0.16)] text-[max(8px,calc(var(--s)*0.52))]",
-      )}
-      style={{ color: fill, WebkitTextStroke: `max(2.5px, calc(var(--s) * ${top ? 0.15 : 0.17})) ${stroke}` }}
+      className="pointer-events-none absolute -bottom-[calc(var(--s)*0.12)] -right-[calc(var(--s)*0.16)] text-[max(8px,calc(var(--s)*0.52))] font-black tabular-nums leading-none tracking-tighter [paint-order:stroke_fill]"
+      style={{ color: fill, WebkitTextStroke: `max(2.5px, calc(var(--s) * 0.17)) ${stroke}` }}
     >
       {v}
     </span>
@@ -295,7 +288,7 @@ function Num({ n, cap, top }: { n: number; cap?: number; top?: boolean }) {
 }
 
 /** 狀態圖: 照順序排, 一排放幾個看寬度 (auto-fill), 多的往下換行 —— 全部攤開 (2026-12-11 使用者:「不要用輪播的 就兩三行全部顯示出來」)
- *  格寬 = 1.3 × 圖: 數字凸出圖外的那一點剛好落在格子的空隙裡; 行距留給右下 / 右上的數字
+ *  格寬 = 1.3 × 圖: 數字凸出圖外的那一點剛好落在格子的空隙裡; 行距留給右下的數字與右上的「EX」
  *  size = 手機, sizeLg = 桌機 (lg 以上); reserve = 沒有狀態也留一排的高度 (高度不跟著每一招跳) */
 export function StatusSlots({ items, size = 18, sizeLg, reserve = false, className }: { items: StatusItem[]; size?: number; sizeLg?: number; reserve?: boolean; className?: string }) {
   if (!items.length && !reserve) return null;

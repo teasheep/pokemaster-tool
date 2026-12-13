@@ -678,8 +678,8 @@ function drawPairCard(ctx: CanvasRenderingContext2D, img: Img, p: PairView, x: n
   ctx.restore();
 }
 
-/** 一顆狀態圖 (照遊戲, live-state.tsx 的 StatusBadge): 圖 + 右下角 (「>」那一類在右上方) 的數字 + EX 版的「EX」 */
-function drawStatus(ctx: CanvasRenderingContext2D, img: Img, it: { icon: StatusIcon; n?: number; cap?: number; numTop?: boolean }, x: number, y: number, s: number) {
+/** 一顆狀態圖 (照遊戲, live-state.tsx 的 StatusBadge): 圖 + 右下角的數字 (「>」那一類也是, 12/13 統一) + EX 版的「EX」 */
+function drawStatus(ctx: CanvasRenderingContext2D, img: Img, it: { icon: StatusIcon; n?: number; cap?: number }, x: number, y: number, s: number) {
   if (it.icon.kind === "img") {
     if (!drawImg(ctx, img, it.icon.src, x, y, s, s)) {
       roundRect(ctx, x, y, s, s, s * 0.28);
@@ -708,14 +708,13 @@ function drawStatus(ctx: CanvasRenderingContext2D, img: Img, it: { icon: StatusI
   if (it.n != null && it.n !== 0) {
     const v = Math.abs(it.n);
     const maxed = it.cap != null && v >= it.cap;
-    const top = !!it.numTop;
-    const fs = Math.max(8, s * (top ? 0.47 : 0.52));
+    const fs = Math.max(8, s * 0.52);
     ctx.font = font(fs, 900);
     ctx.textAlign = "right";
-    const nx = x + s + s * (top ? 0.06 : 0.16);
-    const ny = top ? y - s * 0.26 + fs / 2 : y + s + s * 0.12 - fs / 2;
-    ctx.lineWidth = Math.max(2.5, s * (top ? 0.15 : 0.17));
-    ctx.strokeStyle = top ? "#2f3b57" : it.n < 0 ? "#2f55a4" : "#bb5d1b";
+    const nx = x + s + s * 0.16;
+    const ny = y + s + s * 0.12 - fs / 2;
+    ctx.lineWidth = Math.max(2.5, s * 0.17);
+    ctx.strokeStyle = it.n < 0 ? "#2f55a4" : "#bb5d1b";
     ctx.strokeText(String(v), nx, ny);
     ctx.fillStyle = maxed ? (it.n < 0 ? "#a5f0ff" : "#ffd53d") : "#fff";
     ctx.fillText(String(v), nx, ny);

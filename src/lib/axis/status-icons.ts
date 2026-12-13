@@ -47,8 +47,8 @@ const REGION: Record<string, string> = {
 const CIRCLE_KIND: Record<string, string> = { 物理: "physical", 特殊: "special", 防禦: "defensive" };
 /** 還沒有遊戲圖的: 方塊上的一個字; 沒列到的取第一個字 */
 export const SHORT_OF: Record<string, string> = { 薄霧場地: "霧", 下雪: "雪", 傷害場地: "傷", 倒下: "倒" };
-/** 層數寫在右上方、1 層也寫的 (「>」那一類) */
-export const TOP_NUM = new Set(["boost_physical", "boost_special", "boost_sync"]);
+/** 1 層也寫數字的 (「>」那一類); 數字跟其他狀態一樣在右下角 (12/13 使用者:「狀態有些數字在右下有些在右上 統一一下」) */
+export const LAYER_NUM = new Set(["boost_physical", "boost_special", "boost_sync"]);
 
 /** 「EX 大地領域」→ { ex: true, base: "大地領域" }; 「天氣：晴天」→ base「晴天」 */
 export function splitStatusName(name: string): { ex: boolean; base: string } {
