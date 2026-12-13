@@ -81,3 +81,12 @@ describe("極巨 / 太晶招在那一對的欄裡置中 (12/13 使用者「極�
     expect(read("src/components/axis/editor/battle-pad.tsx")).toContain('<div className="flex flex-wrap justify-center gap-1">');
   });
 });
+
+describe("挑拍組的屬性一排 / 搜尋框 = 共用的 filters.tsx (mango 9nys; 跟首頁篩選同一份長相)", () => {
+  it("不再自己刻一份", () => {
+    const pick = read("src/components/axis/team/pick-pair.tsx");
+    expect(pick).toContain('<TypeCountRow className="-mx-4 px-4" value={type} onChange={setType} counts={perType} unit="對" mark={weakType} />');
+    expect(pick).toMatch(/<SearchBox\s+className="flex-1"/);
+    expect(pick).not.toMatch(/<input|typeIconUrl/);
+  });
+});

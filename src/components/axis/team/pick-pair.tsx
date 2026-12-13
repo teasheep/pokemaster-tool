@@ -13,11 +13,11 @@
 //   - 屬性那一排每一顆底下寫「這個屬性有幾對」(照目前的體系 / 只看我有的算), 一眼看得出往哪一層找; 選中的那一顆是墨色
 //   - 卡片分兩段: 我有的 (寶數高的先) / 其他 —— 段頭一行小字 + 細線, 跟 pomadb 的表頭一樣只是分層, 不是說明
 import { useMemo, useRef, useState } from "react";
-import { Search, X } from "lucide-react";
+import { X } from "lucide-react";
 
 import { Sk } from "@/components/skeletons";
 import { cardImageUrl, SyncPairCard } from "@/components/sync-pair-card";
-import { ALL_TYPES, ROLE_LABELS, roleAssetToRole, TYPE_LABELS, typeIconUrl } from "@/data/sync-pairs";
+import { ROLE_LABELS, roleAssetToRole } from "@/data/sync-pairs";
 import type { AxisPair } from "@/lib/axis/doc";
 import { pairHaystack } from "@/lib/pairs/filter";
 import { pairComparator, pairName } from "@/lib/pairs/name";
@@ -25,6 +25,7 @@ import type { ClientPairRecord } from "@/lib/pairs/types";
 import type { SyncPairRole, SyncPairType } from "@/lib/supabase/types";
 import { cn } from "@/lib/utils";
 import { AxisDialog } from "../dialog";
+import { SearchBox, TypeCountRow } from "../filters";
 import { chip } from "../ui";
 import { useFullCatalog, useMyGrades } from "./data";
 
@@ -197,68 +198,24 @@ function Picker({
       {/* 2. 篩選 */}
       <div className="space-y-2 border-t border-(--ax-line) pt-3">
         <div className="flex items-center gap-2">
-          <label className="relative flex-1">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-(--ax-sub)" />
-            <input
-              value={query}
-              onChange={(e) => {
-                // 打名字 = 找特定那一對: 屬性的篩選 (預設是弱點) 一起放掉, 不然「小光」在地面那一頁找不到 —— 要的話再點回去
-                if (!query && e.target.value) setType("all");
-                setQuery(e.target.value);
-              }}
-              placeholder="訓練家或寶可夢"
-              className="h-9 w-full rounded-lg bg-(--ax-fill-2) pl-8 pr-8 text-sm outline-none transition-shadow duration-150 placeholder:text-(--ax-faint) focus:shadow-[0_0_0_1.5px_var(--foreground)]"
-            />
-            {query && (
-              <button type="button" onClick={() => setQuery("")} aria-label="清掉" className="absolute right-1.5 top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded-full text-(--ax-sub) hover:bg-(--ax-fill-3)">
-                <X className="size-3.5" />
-              </button>
-            )}
-          </label>
+          <SearchBox
+            className="flex-1"
+            value={query}
+            onChange={(v) => {
+              // 打名字 = 找特定那一對: 屬性的篩選 (預設是弱點) 一起放掉, 不然「小光」在地面那一頁找不到 —— 要的話再點回去
+              if (!query && v) setType("all");
+              setQuery(v);
+            }}
+            placeholder="訓練家或寶可夢"
+          />
           {grades && grades.size > 0 && (
-            <button type="button" className={cn(chip(mine), "h-9 shrink-0 px-3")} aria-pressed={mine} onClick={() => setMine((m) => !m)}>
+            <button type="button" className={cn(chip(mine), "h-9 shrink-0 px-3 pointer-coarse:h-11")} aria-pressed={mine} onClick={() => setMine((m) => !m)}>
               只看我有的
             </button>
           )}
         </div>
-        {/* 屬性: 一排圖 + 底下這個屬性有幾對 (手機橫捲); 弱點那一顆右上角一個點; 0 對的淡掉 */}
-        <div className="scroll-fade-x -mx-4 overflow-x-auto px-4">
-          <div className="flex w-max gap-0.5 sm:w-auto sm:flex-wrap">
-            <button
-              type="button"
-              onClick={() => setType("all")}
-              aria-pressed={type === "all"}
-              className={cn("flex h-11 shrink-0 flex-col items-center justify-center rounded-xl px-2.5 text-xs leading-none transition-colors duration-150", type === "all" ? "bg-foreground font-medium text-background" : "text-(--ax-sub) hover:bg-(--ax-fill-2)")}
-            >
-              全部
-              <span className="mt-1 text-[10px] tabular-nums opacity-70">{perType.get("all") ?? 0}</span>
-            </button>
-            {ALL_TYPES.map((t) => {
-              const n = perType.get(t) ?? 0;
-              const on = type === t;
-              return (
-                <button
-                  key={t}
-                  type="button"
-                  onClick={() => setType(t)}
-                  title={`${TYPE_LABELS[t]} · ${n} 對`}
-                  aria-label={`${TYPE_LABELS[t]} ${n} 對`}
-                  aria-pressed={on}
-                  className={cn(
-                    "group/type relative flex h-11 w-9 shrink-0 flex-col items-center justify-center rounded-xl transition-[background-color,opacity] duration-150",
-                    on ? "bg-foreground text-background" : "hover:bg-(--ax-fill-2)",
-                    !on && !n && "opacity-35",
-                  )}
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={typeIconUrl(t)} alt="" draggable={false} className={cn("size-5 transition-[filter,opacity] duration-150", !on && "opacity-70 grayscale-[0.6] group-hover/type:opacity-100 group-hover/type:grayscale-0")} />
-                  <span className={cn("mt-1 text-[10px] leading-none tabular-nums", on ? "font-medium" : "text-(--ax-sub)")}>{n}</span>
-                  {t === weakType && <span className={cn("absolute right-1 top-1 size-1.5 rounded-full", on ? "bg-background" : "bg-foreground")} aria-hidden />}
-                </button>
-              );
-            })}
-          </div>
-        </div>
+        {/* 屬性: 一排圖 + 底下這個屬性有幾對 (手機橫捲); 弱點那一顆右上角一個點; 0 對的淡掉 —— 跟首頁的篩選同一份 (filters.tsx) */}
+        <TypeCountRow className="-mx-4 px-4" value={type} onChange={setType} counts={perType} unit="對" mark={weakType} />
         <div className="scroll-fade-x -mx-4 flex gap-1 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
           {ROLES.map((r) => (
             <button key={r} type="button" aria-pressed={role === r} onClick={() => setRole((x) => (x === r ? null : r))} className={cn(chip(role === r), "shrink-0 pl-1.5")}>
