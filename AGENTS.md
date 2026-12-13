@@ -282,6 +282,13 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - **沒有「館主」, 只有 管理員/成員/顧問** (0041): 建館的人就是管理員 (`create_gym` RPC),
   管理員可互相升降、也可把自己移除, 但**最後一位管理員動不了** (DB trigger `LAST_ADMIN`;
   整館刪除的 cascade 例外)。gyms.owner_id 已刪, 權限判定一律走 role。
+- **道館改名只有一個入口: 道館導覽列館名旁的鉛筆** (`gyms/[id]/gym-switcher.tsx`, 2026-12-13 使用者:
+  「我的道館工具好像沒有可以更改道館名稱的地方」): 只有**這一館**的管理員看得到 (RLS `gyms_update_admin`;
+  0005 的 `gyms_protect_owner` 在 0041 已拆, 不會擋)。就地改, Enter / 離開存、Esc 取消、空白不送。
+  名稱規則 `lib/gym/gym-name.ts` (trim 後 1–50 字 = 0005 的 check, 建館輸入框同一個數字)。
+  寫入一定帶 `.select()` 看回傳列數 —— RLS 擋下的 update **不報錯, 只回 0 列**, 不看的話會 toast「已改名」。
+  `tests/gym-rename.test.ts` 釘住鉛筆只給管理員 / 長度三邊一致 / 全站只有這裡寫 gyms;
+  端對端 `npm run qa:rename` (隔離帳號 + 隔離道館, 跑完刪; **不要拿真實道館試**)。
 - **名字跟人走**: 遊戲名/社群名是個人資料 (profiles, 個人設定編輯), 不因道館而異 →
   加入道館**只填邀請碼** (`join_gym(p_code)`), 建館填館名 + 建館碼 (見下一條)。
   「同暱稱認領名單」已移除 (暱稱可重複, 不能當身分; 帳號識別一律 email = auth 帳號)。
