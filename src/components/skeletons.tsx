@@ -5,15 +5,20 @@
 //
 // ── 尺寸來源 (每個數字都對著實際檔案量過; 那邊改版面, 這裡要跟著改) ──
 //   卡片 96×96、卡格 w-24 ........ components/sync-pair-card.tsx `dim = { sm: 96 }`
+//     卡片是 inline-block (坐在基線上, 底下多一截字型下緣: 16px 字 7px / text-sm 5px) —— 骨架卡也是,
+//     而且要放在跟真卡一樣的字級裡 (例: 道館成員頁的 TabsContent 是 text-sm)
 //   卡名 h-[2.5em] @10px、卡間 gap-2.5、屬性段 space-y-7
 //                                .. components/gym/pair-type-grid.tsx
 //   持有率長條 h-1 + 數字列 ...... app/gyms/[id]/pairs/pairs-client.tsx CoverageBar
-//   PageHeading mb-5 / h1 text-xl sm:text-2xl (28→32px)
+//   PageHeading mb-5 / h1 text-xl sm:text-2xl (28→32px), 動作鈕 size="sm" = h-7
 //                                .. components/page-shell.tsx
 //   成員頭像 md = 44px (h-11) .... components/gym/member-card.tsx SIZES
-//   子分頁一列 px-4 py-2 text-sm . app/pairs/pairs-hub.tsx、gyms/[id]/pairs/pairs-client.tsx
-//   搜尋 w-56 / 排序 w-[118px] / 高度 h-8
-//                                .. components/pair-filter-bar.tsx + ui/input.tsx, ui/select.tsx
+//   名冊一列 min-h-14 + 透明外框 = 58px .. app/gyms/[id]/members/members-client.tsx Roster
+//   分頁 + 藥丸 (ScopeRowSkeleton) 桌機 39 / 手機 103
+//                                .. app/pairs/pairs-hub.tsx、gyms/[id]/members/members-client.tsx PairsPanel
+//   搜尋 w-56 / 排序 w-[118px] / 高度 h-8 (觸控 44px)、列間 space-y-2.5、「顯示」h-9
+//                                .. components/pair-filter-bar.tsx + ui/input.tsx, ui/select.tsx,
+//                                   components/gym/card-info-select.tsx
 //   Button 預設 h-8、sm = h-7 .... components/ui/button.tsx
 //   道館 tabs px-3 py-2 text-sm .. app/gyms/[id]/gym-tabs.tsx
 //   賽事卡 px-4 py-3 + 關卡格 .... app/gyms/[id]/battles-index-client.tsx
@@ -55,16 +60,20 @@ export function PageHeadingSkeleton({
 }: {
   /** 標題寬度的 Tailwind class (依真實標題字數挑, 例 "w-32") */
   width?: string;
-  /** 右側動作鈕顆數 */
-  actions?: number;
+  /**
+   * 右側動作鈕: 顆數 (一律 size="sm" = h-7), 或每一顆自己的尺寸 class (例 /pairs 的「分享」是預設尺寸 h-8)。
+   * 高度要照真的鈕 —— 手機上標題只有 28px, 動作鈕比它高就是整列跟著長高。
+   */
+  actions?: number | string[];
 }) {
+  const list = typeof actions === "number" ? range(actions).map(() => "h-7 w-24") : actions;
   return (
     <div className="mb-3 flex flex-wrap items-end justify-between gap-2 sm:mb-5">
       <Sk className={cn("h-7 sm:h-8", width)} />
-      {actions > 0 ? (
+      {list.length > 0 ? (
         <div className="flex items-center gap-2">
-          {range(actions).map((i) => (
-            <Sk key={i} className="h-8 w-24" delay={wave(i)} />
+          {list.map((c, i) => (
+            <Sk key={i} className={c} delay={wave(i)} />
           ))}
         </div>
       ) : null}
@@ -72,32 +81,55 @@ export function PageHeadingSkeleton({
   );
 }
 
-/** 頁內子分頁列 (道館拍組 / 所有遊戲拍組 那一排) */
-export function SubTabsSkeleton({ count = 2 }: { count?: number }) {
+/**
+ * 「看哪一批 + 看多少」那一列 (道館拍組 / 所有遊戲拍組 + 顯示全部 / 只看持有的):
+ * /pairs 的 pairs-hub.tsx 與道館成員頁的 PairsPanel 是同一份 class, 骨架也只有這一份。
+ * 手機: 兩個分頁各 44px + 底線 (45) → 間距 8 → 藥丸 50 (外框 + p-0.5 + 44); 桌機同一列 39 (分頁 38 + 底線)。
+ */
+export function ScopeRowSkeleton({ pill = true }: { pill?: boolean }) {
   return (
-    <div className="flex gap-1 border-b">
-      {range(count).map((i) => (
-        // 觸控裝置上真的分頁是 44px (pointer-coarse:min-h-11), 骨架要跟上
-        <div key={i} className="flex items-center px-4 py-2 pointer-coarse:min-h-11">
-          <Sk className="h-5 w-20" delay={wave(i)} />
+    <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3 sm:border-b">
+      <div className="flex gap-1 border-b sm:border-b-0">
+        {["w-14", "w-20"].map((w, i) => (
+          <div
+            key={i}
+            className="inline-flex min-h-11 flex-1 items-center justify-center border-b-2 border-transparent px-2 sm:min-h-0 sm:flex-none sm:px-4 sm:py-2"
+          >
+            <Sk className={cn("h-5", w)} delay={wave(i)} />
+          </div>
+        ))}
+      </div>
+      {pill ? (
+        <div className="flex rounded-full border p-0.5 sm:mb-1 sm:ml-auto">
+          {["w-12", "w-14"].map((w, i) => (
+            <div
+              key={i}
+              className="flex min-h-11 flex-1 items-center justify-center rounded-full px-2.5 py-1 sm:min-h-0 sm:flex-none"
+            >
+              <Sk className={cn("h-4", w)} delay={wave(i + 2)} />
+            </div>
+          ))}
         </div>
-      ))}
+      ) : null}
     </div>
   );
 }
 
 /**
- * 共用篩選列 (PairFilterBar 收合狀態): 搜尋 + 排序 + 篩選鈕。
+ * 共用篩選列 (PairFilterBar 收合狀態): 搜尋 + 排序 + 篩選鈕 (+ 卡牆的「顯示」h-9, show)。
  * 手機多一條常駐的屬性 chips 橫捲列 (pair-filter-bar.tsx 的 sm:hidden 那段),
  * 而且控制項在觸控裝置是 44px 不是 32px — 少畫這兩者, 卡牆會在資料到位時被往下推。
+ * 列與列的間距是 space-y-2.5, 跟真的一樣。
  */
-export function FilterBarSkeleton() {
+export function FilterBarSkeleton({ show = false }: { show?: boolean }) {
   return (
-    <div className="space-y-2">
+    <div className="space-y-2.5">
       <div className="flex flex-wrap items-center gap-2">
         <Sk className="h-8 w-56 pointer-coarse:h-11 max-sm:w-full" />
         <Sk className="h-8 w-[118px] pointer-coarse:h-11" delay={100} />
         <Sk className="h-8 w-20 pointer-coarse:h-11" delay={200} />
+        {/* components/gym/card-info-select.tsx: size="sm" 但 h-9 (觸控不加高, 只有命中區) */}
+        {show ? <Sk className="h-9 w-[4.5rem]" delay={300} /> : null}
       </div>
       {/* 手機常駐屬性列 (單列橫捲, 不換行) */}
       <div className="flex gap-1.5 overflow-hidden pb-1 sm:hidden" aria-hidden>
@@ -140,7 +172,10 @@ export function PairWallSkeleton({
               const d = wave(s * cards + i);
               return (
                 <div key={i} className="w-[24%] max-w-24 sm:w-24">
-                  <Sk className="aspect-square w-full rounded-xl" delay={d} />
+                  {/* inline-block 跟真卡一樣 (SyncPairCard 外層是 inline-block 的 button / div):
+                      卡片坐在行框的基線上, 底下多一截字型的下緣 (16px 字 ≈ 7px、text-sm ≈ 5px)。
+                      畫成 block 的話每一列矮那一截, 一面牆十幾列就差上百 px。 */}
+                  <Sk className="inline-block aspect-square w-full rounded-xl" delay={d} />
                   {/* 卡名**固定兩行高**但只畫一條灰條 —— 高度要與真卡一致 (h-[2.5em] @10px = 25px)
                       才不會重排, 但畫兩條會讓整面牆看起來像一堆條碼 (使用者說「很怪」的就是這個)。 */}
                   <div className="mt-0.5 h-[2.5em] w-full pt-1 text-[10px]">
@@ -162,17 +197,27 @@ export function PairWallSkeleton({
   );
 }
 
-/** 成員名冊 (MemberCard 一列 = 44px 頭像 + 兩行文字) */
-export function MemberRosterSkeleton({ rows = 8 }: { rows?: number }) {
+/**
+ * 成員名冊 (members-client.tsx 的 Roster): 最上面「全館拍組」「比較」兩列 (圓圈圖示 + 一行字),
+ * 下面每位成員一列 (44px 頭像 + 名字 + 「N 天前更新」)。一列 = min-h-14 + 透明外框 = 58px。
+ */
+export function MemberRosterSkeleton({ rows = 12 }: { rows?: number }) {
   return (
     <div className="space-y-0.5">
-      {range(rows).map((i) => (
-        <div key={i} className="flex items-center gap-2.5 px-2 py-1.5">
+      {range(rows + 2).map((i) => (
+        <div
+          key={i}
+          className="flex min-h-14 items-center gap-2.5 rounded-lg border border-transparent px-2 py-1.5"
+        >
           <Sk className="h-11 w-11 shrink-0 rounded-full" delay={wave(i)} />
-          <div className="min-w-0 flex-1 space-y-1">
-            <Sk className="h-3.5 w-28" delay={wave(i)} />
-            <Sk className="h-2.5 w-20" delay={wave(i) + 50} />
-          </div>
+          {i < 2 ? (
+            <Sk className="h-4 w-16" delay={wave(i)} />
+          ) : (
+            <div className="min-w-0 flex-1 space-y-1.5">
+              <Sk className="h-3.5 w-28" delay={wave(i)} />
+              <Sk className="h-2.5 w-16" delay={wave(i) + 50} />
+            </div>
+          )}
         </div>
       ))}
     </div>
