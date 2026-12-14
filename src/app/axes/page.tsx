@@ -5,6 +5,7 @@ import { AxesHome } from "@/components/axis/home/axes-home";
 import { parseAxesFilter } from "@/components/axis/home/filter";
 import { loadAxesHome } from "@/components/axis/home/load-home";
 import { PageHeading, PageShell } from "@/components/page-shell";
+import { decodeImport } from "@/lib/axis/import-link";
 import { NOINDEX } from "@/lib/site";
 import { getSessionUser } from "@/lib/supabase/server";
 
@@ -17,17 +18,18 @@ export const dynamic = "force-dynamic";
  *   新增 = 選好關卡 → 建一份只有自己看得到的軸 → 進 /axes/<id> (gym 的排軸頁)
  *   ?new=1 = 選關卡側板開著; ?demo=1 (只有本機 next dev) = 我的軸 / 道館的軸換成假資料看版面
  *   篩選 (2026-12-13): ?mode= 種類 / type= 弱點屬性 / period= 期別 / stage= 第幾關 / q= 搜尋 (home/filter.ts; 沒選的不寫)
+ *   ?import=<…> = 一份軸整份在網址裡 (MCP 給 AI 的「在排軸工具打開」, lib/axis/import-link.ts): 問一次「建立」才存成自己的軸
  */
 export default async function AxesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ new?: string; demo?: string; mode?: string; type?: string; period?: string; stage?: string; q?: string }>;
+  searchParams: Promise<{ new?: string; demo?: string; mode?: string; type?: string; period?: string; stage?: string; q?: string; import?: string }>;
 }) {
-  const user = await getSessionUser();
-  if (!user) redirect("/login?redirect=/axes");
-  const sp = await searchParams;
+  const [user, sp] = await Promise.all([getSessionUser(), searchParams]);
+  // 沒登入: 帶著那一份軸去登入, 回來照樣問要不要建立
+  if (!user) redirect(`/login?redirect=${encodeURIComponent(sp.import ? `/axes?import=${sp.import}` : "/axes")}`);
   const demo = process.env.NODE_ENV !== "production" && sp.demo === "1";
-  const data = await loadAxesHome(user.id, { demo });
+  const data = await loadAxesHome(user.id, { demo, importDoc: await decodeImport(sp.import) });
   return (
     <main className="flex-1">
       <PageShell width="wide">

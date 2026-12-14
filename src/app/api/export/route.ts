@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
-import { createClient } from "@supabase/supabase-js";
 
 import { roleAssetToRole } from "@/data/sync-pairs";
 import { isActiveMember } from "@/lib/gym/membership";
 import { battleStatusFromDates } from "@/lib/gym/types";
 import { loadPairsById } from "@/lib/pairs/loader";
 import type { Database } from "@/lib/supabase/types";
+import { keyOwner, readKeys, serviceDb } from "@/lib/export-key";
 
 export const dynamic = "force-dynamic";
 
@@ -27,27 +27,7 @@ type BattleLogRow = Pick<
  * 不含 email、auth uid、邀請碼。
  */
 
-/**
- * 取金鑰: 標頭優先, 網址參數次之。
- * 為什麼要有標頭這條 — 網址裡的 query 會進 Cloudflare 存取記錄、瀏覽器歷史,
- * 以及使用者把網址貼給 AI 工具的那段對話; 標頭這三個地方都不會留。
- * 為什麼 ?key= 不能拔 — 這是既有對外功能, 使用者可能早就把網址存在別的工具裡了。
- */
-/**
- * 金鑰候選, 依偏好排序。**回傳陣列而不是單一值**是刻意的:
- * 標頭若無條件優先, 一個「本來會成功」的舊 ?key= 網址, 只要客戶端自己帶了不相干的
- * Authorization (代理伺服器、瀏覽器擴充、公司網路都可能加) 就會從 200 變 403,
- * 而且錯誤訊息還會指向使用者的金鑰。改成兩個都試, 標頭先。
- */
-function readKeys(req: Request): string[] {
-  const out: string[] = [];
-  const bearer = /^Bearer\s+(\S+)\s*$/i.exec(req.headers.get("authorization") ?? "")?.[1];
-  if (bearer) out.push(bearer);
-  const url = new URL(req.url);
-  const fromQuery = (url.searchParams.get("key") ?? url.searchParams.get("token"))?.trim();
-  if (fromQuery && fromQuery !== bearer) out.push(fromQuery);
-  return out;
-}
+// 金鑰的讀法 (標頭 / ?key=) 與查是誰: lib/export-key.ts (/api/mcp 共用同一把)
 
 export async function GET(req: Request) {
   const keys = readKeys(req);
@@ -58,24 +38,11 @@ export async function GET(req: Request) {
     );
   }
 
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!supabaseUrl || !serviceKey) {
+  const db = serviceDb();
+  if (!db) {
     return NextResponse.json({ error: "伺服器未設定" }, { status: 500 });
   }
-  // service role: 金鑰本身就是授權憑證, 查到誰就只輸出「那個人看得到的」
-  const db = createClient<Database>(supabaseUrl, serviceKey, { auth: { persistSession: false } });
-
-  // 依序試候選 (通常只有一個; 兩個都給時標頭先)。第一個查得到人的就是它。
-  let owner: { id: string; display_name: string | null } | null = null;
-  for (const candidate of keys) {
-    const { data } = await db
-      .from("profiles")
-      .select("id, display_name")
-      .eq("export_token", candidate)
-      .maybeSingle();
-    if (data) { owner = data; break; }
-  }
+  const owner = await keyOwner(db, keys);
   if (!owner) return NextResponse.json({ error: "key 無效" }, { status: 403 });
 
   // 這支走 service role (金鑰本身就是授權憑證) → **RLS 不會幫忙擋**, 待確認的成員

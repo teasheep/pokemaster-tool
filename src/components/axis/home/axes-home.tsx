@@ -7,12 +7,13 @@
 //   影片軸沒有 id: 點了 = 複製一份變成自己的 (docFromVideo, forkedFrom = v:<id>, 影片連結跟著帶) → /axes/<id>
 //   寫入一律走 lib/axis/rows.ts (gym 的), 不另寫查詢
 //   2026-12-13 使用者:「排軸工具進去的地方要做篩選」→ 最上面一條篩選 (axes-filter-bar.tsx / filter.ts), 三塊吃同一組; 篩選進網址
+//   ?import=<…> (MCP 給 AI 的「在排軸工具打開」, lib/axis/import-link.ts): 跳一個「建立」→ createAxis (只有自己看得到) → /axes/<id>; 取消 = 只拿掉網址那一段
 import { startTransition, useDeferredValue, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
 
-import { docFromVideo, emptyDoc } from "@/lib/axis/doc";
+import { docFromVideo, emptyDoc, type AxisDoc } from "@/lib/axis/doc";
 import type { VideoAxis } from "@/lib/axis/engine-types";
 import { createAxis, deleteAxis, updateAxis } from "@/lib/axis/rows";
 import { pairName } from "@/lib/pairs/name";
@@ -20,12 +21,13 @@ import type { ClientPairRecord } from "@/lib/pairs/types";
 import { createClient } from "@/lib/supabase/client";
 import { useUrlState } from "@/lib/use-url-state";
 
+import { AxisDialog } from "../dialog";
 import { StagePickerPanel, type PickedStage } from "../stage-picker";
 import { AxisRow } from "./axis-card";
 import { AxesFilterBar } from "./axes-filter-bar";
 import type { AxisCardData } from "./card-data";
 import { axesFacets, cardText, EMPTY_AXES_FILTER, filterAxes, hasAxesFilter, serializeAxesFilter, type AxesFilter } from "./filter";
-import type { TrainerNames } from "./stage-text";
+import { defaultTitle, type TrainerNames } from "./stage-text";
 
 export type AxesHomeProps = {
   mine: AxisCardData[];
@@ -40,6 +42,8 @@ export type AxesHomeProps = {
   initialFilter?: AxesFilter;
   /** 本機看版面用的假資料: 新增 / 複製 / 改名 / 刪除都不寫資料庫 */
   demo?: boolean;
+  /** 網址帶進來的一份軸 (?import=, load-home.ts 解好、照我的軸那一列畫) */
+  imported?: { card: AxisCardData; doc: AxisDoc } | null;
 };
 
 const errText = (err: unknown) => String((err as Error)?.message ?? err);
@@ -47,8 +51,10 @@ const errText = (err: unknown) => String((err as Error)?.message ?? err);
 /** 這個分頁看過的清單 (bfcacheId): 再看到同一個 = 按上一頁 / 下一頁回來的 */
 const seenLists = new Set<string>();
 
-export function AxesHome({ mine: serverMine, shared, videos, catalog, trainerNames, hasGym, initialNew, initialFilter = EMPTY_AXES_FILTER, demo }: AxesHomeProps) {
+export function AxesHome({ mine: serverMine, shared, videos, catalog, trainerNames, hasGym, initialNew, initialFilter = EMPTY_AXES_FILTER, demo, imported = null }: AxesHomeProps) {
   const [pickerOpen, setPickerOpen] = useState(initialNew);
+  const [importOpen, setImportOpen] = useState(!!imported);
+  const [importing, startImport] = useTransition();
   const [filter, setFilter] = useState(initialFilter);
   // 搜尋打字時網址晚一點才寫 (每寫一次 Next 就重算一次路由狀態); 其他篩選點了就寫
   const [urlQ, setUrlQ] = useState(initialFilter.q);
@@ -101,8 +107,9 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, trainerNam
    *  先把 ?new=1 拿掉 —— 從排軸頁按上一頁回來是清單, 不是又開著的選關卡側板 (篩選留著, 回來還是篩過的那一份) */
   const open = (id: string) => {
     const sp = new URLSearchParams(window.location.search);
-    if (sp.has("new")) {
+    if (sp.has("new") || sp.has("import")) {
       sp.delete("new");
+      sp.delete("import");
       const qs = sp.toString();
       window.history.replaceState(null, "", qs ? `${window.location.pathname}?${qs}` : window.location.pathname);
     }
@@ -119,6 +126,30 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, trainerNam
     } catch (err) {
       toast.error("建立失敗", { description: errText(err) });
     }
+  };
+
+  /** 網址帶進來的那一份: 建立 = 存成自己的軸 (只有自己看得到) 再進排軸頁; 取消 = 拿掉網址那一段 (重新整理不會再問) */
+  const dropImport = () => {
+    setImportOpen(false);
+    const sp = new URLSearchParams(window.location.search);
+    if (!sp.has("import")) return;
+    sp.delete("import");
+    const qs = sp.toString();
+    window.history.replaceState(null, "", qs ? `${window.location.pathname}?${qs}` : window.location.pathname);
+  };
+  const onImport = () => {
+    if (!imported || importing) return;
+    startImport(async () => {
+      if (demo) {
+        toast(defaultTitle(imported.card.label), { description: `${imported.doc.team.length} 對 · ${imported.doc.script.length} 招` });
+        return;
+      }
+      try {
+        open(await createAxis(supabase, imported.doc, { title: defaultTitle(imported.card.label) }));
+      } catch (err) {
+        toast.error("建立失敗", { description: errText(err) });
+      }
+    });
   };
 
   // 影片軸: 清單只帶卡片要的東西, 複製時才去拿那一份的完整內容 (/api/axis/videos 有 5 分鐘快取)
@@ -234,6 +265,27 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, trainerNam
       </Section>
 
       <StagePickerPanel open={pickerOpen} onClose={() => setPickerOpen(false)} onPick={onPick} trainerNames={trainerNames} />
+
+      {imported && (
+        <AxisDialog open={importOpen} onOpenChange={(o) => (o ? setImportOpen(true) : dropImport())} title="建立這份軸">
+          <List>
+            <AxisRow card={imported.card} byId={byId} />
+          </List>
+          <div className="mt-4 flex justify-end gap-2">
+            <button type="button" onClick={dropImport} disabled={importing} className="h-9 rounded-full px-4 text-sm text-(--ax-sub) transition-colors hover:bg-(--ax-fill) disabled:opacity-50">
+              取消
+            </button>
+            <button
+              type="button"
+              onClick={onImport}
+              disabled={importing}
+              className="h-9 rounded-full bg-foreground px-4 text-sm font-medium text-background transition-[opacity,scale] duration-150 hover:opacity-90 active:scale-95 disabled:opacity-60"
+            >
+              建立
+            </button>
+          </div>
+        </AxisDialog>
+      )}
     </div>
   );
 }

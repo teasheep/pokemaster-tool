@@ -17,6 +17,8 @@ const PUBLIC_ROUTES = [
   "/pairs",
   "/welcome",
   "/api/export",
+  // 排軸工具的 MCP (給 AI 用): 跟 /api/export 一樣用「資料連線」的個人金鑰自己授權 (app/api/mcp/route.ts)
+  "/api/mcp",
   // 法遵頁。**一定要公開** —— Google OAuth 審核會去打這兩個網址, 被登入牆擋住就過不了
   // (審核端沒有 session, 看到的會是 /login)。內容本來也就是公開文件。
   "/privacy",

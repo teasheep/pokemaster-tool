@@ -62,6 +62,8 @@ const TABS = [
   { id: "chat", label: "貼給 AI" },
   { id: "code", label: "Claude Code" },
   { id: "desktop", label: "Claude Desktop" },
+  // 排軸工具的 MCP (/api/mcp, 2026-12-14 從 sim 搬進來): 同一把金鑰, 讓自己的 AI 查關卡 / 招式、跑一份軸
+  { id: "axes", label: "排軸 MCP" },
 ] as const;
 
 export function ConnectClient({
@@ -100,6 +102,12 @@ export function ConnectClient({
       `curl -sH "Authorization: Bearer ${key ?? ""}" ${endpoint}`,
       `# Windows PowerShell:`,
       `curl.exe -sH "Authorization: Bearer ${key ?? ""}" ${endpoint}`,
+    ].join("\n"),
+    // Claude Code 帶得了標頭; claude.ai / Claude Desktop 的自訂連接器只填得了網址 → ?key=
+    axes: [
+      `claude mcp add --transport http pm-gym-axes ${origin}/api/mcp --header "Authorization: Bearer ${key ?? ""}"`,
+      `# claude.ai / Claude Desktop 自訂連接器的網址:`,
+      `${origin}/api/mcp?key=${key ?? ""}`,
     ].join("\n"),
     desktop: JSON.stringify(
       { mcpServers: { "pm-gym": { command: "npx", args: ["-y", "mcp-server-fetch"] } } },

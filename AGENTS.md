@@ -114,6 +114,14 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   ⚠ **引擎不在這個 repo** (這是公開 repo; 引擎在 poma-sim, 不開源): 一律經過 `lib/axis/engine.ts` ——
   線上走同帳號 Worker 的 service binding `ENGINE`, 本機開發打 sim 的本機 wrangler (`ENGINE_DEV_URL`, 預設 8795)。
   前端只打 `/api/axis/<op>`, 不要直接打引擎; 白名單外的東西 (推薦 / 計算佇列 / 機率樹…) 不接。
+  **給 AI 用的 MCP = `/api/mcp`** (2026-12-14 sim 網站要停, MCP 從 sim 搬進來; 使用者:「線上的人不行 除非線上的人用 mcp 然後用他們自己的 AI 去跑排軸」「不想要多開一個 UI 類似的 sim」):
+  工具與協定在 `lib/axis/mcp.ts` (不可以標 use client), **只有五支、全部唯讀**: list_events / get_stage / search_pairs / get_pair_moves / simulate。
+  **sim 的 get_plan (推薦隊伍的打法) 不搬, get_stage 不帶推薦隊伍** —— 同一條「我們算好的不准出現」(測試擋)。simulate 走排軸頁同一支 `runDoc` (裝備 = 弱點屬性 ★3 三件、機率過半), AI 算出來的分數 = 排軸頁打開看到的。
+  授權 = 「資料連線」那把個人金鑰 (`lib/export-key.ts`, 讀法跟 /api/export 共用; Bearer 或 ?key=), 在 PUBLIC_ROUTES 自己擋 (沒金鑰 401 / 錯的 403);
+  每把金鑰一分鐘 120 次、跑軸 40 次 (isolate 裡計數, 擋迴圈狂打, 不是計費)。接法在「資料連線」頁的「排軸 MCP」分頁 (Claude Code 帶標頭、claude.ai / Desktop 連接器用 ?key=)。
+  回傳的 `open_url` = `/axes?import=<整份軸>` (`lib/axis/import-link.ts`, deflate-raw + base64url, 上限 8000 字; 讀回來一律過 normalizeDoc):
+  首頁跳一個「建立」才存成自己的軸 (只有自己看得到), 取消只拿掉網址那一段 —— **MCP 本身不寫任何東西**, 不要長出「AI 直接存軸」的工具 (那把是唯讀金鑰)。
+  `tests/axis-mcp.test.ts`; 本機端對端 = QA 帳號的金鑰打 localhost:3030 (`node C:/code/team/axis-tool/mcp-probe.mjs <qa.json>`, qa.json 由 `scripts/dev/axis-qa-cookie.node.mjs` 寫)。
   `lib/axis/doc.ts` 與 `lib/axis/engine-types.ts` **不可以標 "use client"** (server 端也 import)。
   排軸頁 (`/axes/[id]`, `components/axis/editor/`) **照遊戲的戰鬥畫面** (2026-12-10 使用者重做:「手機板想要直接比照遊戲介面 下面三支拍組 然後按技能
   然後就會把軸打出來」「是不是沒有一定需要時間軸 因為只要套用就好」; 12/11:「寫軸的人要像遊戲一樣點點點 然後軸就寫好了」):
