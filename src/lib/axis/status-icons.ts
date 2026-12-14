@@ -29,7 +29,7 @@ export const ICON_OF: Record<string, string> = {
   // 特殊狀態
   下次效果絕佳威力提升: "special_super_effective_up_next",
   下次必中要害: "special_sure_crit_next", 下次必定擊中要害: "special_sure_crit_next", 下次必中: "special_sure_hit_next",
-  下次計量槽消耗0: "special_free_move_next", 挺住: "special_endure", 挺住後重振旗鼓: "special_endure_restore",
+  下次計量槽消耗0: "special_free_move_next", 下次傷害防禦: "special_damage_guard_next", 挺住: "special_endure", 挺住後重振旗鼓: "special_endure_restore",
   禁止替換: "special_no_switch", 無法閃避: "special_must_hit", 異常狀態妨害賦予無效: "special_damage_guard_next",
   // 我方場地
   計量槽加速: "gauge_accel", 物理減傷: "reduce_physical", 特殊減傷: "reduce_special",
