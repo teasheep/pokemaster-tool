@@ -96,11 +96,20 @@ async function heroOf(dcId: string, stage: number, sf: EngineStages | null): Pro
   const first = find({});
   if (!first.s) return fallback;
   const names: TrainerNames = {};
-  if (first.s.trainer) {
-    const votes = new Map<string, number>();
-    for (const r of await loadPairsForClient().catch(() => [])) if (r.trainerId === first.s.trainer && r.trainerNameZh) votes.set(r.trainerNameZh, (votes.get(r.trainerNameZh) ?? 0) + 1);
-    const best = [...votes.entries()].sort((a, b) => b[1] - a[1] || a[0].length - b[0].length)[0];
-    if (best) names[first.s.trainer] = best[0];
+  // 頭目 + 每一隻對手的訓練家 (對手那一排寫「訓練家 & 寶可夢」, 12/14 使用者:「文字部分一律是拍組的完整名稱」)
+  const actors = new Set([first.s.trainer, ...first.s.foeActors.map((a) => a.trainer)].filter((x): x is string => !!x));
+  if (actors.size) {
+    const votes = new Map<string, Map<string, number>>();
+    for (const r of await loadPairsForClient().catch(() => [])) {
+      if (!r.trainerId || !actors.has(r.trainerId) || !r.trainerNameZh) continue;
+      const m = votes.get(r.trainerId) ?? new Map<string, number>();
+      m.set(r.trainerNameZh, (m.get(r.trainerNameZh) ?? 0) + 1);
+      votes.set(r.trainerId, m);
+    }
+    for (const [id, m] of votes) {
+      const best = [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].length - b[0].length)[0];
+      if (best) names[id] = best[0];
+    }
   }
   const { p, s } = find(names);
   if (!p || !s) return fallback;
@@ -110,5 +119,7 @@ async function heroOf(dcId: string, stage: number, sf: EngineStages | null): Pro
     : mode === "dc" ? `傷害挑戰 · ${shortDate(p.start, year)}–${shortDate(p.end, year)}`
     : ["激鬥訓練", p.title !== "激鬥訓練" ? p.title : shortDate(p.start, year), p.stages.length > 1 ? `第 ${s.no} 關` : null].filter(Boolean).join(" · ");
   const boss = s.boss || s.foes[0] || "";
-  return { data: { sub, boss: boss ? `VS ${boss}` : st.modeLabel, weakId: s.weakId, art: s.trainer && names[s.trainer] ? s.trainer : null, foes: s.foes }, names };
+  return { data: { sub, boss: boss ? `VS ${boss}` : st.modeLabel, weakId: s.weakId, art: s.trainer && names[s.trainer] ? s.trainer : null, foes: s.foes,
+    // 立繪只給圖鑑裡有的訓練家 (NPC 沒有圖, 不畫就不會多一個 404); 寶可夢的圖畫面上載不到就藏
+    foeFaces: s.foeActors.map((a) => ({ trainer: a.trainer && names[a.trainer] ? a.trainer : null, monster: a.monster, trainerName: a.trainer ? names[a.trainer] ?? null : null })) }, names };
 }

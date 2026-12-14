@@ -29,10 +29,11 @@ describe("送不送影片的敵方出招", () => {
     expect("carry" in body).toBe(false);
   });
   it("畫面上的「敵方照影片」與能不能改敵方出招都吃同一支", () => {
-    const hero = readFileSync("src/components/axis/editor/stage-hero.tsx", "utf8");
+    // 2026-12-13 起「敵方照影片」在最下面的資訊卡 (axis-info.tsx), 由 axis-editor 算好傳進去
+    const editor = readFileSync("src/components/axis/editor/axis-editor.tsx", "utf8");
     const list = readFileSync("src/components/axis/editor/axis-list.tsx", "utf8");
-    expect(hero).toMatch(/followsVideoEnemy\(doc\) \?/);
+    expect(editor).toMatch(/videoEnemy: followsVideoEnemy\(doc\)/);
     expect(list).toMatch(/editable=\{editable && !followsVideoEnemy\(doc\)\}/);
-    expect(hero + list).not.toMatch(/doc\.enemy\?\.length/);
+    expect(editor + list).not.toMatch(/doc\.enemy\?\.length/);
   });
 });

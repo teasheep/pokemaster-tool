@@ -7,8 +7,10 @@
 //   能量 / 點到的那一格 / 按鈕黏在上面 (sticky): 盤在手機上比 bottom sheet 還高, 點下面的格子時才看得到說明與「點不了」的原因
 //   modal 裡 (sticky="dialog", 2026-12-11): 點到的那一格改成黏在 modal 最下面、點了才出現 —— 上面保留空位的話沒點的時候是一大塊空白 (截圖抓到);
 //     放在盤的後面所以出現的時候盤不會往下跳; 能量那一行的右邊可以塞別的按鈕 (aside = 「預設」)
+//   12/14 使用者:「石盤的UI可以好看一點嗎?」→ 照遊戲的盤: 格子之間留縫、點亮的格子之間 (含中心) 一段金色的路 (點的順序 / 連到哪一眼看得到),
+//     亮的格子 = 種類色 + 上亮下深一層光 + 外面一圈淡光; 沒亮 = 深底 + 種類色的框; 寶數不夠 = 虛線框; 能量下面一條細的量條
 //   學院拍組: 整盤 0 能量 (花寶珠, 上限是推測 → 不擋), 上面改寫「點了 N 格」; 盤大很多, 觸控裝置上格子至少 ~0.6 倍大 (橫捲, 一開始置中)
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -31,8 +33,12 @@ const kindOf = (c: GridCell) => KIND[c.kind] ?? KIND.other;
 const R = 30;
 const hexPoints = (r: number) =>
   [0, 1, 2, 3, 4, 5].map((k) => `${(r * Math.cos((k * Math.PI) / 3)).toFixed(2)},${(r * Math.sin((k * Math.PI) / 3)).toFixed(2)}`).join(" ");
-const HEX = hexPoints(R * 0.93);
+const HEX = hexPoints(R * 0.86);
+const HEX_GLOW = hexPoints(R * 0.98);
+const HEX_IN = hexPoints(R * 0.74);
 const HEX_RING = hexPoints(R * 0.99);
+/** 相鄰 = 兩格中心距 √3·R (hexPos 的平頂六角); 中心 (起點) 也算一格 */
+const NEAR = Math.sqrt(3) * R * 1.15;
 
 /** 能量那一條黏住的位置 + 底色: 側板裡 (預設; 抵掉側板的 padding) / 頁面上 (排軸頁直接攤開: 黏在站上 header 下面) */
 export const GRID_STICKY = { sheet: "-top-4 bg-popover sm:-top-5", page: "top-14 bg-background", dialog: "top-0 bg-popover" } as const;
@@ -64,6 +70,19 @@ export function GridBoardView({ cells, picked, bonusLevel, cap, editable, onChan
   const bad = new Set([...probs.locked, ...probs.cut]);
   const cur = pick ? cells.find((c) => c.cellId === pick) : null;
   const atBottom = sticky === "dialog";
+  const gid = useId().replace(/[^a-zA-Z0-9]/g, "");
+  // 相鄰的每一對 (含中心 "")
+  const links = useMemo(() => {
+    const at = [{ id: "", px: 0, py: 0 }, ...cells.map((c) => ({ id: c.cellId, ...hexPos(c, R) }))];
+    const out: { a: string; b: string; x1: number; y1: number; x2: number; y2: number }[] = [];
+    for (let i = 0; i < at.length; i++)
+      for (let j = i + 1; j < at.length; j++) {
+        const A = at[i], B = at[j];
+        if (Math.hypot(A.px - B.px, A.py - B.py) < NEAR) out.push({ a: A.id, b: B.id, x1: A.px, y1: A.py, x2: B.px, y2: B.py });
+      }
+    return out;
+  }, [cells]);
+  const isOn = (id: string) => id === "" || lit.has(id);
 
   const pts = [{ px: 0, py: 0 }, ...cells.map((c) => hexPos(c, R))];
   const minX = Math.min(...pts.map((p) => p.px)) - R, maxX = Math.max(...pts.map((p) => p.px)) + R;
@@ -127,6 +146,11 @@ export function GridBoardView({ cells, picked, bonusLevel, cap, editable, onChan
             </button>
           ) : null}
         </div>
+        {!academy && cap > 0 ? (
+          <div className="h-1 overflow-hidden rounded-full bg-(--ax-fill-3)" aria-hidden>
+            <div className={cn("h-full rounded-full transition-[width] duration-300", used > cap ? "bg-destructive" : "bg-(--ax-sync)")} style={{ width: `${Math.min(100, (used / cap) * 100)}%` }} />
+          </div>
+        ) : null}
         {/* 點到的那一格 (手機沒有 hover, 名稱與說明寫在這裡) */}
         {!atBottom && <div className={cn("min-h-[3.25rem] rounded-md px-2.5 py-1.5 text-xs", (why || cur) && "border")}>{info}</div>}
         {editable && bad.size ? (
@@ -136,12 +160,28 @@ export function GridBoardView({ cells, picked, bonusLevel, cap, editable, onChan
         ) : null}
       </div>
 
-      <div ref={scrollRef} className="scroll-fade-x overflow-x-auto overscroll-x-contain">
+      <div ref={scrollRef} className="scroll-fade-x overflow-x-auto overscroll-x-contain rounded-2xl bg-(--ax-fill) px-2 py-3">
       <svg viewBox={`${minX} ${minY} ${maxX - minX} ${maxY - minY}`} role="img" aria-label="拍檔石盤"
         className="mx-auto block h-auto w-full touch-manipulation select-none pointer-coarse:min-w-(--grid-min)"
         style={{ maxWidth: Math.round(maxX - minX), "--grid-min": `${Math.round((maxX - minX) * MIN_TOUCH_SCALE)}px` } as CSSProperties}>
+        <defs>
+          <linearGradient id={`${gid}-shine`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#fff" stopOpacity="0.38" />
+            <stop offset="0.55" stopColor="#fff" stopOpacity="0" />
+            <stop offset="1" stopColor="#000" stopOpacity="0.12" />
+          </linearGradient>
+        </defs>
+        {/* 格子之間的路: 兩邊都亮 = 金色 (從中心連出去), 其他 = 淡淡的一條 */}
+        {links.map((l) => {
+          const on = isOn(l.a) && isOn(l.b);
+          return (
+            <line key={`${l.a}~${l.b}`} x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2} strokeLinecap="round"
+              strokeWidth={on ? R * 0.3 : R * 0.12} className={on ? "stroke-(--ax-sync)" : "stroke-(--ax-line)"} style={{ pointerEvents: "none" }} />
+          );
+        })}
         {/* 中心 = 起點 (不是格子) */}
-        <circle cx={0} cy={0} r={R * 0.42} className="fill-muted-foreground/40" />
+        <circle cx={0} cy={0} r={R * 0.5} className="fill-background stroke-(--ax-sync)" strokeWidth={3} />
+        <circle cx={0} cy={0} r={R * 0.2} className="fill-(--ax-sync)" />
         {cells.map((c) => {
           const { px, py } = hexPos(c, R);
           const on = lit.has(c.cellId);
@@ -150,15 +190,28 @@ export function GridBoardView({ cells, picked, bonusLevel, cap, editable, onChan
           return (
             <g key={c.cellId} transform={`translate(${px.toFixed(2)},${py.toFixed(2)})`} onClick={() => tap(c)}
               className={cn(editable && !c.free && "cursor-pointer")} aria-label={c.name}>
-              <polygon points={HEX} fill={k.fill} fillOpacity={on ? 1 : locked ? 0.12 : 0.3}
-                stroke={k.fill} strokeOpacity={on ? 1 : 0.7} strokeWidth={on ? 0 : 1.5} />
+              {on ? (
+                <>
+                  <polygon points={HEX_GLOW} fill={k.fill} fillOpacity={0.28} />
+                  <polygon points={HEX} fill={k.fill} />
+                  <polygon points={HEX} fill={`url(#${gid}-shine)`} />
+                  <polygon points={HEX_IN} fill="none" stroke="#fff" strokeOpacity={0.35} strokeWidth={1.2} />
+                </>
+              ) : locked ? (
+                <polygon points={HEX} className="fill-background" stroke={k.fill} strokeOpacity={0.45} strokeWidth={1.5} strokeDasharray="4 3" />
+              ) : (
+                <>
+                  <polygon points={HEX} className="fill-background" />
+                  <polygon points={HEX} fill={k.fill} fillOpacity={0.16} stroke={k.fill} strokeWidth={2.5} />
+                </>
+              )}
               {bad.has(c.cellId) ? <polygon points={HEX_RING} fill="none" className="stroke-destructive" strokeWidth={3} strokeDasharray="5 3" /> : null}
               {pick === c.cellId ? <polygon points={HEX_RING} fill="none" className="stroke-foreground" strokeWidth={2.5} /> : null}
               {locked ? (
                 <text y={4.5} textAnchor="middle" fontSize={12} className="fill-muted-foreground" style={{ pointerEvents: "none" }}>寶{c.level}</text>
               ) : c.energy > 0 ? (
-                <text y={5} textAnchor="middle" fontSize={14} fontWeight={700} fill={on ? "#fff" : "currentColor"}
-                  stroke={on ? "rgba(0,0,0,.35)" : "none"} strokeWidth={2} paintOrder="stroke" style={{ pointerEvents: "none" }}>
+                <text y={5} textAnchor="middle" fontSize={14} fontWeight={700} fill={on ? "#fff" : k.fill}
+                  stroke={on ? "rgba(0,0,0,.4)" : "none"} strokeWidth={2} paintOrder="stroke" style={{ pointerEvents: "none" }}>
                   {c.energy}
                 </text>
               ) : null}

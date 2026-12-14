@@ -1,7 +1,8 @@
 // 排軸工具 (2026-12-10 使用者定案, 規格 C:\code\team\axis-tool\SPEC.md): 一份軸 = 這個檔的 AxisDoc
 //   存在 Supabase axes.doc (jsonb); 送給引擎算的內容由 toEngineBody() 轉 —— 引擎只認它自己的格式, 這份是我們的
 //   這個檔不可以標 "use client" (server 的 route handler / page.tsx 也會 import; 從 use client 的檔 import 到的是 client reference)
-import type { ChanceSet, Cmd, EnemyCmd, EnemyEdit, GearSet, GymCarry, PairGear, PairState, Span, TeamGear, VideoAxis } from "./engine-types";
+import type { ChanceSet, Cmd, EnemyCmd, EnemyEdit, FoeAdd, GearSet, GymCarry, PairGear, PairState, Span, TeamGear, VideoAxis } from "./engine-types";
+import { movedAfters, vtAfters } from "./foe-order";
 import { legacyGearSet, normalizeGearSet } from "./gear-set";
 
 /** 關卡的種類: 道館戰 / 傷害挑戰 (每週) / 激鬥訓練 / 自訂關卡 —— 由引擎的關卡代號決定, 不另外存 */
@@ -43,6 +44,8 @@ export type AxisDoc = {
   enemy?: EnemyCmd[];
   /** 使用者改過的敵方出手 (第幾隻的第幾次改成什麼 / 麻痺沒動); 跟 enemy (影片) 不會同時有 —— 有影片時以影片為準 */
   enemyEdit?: EnemyEdit[];
+  /** 使用者多加的對手行動 (AI 軸; 有影片時不送 —— 影片軸加的一動在 enemy 裡, added) */
+  foeAdds?: FoeAdd[];
   /** 敵方那一格的機率事件, 使用者改過的: "第幾隻:第幾次" (= enemyRows 的 foe / n, 跟 enemyEdit 同一套) → { Chance.id: 發不發生 } */
   foeChances?: Record<string, ChanceSet>;
   /** 第一招之前的機率事件, 使用者改過的 */
@@ -75,9 +78,20 @@ export function normalizeDoc(x: unknown): AxisDoc | null {
         .filter((c): c is Cmd => !!c && Number.isInteger(c.actor) && c.actor >= 0 && c.actor < team.length)
         .slice(0, 400)
         .map((c) => {
+          // 「照影片晚按」(waitUntil) / 「等對面出招」(waitFoe) 12/13 拿掉 (改成對手的招上下移); 線上 30 份軸沒有一份用到, 讀進來直接丟
+          if ("waitUntil" in c || "waitFoe" in c) {
+            const { waitUntil: _w, waitFoe: _f, ...rest } = c as Cmd & { waitUntil?: unknown; waitFoe?: unknown }; // eslint-disable-line @typescript-eslint/no-unused-vars
+            c = rest;
+          }
           if (c.vt !== undefined && !(typeof c.vt === "number" && c.vt >= 0 && c.vt <= 900)) {
             const { vt: _bad, ...rest } = c; // eslint-disable-line @typescript-eslint/no-unused-vars
             c = rest;
+          }
+          // vd 只留 左 / 中 / 右 的非負數字; 一個都沒有 = 整欄拿掉
+          if (c.vd !== undefined) {
+            const { vd, ...rest } = c;
+            const ok = vd && typeof vd === "object" ? Object.fromEntries(Object.entries(vd).filter(([k, v]) => ["L", "C", "R"].includes(k) && typeof v === "number" && Number.isFinite(v) && v >= 0)) : {};
+            c = Object.keys(ok).length ? { ...rest, vd: ok } : rest;
           }
           // force 只留 true / false (預設 = 沒有這一欄; 跟預設一樣的也拿掉, setForce 那邊已經不存, 這裡是保險)
           if (c.force !== undefined && (typeof c.force !== "boolean" || c.force === (c.vt != null))) {
@@ -102,6 +116,8 @@ export function normalizeDoc(x: unknown): AxisDoc | null {
       )
     : {};
   const openChances = cleanChanceSet(d.openChances);
+  const enemyEdit = Array.isArray(d.enemyEdit) ? d.enemyEdit.flatMap((e) => cleanEnemyEdit(e)).slice(0, 200) : [];
+  const foeAdds = Array.isArray(d.foeAdds) ? d.foeAdds.flatMap((e) => cleanFoeAdd(e)).slice(0, 60) : [];
   const spans = Array.isArray(d.spans) ? d.spans.filter((s): s is Span => !!s && typeof s.effect === "string" && Number.isInteger(s.from) && Number.isInteger(s.to)).slice(0, 200) : [];
   const teamGear = d.teamGear === "none" || (typeof d.teamGear === "string" && /^type(:([1-9]|1[0-8]))?$/.test(d.teamGear)) ? d.teamGear : undefined;
   // 裝備: 新的 gearSet 優先; 沒有就從舊的 (每一對各自一套 / 整隊字串) 轉; 都沒有 = 預設
@@ -110,14 +126,40 @@ export function normalizeDoc(x: unknown): AxisDoc | null {
     v: 1, dcId: d.dcId, stage: d.stage!, team: team.map((p) => ({ id: String(p.id), state: p.state ?? null, ...(p.potential !== undefined ? { potential: p.potential } : {}), grid: Array.isArray(p.grid) ? p.grid.map(String) : null })),
     orders: Array.isArray(d.orders) && d.orders.length === team.length ? d.orders.map(Number) : [], ...(gearSet ? { gearSet } : {}), script, spans,
     ...(d.carry !== undefined ? { carry: d.carry } : {}), ...(d.cheer ? { cheer: true } : {}),
-    ...(Array.isArray(d.enemy) && d.enemy.length ? { enemy: d.enemy.filter((e): e is EnemyCmd => !!e && Number.isFinite(e.t) && Number.isInteger(e.foe)).slice(0, 300) } : {}),
-    ...(Array.isArray(d.enemyEdit) && d.enemyEdit.length
-      ? { enemyEdit: d.enemyEdit.filter((e): e is EnemyEdit => !!e && Number.isInteger(e.foe) && Number.isInteger(e.n) && e.n >= 0 && ("moveId" in e ? Number.isInteger(e.moveId) : "skip" in e && (e.skip === "para" || e.skip === "flinch"))).slice(0, 200) }
-      : {}),
+    ...(Array.isArray(d.enemy) && d.enemy.length ? { enemy: d.enemy.filter((e): e is EnemyCmd => !!e && Number.isFinite(e.t) && Number.isInteger(e.foe)).slice(0, 300).map(cleanEnemy) } : {}),
+    ...(enemyEdit.length ? { enemyEdit } : {}),
+    ...(foeAdds.length ? { foeAdds } : {}),
     ...(Object.keys(foeChances).length ? { foeChances } : {}),
     ...(openChances ? { openChances } : {}),
     ...(typeof d.videoScore === "number" && Number.isFinite(d.videoScore) && d.videoScore > 0 ? { videoScore: Math.round(d.videoScore) } : {}),
   };
+}
+
+const isAfter = (a: unknown): a is number => Number.isInteger(a) && (a as number) >= -1 && (a as number) < 400;
+/** 影片的一動: after 只留 −1..; pinned 只留 true */
+function cleanEnemy(e: EnemyCmd): EnemyCmd {
+  const { after, pinned, ...rest } = e;
+  return { ...rest, ...(isAfter(after) ? { after } : {}), ...(pinned === true && isAfter(after) ? { pinned: true as const } : {}) };
+}
+/** 改過的一格: 招式 / 沒動 / 位置 (after) 至少一樣, 讀不懂的欄位丟掉 */
+function cleanEnemyEdit(e: unknown): EnemyEdit[] {
+  if (!e || typeof e !== "object") return [];
+  const x = e as Record<string, unknown>;
+  if (!Number.isInteger(x.foe) || !Number.isInteger(x.n) || (x.n as number) < 0) return [];
+  const out: EnemyEdit = { foe: x.foe as number, n: x.n as number };
+  if (Number.isInteger(x.moveId)) out.moveId = x.moveId as number;
+  else if (x.skip === "para" || x.skip === "flinch") out.skip = x.skip;
+  if (isAfter(x.after)) out.after = x.after;
+  if (x.remove === true) return [{ foe: out.foe, n: out.n, remove: true }];
+  return out.moveId != null || out.skip || out.after != null ? [out] : [];
+}
+/** 多加的一動: 第幾隻 / 招式 / 位置 / id 都要對 (id 照引擎的規則 [A-Za-z0-9_-]{1,40}) */
+function cleanFoeAdd(e: unknown): FoeAdd[] {
+  if (!e || typeof e !== "object") return [];
+  const x = e as Record<string, unknown>;
+  if (!Number.isInteger(x.foe) || (x.foe as number) < 0 || (x.foe as number) > 2 || !Number.isInteger(x.moveId) || !isAfter(x.after)) return [];
+  if (typeof x.id !== "string" || !/^[A-Za-z0-9_-]{1,40}$/.test(x.id)) return [];
+  return [{ foe: x.foe as number, moveId: x.moveId as number, after: x.after, id: x.id }];
 }
 
 /** 敵方出招照不照影片 —— 送不送 `enemy` 給引擎 (engine.ts toRunBody) 與畫面上「敵方照影片」用同一條
@@ -129,12 +171,12 @@ export function followsVideoEnemy(doc: Pick<AxisDoc, "enemy">): boolean {
 /** 送給引擎的敵方出招 (影片軸): 每一招都有影片秒數 (vt) 才帶 `after` = 影片上牠出手前我方已經按了幾招 − 1 (−1 = 我方還沒動)
  *  —— 引擎照順序插 (敵方那一動佔時間), 不帶就是「到時間插進去、不佔時間」, 我方的招越排越快 (sim kwp2 / 8r22, 引擎 2ed35677:
  *  jVc 最後一招影片 173.7 秒, 照時間插 126.5, 照順序 166.5)。
- *  一律照 vt 重算 (sim 直接寫進 doc 的 after 跟這條算出來的一樣); 有一招沒有 vt (自己插的 / 舊軸) = 全部不帶, 引擎照舊照時間插 */
+ *  使用者上下移過 (12/13 拿掉「時機」改成上下移, foe-order.ts) = 照存的 after; 沒移過一律照 vt 重算 (sim 寫進 doc 的 after 有一份跟 vt 推的不一樣, 不默默換);
+ *  有一招沒有 vt (自己插的 / 舊軸) 又沒移過 = 全部不帶, 引擎照舊照時間插。pinned 不送 */
 export function enemyForRun(doc: Pick<AxisDoc, "enemy" | "script">): EnemyCmd[] | undefined {
   if (!doc.enemy?.length) return undefined;
-  const vts = doc.script.map((c) => c.vt);
-  const timed = vts.length > 0 && vts.every((t) => t != null);
-  return doc.enemy.map(({ after: _drop, ...e }) => (timed ? { ...e, after: vts.filter((t) => t! < e.t).length - 1 } : e)); // eslint-disable-line @typescript-eslint/no-unused-vars
+  const after = movedAfters(doc) ?? vtAfters(doc);
+  return doc.enemy.map(({ after: _drop, pinned: _p, added: _a, ...e }, j) => (after ? { ...e, after: after[j]! } : e)); // eslint-disable-line @typescript-eslint/no-unused-vars
 }
 
 /** 這一招算不算有出手 (不管時間): 存了就照存的, 沒存 = 有影片秒數的 (影片上就是放出去了) 算 —— 12/13 使用者「秒數不要那麼相信系統 只是輔助用」 */

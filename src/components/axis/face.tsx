@@ -37,11 +37,10 @@ export const buildOf = (st: PairState | null | undefined): PairBuild | null =>
  *  星數 = 那一張官方卡面 / 左下 = 寶數六角 (sync_icon) 或超覺醒旋風 / 右上 = Lv 描邊字 / 左緣 = EX 體系 —— 位置全部照卡牆。
  *  旁邊不要再排一串練度圖 (舊的 StateIcons), 也不要右下角的圓形數字 (舊的首頁)。拍檔石盤力量圖照卡牆放在卡外 (SyncGridTag)。
  *  只認人的地方 (出招鍵 / 出招列表) 用小的 PairFace, 不疊練度 —— 「底下出招的拍組就可以是小小的」
- *  dashed = 練度還是引擎預設 (最高練度; 沒設過也沒帶入): 卡的外圈一圈虛線 */
-export function PairCard({ rec, build, dashed = false, eager = false, className }: {
+ *  (12/12 起「練度還是引擎預設」= 卡外一圈虛線; 12/14 使用者「拍組選了以後虛線就可以拿掉」→ 拿掉) */
+export function PairCard({ rec, build, eager = false, className }: {
   rec: ClientPairRecord | undefined;
   build: PairBuild | null;
-  dashed?: boolean;
   /** 一定在畫面上的 (隊伍那一條 / 一對的設定): 不等 IntersectionObserver */
   eager?: boolean;
   className?: string;
@@ -50,8 +49,7 @@ export function PairCard({ rec, build, dashed = false, eager = false, className 
   const g = build?.grade ?? 0;
   return (
     <span
-      className={cn("relative block aspect-square shrink-0", dashed && "rounded-[20%] outline-1 outline-offset-1 outline-dashed outline-foreground/35", className)}
-      title={dashed ? "預設: 最高練度" : undefined}
+      className={cn("relative block aspect-square shrink-0", className)}
     >
       <SyncPairCard
         pair={rec}
@@ -64,7 +62,9 @@ export function PairCard({ rec, build, dashed = false, eager = false, className 
         showName={false}
         size="lg"
         eager={eager}
-        className="block size-full"
+        bleed
+        // svg 自己帶 width={192} (size lg): 比 192 寬的格子 (桌機出招鍵上的大卡) 也要撐滿, 比較窄的照舊靠 max-w-full 縮
+        className="block size-full [&>svg]:w-full"
       />
     </span>
   );

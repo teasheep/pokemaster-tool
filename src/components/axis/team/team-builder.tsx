@@ -24,7 +24,9 @@ import { effPotential, effState, gridOf, potentialFromCollection, stateFromColle
 /** 一對身上的三個小東西: 潛能 / 石盤能量 / 裝備 (裝備是整隊一套, 這裡畫「對這一對有沒有效」, 由呼叫端給) —— 點了開那一頁 */
 export function PairSpecs({ rec, axis, eng, common, general, onOpen, compact = false }: {
   rec: ClientPairRecord; axis: AxisPair; eng: EnginePair | null;
-  common: PotentialOpt[]; general: PotentialGroup[] | null; onOpen: (tab: PairTab) => void;
+  common: PotentialOpt[]; general: PotentialGroup[] | null;
+  /** 點了開那一頁; 不給 = 只是顯示 (桌機出招鍵上的那一對整塊是一顆鈕, 12/14) */
+  onOpen?: (tab: PairTab) => void;
   /** 排軸頁最上面那一條: 縮小 */
   compact?: boolean;
 }) {
@@ -36,24 +38,25 @@ export function PairSpecs({ rec, axis, eng, common, general, onOpen, compact = f
   const used = grid.board && picked ? usedEnergy(grid.board.cells, litOf(grid.board.cells, picked)) : null;
   const cap = st ? gridCap(gridOf(st)) : null;
   return (
-    <div className={cn("flex items-center justify-center gap-0.5", compact && "gap-0")}>
-      <Spec compact={compact} title={potInfo ? `潛能: ${potInfo.o.name}` : pot === null ? "潛能: 不帶" : "潛能"} onClick={() => onOpen("potential")}>
+    <span className={cn("flex items-center justify-center gap-0.5", compact && "gap-0")}>
+      <Spec compact={compact} title={potInfo ? `潛能: ${potInfo.o.name}` : pot === null ? "潛能: 不帶" : "潛能"} onClick={onOpen && (() => onOpen("potential"))}>
         {eng == null ? <Sk className={cn("rounded-full", compact ? "size-4" : "size-5")} /> : potInfo ? <CookieIcon src={potInfo.icon} className={compact ? "size-4" : "size-5"} /> : <span className={cn("rounded-full bg-(--ax-fill-2)", compact ? "size-4" : "size-5")} />}
       </Spec>
-      <Spec compact={compact} title={grid.board?.academy ? `石盤: 點了 ${picked?.length ?? 0} 格` : used != null && cap != null ? `石盤: 能量 ${used} / ${cap}` : "石盤"} onClick={() => onOpen("grid")}>
+      <Spec compact={compact} title={grid.board?.academy ? `石盤: 點了 ${picked?.length ?? 0} 格` : used != null && cap != null ? `石盤: 能量 ${used} / ${cap}` : "石盤"} onClick={onOpen && (() => onOpen("grid"))}>
         <svg viewBox="0 0 20 22" className={cn("shrink-0 text-(--ax-sub)", compact ? "size-3" : "size-3.5")} aria-hidden>
           <polygon points="10,1 19,6 19,16 10,21 1,16 1,6" fill="currentColor" opacity="0.35" />
         </svg>
         <span className={cn("tabular-nums", compact ? "text-[10px]" : "text-[11px]", used != null && cap != null && used > cap && "text-destructive")}>{grid.board?.academy ? picked?.length : used ?? "–"}</span>
       </Spec>
-    </div>
+    </span>
   );
 }
 
-function Spec({ title, onClick, children, compact }: { title: string; onClick: () => void; children: ReactNode; compact?: boolean }) {
+function Spec({ title, onClick, children, compact }: { title: string; onClick?: () => void; children: ReactNode; compact?: boolean }) {
+  const cls = cn("flex items-center justify-center gap-0.5 rounded-md px-1", compact ? "h-5 min-w-5" : "h-7 min-w-7 pointer-coarse:h-10 pointer-coarse:min-w-9");
+  if (!onClick) return <span title={title} className={cls}>{children}</span>;
   return (
-    <button type="button" title={title} aria-label={title} onClick={onClick}
-      className={cn("flex items-center justify-center gap-0.5 rounded-md px-1 transition-colors hover:bg-(--ax-fill-2)", compact ? "h-5 min-w-5" : "h-7 min-w-7 pointer-coarse:h-10 pointer-coarse:min-w-9")}>
+    <button type="button" title={title} aria-label={title} onClick={onClick} className={cn(cls, "transition-colors hover:bg-(--ax-fill-2)")}>
       {children}
     </button>
   );

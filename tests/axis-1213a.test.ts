@@ -26,12 +26,11 @@ describe("多選一收成每一隻一格 (sim fyxi: 娜姿「隨機降 10 次能
       { option: "攻擊 -1", n: 1 }, { option: "特攻 -1", n: 2 }, { option: "閃避 -1", n: 1 },
     ]);
   });
-  it("畫面: 一格 = 對手的點 + 能力圖 × 次數 (改過琥珀點), 點開才一次一次選", () => {
+  it("畫面: 一格 = 對手的點 + 能力圖 × 次數 (改過琥珀點), 點開才一次一次選 (12/13 起: 一個選單, 見 axis-pick-cell.test.ts)", () => {
     const list = read("src/components/axis/editor/axis-list.tsx");
-    expect(list).toContain("function PickRun(");
-    expect(list).toContain("<PickRun key={rk} picks={run.picks} tag={tagOf(run.foe)}");
-    expect(list).toMatch(/aria-expanded=\{open\}/);
-    expect(list).toContain("{x.n > 1 && <span");
+    expect(list).toContain("function PickCell(");
+    expect(list).toMatch(/<PickCell key=\{rk\} picks=\{run\.picks\} tag=\{run\.ally \? \(allyTagOf\?\.\(run\.foe\) \?\? null\) : tagOf\(run\.foe\)\}/);
+    expect(list).toContain("x.n > 1 && <span");
     expect(read("src/lib/axis/chances.ts")).not.toMatch(/^"use client"/m);
   });
 });
@@ -93,9 +92,11 @@ describe("手機的排軸頁不畫站名列 (gym 12/13: 站名不帶資訊, 出�
   });
 });
 
-describe("極巨 / 太晶招在那一對的欄裡置中 (12/13 使用者「極巨招跟太晶招還是置中 比置左好一點」)", () => {
-  it("四招下面那一排 justify-center", () => {
-    expect(read("src/components/axis/editor/battle-pad.tsx")).toContain('<div className="flex flex-wrap justify-center gap-1">');
+describe("極巨 / 太晶招 = 四招下面一排, 兩邊跟四招對齊 (12/13「置中 比置左好一點」→ 12/14「想個好看一點的擺法」)", () => {
+  it("兩個一排 (flex-[1_1_40%]), 縫跟四招一樣", () => {
+    const pad = read("src/components/axis/editor/battle-pad.tsx");
+    expect(pad).toContain('<div className="flex flex-wrap gap-[3px] @[11rem]:gap-[5px] @[15rem]:gap-[6px] lg:mx-0.5">');
+    expect(pad).toMatch(/function SpecialKey\([\s\S]{0,900}flex-\[1_1_40%\]/);
   });
 });
 

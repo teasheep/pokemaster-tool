@@ -63,17 +63,21 @@ export type CarryStat = "atk" | "def" | "spa" | "spd" | "spe" | "acc" | "eva" | 
 export type GymCarry = { hpPct?: number; ranks?: Partial<Record<CarryStat, number>>; rebuffs?: Record<string, number>; statuses?: string[] };
 
 /** 一招指令。sync = 拍招 (wait = 倒數沒到就等); target = 打第幾隻; allyTarget = 給哪一位隊友;
- *  waitUntil (戰鬥秒) = 刻意等到這個時間才按; passiveProcs = 這一招「被動的」機率效果當作有發生; procs = 這一招「招式本身的」機率效果當作有發生
+ *  (waitUntil「照影片晚按」/ waitFoe「等對面出招」12/13 拿掉: 使用者「時機 那個詞跟邏輯也很怪」→ 改成對手的招上下移, lib/axis/foe-order.ts; 舊軸讀進來丟掉)
+ *  passiveProcs = 這一招「被動的」機率效果當作有發生; procs = 這一招「招式本身的」機率效果當作有發生
  *  (排軸頁一個開關兩個一起設; procs 要引擎的 checkLab 放行才有作用, sim 12/11); paraSkip = 這一招麻痺不動;
  *  crit = 這一招要害 (true) / 不要害 (false) / 沒寫 = 照機率 (sim 12/10 cfbb27b3) */
 export type Cmd = {
-  actor: number; sync?: true; wait?: true; auto?: true; moveId?: number; target?: number; allyTarget?: number; waitUntil?: number; try?: true; waitFoe?: true;
+  actor: number; sync?: true; wait?: true; auto?: true; moveId?: number; target?: number; allyTarget?: number; try?: true;
   /** (舊) 強制發生 / 強制要害 —— 機率改成「過半預設 + 逐項開關」(chances) 之後只留給影片軸與舊的軸; 設了 = 那一招那些事件不會出現在 chances */
   passiveProcs?: true; procs?: true; paraSkip?: true; crit?: boolean;
   /** 這一招的機率事件, 使用者改過的 (key = 引擎給的 Chance.id, 原封不動; 多選一的送序號); 跟著那一招走, 插招 / 刪招不用重算 */
   chances?: ChanceSet;
   /** 影片上這一招是第幾秒按的 (戰鬥時鐘, 秒; 跟 Row.t / 1000 比) —— 影片軸複製來的才有, 跟著那一招走 (插招 / 刪招不用重算); **不送引擎** (toRunBody 拿掉) */
   vt?: number;
+  /** 影片上這一招打在每一隻身上的數字 (畫面 左 / 中 / 右; 讀不到的那隻不寫) —— 跟 vt 一樣只拿來對照 (落在引擎區間外 = 琥珀點), **不送引擎**
+   *  12/14 使用者:「這種跑完有落差的 要做出提示」 */
+  vd?: Partial<Record<"L" | "C" | "R", number>>;
   /** 不管時間, 照樣算這一招 (12/13 使用者:「系統沒有出手的招式 我也沒辦法改成有成功出手阿 秒數不要那麼相信系統」)
    *  true = 當作有出手 / false = 照引擎 (影片軸的招明確關掉); 沒有 = 預設 —— 有 vt 的 (影片上就是放出去了) 當作有出手, 其他照引擎 (`forceOf`)
    *  送引擎只送 true (toRunBody) */
@@ -88,13 +92,20 @@ export type Chance =
       source?: string;
       /** 事件的種類 (proc / crit / acc / rank / status …); "foe" = 對手讓我方中的 (中毒 / 劇毒 / 灼傷, sim 0fa73d26) —— 那時 target = 我方第幾對 */
       kind?: string }
-  | { id: string; what: "pick"; label?: string; target?: number; options: string[]; probs: number[]; def: number; pick: number; set: boolean; kind?: string };
+  | { id: string; what: "pick"; label?: string; target?: number; options: string[]; probs: number[]; def: number; pick: number; set: boolean; kind?: string;
+      /** "ally" = 抽的是我方 (target = 隊伍第幾對; id 的那一段是 a<第幾對>) —— 畫那一對的卡面, 不是對手的三個點 */
+      side?: "ally" | "foe" };
 export type ChanceSet = Record<string, boolean | number>;
 /** 影片上敵方什麼時候出什麼招 (影片軸才有; 使用者自己排的不帶 = 敵方照 AI) */
 export type EnemyCmd = {
   t: number; foe: number; moveId?: number; sync?: boolean;
-  /** 照順序: 我方第幾招之後 (−1 = 我方還沒動); 送引擎時由 enemyForRun 照 vt 算 (sim kwp2, 引擎 2ed35677) */
+  /** 照順序: 我方第幾招之後 (−1 = 我方還沒動); 送引擎時由 enemyForRun 照 vt 算 (sim kwp2, 引擎 2ed35677) ——
+   *  使用者上下移過 (有一筆 pinned) 之後照存的 (lib/axis/foe-order.ts) */
   after?: number;
+  /** 使用者移過的那一筆 (琥珀點); 不送引擎 */
+  pinned?: true;
+  /** 使用者自己加的那一筆 (不是影片上的; foe-order.ts addVideoFoe); 不送引擎 */
+  added?: true;
   /** 單體攻擊打中我方第幾對 (隊伍的順序; 選填, sim 直接寫進 doc; 引擎 474a392e) */
   target?: number;
 };
@@ -179,13 +190,25 @@ export type BattleState = { allies: AllyState[]; foes: FoeState[]; team?: StateT
  *  skipped = 這一格沒動的原因 (麻痺 / 畏縮 / 睡眠…); cancel = 排好的招被取消; edited = 使用者改的有吃到
  *  avail = 這一格「那一刻真的可能」改成什麼: moves = 還有次數的招 / para = 牠麻痺中 / flinch = 前面我方有一招擲過畏縮沒中 */
 export type EnemyRow = {
+  /** n: 多加的那一動 (added) 是 null —— 那一列用 id 認 */
   foe: number; n: number; t: number; moveId: number | null; name: string; sync?: boolean; skipped?: string; cancel?: boolean; edited?: boolean;
+  /** 落在我方第幾招後面 (−1 = 開場; 引擎 7e64b713 起每一列都有) —— 列表照這個擺; pinned = 使用者移過 (enemyEdit 的 after) */
+  after?: number; pinned?: true;
+  /** added = 使用者多加的一動 (id = FoeAdd.id; 改不了招, 沒有 chances) / removed = 拿掉的那一格 (畫面上不畫) */
+  added?: true; removed?: true; id?: string;
   avail: { moves: number[]; para: boolean; flinch: boolean };
   /** 那一格的機率事件 (麻痺沒動 / 命中 / 追加效果; chance: "majority" 才有) */
   chances?: Chance[];
 };
-/** 使用者改的敵方行動: 第 foe 隻的第 n 次改用這一招 / 麻痺沒動 / 畏縮沒動 (時間照引擎排; 不可能的改法引擎直接忽略) */
-export type EnemyEdit = { foe: number; n: number; moveId: number } | { foe: number; n: number; skip: "para" | "flinch" };
+/** 使用者改的敵方行動: 第 foe 隻的第 n 次改用這一招 / 麻痺沒動 / 畏縮沒動 (不可能的改法引擎直接忽略);
+ *  after = 排在我方第 after 招之後 (−1 = 開場; 12/13 拿掉「時機」改成上下移, sim xlwf / 引擎 7e64b713) —— 可以只有 after (招式照 AI) */
+export type EnemyEdit = { foe: number; n: number; moveId?: number; skip?: "para" | "flinch"; after?: number;
+  /** 拿掉這一格 (整格不動: 不演、不擲骰、不扣次數; 輪序 / 招式循環 / 拍招倒數照舊; sim 892d73a8) */
+  remove?: true };
+/** 使用者多加的一動 (AI 軸; 12/14 使用者「可以自己根據這個關卡的對手技能增加或減少對面的出招」, sim 892d73a8):
+ *  排在我方第 after 招之後 (−1 = 開場), 一定出手 (不吃計量槽、不推輪序 / 倒數、不擲骰); id 照回 (enemyRows 那一列的 id)
+ *  存在 doc.foeAdds, 送引擎時併進 enemyEdit ({ foe, add: true, moveId, after, id }) */
+export type FoeAdd = { foe: number; moveId: number; after: number; id: string };
 /** 一隻敵人在這一關會用的招 (stage().foeMoves) */
 export type FoeMoves = { moves: { moveId: number; name: string; uses: number | null; trainer?: true }[]; sync: { moveId: number; name: string } | null };
 export type FoeRow = { t: number; foe: number; pos: string; move: string; sync: boolean; ms: number };
@@ -213,6 +236,8 @@ export type EngineResult = {
   /** 第一招之前的機率事件 (開場被動之類, 通常是空的) */
   openChances?: Chance[];
   gym?: GymRun;
+  /** true = avail.state.allies[i].hp 是真的剩幾 % (沒給 = 100); 沒有 = 只有「滿 / 被打過 (99)」兩態, 不是血量 (sim 55a50fa7; 目前只有每週特訓 cyc-* 帶) */
+  allyHpAbs?: true;
   perFoe?: number[];
   /** 引擎指紋 (存軸時記下來; 引擎改版後要重算) */
   engine?: string;

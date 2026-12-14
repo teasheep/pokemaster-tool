@@ -21,17 +21,20 @@ export function chanceName(c: Chance): string {
 }
 /** 同一個效果連抽好幾次的多選一 (娜姿「隨機降 10 次能力」: id = `rank|2|<能力>|-1|<第幾隻>#<第幾次>`, sim fyxi):
  *  同一隻的那幾次收成一組 —— key = id 去掉「#第幾次」; foe = 第幾隻 (id 倒數第二段; 有 target 以 target 為準)
- *  只有一次的不算 (照舊一顆) */
+ *  抽我方的 (side "ally", 那一段是 a<第幾對>) 一樣收, ally = true —— foe 那時是隊伍第幾對
+ *  只有一次的不算 (照舊一格) */
+//  單體招式連抽的 id 沒有「第幾隻」那一段 (`rank|2|<能力>|-1#<第幾次>`, 影片庫 yt_RB2xJTgQ2L8 第 3 招: 原本 10 次各自一格) 一樣收, foe = target (沒有 = undefined)
 export type PickChance = Extract<Chance, { what: "pick" }>;
-const PICK_RUN = /^(.*)\|(\d+)#(\d+)$/;
-export function pickRuns(list: Chance[]): Map<string, { foe: number; picks: PickChance[] }> {
-  const all = new Map<string, { foe: number; picks: PickChance[] }>();
+const PICK_RUN = /^(.*?)(?:\|(a?)(\d+))?#(\d+)$/;
+const runKey = (m: RegExpExecArray) => (m[3] != null ? `${m[1]}|${m[2]}${m[3]}` : m[1]!);
+export function pickRuns(list: Chance[]): Map<string, { foe: number | undefined; ally: boolean; picks: PickChance[] }> {
+  const all = new Map<string, { foe: number | undefined; ally: boolean; picks: PickChance[] }>();
   for (const c of list) {
     if (c.what !== "pick") continue;
     const m = PICK_RUN.exec(c.id);
     if (!m) continue;
-    const key = `${m[1]}|${m[2]}`;
-    const g = all.get(key) ?? { foe: c.target ?? Number(m[2]), picks: [] };
+    const key = runKey(m);
+    const g = all.get(key) ?? { foe: c.target ?? (m[3] != null ? Number(m[3]) : undefined), ally: c.side === "ally" || m[2] === "a", picks: [] };
     g.picks.push(c);
     all.set(key, g);
   }
@@ -41,8 +44,67 @@ export function pickRuns(list: Chance[]): Map<string, { foe: number; picks: Pick
 export const pickRunKey = (c: Chance): string | null => {
   if (c.what !== "pick") return null;
   const m = PICK_RUN.exec(c.id);
-  return m ? `${m[1]}|${m[2]}` : null;
+  return m ? runKey(m) : null;
 };
+
+/** 這個事件落在誰身上: 對手第幾隻 (0 中 / 1 右 / 2 左) 或我方第幾對 (ally); 不知道 = null
+ *  有 target 以 target 為準; 多選一沒給 target 的照 id 最後那一段 (<第幾隻> / a<第幾對>, 可以帶 #第幾次) */
+export function chanceTarget(c: Chance): { at: number; ally: boolean } | null {
+  const ally = c.kind === "foe" || (c.what === "pick" && c.side === "ally");
+  if (c.target != null) return { at: c.target, ally };
+  if (c.what !== "pick") return null;
+  const m = /\|(a?)(\d+)(?:#\d+)?$/.exec(c.id);
+  return m ? { at: Number(m[2]), ally: ally || m[1] === "a" } : null;
+}
+
+/** 同一種事件落在好幾隻身上 (全體招式) 時照畫面 左 中 右 排 (引擎是 中 右 左); 我方的照隊伍順序; 不同種的照引擎給的先後
+ *  12/13 使用者:「這個隨機要手動選到需要的也太難選 這種細節都幫我改好」—— 一排圖的順序跟對手那一排一樣, 才認得出是哪一隻 */
+const SCREEN = [2, 0, 1];
+export function screenOrder<C extends Chance>(list: C[]): C[] {
+  const kindOf = (c: Chance) => (c.what === "pick" ? `pick|${c.label ?? ""}|${c.options.join("/")}` : `${c.what}|${chanceName(c)}|${c.kind ?? ""}`);
+  const first = new Map<string, number>();
+  list.forEach((c, k) => first.has(kindOf(c)) || first.set(kindOf(c), k));
+  const pos = (c: Chance) => {
+    const t = chanceTarget(c);
+    if (!t) return 0;
+    if (t.ally) return t.at;
+    const s = SCREEN.indexOf(t.at);
+    return s < 0 ? t.at : s;
+  };
+  return list
+    .map((c, k) => ({ c, k }))
+    .sort((a, b) => first.get(kindOf(a.c))! - first.get(kindOf(b.c))! || pos(a.c) - pos(b.c) || a.k - b.k)
+    .map((x) => x.c);
+}
+/** 全體招式的同一個事件收成一顆 (2026-12-14 使用者:「如果是全體的狀態或全體的效果 UI 可以再改善一下 不然三個都寫 看起來很冗」):
+ *  同一種事件 (種類 + 名字 + 對手 / 我方) 落在好幾隻身上, 而且 機率 / 開不開 / 改過沒 都一樣 → 一組 (點一下 = 一起切);
+ *  有一隻不一樣 (改過其中一隻、機率不同) 那隻自己一組, 一樣的照舊收在一起 —— 不會因為一隻不同就整排攤回三顆
+ *  多選一 (pick) 不收 (每一隻抽到什麼才是重點); 不知道落在誰身上的也不收
+ *  照 list 的順序 (一組排在第一個成員的位置); targets 照成員順序 */
+export type ChanceGroup<C extends Chance = Chance> = { members: C[]; targets: number[]; ally: boolean };
+export function groupAllTargets<C extends Chance>(list: C[]): ChanceGroup<C>[] {
+  const out: ChanceGroup<C>[] = [];
+  const open = new Map<string, ChanceGroup<C>>();
+  for (const c of list) {
+    const t = chanceTarget(c);
+    if (c.what === "pick" || !t) {
+      out.push({ members: [c], targets: t ? [t.at] : [], ally: !!t?.ally });
+      continue;
+    }
+    const key = `${c.what}|${chanceName(c)}|${c.kind ?? ""}|${t.ally ? "a" : "f"}|${c.p}|${c.on}|${c.set}`;
+    const g = open.get(key);
+    if (g && !g.targets.includes(t.at)) {
+      g.members.push(c);
+      g.targets.push(t.at);
+      continue;
+    }
+    const ng: ChanceGroup<C> = { members: [c], targets: [t.at], ally: t.ally };
+    open.set(key, ng);
+    out.push(ng);
+  }
+  return out;
+}
+
 /** 這一組抽到了什麼: 照選項的順序, 每一種幾次 (0 次的不列) */
 export function pickCounts(picks: PickChance[]): { option: string; n: number }[] {
   const options = picks[0]?.options ?? [];
@@ -77,13 +139,19 @@ export function chanceShown(c: Chance): boolean {
   return c.p > 0 && c.p < 1;
 }
 
-/** 點一下之後的開關: 是 / 否 對調 (多選一 = 下一個); 跟預設一樣 = 把那一鍵拿掉 (引擎就照預設) */
-export function toggleChance(set: ChanceSet | undefined, c: Chance): ChanceSet | undefined {
+/** 指定這幾個事件這次算什麼 (是 / 否; 多選一 = 第幾個選項), 一次寫 (整組改回預設也是一次 = 復原一步);
+ *  跟預設一樣 = 把那一鍵拿掉 (引擎就照預設) */
+export function setChances(set: ChanceSet | undefined, picks: [Chance, boolean | number][]): ChanceSet | undefined {
   const next: ChanceSet = { ...(set ?? {}) };
-  const v: boolean | number = c.what === "pick" ? (c.pick + 1) % Math.max(1, c.options.length) : !c.on;
-  if (v === c.def) delete next[c.id];
-  else next[c.id] = v;
+  for (const [c, v] of picks) {
+    if (v === c.def) delete next[c.id];
+    else next[c.id] = v;
+  }
   return Object.keys(next).length ? next : undefined;
+}
+/** 點一下之後的開關: 是 / 否 對調 (多選一 = 下一個) */
+export function toggleChance(set: ChanceSet | undefined, c: Chance): ChanceSet | undefined {
+  return setChances(set, [[c, c.what === "pick" ? (c.pick + 1) % Math.max(1, c.options.length) : !c.on]]);
 }
 
 /** 這一招還帶著舊的「強制」旗標 (影片軸 / 機率開關之前存的軸): 引擎照舊尊重, 那一招的那些事件不會出現在 chances —— 畫面上給一顆「改回照機率」 */

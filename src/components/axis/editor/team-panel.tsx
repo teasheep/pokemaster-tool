@@ -10,7 +10,7 @@
 //   2026-12-12 (第二輪, 使用者:「上面不重要的內容可以縮很小 放著就好」): 桌機那一條縮成兩行小字 —— 頭像 + 名字 (迎擊 / 石盤 ⚠ 在名字後面) / 練度圖 + 潛能 / 石盤能量
 //   2026-12-12 (使用者:「AI 味很重」): 三格不再各墊一塊底色, 改用細線隔開
 //   「打了全隊幾成」全站拿掉 (12/13 使用者:「不需要顯示傷害占比吧 沒什麼意義」) —— 不要再長回來
-import { Download, Plus, TriangleAlert } from "lucide-react";
+import { Plus, TriangleAlert } from "lucide-react";
 
 import type { AxisPair } from "@/lib/axis/doc";
 import type { EnginePair, GearSet, GridIssue, PotentialGroup, PotentialOpt } from "@/lib/axis/engine-types";
@@ -19,8 +19,7 @@ import { cn } from "@/lib/utils";
 import { buildOf, GridPower, PairCard } from "../face";
 import { GearSetButton, type GearPairInfo } from "../team/gear-set";
 import type { PairTab } from "../team/pair-settings";
-import { PairSpecs } from "../team/team-builder";
-import { pairShortName } from "./battle-pad";
+import { pairFullName } from "./battle-pad";
 import { PairBar } from "./pair-bar";
 
 type Props = {
@@ -37,117 +36,104 @@ type Props = {
   orders: number[];
   gridIssues?: GridIssue[];
   editable: boolean;
-  importing: boolean;
   onOpenPair: (k: number, tab?: PairTab) => void;
   onOrder: (k: number) => void;
   onEmpty: (k: number) => void;
-  onImport: () => void;
-  /** row = 三對橫排 (桌機最上面); list = 一對一列 (手機 modal) */
-  layout?: "row" | "list";
   className?: string;
 };
 
-export function TeamPanel({ team, catalogById, enginePairs, editable, importing, onOpenPair, onEmpty, onImport, layout = "list", className, ...rest }: Props) {
-  const row = layout === "row";
-  const gearBtn = team.length > 0 && <GearSetButton set={rest.gearSet} onClick={rest.onGear} className={row ? "self-center" : "-ml-1.5"} />;
+export function TeamPanel({ team, catalogById, enginePairs, editable, onOpenPair, onEmpty, className, ...rest }: Props) {
+  const gearBtn = team.length > 0 && <GearSetButton set={rest.gearSet} onClick={rest.onGear} className="-ml-1.5" />;
   return (
-    <section aria-label="隊伍" className={cn(row ? "flex items-center gap-2" : "", className)}>
-      {!row && gearBtn && <div className="flex items-center gap-2 pb-2 text-xs text-(--ax-sub)">{gearBtn}裝備</div>}
-      <ul className={cn(row ? "grid min-w-0 flex-1 grid-cols-3" : "divide-y divide-(--ax-line)")}>
+    <section aria-label="隊伍" className={className}>
+      {gearBtn && <div className="flex items-center gap-2 pb-2 text-xs text-(--ax-sub)">{gearBtn}裝備</div>}
+      <ul className="divide-y divide-(--ax-line)">
         {[0, 1, 2].map((k) => {
           const p = team[k];
           if (!p)
             return editable && k === team.length ? (
-              <li key={k} className={row ? "border-l border-(--ax-line) px-2.5 first:border-l-0 first:pl-0" : "py-2"}>
+              <li key={k} className="py-2">
                 <button
                   type="button"
                   onClick={() => onEmpty(k)}
-                  className={cn("flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-foreground/15 text-sm text-(--ax-sub) transition-colors duration-150 hover:bg-(--ax-fill) hover:text-foreground", row ? "h-10 text-xs" : "h-12")}
+                  className="flex h-12 w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-foreground/15 text-sm text-(--ax-sub) transition-colors duration-150 hover:bg-(--ax-fill) hover:text-foreground"
                 >
                   <Plus className="size-4" />
                   加拍組
                 </button>
               </li>
-            ) : (
-              <li key={k} aria-hidden className={row ? "border-l border-(--ax-line) first:border-l-0" : undefined} />
-            );
+            ) : null;
           return (
-            <li key={k} className={cn("min-w-0", row ? "border-l border-(--ax-line) px-2.5 first:border-l-0 first:pl-0" : "py-2.5")}>
-              {row ? (
-                <PairChip k={k} p={p} rec={catalogById.get(p.id)} e={enginePairs?.[k] ?? null} editable={editable} onOpenPair={onOpenPair} {...rest} />
-              ) : (
-                <PairCell k={k} p={p} rec={catalogById.get(p.id)} e={enginePairs?.[k] ?? null} editable={editable} onOpenPair={onOpenPair} {...rest} />
-              )}
+            <li key={k} className="min-w-0 py-2.5">
+              <PairCell k={k} p={p} rec={catalogById.get(p.id)} e={enginePairs?.[k] ?? null} editable={editable} onOpenPair={onOpenPair} {...rest} />
             </li>
           );
         })}
       </ul>
-      {row && gearBtn && <div className="flex items-center border-l border-(--ax-line) pl-1.5">{gearBtn}</div>}
-      {editable && team.length > 0 && (
-        <button
-          type="button"
-          disabled={importing}
-          onClick={onImport}
-          title="帶入我的練度"
-          aria-label="帶入我的練度"
-          className={cn(
-            "flex shrink-0 items-center justify-center gap-1.5 rounded-xl text-sm text-(--ax-sub) transition-colors duration-150 hover:bg-(--ax-fill-2) hover:text-foreground disabled:opacity-40",
-            row ? "size-8 self-center" : "mt-2 h-11 w-full bg-(--ax-fill-2)",
-          )}
-        >
-          <Download className={cn("size-4", importing && "animate-pulse")} />
-          {!row && (importing ? "讀取中…" : "帶入我的練度")}
-        </button>
-      )}
     </section>
   );
 }
 
-type CellProps = Omit<Props, "team" | "catalogById" | "enginePairs" | "importing" | "onEmpty" | "onImport" | "layout" | "className"> & {
+type CellProps = Omit<Props, "team" | "catalogById" | "enginePairs" | "onEmpty" | "className"> & {
   k: number; p: AxisPair; rec: ClientPairRecord | undefined; e: EnginePair | null;
 };
 
-/** 桌機最上面那一條的一對: 卡 (練度疊在卡面上, 點了開設定) + 兩行
- *  第一行 = 名字 · 迎擊 (只有迎擊 1 常駐, 其他滑過去才出現) · 石盤 ⚠; 第二行 = 石盤力量 (官方的圖, 60 不畫) + 潛能 / 石盤能量
- *  2026-12-12 使用者:「拍組可以長得大一點沒關係 … 點進去之後的上面的拍組」—— 練度搬上卡面, 卡放大, 旁邊不再排一串圖 */
-function PairChip({ k, p, rec, e, common, general, orders, gridIssues, editable, onOpenPair, onOrder }: CellProps) {
+/** 桌機: 出招鍵上每一對的頭 (2026-12-13 重排, 使用者「還是就不要那個區塊」「重新設計一下layout」):
+ *  三對從最上面那一條搬下來, 站在自己的招式上面 —— 照遊戲的戰鬥畫面: 對手在上 / 我方三對 / 招式鍵在下
+ *  (pomatools #/team 也是三對各一欄、一欄一路到底)
+ *  卡 = 欄寬與 --ax-cap (96px = 道館持有卡牆那一張, 不再更大) 取小的 (排版時這一格當作 --ax-cap 高, 擠的時候照實際剩下的高度縮 —— 不會捲), 貼著自己的名字, 練度疊在卡面上 (PairCard = 卡牆的 SyncPairCard)
+ *  12/14 使用者:「既然有 modal 了 那點拍組就可以改那三樣練度 不需要底下的小icon也可以點 把它弄成一整個點了都會跳 modal」
+ *    → 卡 + 名字整塊一顆鈕 (開那一對的 modal: 練度 / 石盤 / 潛能); 同日截圖把名字下面那一排 (石盤力量 / 潛能 / 石盤能量) 畫掉:「畫掉的也不要了 這個位置放迎擊順序」
+ *    → 名字下面一行 = 迎擊順序 (自己一顆鈕, 點了 = 設為迎擊 1) */
+export function PairHead({ k, team, catalogById, enginePairs, editable, onOpenPair, onOrder, orders, gridIssues }: Omit<Props, "onEmpty" | "className"> & { k: number }) {
+  const p = team[k];
+  if (!p) return null;
+  const rec = catalogById.get(p.id);
+  const e = enginePairs?.[k] ?? null;
   const st = p.state ?? e?.state ?? null;
   const order = orders[k] ?? k + 1;
   const issue = gridIssues?.find((g) => g.actor === k);
   return (
-    <div className="group/pc flex min-w-0 items-center gap-2.5">
-      <button type="button" onClick={() => onOpenPair(k)} title={e?.name ?? rec?.trainerNameZh ?? p.id} className="w-16 shrink-0 rounded-[18%] transition-transform duration-150 hover:scale-[1.04] active:scale-95 xl:w-[4.5rem]">
-        <PairCard rec={rec} build={buildOf(st)} dashed={!p.state} eager className="w-full" />
+    <div className="group/pc flex h-full min-h-0 flex-col items-center gap-1">
+      <button
+        type="button"
+        onClick={() => onOpenPair(k)}
+        title={pairFullName(rec, e?.name, k)}
+        className="flex min-h-0 w-full flex-1 flex-col items-center gap-1.5 rounded-xl px-1 pb-1 transition-colors duration-150 hover:bg-(--ax-fill) active:bg-(--ax-fill-2)"
+      >
+        <span className="flex min-h-0 w-full flex-1 items-end justify-center [contain-intrinsic-height:var(--ax-cap)] [container-type:size]">
+          <span data-fx-ally={k} className="block size-[min(100cqmin,var(--ax-cap))] transition-transform duration-150 group-hover/pc:scale-[1.03] group-active/pc:scale-95">
+            <PairCard rec={rec} build={buildOf(st)} eager className="size-full" />
+          </span>
+        </span>
+        <span className="flex h-[18px] max-w-full min-w-0 shrink-0 items-center gap-1.5">
+          <span className="min-w-0 truncate text-[13px] font-semibold leading-none">{pairFullName(rec, e?.name, k)}</span>
+          {issue && <TriangleAlert aria-label="石盤不合練度" className="size-3.5 shrink-0 text-amber-600 dark:text-amber-400" />}
+        </span>
       </button>
-      <div className="min-w-0 flex-1">
-        <div className="flex h-[18px] min-w-0 items-center gap-1.5">
-          <button type="button" onClick={() => onOpenPair(k)} className="min-w-0 truncate text-[13px] font-semibold leading-none">
-            {pairShortName(rec, e?.name, k)}
-          </button>
-          <button
-            type="button"
-            disabled={!editable || order === 1}
-            onClick={() => onOrder(k)}
-            title={order === 1 ? "迎擊 1" : "設為迎擊 1"}
-            className={cn(
-              "shrink-0 rounded px-1 py-px text-[10px] leading-none tabular-nums transition-[opacity,background-color] disabled:cursor-default",
-              order === 1 ? "bg-(--ax-fill-3) font-semibold text-foreground" : "text-(--ax-sub) opacity-0 hover:bg-(--ax-fill-3) group-hover/pc:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100",
-            )}
-          >
-            迎擊 {order}
-          </button>
-          {issue && (
-            <button type="button" onClick={() => onOpenPair(k, "grid")} title="石盤不合練度" aria-label="石盤不合練度" className="shrink-0 text-amber-600 dark:text-amber-400">
-              <TriangleAlert className="size-3.5" />
-            </button>
-          )}
-        </div>
-        <div className="mt-1.5 flex h-5 min-w-0 items-center gap-1 overflow-hidden">
-          <GridPower st={st} />
-          {rec && <PairSpecs compact rec={rec} axis={p} eng={e} common={common} general={general} onOpen={(tab) => onOpenPair(k, tab)} />}
-        </div>
-      </div>
+      <button
+        type="button"
+        disabled={!editable || order === 1}
+        onClick={() => onOrder(k)}
+        title={order === 1 ? "迎擊 1" : "設為迎擊 1"}
+        className={cn(
+          "h-5 shrink-0 rounded-md px-1.5 text-[11px] leading-none tabular-nums transition-colors disabled:cursor-default",
+          order === 1 ? "bg-(--ax-fill-3) font-semibold text-foreground" : "text-(--ax-sub) enabled:hover:bg-(--ax-fill-3) enabled:hover:text-foreground",
+        )}
+      >
+        迎擊 {order}
+      </button>
     </div>
+  );
+}
+
+/** 桌機: 出招鍵上面那一條的右邊 —— 整隊裝備 (三件的圖)。「帶入我的練度」12/14 拿掉 (使用者:「不要做成下載的icon 再想想 或先不要這個按鈕」; useImportMine 留著) */
+export function TeamTools({ team, gearSet, onGear, className }: Pick<Props, "team" | "gearSet" | "onGear" | "className">) {
+  if (!team.length) return null;
+  return (
+    <span className={cn("flex items-center gap-0.5", className)}>
+      <GearSetButton set={gearSet} onClick={onGear} />
+    </span>
   );
 }
 
@@ -163,9 +149,9 @@ function PairCell({
         title={e?.name ?? rec?.trainerNameZh ?? p.id}
         className="-mx-1.5 flex w-[calc(100%+0.75rem)] min-w-0 items-center gap-2.5 rounded-xl p-1.5 text-left transition-colors duration-150 hover:bg-(--ax-fill)"
       >
-        <PairCard rec={rec} build={buildOf(st)} dashed={!p.state} eager className="w-[4.5rem]" />
+        <PairCard rec={rec} build={buildOf(st)} eager className="w-[4.5rem]" />
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-semibold leading-tight">{pairShortName(rec, e?.name, k)}</span>
+          <span className="block truncate text-sm font-semibold leading-tight">{pairFullName(rec, e?.name, k)}</span>
           <span className="mt-1.5 flex h-4 items-center"><GridPower st={st} /></span>
         </span>
       </button>

@@ -8,7 +8,7 @@
 import type { AxisDoc } from "./doc";
 import { defaultOrders, enemyForRun, followsVideoEnemy, forceOf } from "./doc";
 import { effectiveGearSet, gearSetBody } from "./gear-set";
-import type { EngineEventIndex, EnginePair, GearSlot, EngineResult, EngineStageInfo, EngineStages, PotentialGroup, VideoAxis } from "./engine-types";
+import type { EnemyEdit, EngineEventIndex, EnginePair, GearSlot, EngineResult, EngineStageInfo, EngineStages, PotentialGroup, VideoAxis } from "./engine-types";
 import type { GridBoard } from "@/components/axis/team/grid-state";
 
 /** sim 的 poma-engine RPC 入口 (WorkerEntrypoint) 的方法 —— 跟 sim 約好的名字, 改要兩邊一起改 */
@@ -30,7 +30,7 @@ export type EngineRunBody = {
   /** 整隊一套 (sim eae7b432 checkTeamGear): 三對都穿這一套; 沒給 = 引擎的舊預設 (每一對自己屬性 ★3) */
   teamGear?: Record<GearSlot, unknown>;
   team: { id: string; state: EnginePair["state"] & { targetOrder?: number }; potential: number | null; grid: string[]; noGrid: boolean }[];
-  script: AxisDoc["script"]; carry?: AxisDoc["carry"]; cheer?: boolean; enemy?: AxisDoc["enemy"]; enemyEdit?: AxisDoc["enemyEdit"]; spans?: AxisDoc["spans"]; mult?: boolean; range?: boolean;
+  script: AxisDoc["script"]; carry?: AxisDoc["carry"]; cheer?: boolean; enemy?: AxisDoc["enemy"]; enemyEdit?: EnemyEditBody[]; spans?: AxisDoc["spans"]; mult?: boolean; range?: boolean;
   /** 機率事件: "majority" = 機率大的那一邊當預設 + 逐項開關 (sim c42a7589); 沒帶 = 舊的累加器 */
   chance?: "majority"; foeChances?: AxisDoc["foeChances"]; openChances?: AxisDoc["openChances"];
 };
@@ -81,6 +81,13 @@ export async function engine(): Promise<EngineRpc> {
 
 /** 一份軸 → 引擎要的格式 (沒改過的練度 / 潛能 / 石盤用引擎的預設)
  *  weak = 這一關的弱點屬性 (裝備沒改過時的預設 = 三件弱點屬性 ★3; 不知道 = 不送, 交給引擎的舊預設) */
+/** AI 軸送給引擎的敵方修改 = 改過的那幾格 (含拿掉 remove) + 多加的一動 (doc.foeAdds → { add: true }, sim 892d73a8) */
+export type EnemyEditBody = EnemyEdit | { foe: number; add: true; moveId: number; after: number; id: string };
+export function enemyEditForRun(doc: Pick<AxisDoc, "enemyEdit" | "foeAdds">): { enemyEdit?: EnemyEditBody[] } {
+  const list: EnemyEditBody[] = [...(doc.enemyEdit ?? []), ...(doc.foeAdds ?? []).map((a) => ({ foe: a.foe, add: true as const, moveId: a.moveId, after: a.after, id: a.id }))];
+  return list.length ? { enemyEdit: list } : {};
+}
+
 export function toRunBody(doc: AxisDoc, pairs: EnginePair[], weak: number | null): EngineRunBody | null {
   if (!doc.team.length || pairs.length !== doc.team.length || pairs.some((p, k) => p.id !== doc.team[k].id)) return null;
   const orders = doc.orders.length === doc.team.length ? doc.orders : defaultOrders(doc.team.length);
@@ -92,13 +99,14 @@ export function toRunBody(doc: AxisDoc, pairs: EnginePair[], weak: number | null
       id: p.id, state: { ...(p.state ?? pairs[k].state), targetOrder: orders[k] },
       potential: p.potential !== undefined ? p.potential : pairs[k].potential, grid: p.grid ?? pairs[k].grid, noGrid: false,
     })),
-    // 影片上的秒數 (vt) 只給畫面對照, 不送引擎; force (當作有出手) 只送 true —— 預設 = 有 vt 的那幾招 (forceOf)
-    script: doc.script.map(({ vt, force, ...c }) => (forceOf({ vt, force }) ? { ...c, force: true } : c)),
+    // 影片上的秒數 (vt) 與數字 (vd) 只給畫面對照, 不送引擎; force (當作有出手) 只送 true —— 預設 = 有 vt 的那幾招 (forceOf)
+    script: doc.script.map(({ vt, vd: _vd, force, ...c }) => (forceOf({ vt, force }) ? { ...c, force: true } : c)), // eslint-disable-line @typescript-eslint/no-unused-vars
     ...(doc.dcId.startsWith("gvg-") ? { carry: doc.carry ?? null, cheer: !!doc.cheer } : {}),
     // 敵方: 影片的時間軸 (enemy) 與使用者改的那幾次 (enemyEdit) 不能同時帶 —— 有影片以影片為準 (sim-ntd7)
     //   enemy 每個模式都送 (引擎 checkLab 收; 自訂關卡自己丟), 跟畫面的「敵方照影片」同一條 followsVideoEnemy
     //   每一招都有 vt 的影片軸另外帶 after (照順序插, enemyForRun); target 整筆帶過去
-    ...(followsVideoEnemy(doc) ? { enemy: enemyForRun(doc) } : doc.enemyEdit?.length ? { enemyEdit: doc.enemyEdit } : {}),
+    //   多加的一動 (foeAdds) 併進 enemyEdit 的 add (sim 892d73a8)
+    ...(followsVideoEnemy(doc) ? { enemy: enemyForRun(doc) } : enemyEditForRun(doc)),
     ...(doc.spans.length ? { spans: doc.spans } : {}),
     mult: true,
     // 機率一律「過半預設發生 + 逐項開關」(2026-12-12 使用者:「不要幫使用者判斷機率的東西 超過50%就預設中 低於50%就預設不中 但都要有開關讓使用者開」)

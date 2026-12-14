@@ -21,6 +21,7 @@ import { cn } from "@/lib/utils";
 import { PairCard } from "../face";
 import { typeOfId } from "../team/team-state";
 import type { AxisCardData } from "./card-data";
+import { gapText } from "@/lib/axis/video-gap";
 
 const VIS_ICON: Record<AxisVisibility, typeof Lock> = { private: Lock, gym: Users, link: Link2 };
 const FORK_HINT = "複製一份變成自己的";
@@ -149,6 +150,7 @@ export function AxisRow({
       {/* 分數 (完整數字) */}
       <span className="col-start-3 row-start-1 self-start text-right text-[15px] font-semibold leading-5 tabular-nums sm:col-start-auto sm:row-start-auto sm:self-center">
         {card.score != null ? card.score.toLocaleString("en-US") : <span className="text-sm font-normal text-(--ax-faint)">—</span>}
+        {card.gap != null && <span className="block text-[11px] font-medium leading-tight text-amber-800 dark:text-amber-300">{gapText(card.gap)}</span>}
       </span>
 
       <span className="col-start-3 row-start-1 flex items-center justify-end gap-0.5 self-end text-(--ax-sub) empty:hidden sm:col-start-auto sm:row-start-auto sm:w-[4.5rem] sm:self-center">

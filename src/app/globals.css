@@ -310,6 +310,13 @@
   --ax-fill-3: color-mix(in oklch, var(--foreground) 12%, var(--background));
   --ax-sub: color-mix(in oklch, var(--foreground) 62%, var(--background));
   --ax-faint: color-mix(in oklch, var(--foreground) 46%, var(--background));
+  /* 桌機重排 (2026-12-13 使用者「還是就不要那個區塊」「重新設計一下layout」): 右欄 = 對手 / 三對 (大卡) / 招式鍵, 跟著視窗高長大, 中間不留洞
+     --ax-key 招式鍵的高 (battle-pad; 手機不吃, 照舊 h-12) / --ax-cap 三對的卡最大多大 (team-panel PairHead; 還會被欄寬與剩下的高度夾) =
+     道館持有那邊卡牆的卡 (pair-type-grid sm:w-24 = 96px; 使用者「拍組圖太大 最大就跟道館持有那邊那麼大就可以了 再大就會很奇怪」) */
+  --ax-key: 3.5rem;
+}
+@media (min-width: 64rem) {
+  .axis-ui { --ax-key: clamp(3.25rem, 7dvh, 4.5rem); --ax-cap: 6rem; }
 }
 /* 新的一招: 從上面 4px 淡入, 底色亮一下再退掉 */
 @keyframes ax-row-in {
@@ -342,11 +349,28 @@
    每一格靠六角的那一角切掉: 切口 = 六角往外推一條縫 (--g) 之後落在這一格裡的部分 (平邊一段 + 斜邊一段), 所以四格跟六角處處隔一樣寬的縫
      --r 六角外接圓半徑 / --g 縫; --nh 切口高 = .866r + .5g / --lx 平邊那段的寬 = .5r + .077g / --bx 斜邊碰到底邊的位置 = r + .366g
    尺寸跟著那一對的欄寬 (@container: 手機一欄 ~100px, 桌機 ~290px) */
-.ax-keys { --g: 3px; --r: 15px; position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--g); }
-@container (min-width: 8.5rem) { .ax-keys { --r: 16px; } }
-@container (min-width: 11rem) { .ax-keys { --g: 5px; --r: 20px; } }
-@container (min-width: 15rem) { .ax-keys { --g: 6px; --r: 23px; } }
+.ax-keys { --g: 3px; --r: 18px; position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--g); }
+@container (min-width: 8.5rem) { .ax-keys { --r: 20px; } }
+@container (min-width: 11rem) { .ax-keys { --g: 5px; --r: 25px; } }
+@container (min-width: 15rem) { .ax-keys { --g: 6px; --r: 29px; } }
+/* 桌機: 跟手機同一個長相 = 有圓角的長方形, 靠六角那一角切掉 (12/14 圓鍵 → 使用者「改成長方形的 有圓角的然後對齊血量兩邊」),
+   2×2 撐滿那一對的欄寬, 左右兩邊對齊上面的 HP 條 (AllyStatus 的 mx-0.5); 鍵高 = --ax-key, 名字最多兩行
+   (12/14 試過的: 圓鍵 (遊戲) / 方鍵 / 直列膠囊 —— 都否決了, 不要長回來) */
+@media (min-width: 64rem) {
+  .ax-keys { margin-inline: 0.125rem; }
+  .ax-keys > .ax-key { height: var(--ax-key); border-radius: 10px; padding: 7px 10px; }
+  .ax-key-name { font-size: 12.5px; line-height: 1.25; -webkit-line-clamp: 2; line-clamp: 2; }
+  .ax-key-meta { height: auto; font-size: 10px; }
+  /* 剩幾次 = 深色小膠囊 (遊戲的「1/1」) */
+  .ax-key-left { border-radius: 9999px; background: rgb(0 0 0 / 0.26); padding: 1.5px 6px; color: #fff; }
+  .ax-key-off .ax-key-left { background: rgb(0 0 0 / 0.18); color: rgb(255 255 255 / 0.6); }
+}
+/* 太晶的寶石: 尖頂六角 (寬:高 = √3:2), 在四招下面那一排的那一格裡 (大小元件給) */
+.ax-tera-gem { aspect-ratio: 0.866; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+/* 拍招六角: 寬 2r、高 √3 r (平頂) */
 .ax-hex { width: calc(var(--r) * 2); height: calc(var(--r) * 1.732); }
+/* 出招列表拖曳中的那一列 (editor/row-drag.ts 掛 data-dragging): 浮起來跟著手指 / 游標走; 剛加進來的那一招的進場動畫停掉 (動畫的 transform 會蓋過拖曳的) */
+.axis-ui li[data-dragging] { position: relative; z-index: 30; animation: none; border-radius: 0.75rem; background: var(--background); box-shadow: 0 12px 28px -14px rgb(0 0 0 / 0.4), 0 0 0 1px var(--ax-line); cursor: grabbing; }
 .ax-key {
   --nh: calc(var(--r) * 0.866 + var(--g) * 0.5);
   --lx: calc(var(--r) * 0.5 + var(--g) * 0.077);
@@ -381,10 +405,11 @@
   &:hover { filter: brightness(1.06); }
   &:active { filter: brightness(1.14); }
 }
-/* 用完 / 不能按: 遊戲的「0/1」—— 不管什麼屬性都變成暗的藍灰, 字變灰 (原本是灰階 + 壓暗) */
+/* 用完 / 不能按: 色相留著 (12/14 使用者「disable 的招式 顏色也不會都是同一個阿」—— 原本一律暗藍灰), 彩度拿掉大半、壓暗, 字變淡 */
 .ax-key-fill.ax-key-off {
-  background: linear-gradient(to bottom, #4d6d73, #354f56);
-  color: rgb(255 255 255 / 0.5);
+  background: color-mix(in oklab, var(--mv) 42%, #3d4b51);
+  background: linear-gradient(to bottom, oklch(from var(--mv) min(calc(l * 0.68), 0.56) calc(c * 0.42) h), oklch(from var(--mv) min(calc(l * 0.58), 0.48) calc(c * 0.42) h));
+  color: rgb(255 255 255 / 0.55);
   text-shadow: 0 1px 1px rgb(0 0 0 / 0.3);
   &:hover, &:active { filter: none; }
 }
@@ -394,6 +419,11 @@
 .ax-pip { background: linear-gradient(to bottom, #a4ecff, #2db7ea); box-shadow: 0 0 0 1px rgb(12 44 62 / 0.6); }
 .ax-pip-wait { background: rgb(12 44 62 / 0.35); box-shadow: inset 0 0 0 1px #6fd6f8, 0 0 0 1px rgb(12 44 62 / 0.45); }
 /* 拍招倒數的數字: 白字 + 深描邊 (遊戲掛在六角下緣的那個數字) */
+/* HP 條正中間的數字 (% / ∞): 白字 + 細的深色描邊, 條是滿的、空的、紅的都看得清楚 (12/14). */
+.ax-hp-num {
+  color: #fff;
+  text-shadow: 1px 0 0 rgb(29 44 50 / 0.8), -1px 0 0 rgb(29 44 50 / 0.8), 0 1px 0 rgb(29 44 50 / 0.8), 0 -1px 0 rgb(29 44 50 / 0.8), 0 1px 2px rgb(0 0 0 / 0.3);
+}
 .ax-cd {
   color: #fff;
   text-shadow:

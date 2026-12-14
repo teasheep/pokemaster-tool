@@ -13,7 +13,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Copy, ExternalLink, Users } from "lucide-react";
+import { ChevronLeft, ChevronRight, Copy, Redo2, Undo2, Users } from "lucide-react";
 import { toast } from "sonner";
 
 import { AxisDialog } from "@/components/axis/dialog";
@@ -23,11 +23,9 @@ import { PairDialog, type PairTab } from "@/components/axis/team/pair-settings";
 import { useSkillGear } from "@/components/axis/team/skill-gear";
 import { cardImageUrl } from "@/components/sync-pair-card";
 import { PickPairDialog } from "@/components/axis/team/pick-pair";
-import { useImportMine } from "@/components/axis/team/team-builder";
 import { idOfType, ordersOf, typeOfId } from "@/components/axis/team/team-state";
-import { MemberAvatar, memberLabel } from "@/components/gym/member-card";
 import { Button } from "@/components/ui/button";
-import { defaultOrders, modeOf, type AxisDoc, type AxisPair } from "@/lib/axis/doc";
+import { defaultOrders, followsVideoEnemy, modeOf, type AxisDoc, type AxisPair } from "@/lib/axis/doc";
 import type { Cmd, EnginePair, EngineResult, EngineStageInfo } from "@/lib/axis/engine-types";
 import { createAxis, deleteAxis, setAxisShares, updateAxis, VISIBILITY_LABELS, type AxisRow } from "@/lib/axis/rows";
 import { insertCmd, removePair, replacePair } from "@/lib/axis/spans";
@@ -39,13 +37,15 @@ import { fxEvents, hasFx } from "@/lib/axis/fx";
 import { effectiveGearSet, SET_SLOTS } from "@/lib/axis/gear-set";
 import { cn } from "@/lib/utils";
 import { UserMenu } from "@/components/user-menu";
+import { iconBtn } from "../ui";
 import { AxisList } from "./axis-list";
-import { BattlePad, pairShortName, type PadState } from "./battle-pad";
-import { AllyStatus, FieldPills, FoeRow, liveStateAt } from "./live-state";
+import { BattlePad, pairFullName, SaveMark, type PadState } from "./battle-pad";
+import { AllyHp, AllyStatus, FieldPills, FoeRow, liveStateAt } from "./live-state";
 import { AxisCardButton } from "./axis-card-button";
+import { AxisInfoButton, type AxisInfoData } from "./axis-info";
 import { playFx } from "./fx-play";
 import { CarrySummary, OpeningDialog } from "./opening-dialog";
-import { TeamPanel } from "./team-panel";
+import { PairHead, TeamPanel, TeamTools } from "./team-panel";
 import { ShareDialog, VISIBILITY_ICON, type AxisMeta } from "./share-dialog";
 import { StageHero, type StageHeroData } from "./stage-hero";
 
@@ -244,7 +244,8 @@ export function AxisEditor({
   const behind = computing || (calcDoc.script !== doc.script && !calc.error);
 
   // 下一招接在哪裡 + 那一刻的狀態 (出招鍵照這個亮 / 暗、寫倒數)
-  const at = sel == null ? doc.script.length : Math.min(sel + 1, doc.script.length);
+  //   一律接在最後 —— 要放到中間 = 在出招列表上拖曳 (12/14 使用者: 「接在第 N 招後面」「這種顯示方式跟表示方式都不要 … 改成右邊全部的技能是可以拖曳的」)
+  const at = doc.script.length;
   const pad = useMemo<PadState>(() => {
     const r = view;
     const rowAt = r?.rows.find((x) => x.i === at) ?? null;
@@ -289,12 +290,20 @@ export function AxisEditor({
   const gymFoes = info?.gym?.foes ?? [];
   const nFoes = gymFoes.length || calc.result?.gym?.hpMax.length || info?.nFoes || hero.foes?.length || 1;
   // 名字: 引擎的關卡資訊 (登入才叫得到) → server 從關卡清單帶下來的 (訪客也有) → 頭目
-  const foes = Array.from({ length: nFoes }, (_, i) => ({
-    pos: nFoes > 1 ? POS[i] ?? "" : "",
-    name: (gymFoes[i] ? gymFoes[i].pokemon || gymFoes[i].trainer : "") || hero.foes?.[i] || (nFoes === 1 ? hero.boss.replace(/^VS\s*/, "") : "") || `第 ${i + 1} 隻`,
-  }));
+  //   名字一律寫完整的「訓練家 & 寶可夢」(12/14 使用者:「文字部分一律是拍組的完整名稱」), 查不到訓練家就只寫寶可夢; 臉 = 訓練家立繪 + 寶可夢 (FoeRow)
+  const foes = Array.from({ length: nFoes }, (_, i) => {
+    const g = gymFoes[i];
+    const ff = hero.foeFaces?.[i];
+    const mon = (g ? g.pokemon : "") || hero.foes?.[i] || "";
+    const tr = (g ? g.trainer : "") || ff?.trainerName || "";
+    return {
+      pos: nFoes > 1 ? POS[i] ?? "" : "",
+      name: (tr && mon && tr !== mon ? `${tr} & ${mon}` : mon || tr) || (nFoes === 1 ? hero.boss.replace(/^VS\s*/, "") : "") || `第 ${i + 1} 隻`,
+      face: ff && (ff.trainer || ff.monster) ? { trainer: ff.trainer, monster: ff.monster } : null,
+    };
+  });
   // 這一刻的場上狀態 (= 出招鍵的那一刻)
-  const live = useMemo(() => liveStateAt(view, pad.avail, pad.t ?? (at === 0 ? 0 : null), at, nFoes, doc.team.length, modeOf(doc.dcId) === "strong"), [view, pad.avail, pad.t, at, nFoes, doc.team.length, doc.dcId]);
+  const live = useMemo(() => liveStateAt(view, pad.avail, pad.t ?? (at === 0 ? 0 : null), at, nFoes, doc.team.length, modeOf(doc.dcId)), [view, pad.avail, pad.t, at, nFoes, doc.team.length, doc.dcId]);
 
   // 目標 (2026-12-12 使用者:「攻擊招式要可以選打對面哪一隻欸」): 照遊戲先點對手 = 之後的單體招式打牠 (lib/axis/target.ts)
   //   沒點過 = 前面最後一招單體招式打的那隻 (遊戲裡選了就一直是牠); 點了只記在「這個位置」—— 換到別的位置 (選了別的招) 就回到照軸推的
@@ -311,7 +320,6 @@ export function AxisEditor({
     edit((d) => insertCmd(d, at, c));
     // 點過的目標跟著往後帶 (中間夾了一招輔助, 下一招單體照樣打牠)
     if (aimPick?.at === at) setAimPick({ at: at + 1, foe: aimPick.foe });
-    if (sel != null) setSel(at);
     setFlash((f) => ({ i: at, n: (f?.n ?? 0) + 1 }));
   };
 
@@ -325,11 +333,11 @@ export function AxisEditor({
     const row = i >= 0 ? res.rows.find((r) => r.i === i) : undefined;
     if (!row) return;
     const next = res.rows.find((r) => r.i === i + 1)?.avail ?? res.end.avail ?? null;
-    const strong = modeOf(doc.dcId) === "strong";
-    const before = row.avail ? liveStateAt(res, row.avail, row.avail.t, i, nFoes, doc.team.length, strong) : null;
+    const mode = modeOf(doc.dcId);
+    const before = row.avail ? liveStateAt(res, row.avail, row.avail.t, i, nFoes, doc.team.length, mode) : null;
     //   之後 = 這一招結算完那一刻 (引擎的 rows[i].after); 舊引擎沒有 → 下一招那一刻 (中間敵方 / 別的被動做的也會算進來)
     const afterAvail = row.after && (next ?? row.avail) ? { ...(next ?? row.avail)!, state: row.after } : next;
-    const after = afterAvail ? liveStateAt(res, afterAvail, afterAvail.t, i + 1, nFoes, doc.team.length, strong) : null;
+    const after = afterAvail ? liveStateAt(res, afterAvail, afterAvail.t, i + 1, nFoes, doc.team.length, mode) : null;
     const ev = fxEvents(before, after, row, row.avail?.cd ?? null, next?.cd ?? res.end.cd ?? null, nFoes);
     if (hasFx(ev)) playFx(ev);
   }, [calc.result, calcDoc, doc.script, doc.dcId, doc.team.length, nFoes]);
@@ -352,7 +360,7 @@ export function AxisEditor({
     () =>
       doc.team.map((p, k) => {
         const rec = catalogById.get(p.id);
-        return { key: String(k), pairId: p.id, name: pairShortName(rec, calc.pairs[k]?.name, k), face: rec ? cardImageUrl(rec) : null, type: idOfType(rec?.type), themes: gearData?.pairs[p.id] ?? [] };
+        return { key: String(k), pairId: p.id, name: pairFullName(rec, calc.pairs[k]?.name, k), face: rec ? cardImageUrl(rec) : null, type: idOfType(rec?.type), themes: gearData?.pairs[p.id] ?? [] };
       }),
     [doc.team, catalogById, calc.pairs, gearData],
   );
@@ -369,7 +377,17 @@ export function AxisEditor({
       rest.forEach(([, i], r) => (next[i] = r + 2));
       return { ...d, orders: next };
     });
-  const { importing, importMine } = useImportMine({ team: doc.team, enginePairs, byId: catalogById, common, general, onPair });
+  // 資訊卡 (axis-info.tsx): 作者 / 看影片 / 提醒 / 備註 / 訪客的登入 —— 原本散在最上面那一條底下、分數旁邊、整塊底下
+  const gridIssues = calc.result?.gridIssues;
+  const axisInfo: AxisInfoData = {
+    author: editable ? null : row.author,
+    authorKey: row.id,
+    videoUrl: meta.videoUrl || null,
+    gridIssue: gridIssues?.length ? ["石盤不合練度", ...gridIssues.map((x) => x.errors.join("\n"))].join("\n") : null,
+    videoEnemy: followsVideoEnemy(doc),
+    note: meta.note?.trim() || null,
+    loginHref: loggedIn ? null : `/login?redirect=/axes/${row.id}`,
+  };
   const openPair = (k: number, tab: PairTab = "level") => {
     setPairDlg({ k, tab, open: true });
   };
@@ -421,10 +439,11 @@ export function AxisEditor({
           桌機 (2026-12-11 使用者第三版:「左邊是排招 整個流程 從上到下 右邊是對手 還有按技能的區塊」「標題阿 三隻拍組的練度那些 直接全部移到上面一塊」;
             12/12:「左邊可以小一點 右邊可以再大一點 上面不重要的內容可以縮很小」→ 左 30rem (窄的桌機 2/5), 右邊吃剩下的; 最上面一條細的):
             ┌ 關卡 + 分數 + 三對的練度 (一塊) ──────────────┐
-            │ 出招列表 (從上到下, 自己捲)  │ 對手 (HP + 狀態)   │
-            │                               │ (空)               │
-            │                               │ 出招鍵 (三對並排)  │
-            └───────────────────────────────┴────────────────────┘
+            │ 對手 (HP + 狀態)   │ 出招列表 (從上到下, 自己捲)  │
+            │ 出招鍵 (三對並排)  │                               │
+            │ (空)               │                               │
+            └────────────────────┴───────────────────────────────┘
+          12/14 使用者:「左右對調更好看一點欸 幫我試試看」→ 出招列表換到右邊, 對手 + 出招鍵在左邊; 同日「UI左邊只占一半試試呢」→「左邊剩1/3呢」→ 看了說「箭頭的部分要加寬一點 不然看起來太擠」→ 左 2/5、右 3/5
           桌機一律到畫面底, 不設高度上限 —— 原本 max-h 64rem, 高的螢幕 (1440p) 下面空一塊 207px + 頁尾 (12/12 使用者:「底部的空間我覺得蠻大的 … 空著一塊bottom不知道是什麼意思」)
           而且是**剛好**到底 (12/13 使用者:「layout為什麼不到底 看起來很奇怪」): 原本離視窗底差 11px (手機反而壓到底部分頁列 5px), 底下還有頁尾可以捲 →
             高度 = 視窗 − 上面那一段 (站名列 57 + 頁面上留白 24 − 12; 手機站名列收起來 = 16 − 4) − 底部分頁列 (手機 57 + 安全區), 頁尾不畫 (globals.css 的 data-hide-site-footer), 頁面下留白拿掉 (page.tsx)
@@ -433,7 +452,7 @@ export function AxisEditor({
         ref={shellRef}
         onScroll={onShellScroll}
         aria-label="排軸"
-        className={cn("axis-ui -mt-1 flex min-h-[30rem]", loggedIn ? "h-[calc(100dvh-4.25rem-1px-env(safe-area-inset-bottom))]" : "h-[calc(100dvh-7.75rem-2px-env(safe-area-inset-bottom))]", " flex-col overflow-y-auto sm:-mt-3 lg:overflow-hidden sm:h-[calc(100dvh-4.25rem-1px)] lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-rows-[auto_auto_minmax(0,1fr)_auto] xl:grid-cols-[30rem_minmax(0,1fr)]")}
+        className={cn("axis-ui -mt-1 flex min-h-[30rem]", loggedIn ? "h-[calc(100dvh-4.25rem-1px-env(safe-area-inset-bottom))]" : "h-[calc(100dvh-7.75rem-2px-env(safe-area-inset-bottom))]", " flex-col overflow-y-auto sm:-mt-3 lg:overflow-hidden sm:h-[calc(100dvh-4.25rem-1px)] lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-rows-[auto_auto_minmax(0,max-content)_minmax(0,1fr)]")}
       >
         <div className="flex shrink-0 flex-col lg:col-span-2 lg:row-start-1">
         {/* 手機不畫站名列 (globals.css); 訪客照舊有 (登入鈕的保底入口) */}
@@ -450,6 +469,7 @@ export function AxisEditor({
             )
           }
           title={customTitle}
+          info={<AxisInfoButton d={axisInfo} className="-my-1.5 size-7 shrink-0 text-(--ax-sub) pointer-coarse:size-8" />}
           result={calc.result}
           error={calc.error}
           computing={behind}
@@ -458,6 +478,24 @@ export function AxisEditor({
           // 右上角: 匯出圖卡 (mango) + 分享 / 複製一份
           action={
             <span className="flex items-center gap-0.5">
+            {/* 整隊裝備 (桌機): 原本在出招鍵上面那一條, 那一條只剩它 = 對手與三對中間一大塊空白 (12/14 使用者截圖打 X) → 搬上來 */}
+            {doc.team.length > 0 && (
+              <span className="mr-1.5 flex items-center border-r border-(--ax-line) pr-1.5 max-lg:hidden">
+                <TeamTools team={doc.team} gearSet={gearProps.gearSet} onGear={gearProps.onGear} />
+              </span>
+            )}
+            {/* 復原 / 重做 / 存檔 = 這個系統的東西, 桌機放最上面 (12/14 使用者:「上下一步是這個系統的東西 應該要放到最上面」); 手機照舊在出招鍵上面那一條 */}
+            {editable && (
+              <span className="mr-1.5 flex items-center gap-0.5 border-r border-(--ax-line) pr-1.5 max-lg:hidden">
+                <button type="button" className={iconBtn} title="復原 Ctrl+Z" aria-label="復原" disabled={!steps.undo} onClick={() => travel(-1)}>
+                  <Undo2 className="size-4" />
+                </button>
+                <button type="button" className={iconBtn} title="重做 Ctrl+Shift+Z" aria-label="重做" disabled={!steps.redo} onClick={() => travel(1)}>
+                  <Redo2 className="size-4" />
+                </button>
+                <SaveMark save={save} />
+              </span>
+            )}
             <AxisCardButton
               doc={doc}
               pairs={pairsOk ? calc.pairs : []}
@@ -521,54 +559,22 @@ export function AxisEditor({
               </button>
             ) : undefined
           }
-          below={
-            <TeamPanel
-              layout="row"
-              className="max-lg:hidden"
-              team={doc.team}
-              catalogById={catalogById}
-              enginePairs={enginePairs}
-              {...gearProps}
-              common={common}
-              general={general}
-              orders={ord}
-              gridIssues={calc.result?.gridIssues}
-              editable={editable}
-              importing={importing}
-              onOpenPair={(k, tab) => openPair(k, tab)}
-              onOrder={onOrder}
-              onEmpty={(k) => setPickSlot(k < doc.team.length ? k : "add")}
-              onImport={() => void importMine()}
-            />
-          }
         />
-
-        {!editable && (row.author || meta.videoUrl) && (
-          <div className="flex shrink-0 items-center gap-2 border-b px-3 py-1.5 text-sm">
-            {row.author && (
-              <>
-                <MemberAvatar member={{ id: row.id, displayName: row.author.displayName, lineName: row.author.lineName, avatarUrl: row.author.avatarUrl }} size="sm" />
-                <span className="min-w-0 truncate">{memberLabel({ displayName: row.author.displayName, lineName: row.author.lineName })}</span>
-              </>
-            )}
-            {meta.videoUrl && (
-              <a href={meta.videoUrl} target="_blank" rel="noreferrer" className="ml-auto inline-flex shrink-0 items-center gap-1 text-primary hover:underline">
-                看影片 <ExternalLink className="size-3.5" />
-              </a>
-            )}
-          </div>
-        )}
 
         </div>
 
-        {/* 對手: 遊戲畫面上方 (桌機: 右邊最上面) —— 左上角的天氣 / 場地 / 領域 + 每一隻的 HP 與頭上那一排狀態圖 (出招鍵那一刻) */}
-        <FoeRow live={live} foes={foes} aim={editable && nFoes > 1 ? aim : null} onAim={(f) => setAimPick({ at, foe: f })} className="lg:col-start-2 lg:row-start-2 lg:border-l lg:border-l-(--ax-line) lg:pl-6" />
-        {/* 桌機右邊中間: 先空著 (12/13 拿掉「每一對打了幾成」, 使用者還在想這裡放什麼) —— 只留分隔線; 選中那一招的細節在左邊那一列底下, 不要搬回來 */}
-        <div aria-hidden className="min-h-0 max-lg:hidden lg:col-start-2 lg:row-start-3 lg:border-l lg:border-(--ax-line)" />
+        {/* 桌機: 左右中間那一條直線 (右邊上下有留白, 線畫在這裡才連得起來) */}
+        <div aria-hidden className="pointer-events-none max-lg:hidden lg:col-start-2 lg:row-span-3 lg:row-start-2 lg:border-l lg:border-(--ax-line)" />
+
+        {/* 對手: 遊戲畫面上方 (桌機: 右邊那一組的最上面) —— 左上角的天氣 / 場地 / 領域 + 每一隻的 HP 與頭上那一排狀態圖 (出招鍵那一刻) */}
+        <FoeRow live={live} foes={foes} aim={editable && nFoes > 1 ? aim : null} onAim={(f) => setAimPick({ at, foe: f })} className="lg:col-start-1 lg:row-start-2 lg:pl-2 lg:pr-6" />
+
+        {/* 桌機: 左邊一欄到底 = 出招列表 + 資訊卡 (手機 contents: 列表照舊是 section 的一塊, 資訊卡在出招鍵上面那一條) */}
+        <div className="contents lg:col-start-2 lg:row-span-3 lg:row-start-2 lg:flex lg:min-h-0 lg:flex-col">
 
         {/* 出招列表 (桌機: 左邊, 從上到下) */}
         {/* 手機: 最少留 3 招多一點的高度 —— 對手那一塊再高也不會把列表擠沒; 放不下就整塊捲 (出招鍵黏在底下) */}
-        <div className="scroll-fade min-h-[9rem] flex-1 overflow-y-auto lg:min-h-0 lg:col-start-1 lg:row-span-3 lg:row-start-2 lg:pr-3">
+        <div className="scroll-fade min-h-[9rem] flex-1 overflow-y-auto lg:min-h-0 lg:pl-4">
           {doc.script.length ? (
             <AxisList
               doc={doc}
@@ -590,15 +596,16 @@ export function AxisEditor({
           )}
         </div>
 
-        {/* 出招鍵 (桌機: 右邊最下面) */}
-        <div className="shrink-0 border-t border-(--ax-line) px-1 pb-2 max-lg:sticky max-lg:bottom-0 max-lg:z-20 max-lg:bg-background lg:col-start-2 lg:row-start-4 lg:border-l lg:pb-3 lg:pl-6 lg:pr-0">
+        </div>
+
+        {/* 出招鍵 (桌機: 右邊那一組, 接在對手底下 —— 三對 (大卡) 站在自己的招式上面, 照遊戲) */}
+        <div className="shrink-0 border-t border-(--ax-line) px-1 pb-2 max-lg:sticky max-lg:bottom-0 max-lg:z-20 max-lg:bg-background lg:col-start-1 lg:row-start-3 lg:flex lg:min-h-0 lg:flex-col lg:border-t-0 lg:pb-3 lg:pl-2 lg:pr-6 lg:pt-1">
           <BattlePad
+            className="lg:flex lg:min-h-0 lg:flex-1 lg:flex-col"
             doc={doc}
             pairs={pairsOk ? calc.pairs : []}
             catalogById={catalogById}
             state={pad}
-            after={sel}
-            onClearAfter={() => setSel(null)}
             onAdd={add}
             onEmpty={(k) => setPickSlot(k < doc.team.length ? k : "add")}
             undo={steps.undo}
@@ -608,17 +615,28 @@ export function AxisEditor({
             save={save}
             readOnly={!editable}
             onOpenPair={(k) => openPair(k)}
-            // 出招鍵上面那一條: 手機 = 天氣 / 場地 / 領域 + 我方全體 (只有圖); 桌機 = 我方全體 (圖 + 還剩多久, 天氣那些在對手那一塊)
-            fieldIcons={
-              live && live.field.length + live.side.length > 0 ? (
-                <>
-                  <FieldPills items={[...live.field, ...live.side]} iconsOnly className="lg:hidden" />
-                  <FieldPills items={live.side} className="flex-nowrap max-lg:hidden" />
-                </>
-              ) : null
-            }
+            // 出招鍵上面那一條 (只有手機): 天氣 / 場地 / 領域 + 我方全體 (只有圖); 桌機兩層都在對手那一塊的左上角 (FoeRow)
+            fieldIcons={live && live.field.length + live.side.length > 0 ? <FieldPills items={[...live.field, ...live.side]} iconsOnly /> : null}
             status={(k) => <AllyStatus live={live} k={k} />}
+            hp={(k) => <AllyHp live={live} k={k} />}
+            head={(k) => (
+              <PairHead
+                k={k}
+                team={doc.team}
+                catalogById={catalogById}
+                enginePairs={enginePairs}
+                {...gearProps}
+                common={common}
+                general={general}
+                orders={ord}
+                gridIssues={calc.result?.gridIssues}
+                editable={editable}
+                onOpenPair={(kk, tab) => openPair(kk, tab)}
+                onOrder={onOrder}
+              />
+            )}
             tools={
+              <>
               <button
                 type="button"
                 onClick={() => setToolsOpen(true)}
@@ -629,12 +647,11 @@ export function AxisEditor({
                 {/* 手機選了某一招時上面那一條多一顆「第 N 招後」, 字拿掉免得場地圖被切掉 */}
                 <span className={cn(sel != null && "max-sm:sr-only")}>隊伍</span>
               </button>
+              </>
             }
           />
         </div>
       </section>
-
-      <AxisFootnotes note={!editable ? meta.note : null} loginHref={loggedIn ? null : `/login?redirect=/axes/${row.id}`} />
 
       {pairDlg && dlgAxis && dlgRec && (
         <PairDialog
@@ -678,7 +695,6 @@ export function AxisEditor({
           orders={ord}
           gridIssues={calc.result?.gridIssues}
           editable={editable}
-          importing={importing}
           onOpenPair={(k, tab) => {
             setToolsOpen(false);
             openPair(k, tab);
@@ -687,10 +703,6 @@ export function AxisEditor({
           onEmpty={(k) => {
             setToolsOpen(false);
             setPickSlot(k < doc.team.length ? k : "add");
-          }}
-          onImport={async () => {
-            await importMine();
-            setToolsOpen(false);
           }}
         />
       </AxisDialog>
@@ -744,16 +756,3 @@ export function AxisEditor({
 }
 
 /** 別人的軸的備註 + 沒登入的「登入後可以複製一份」 */
-function AxisFootnotes({ note, loginHref, className }: { note: string | null | undefined; loginHref: string | null; className?: string }) {
-  if (!note && !loginHref) return null;
-  return (
-    <div className={cn("mt-4 space-y-4 pb-6", className)}>
-      {note && <p className="whitespace-pre-wrap rounded-xl border bg-card px-3 py-2 text-sm">{note}</p>}
-      {loginHref && (
-        <p className="px-1 text-center text-sm text-(--ax-sub)">
-          <Link href={loginHref} className="text-primary hover:underline">登入</Link>後複製一份
-        </p>
-      )}
-    </div>
-  );
-}

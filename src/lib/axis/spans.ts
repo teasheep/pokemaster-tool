@@ -8,6 +8,7 @@
 // 這個檔不可以標 "use client"
 import type { AxisDoc } from "./doc";
 import type { Cmd, Span } from "./engine-types";
+import { shiftFoeAfter } from "./foe-order";
 
 /** 一欄 = 一個效果的一種值 (例: 領域 = 龍之領域 / EX 大地領域 是兩欄) */
 export type SpanCol = { id: string; effect: string; value: Span["value"]; ex: boolean; label: string; lane: "field" | "circle" | "foe" | "ally" | "other" };
@@ -98,6 +99,7 @@ function dropEnemy(doc: AxisDoc): Omit<AxisDoc, "enemy"> {
 /** 在第 k 招前面插一招 (k = 長度 = 加在最後); 加在最後時, 一路蓋到最後一招的效果會延伸到新的這一招 */
 export function insertCmd(doc: AxisDoc, k: number, cmd: Cmd): AxisDoc {
   const n = doc.script.length, at = Math.max(0, Math.min(n, k));
+  doc = shiftFoeAfter(doc, { insert: at }); // 對手的招移過的位置跟著挪 (foe-order.ts)
   const spans = doc.spans.map((s) =>
     at === n ? (s.to === n - 1 ? { ...s, to: n } : s) : { ...s, from: s.from >= at ? s.from + 1 : s.from, to: s.to >= at ? s.to + 1 : s.to },
   );
@@ -107,6 +109,7 @@ export function insertCmd(doc: AxisDoc, k: number, cmd: Cmd): AxisDoc {
 
 export function removeCmd(doc: AxisDoc, k: number): AxisDoc {
   if (k < 0 || k >= doc.script.length) return doc;
+  doc = shiftFoeAfter(doc, { remove: k });
   const n = doc.script.length - 1;
   const spans = doc.spans
     .map((s) => ({ ...s, from: s.from > k ? s.from - 1 : s.from, to: s.to >= k ? s.to - 1 : s.to }))

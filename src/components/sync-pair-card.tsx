@@ -189,6 +189,8 @@ type Props = {
   eager?: boolean;
   /** 延遲載圖的 IntersectionObserver root — 卡片在自己捲的框裡時要給那個框 */
   scrollRoot?: Element | null;
+  /** 唯讀卡也不裁左下角的寶數六角 (排軸頁; 12/14 使用者:「很多地方拍組的寶數也就是左下角會被切到 都要修」) —— 六角貼著左下緣, 外圈會超出畫布 */
+  bleed?: boolean;
 };
 
 export const SyncPairCard = memo(function SyncPairCard({
@@ -213,6 +215,7 @@ export const SyncPairCard = memo(function SyncPairCard({
   onPromote,
   eager = false,
   scrollRoot,
+  bleed = false,
 }: Props) {
   const handleClick = onClick ?? (onSelect ? () => onSelect(pair.pairId) : undefined);
   const promoteBind = usePromoteGesture(onPromote);
@@ -348,7 +351,7 @@ export const SyncPairCard = memo(function SyncPairCard({
         // (2026-09-10 使用者:「六角有變好, 但左下會被裁掉」)。
         // 只有真的可點的卡才放行 —— 其餘維持原本的裁切, 免得哪天有東西不小心漏出來。
         // hover 時抬到上層, 免得溢出的那一角被右邊/下面那張卡蓋住。
-        onCountClick ? "overflow-visible hover:z-20" : "overflow-hidden",
+        onCountClick ? "overflow-visible hover:z-20" : bleed ? "overflow-visible" : "overflow-hidden",
         promoteBind?.className,
         // 點擊回饋: hover 微放大提亮, 按下時縮一下 (唯讀卡不給, 避免誤導可點)
         interactive &&
@@ -381,7 +384,7 @@ export const SyncPairCard = memo(function SyncPairCard({
           // viewBox (0 0 128 128) 的那一圈還是會被 SVG viewport 切掉
           // (2026-09-10 使用者連續回報兩次「左下會被裁掉」, 第一次只改了外層)。
           // 兩層都要開才看得到完整的六角。
-          onCountClick && "overflow-visible"
+          (onCountClick || bleed) && "overflow-visible"
         )}
         style={owned ? undefined : { filter: "grayscale(1) brightness(0.55)", opacity: 0.6 }}
       >

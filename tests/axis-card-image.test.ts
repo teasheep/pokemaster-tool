@@ -117,12 +117,12 @@ describe("匯出圖卡: 練度疊在卡面上 = 排軸頁的 PairCard (卡牆的
     expect(src).toMatch(/x - 2 \* k, y \+ 92 \* k, 42 \* k, 36 \* k\)/);
     expect(src).toMatch(/p\.rec\.hasAwakening \? sa >= 5 : pot >= 5/);
   });
-  it("卡旁邊不再排寶數 chip / 「Lv200」字; 隊伍畫的是 drawPairCard; 練度是引擎預設的那一對外圈虛線", () => {
+  it("卡旁邊不再排寶數 chip / 「Lv200」字; 隊伍畫的是 drawPairCard; 虛線拿掉了 (12/14 「拍組選了以後虛線就可以拿掉」)", () => {
     expect(src).not.toMatch(/drawGrade|GRADE_SWATCH|GRADE_LABELS/);
     expect(src).not.toMatch(/`Lv\$\{/);
     const team = src.slice(src.indexOf("function drawTeam("), src.indexOf("function balanced("));
     expect(team).toMatch(/drawPairCard\(ctx, img, p, /);
-    expect(src).toMatch(/dflt: !p\.state/);
+    expect(src).not.toMatch(/dflt/);
   });
   it("出招那一列的卡面是小的 (排軸頁 MoveLine 的 size-6: 只認人, 不疊練度)", () => {
     expect(src).toMatch(/const FACE = 24;/);

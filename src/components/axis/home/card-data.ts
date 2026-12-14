@@ -22,6 +22,8 @@ export type AxisCardData = {
   label: StageText;
   title: string;
   score: number | null;
+  /** 影片軸: 存檔時的引擎分數跟影片差超過 2% (lib/axis/video-gap.ts 的 listGap; 正 = 引擎多) */
+  gap?: number | null;
   faces: AxisFace[];
   /** 道館成員分享的軸: 誰建的 */
   author: AxisRow["author"];

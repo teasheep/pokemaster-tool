@@ -13,6 +13,7 @@ import { createClient } from "@/lib/supabase/server";
 
 import { docFaces, videoFaces, type AxisCardData } from "./card-data";
 import { stageText, type TrainerNames } from "./stage-text";
+import { listGap } from "@/lib/axis/video-gap";
 
 export type AxesHomeData = {
   mine: AxisCardData[];
@@ -64,6 +65,7 @@ export async function loadAxesHome(userId: string, { demo = false }: { demo?: bo
     label: stageText(r.dcId, r.stage, sf, trainerNames, videoDcs),
     title: r.title,
     score: r.score,
+    gap: listGap(r.doc.videoScore, r.score),
     faces: docFaces(r.doc),
     author: r.mine ? null : r.author,
     channel: null,

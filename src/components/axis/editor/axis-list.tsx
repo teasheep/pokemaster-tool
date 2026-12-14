@@ -9,7 +9,7 @@
 //   - 會隨機的一律掛骰子 (要害的機率 / 指定要害 / 機率效果當作發生 / 麻痺不能動 / 傷害區間); 點開那一列, 隨機的開關收在同一區
 //   2026-12-11 使用者:「每一招的廢話太多了 還要輸入幾秒 … 使用者不可能知道幾秒 … 系統怎麼算 就幫他排動就好」
 //   「很多效果如果拍組沒有不需要顯示讓他加 … 對面麻痺不能動那要先前面有某一張讓他麻痺才可以」→
-//   - 不給輸入秒數 (「倒數幾秒才按」拿掉; 影片軸帶進來的 waitUntil 只寫「照影片晚按」, 可以拿掉); 時間欄只到秒、灰色, 只拿來看順序
+//   - 不給輸入秒數 (「倒數幾秒才按」12/11 拿掉; 「時機」—— 照影片晚按 / 等對面出招 —— 12/13 拿掉, 改成對手的招上下移); 時間欄只到秒、灰色, 只拿來看順序
 //   - 「差一點」不寫差幾秒, 寫「晚一點才開始 / 剛結束」(使用者看不懂「中麻痺 差一點」); 點了就當作吃到 (引擎照樣算時間, 使用者只決定吃不吃得到)
 //     只對引擎說會影響這一招的效果出 (rows[i].uses, sim 8d867ead); 點開那一招的「吃到的效果」也一樣
 //   - 開關只在「這一招真的可能」時出現 (lib/axis/row-hints.ts): 要害 = 有機率才給; 機率效果 = 這一招 (或它的被動) 有機率效果才給, 上面寫是什麼;
@@ -29,11 +29,13 @@
 //   2026-12-12 使用者:「麻毒燒睡凍 那些 都用icon 不要文字 文字真的好醜」→ 狀態 / 場地 / 領域 / 鬥陣 / 天氣一律畫遊戲的圖 (lib/axis/status-icons.ts), 名字在 title:
 //   「龍之領域 沒開成」=「[龍之領域圖] 沒開成」、「可能麻痺 30%」=「🎲[麻痺圖] 30%」、「麻痺沒動」=「[麻痺圖] 沒動」
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDown, ArrowRight, ArrowUp, Ban, ChevronDown, Clapperboard, Dices, RotateCcw, Trash2, X } from "lucide-react";
+import { Popover } from "radix-ui";
+import { ArrowRight, Ban, ChevronDown, Clapperboard, Dices, Plus, RotateCcw, X } from "lucide-react";
 
 import { followsVideoEnemy, forceOf, noShow, setForce, type AxisDoc } from "@/lib/axis/doc";
-import type { CancelRow, Chance, Cmd, EffectWindow, EnemyEdit, EnemyRow, EnginePair, EngineResult, EngineStageInfo, FoeRow, Row, Span } from "@/lib/axis/engine-types";
-import { chanceName, chanceShown, chanceSource, legacyForced, pickCounts, pickRunKey, pickRuns, setCmdChances, setFoeChances, setOpenChances, toggleChance, type PickChance } from "@/lib/axis/chances";
+import { addAiFoe, addVideoFoe, editsMove, moveAiFoeAdd, moveVideoFoe, removeAiFoe, removeAiFoeAdd, removeVideoFoe, resetVideoFoe, setFoeAfter, videoFoeIndex } from "@/lib/axis/foe-order";
+import type { CancelRow, Chance, Cmd, EffectWindow, EnemyEdit, EnemyRow, EnginePair, EngineResult, EngineStageInfo, FoeMoves, FoeRow, Row, Span } from "@/lib/axis/engine-types";
+import { chanceName, chanceShown, chanceSource, groupAllTargets, legacyForced, pickCounts, pickRunKey, pickRuns, screenOrder, setChances, setCmdChances, setFoeChances, setOpenChances, type ChanceGroup, type PickChance } from "@/lib/axis/chances";
 import { colId, columnsOf, covers, effectiveSpans, isPinned, moveCmd, paint, patchCmd, removeCmd, resetEffect, type SpanCol } from "@/lib/axis/spans";
 import { fxText, fxWhy, paraHint, procsOf, usesEffect, type ParaHint, type Proc } from "@/lib/axis/row-hints";
 import { battleIconSrc, effectIconFile, iconFileOf } from "@/lib/axis/status-icons";
@@ -44,8 +46,11 @@ import { PairFace, useMedia } from "../face";
 import { AxisDialog } from "../dialog";
 import { DialogTitle } from "@/components/ui/dialog";
 import { chip, iconBtn, segItem, segTrack } from "../ui";
-import { HEX_POINTS, pairShortName } from "./battle-pad";
+import { moveColor, pairFullName } from "./battle-pad";
+import { useRowDrag, type DragSrc } from "./row-drag";
+import { MoveInfoDialog, type MoveInfoOf } from "./move-info";
 import { clockS, rowRange, videoOff, wan, wanRange } from "./format";
+import { rowVideoOff } from "@/lib/axis/video-gap";
 import { StatusBadge, statusItem, type StatusItem } from "./live-state";
 
 /** 引擎的敵人順序 */
@@ -53,7 +58,8 @@ const FOE_POS = ["中", "右", "左"];
 /** 差幾毫秒以內算「差一點點」 */
 const NEAR_MS = 3000;
 /** 一列的欄: 時間 / 頭像 / 內容 / 傷害 (敵方那一列也照這個對齊) */
-const GRID = "grid grid-cols-[2rem_1.5rem_minmax(0,1fr)_auto] items-center gap-x-2.5 lg:grid-cols-[2.5rem_1.75rem_minmax(0,1fr)_auto] lg:gap-x-3.5";
+//   第 5 欄 = 每一列右邊固定的 × (12/14 「垃圾桶改成X 固定在右邊」; 列表可以改才有寬度: --ax-xcol 掛在 <ol> 上, 細節 / 抽屜的標題沒有)
+const GRID = "grid grid-cols-[2rem_1.5rem_minmax(0,1fr)_auto_var(--ax-xcol,0px)] items-center gap-x-2.5 lg:grid-cols-[2.5rem_1.75rem_minmax(0,1fr)_auto_var(--ax-xcol,0px)] lg:gap-x-3.5";
 
 type Props = {
   doc: AxisDoc;
@@ -72,7 +78,11 @@ type Props = {
 
 type Item =
   | { kind: "me"; i: number; t: number | null }
-  | { kind: "foe"; key: string; t: number; foe: number; n?: number; name: string; sync: boolean; enemy: EnemyRow | null; skipped: string | null; chances?: Chance[] }
+  | { kind: "foe"; key: string; t: number; foe: number; n?: number; name: string; sync: boolean; enemy: EnemyRow | null; skipped: string | null; chances?: Chance[];
+      /** 引擎說落在我方第幾招後面 (AI 軸, 引擎 7e64b713) / 使用者移過 / 影片軸: 對回 doc.enemy 的第幾筆 */
+      after?: number; pinned?: boolean; vj?: number | null;
+      /** AI 軸使用者多加的那一動 (doc.foeAdds 的 id) */
+      addId?: string }
   | { kind: "cancel"; key: string; t: number; c: CancelRow };
 
 export function AxisList({ doc, pairs, result, info, stale, catalogById, editable, sel, onSel, onDoc, flash }: Props) {
@@ -104,23 +114,46 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
   // 手機: 那一招的細節開在底部抽屜 (關掉照舊選著)
   const narrow = useMedia("(max-width: 639.98px)");
   const [sheet, setSheet] = useState(false);
+  // 招式說明 (點開那一招最下面的 ⓘ; 跟出招鍵的長按同一個 modal)
+  const [moveInfo, setMoveInfo] = useState<MoveInfoOf | null>(null);
   const sheetOpen = narrow && sheet && sel != null && !!doc.script[sel];
 
   // 打開頁面時就在的敵方行動 (之後才長出來的 = 引擎算完多出來的那幾動: 淡入, 不要啪一下冒出來; 一開始就在的不動)
-  const [bornKeys] = useState(() => new Set(foeKeysOf(result)));
+  const [bornKeys] = useState(() => new Set(foeKeysOf(result, doc)));
   const fresh = (key: string) => !bornKeys.has(key);
 
-  // 我方 + 敵方照時間排 (我方的順序不動; 敵方插在「時間比它早的那一招」前面)
+  // 我方 + 敵方排在一起 (我方的順序不動): 引擎有給每一動落在我方第幾招後面 (after, AI 軸) 就照它擺; 沒有 (影片軸 / 舊引擎) 照時間 ——
+  //   敵方插在「時間比它早的那一招」前面
   const items = useMemo<Item[]>(() => {
     const foes: Exclude<Item, { kind: "me" }>[] = [];
-    if (result?.enemyRows?.length) {
-      for (const e of result.enemyRows) foes.push({ kind: "foe", key: `e${e.foe}:${e.n}`, t: e.t, foe: e.foe, n: e.n, name: e.name, sync: !!e.sync, enemy: e.avail ? e : null, skipped: e.skipped ?? null, chances: e.chances });
+    const er = result?.enemyRows;
+    if (er?.length) {
+      for (const e of er) {
+        // 拿掉的那一格不畫 (要改回 = 復原); 多加的一動用 id 認 (n 是 null), 改不了招
+        if (e.removed) continue;
+        if (e.added) foes.push({ kind: "foe", key: `a${e.id}`, t: e.t, foe: e.foe, name: e.name, sync: !!e.sync, enemy: null, skipped: e.skipped ?? null, after: e.after, pinned: true, addId: e.id });
+        else foes.push({ kind: "foe", key: `e${e.foe}:${e.n}`, t: e.t, foe: e.foe, n: e.n, name: e.name, sync: !!e.sync, enemy: e.avail ? e : null, skipped: e.skipped ?? null, chances: e.chances, after: e.after, pinned: !!e.pinned });
+      }
     } else {
-      (result?.foes ?? []).forEach((f: FoeRow, k) => foes.push({ kind: "foe", key: `f${k}`, t: f.t, foe: f.foe, name: f.move, sync: f.sync, enemy: null, skipped: null }));
+      const fr = result?.foes ?? [];
+      const vIdx = followsVideoEnemy(doc) ? videoFoeIndex(doc, fr) : [];
+      fr.forEach((f: FoeRow, k) => {
+        const vj = vIdx[k] ?? null;
+        foes.push({ kind: "foe", key: vj != null ? `v${vj}` : `f${k}`, t: f.t, foe: f.foe, name: f.move, sync: f.sync, enemy: null, skipped: null, vj, pinned: vj != null && !!doc.enemy?.[vj]?.pinned });
+      });
       (result?.cancels ?? []).forEach((c, k) => foes.push({ kind: "cancel", key: `c${k}`, t: c.t, c }));
     }
     foes.sort((a, b) => a.t - b.t);
     const out: Item[] = [];
+    if (er?.length && er.every((e) => Number.isInteger(e.after))) {
+      const gapOf = (x: (typeof foes)[number]) => (x.kind === "foe" ? x.after! : -1);
+      for (let i = 0; i < n; i++) {
+        out.push(...foes.filter((x) => gapOf(x) === i - 1));
+        out.push({ kind: "me", i, t: rowsByI.get(i)?.t ?? null });
+      }
+      out.push(...foes.filter((x) => gapOf(x) >= n - 1 || gapOf(x) < -1));
+      return out;
+    }
     let f = 0;
     let last = -Infinity;
     for (let i = 0; i < n; i++) {
@@ -132,7 +165,19 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
     }
     while (f < foes.length) out.push(foes[f++]);
     return out;
-  }, [result, rowsByI, n]);
+  }, [result, rowsByI, n, doc]);
+  // 敵方每一動現在落在我方第幾招後面 (= 畫面上它上面有幾招我方 − 1) —— 上 / 下移從這裡算 (跟看到的一樣)
+  const gapOf = useMemo(() => {
+    const m = new Map<string, number>();
+    let mine = -1;
+    for (const it of items) {
+      if (it.kind === "me") mine = it.i;
+      else m.set(it.key, mine);
+    }
+    return m;
+  }, [items]);
+  // 對手那一列點開的是哪一格 (提到這一層: 移了之後那一列換到別的位置 / 別的「對手 N 動」裡, 照樣開著)
+  const [openFoe, setOpenFoe] = useState<string | null>(null);
 
   // 敵方行動收成一條 (2026-12-12 使用者看 d45622ee:「為什麼敵人那麼多動」—— 16 招我方、29 列敵方, 整個列表被洗掉):
   //   我方兩招之間連續的敵方行動 = 一條「對手 N 動」(名字一行帶過, 拍招粗體 / 沒動是圖 / 改過的琥珀點), 點開才是一列一列 (照舊點得到、改得到)
@@ -170,9 +215,20 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
   const foeNames = info?.gym?.foes?.map((f) => f.pokemon) ?? [];
   const nFoes = info?.nFoes ?? Math.max(1, ...(result?.foes ?? []).map((f) => f.foe + 1));
   const downFoes = (doc.carry ?? []).flatMap((c, f) => (c?.hpPct != null && c.hpPct <= 0 ? [f] : []));
-  // 隊友的名字一律跟出招鍵頁籤同一支 (pairShortName: 訓練家名, 服裝 / 季節括號切掉) —— 「給X」與點開那一招的「給」才不會寫成兩個名字
-  const teamNames = doc.team.map((p, k) => pairShortName(catalogById.get(p.id), pairs[k]?.name, k));
+  // 隊友的名字一律跟出招鍵頁籤同一支 (pairFullName: 訓練家名, 服裝 / 季節括號切掉) —— 「給X」與點開那一招的「給」才不會寫成兩個名字
+  const teamNames = doc.team.map((p, k) => pairFullName(catalogById.get(p.id), pairs[k]?.name, k));
   const offKeys = [...new Set(doc.spans.filter((s) => s.value === false).map((s) => s.effect))].filter((k) => !cols.some((c) => c.effect === k));
+
+  // 那一招的說明: 顏色照那一刻真的用的屬性 (被動換過屬性 = avail 的 type)
+  const infoFor = (i: number) => {
+    const cmd = doc.script[i];
+    const pair = cmd ? pairs[cmd.actor] : undefined;
+    const m = !cmd || !pair ? null : cmd.sync ? ("sync" as const) : pair.moves.find((x) => x.moveId === cmd.moveId);
+    if (!cmd || !pair || !m) return undefined;
+    const r = rowsByI.get(i) ?? null;
+    const typeId = m === "sync" ? r?.avail?.syncType?.[cmd.actor] : r?.avail?.moves?.[cmd.actor]?.[m.moveId]?.type;
+    return () => setMoveInfo({ pair, m, color: moveColor(pair, m, typeId), row: r });
+  };
 
   // 選中那一招的細節 (那一列底下)
   const detailOf = (i: number, inSheet = false) => {
@@ -182,23 +238,20 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
     return (
       <RowDetail
         sheet={inSheet}
-        onClose={() => setSheet(false)}
         i={i}
-        n={n}
         cmd={cmd}
         r={r}
         pair={pairs[cmd.actor]}
         team={teamNames}
+        faces={doc.team.map((p, k) => <PairFace key={k} rec={catalogById.get(p.id)} rarity={rarityOf(k)} className="size-9" />)}
         nFoes={nFoes}
         downFoes={downFoes}
-        random={randomOf(i, 19, !r?.chances, false)}
-        force={forceToggle(i, 19)}
+        random={randomOf(i, 19, !r?.chances, false, false)}
         editable={editable}
         offKeys={offKeys}
         userSpans={doc.spans}
         effects={chipsOf(i, true, 19)}
         onDoc={edit}
-        onSel={onSel}
       />
     );
   };
@@ -223,8 +276,8 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
   const allyTag = (t: number | undefined): Tag | null =>
     t != null && teamNames[t] ? { node: <PairFace rec={catalogById.get(doc.team[t]?.id ?? "")} rarity={rarityOf(t)} className="size-[15px]" />, name: teamNames[t]! } : null;
   // 隨機的開關 (收著那一列; 點開的那一招也是同一排)
-  //   withForce = 碼錶 (當作有出手) 也排進來; 點開那一招的碼錶在「時機」那一列, 不在隨機
-  const randomOf = (i: number, size?: number, noCrit?: boolean, withForce = true) => {
+  //   withForce = 碼錶 (當作有出手) 也排進來; 點開那一招時碼錶留在那一列本身 (桌機) / 抽屜的標題那一列 (手機), 不在隨機
+  const randomOf = (i: number, size?: number, noCrit?: boolean, withForce = true, group = true) => {
     const force = withForce ? forceToggle(i, size) : [];
     const cmd = doc.script[i]!;
     const r = rowsByI.get(i) ?? null;
@@ -241,7 +294,8 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
           allyTagOf: allyTag,
           editable,
           size,
-          onToggle: (c) => edit((d) => setCmdChances(d, i, toggleChance(d.script[i]?.chances, c))),
+          group,
+          onSet: (xs) => edit((d) => setCmdChances(d, i, setChances(d.script[i]?.chances, xs))),
         }),
       ];
     }
@@ -258,6 +312,31 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
       noCrit,
       onPatch: (p) => edit((d) => patchCmd(d, i, p)),
     })];
+  };
+  // 對手的一動往上 / 往下 = 跨過我方的一招 (after ∓ 1; 12/13 使用者:「就讓使用者可以手動調整對手的招式上下就好」)
+  //   AI 軸寫 enemyEdit 的 after (對手之間的先後是輪序, 不給換 —— 引擎 7e64b713); 影片軸改 doc.enemy 的 after (第一次移 = 整份補上)
+  const foeMover = (x: Extract<Item, { kind: "foe" }>): ((to: number) => void) | undefined => {
+    const e = x.enemy;
+    if (e) return (to) => edit((d) => setFoeAfter(d, e.foe, e.n, to));
+    const id = x.addId;
+    if (id) return (to) => edit((d) => moveAiFoeAdd(d, id, to));
+    if (x.vj == null) return undefined;
+    const vj = x.vj;
+    return (to) =>
+      edit((d) => {
+        const shown = (d.enemy ?? []).map(() => null as number | null);
+        for (const it of items) if (it.kind === "foe" && it.vj != null) shown[it.vj] = gapOf.get(it.key) ?? null;
+        return moveVideoFoe(d, vj, to, shown);
+      });
+  };
+  // 拿掉對手的一動 (那一列的 ×): 影片軸 = 從 doc.enemy 拿掉; AI 軸 = 多加的那一動整筆拿掉 / AI 本來的那一格 enemyEdit remove (12/14)
+  const foeRemover = (x: Extract<Item, { kind: "foe" }>): (() => void) | undefined => {
+    if (x.vj != null) return () => edit((d) => removeVideoFoe(d, x.vj!));
+    const id = x.addId;
+    if (id) return () => edit((d) => removeAiFoeAdd(d, id));
+    const e = x.enemy;
+    if (e && !followsVideoEnemy(doc)) return () => edit((d) => removeAiFoe(d, e.foe, e.n));
+    return undefined;
   };
   // 引擎判沒出手 (時間到 / 沒有出手) 或因為「當作有出手」才算的那一招: 一顆碼錶開關 (亮 = 當作有出手, 引擎照樣算傷害)
   //   12/13 使用者:「系統沒有出手的招式 我也沒辦法改成有成功出手阿 秒數不要那麼相信系統 只是輔助用」; 影片上的招 (有 vt) 預設亮
@@ -281,9 +360,46 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
     ];
   };
 
+  // 刪一招 (那一列右邊的 ×): 選著的那一招跟著挪
+  const removeAt = (i: number) => {
+    edit((d) => removeCmd(d, i));
+    if (sel === i) {
+      onSel(null);
+      setSheet(false);
+    } else if (sel != null && sel > i) onSel(sel - 1);
+  };
+  // 影片軸的敵方出招: 畫面上每一動現在落在我方第幾招後面 (第一次移 / 加 = 整份補上 after)
+  const shownOf = (d: AxisDoc) => {
+    const shown = (d.enemy ?? []).map(() => null as number | null);
+    for (const it of items) if (it.kind === "foe" && it.vj != null) shown[it.vj] = gapOf.get(it.key) ?? null;
+    return shown;
+  };
+  // 拖曳換位置 (row-drag.ts; 12/14 拿掉往前 / 往後): 我方的招 = moveCmd; 對手的一動 = 落在我方第幾招後面 (foeMover, AI 軸 / 影片軸各一條)
+  const lineRef = useRef<HTMLLIElement>(null);
+  const { start: dragStart, onClickCapture, pressing: dragPressing } = useRowDrag({
+    listRef,
+    lineRef,
+    // 觸控長按沒有移動就放開 = 招式說明 (滑鼠 = 右鍵, MoveLine 的 onInfo)
+    onHold: (src) => void (src.kind === "me" && infoFor(src.i)?.()),
+    onDrop: (src: DragSrc, to: number) => {
+      if (src.kind === "me") {
+        const a = src.i;
+        if (to === a) return;
+        edit((d) => moveCmd(d, a, to));
+        if (sel != null) onSel(sel === a ? to : a < sel && sel <= to ? sel - 1 : to <= sel && sel < a ? sel + 1 : sel);
+        return;
+      }
+      if (to === src.gap) return;
+      const x = items.find((it): it is Extract<Item, { kind: "foe" }> => it.kind === "foe" && it.key === src.key);
+      if (x) foeMover(x)?.(to);
+    },
+  });
+
   return (
     <>
-      <ol ref={listRef} className="relative py-1.5" aria-label="出招">
+      <ol ref={listRef} onClickCapture={onClickCapture} className={cn("relative py-1.5", editable && "[--ax-xcol:1.25rem]")} aria-label="出招">
+        {/* 拖曳的落點 (row-drag.ts 直接寫 top / opacity) */}
+        <li ref={lineRef} aria-hidden role="presentation" className="pointer-events-none absolute inset-x-2 z-40 h-[2px] rounded-full bg-foreground opacity-0 transition-[top] duration-100 ease-out" />
         {result?.openChances?.some(chanceShown) && (
           <li className={cn(GRID, "px-2 py-1 text-xs")}>
             <span className="text-right text-[11px] text-(--ax-faint)">開場</span>
@@ -292,8 +408,9 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
               {chanceToggles({
                 list: result.openChances,
                 tagOf: () => null,
+                allyTagOf: allyTag,
                 editable,
-                onToggle: (c) => edit((d) => setOpenChances(d, toggleChance(d.openChances, c))),
+                onSet: (xs) => edit((d) => setOpenChances(d, setChances(d.openChances, xs))),
               })}
             </span>
           </li>
@@ -311,15 +428,20 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
               edits={doc.enemyEdit ?? []}
               editable={editable && !followsVideoEnemy(doc)}
               onEdit={(e) => onDoc((d) => setEnemyEdit(d, e))}
+              open={openFoe === x.key}
+              onOpen={(o) => setOpenFoe(o ? x.key : null)}
+              onReset={editable && x.vj != null && x.pinned && !doc.enemy?.[x.vj]?.added ? () => edit((d) => resetVideoFoe(d, x.vj!)) : undefined}
+              onRemove={editable ? foeRemover(x) : undefined}
+              onDragStart={editable && foeMover(x) ? (e) => dragStart(e, { kind: "foe", key: x.key, gap: gapOf.get(x.key) ?? -1 }) : undefined}
               chanceEditable={editable}
               tagOf={allyTag}
-              onChance={(c) => edit((d) => setFoeChances(d, `${x.foe}:${x.n}`, toggleChance(d.foeChances?.[`${x.foe}:${x.n}`], c)))}
+              onChance={(xs) => edit((d) => setFoeChances(d, `${x.foe}:${x.n}`, setChances(d.foeChances?.[`${x.foe}:${x.n}`], xs)))}
             />
           );
           if (it.kind === "foe") return foeLine(it);
           if (it.kind === "foes")
             return (
-              <FoeGroup key={it.key} items={it.items} limit={limit} pos={nFoes > 1} edits={doc.enemyEdit ?? []} fresh={fresh(it.items[0]!.key)}>
+              <FoeGroup key={it.key} items={it.items} limit={limit} pos={nFoes > 1} edits={doc.enemyEdit ?? []} fresh={fresh(it.items[0]!.key)} hold={it.items.some((x) => x.key === openFoe)} onRelease={() => setOpenFoe(null)}>
                 {it.items.map(foeLine)}
               </FoeGroup>
             );
@@ -375,26 +497,34 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
                 stale={stale}
                 open={open}
                 maxDmg={maxDmg}
-                // 點開的那一招: 開關全部在底下的細節裡 (含吃到的), 這一行不再重複 (手機的細節在抽屜裡, 這一行照舊)
-                toggles={open && !narrow ? [] : [...randomOf(i), ...chipsOf(i, false)]}
+                // 點開的那一招: 開關全部在底下的細節裡 (含吃到的), 這一行只留碼錶 (當作有出手 —— 那一列本身的事, 12/13 拿掉「時機」那一區);
+                //   手機的細節在抽屜裡, 這一行照舊
+                toggles={open && !narrow ? forceToggle(i) : [...randomOf(i), ...chipsOf(i, false)]}
                 onClick={() => {
                   if (!narrow) return onSel(open ? null : i);
                   if (!open) onSel(i);
                   setSheet(true);
                 }}
+                onRemove={editable ? () => removeAt(i) : undefined}
+                onDragStart={editable ? (e) => dragStart(e, { kind: "me", i }) : undefined}
+                onInfo={(() => { const f = infoFor(i); return f && (() => !dragPressing() && f()); })()}
               />
               {open && !narrow && detailOf(i)}
               </div>
-              {/* 選了這一招 = 新的一招接在它後面 */}
-              {open && editable && (
-                <span aria-hidden className="pointer-events-none absolute inset-x-2 -bottom-[3px] z-10 flex items-center">
-                  <span className="size-[7px] shrink-0 rounded-full bg-foreground" />
-                  <span className="ax-grow h-[1.5px] flex-1 bg-foreground" />
-                </span>
-              )}
             </li>
           );
         })}
+        {/* ＋ 對手: 影片軸加進 doc.enemy (added); AI 軸加進 doc.foeAdds (引擎 enemyEdit add, sim 892d73a8) —— 都加在最後, 再拖到要的位置 */}
+        {editable && (
+          <AddFoe
+            nFoes={nFoes}
+            foeNames={foeNames}
+            moves={info?.foeMoves}
+            onAdd={(foe, m) =>
+              edit((d) => (followsVideoEnemy(d) ? addVideoFoe(d, { t: (rowsByI.get(n - 1)?.t ?? 0) / 1000 + 0.1, foe, ...m }, n - 1, shownOf(d)) : addAiFoe(d, foe, m.moveId, n - 1)))
+            }
+          />
+        )}
       </ol>
       {sheetOpen && (() => {
         const i = sel!;
@@ -415,6 +545,7 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
                 who={teamNames[cmd.actor] ?? ""}
                 limit={limit}
                 zeroWhy={zeroWhy}
+                extra={forceToggle(i, 17)}
               />
             }
           >
@@ -422,6 +553,7 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
           </AxisDialog>
         );
       })()}
+      <MoveInfoDialog of={moveInfo} onClose={() => setMoveInfo(null)} />
     </>
   );
 }
@@ -431,10 +563,12 @@ function paraWhyOf(para: ParaHint | null, nFoes: number, limit: number): string 
   return para?.move ? `從 ${nFoes > 1 ? `${FOE_POS[para.foe ?? 0] ?? ""} ` : ""}${para.move}${para.tMs != null ? ` ${clockS(limit, para.tMs)}` : ""} 開始` : "";
 }
 
-/** 改一次敵方出手 (null 那幾個欄位 = 回到照 AI) */
+/** 改一次敵方出手; clear = 那一格整個回到照 AI (招式與位置) —— 改招式時移過的位置 (after) 留著 */
 function setEnemyEdit(d: AxisDoc, e: EnemyEdit | { foe: number; n: number; clear: true }): AxisDoc {
-  const rest = (d.enemyEdit ?? []).filter((x) => !(x.foe === e.foe && x.n === e.n));
-  const next = "clear" in e ? rest : [...rest, e].sort((a, b) => a.foe - b.foe || a.n - b.n);
+  const same = (x: EnemyEdit) => x.foe === e.foe && x.n === e.n;
+  const cur = (d.enemyEdit ?? []).find(same);
+  const rest = (d.enemyEdit ?? []).filter((x) => !same(x));
+  const next = "clear" in e ? rest : [...rest, { ...e, ...(cur?.after != null ? { after: cur.after } : {}) }].sort((a, b) => a.foe - b.foe || a.n - b.n);
   const out: AxisDoc = { ...d, enemyEdit: next };
   if (!next.length) delete out.enemyEdit;
   return out;
@@ -495,16 +629,31 @@ const pct = (p: number) => `${Math.round(p * 100)}%`;
 /** 開關上的一個記號: 圖 (一定是圖) + 機率; tag = 全體招式打好幾個對象時是哪一個 (也是圖: 對手位置的三個點 / 那一對的卡面, 名字進 title) */
 type Tag = { node: React.ReactNode; name: string };
 type Mark = { name: string; p?: number | null; tag?: Tag | null };
-/** 對手位置 = 三個點 (左 中 右, 照遊戲站位), 實心的是牠; FOE_POS 的序號是 中 / 右 / 左 */
-function FoePosDots({ foe }: { foe: number }) {
-  const at = [2, 0, 1].indexOf(foe);
+/** 對手位置 = 三個點 (左 中 右, 照遊戲站位), 實心的是牠 (全體招式收成一顆時 = 好幾個實心); FOE_POS 的序號是 中 / 右 / 左 */
+function FoePosDots({ foe }: { foe: number | number[] }) {
+  const on = new Set(Array.isArray(foe) ? foe : [foe]);
   return (
     <span aria-hidden className="inline-flex items-center gap-[2px]">
-      {[0, 1, 2].map((k) => (
-        <span key={k} className={cn("size-[4px] rounded-full", k === at ? "bg-(--ax-foe)" : "bg-(--ax-line)")} />
+      {[2, 0, 1].map((f) => (
+        <span key={f} className={cn("size-[4px] rounded-full", on.has(f) ? "bg-(--ax-foe)" : "bg-(--ax-line)")} />
       ))}
     </span>
   );
+}
+/** 我方好幾對收成一顆時: 那幾對的小卡面疊在一起 (名字進 title) */
+function stackTag(tags: (Tag | null)[]): Tag | null {
+  const xs = tags.filter((t): t is Tag => !!t);
+  if (!xs.length) return null;
+  return {
+    node: (
+      <span className="inline-flex items-center -space-x-1.5">
+        {xs.map((t, k) => (
+          <span key={k} className="flex rounded-[3px] ring-1 ring-background">{t.node}</span>
+        ))}
+      </span>
+    ),
+    name: xs.map((t) => t.name).join("、"),
+  };
 }
 
 /** 單體招式打誰 = 三個點 (左 中 右, 實心的是牠; 對手那一排的準星同一個意思); 點了 = 換下一隻 (倒下的跳過)
@@ -622,12 +771,27 @@ function critOdds(r: Row | null): number | null {
   return r.crit > 0 && r.crit < 1 ? r.crit : null;
 }
 
-/** 拍招的金色六角 (列表 / 細節共用) */
+/** 拍招 = 遊戲的拍招圖示 (彩虹星星六角; 列表 / 細節共用) —— 12/14 使用者「用原本遊戲的那個icon 不要用自己話的醜醜六邊形」 */
 function SyncMark({ className }: { className?: string }) {
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src="/reference/ui/sync_icon.webp" alt="拍招" title="拍招" draggable={false} className={cn("size-[18px] shrink-0 select-none", className)} />;
+}
+
+/** 每一列右邊固定的 × (刪掉這一招 / 這一動) */
+function RowX({ title, onClick }: { title: string; onClick: () => void }) {
   return (
-    <svg viewBox="0 0 100 90" className={cn("size-3.5 shrink-0", className)} aria-label="拍招">
-      <polygon points={HEX_POINTS} className="fill-(--ax-sync) stroke-(--ax-sync-ink)" strokeWidth="7" strokeLinejoin="round" />
-    </svg>
+    <button
+      type="button"
+      title={title}
+      aria-label={title}
+      onClick={(e) => {
+        e.stopPropagation();
+        onClick();
+      }}
+      className="-mr-0.5 grid size-5 place-items-center justify-self-end rounded-full text-(--ax-faint) transition-colors duration-150 hover:bg-destructive/10 hover:text-destructive pointer-coarse:size-7"
+    >
+      <X className="size-3.5" />
+    </button>
   );
 }
 
@@ -635,38 +799,56 @@ function SyncMark({ className }: { className?: string }) {
  *  一個事件一顆 = 遊戲的圖 + 機率; 亮 = 這次算發生、灰 = 沒發生; 預設 = 機率大的那一邊 (剛好 50% 算發生), 改過的右上角琥珀點
  *  同一種事件打好幾個對象 (全體招式) 才在圖前面標是哪一隻 / 哪一對 (也是圖, 名字在 title)
  *  kind "foe" (對手讓我方中的: 中毒 / 劇毒 / 灼傷, 掛在我方那一招底下) 一律標那一對的小卡面 —— 不標的話看起來像是我方讓對手中毒 (12/13 sim 25t2) */
-function chanceToggles({ list, tagOf, allyTagOf, editable, size, onToggle }: {
-  list: Chance[]; tagOf: (target: number | undefined) => Tag | null; allyTagOf?: (target: number | undefined) => Tag | null; editable: boolean; size?: number; onToggle: (c: Chance) => void;
+type ChanceEdit = [Chance, boolean | number];
+function chanceToggles({ list, tagOf, allyTagOf, editable, size, group = false, onSet }: {
+  list: Chance[]; tagOf: (target: number | undefined) => Tag | null; allyTagOf?: (target: number | undefined) => Tag | null; editable: boolean; size?: number;
+  /** 全體招式的同一個事件收成一顆 (收著的那一列; 點開那一招 / 抽屜照舊一隻一顆, 要逐隻改在那裡) */
+  group?: boolean;
+  /** 指定這幾個事件這次算什麼 (一次寫 = 復原一步) */
+  onSet: (xs: ChanceEdit[]) => void;
 }): React.ReactNode[] {
-  const shown = list.filter(chanceShown);
+  // 同一種事件落在好幾隻身上: 照畫面 左 中 右 (對手那一排的順序)
+  const shown = screenOrder(list.filter(chanceShown));
   const count = new Map<string, number>();
   for (const c of shown) count.set(`${c.what}|${chanceName(c)}`, (count.get(`${c.what}|${chanceName(c)}`) ?? 0) + 1);
   // 同一隻連抽好幾次的多選一收成一格 (排在第一次的位置)
   const runs = pickRuns(shown);
+  // 全體招式: 一樣的那幾隻收成一顆 (排在第一隻的位置; 2026-12-14 使用者:「三個都寫 看起來很冗」)
+  const grouped = new Map<Chance, ChanceGroup>();
+  if (group) for (const g of groupAllTargets(shown)) if (g.members.length > 1) for (const m of g.members) grouped.set(m, g);
   return shown.flatMap((c) => {
     const rk = pickRunKey(c);
     const run = rk ? runs.get(rk) : undefined;
     if (run) {
       if (run.picks[0] !== c) return [];
-      return [<PickRun key={rk} picks={run.picks} tag={tagOf(run.foe)} editable={editable} size={size} onToggle={onToggle} />];
+      return [<PickCell key={rk} picks={run.picks} tag={run.ally ? (allyTagOf?.(run.foe) ?? null) : tagOf(run.foe)} editable={editable} size={size} onSet={onSet} />];
     }
     const name = chanceName(c);
-    const tag = c.kind === "foe" && allyTagOf ? allyTagOf(c.target) : (count.get(`${c.what}|${name}`) ?? 0) > 1 ? tagOf(c.target) : null;
-    if (c.what === "pick") {
-      const p = c.probs[c.pick] ?? null;
-      return (
+    const g = grouped.get(c);
+    if (g && c.what !== "pick") {
+      if (g.members[0] !== c) return [];
+      const tag = g.ally
+        ? stackTag(g.targets.map((t) => allyTagOf?.(t) ?? null))
+        : { node: <FoePosDots foe={g.targets} />, name: g.targets.map((t) => FOE_POS[t] ?? String(t)).join("、") };
+      const src = chanceSource(c);
+      return [
         <IconToggle
-          key={c.id}
+          key={`g:${c.id}`}
           size={size}
-          marks={[{ name, p, tag }]}
-          on
+          marks={[{ name, p: c.p, tag }]}
+          on={c.on}
           changed={c.set}
           disabled={!editable}
-          title={`${c.label ?? "隨機"}: ${c.options.map((o, k) => `${o} ${pct(c.probs[k] ?? 0)}`).join("、")}`}
-          onToggle={() => onToggle(c)}
-        />
-      );
+          title={`${c.what === "effect" ? name : c.label}${tag ? ` ${tag.name}` : ""} ${pct(c.p)}${src ? `\n${src}` : ""}`}
+          onToggle={() => onSet(g.members.map((m): ChanceEdit => [m, !c.on]))}
+        />,
+      ];
     }
+    if (c.what === "pick") {
+      const tag = c.side === "ally" ? (allyTagOf?.(c.target) ?? null) : (count.get(`${c.what}|${name}`) ?? 0) > 1 || c.target != null ? tagOf(c.target) : null;
+      return [<PickCell key={c.id} picks={[c]} tag={tag} editable={editable} size={size} onSet={onSet} />];
+    }
+    const tag = c.kind === "foe" && allyTagOf ? allyTagOf(c.target) : (count.get(`${c.what}|${name}`) ?? 0) > 1 ? tagOf(c.target) : null;
     const src = chanceSource(c);
     return (
       <IconToggle
@@ -677,67 +859,131 @@ function chanceToggles({ list, tagOf, allyTagOf, editable, size, onToggle }: {
         changed={c.set}
         disabled={!editable}
         title={`${c.what === "effect" ? name : c.label}${tag ? ` ${tag.name}` : ""} ${pct(c.p)}${src ? `\n${src}` : ""}`}
-        onToggle={() => onToggle(c)}
+        onToggle={() => onSet([[c, !c.on]])}
       />
     );
   });
 }
 
-/** 同一隻連抽好幾次的多選一 = 一格 (12/13 sim fyxi: 娜姿拍招後「隨機降 10 次能力」× 三隻 = 30 顆開關擠在一列):
- *  對手三個點 + 這一隻抽到的能力圖 × 次數 (改過的琥珀點); 點了展開, 一次一次選 (點一下 = 換下一種) */
-function PickRun({ picks, tag, editable, size = 17, onToggle }: {
-  picks: PickChance[]; tag: Tag | null; editable: boolean; size?: number; onToggle: (c: Chance) => void;
+/** 多選一 = 一格 + 一個選單 (2026-12-13 使用者:「這個隨機要手動選到需要的也太難選 這種細節都幫我改好」;
+ *    原本點一下 = 換下一個選項, 七選一要點到第六下, 而且看不到有哪些選項)
+ *  格子 = 對象 (對手的點 / 那一對的卡面) + 現在算的那個 (圖; 只有一次的寫機率, 連抽好幾次的寫 × 次數); 改過的一個琥珀點
+ *  點格子 = 選單: 每一次一排, 每個選項 = 圖 + 機率 (≥44px, 手機點得到), 點一下就是它; 只有一次的選完就收起來;
+ *  改過才有右上角一顆 ↺ = 整格改回預設 (一次寫 = 復原一步)。同一隻連抽好幾次的 (sim fyxi: 娜姿拍招「隨機降 10 次能力」) 一樣是一格 */
+function PickCell({ picks, tag, editable, size = 17, onSet }: {
+  picks: PickChance[]; tag: Tag | null; editable: boolean; size?: number; onSet: (xs: ChanceEdit[]) => void;
 }) {
   const [open, setOpen] = useState(false);
+  // 在手機的底部抽屜 (modal) 裡: 選單掛進那個抽屜、也不超出它 —— 掛在 body 的話抽屜的捲動鎖會讓選單捲不動、焦點也會被搶回去
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [box, setBox] = useState<HTMLElement | null>(null);
+  const one = picks.length === 1 ? picks[0]! : null;
   const counts = pickCounts(picks);
   const label = picks[0]?.label ?? "隨機";
-  const title = `${label}${tag ? ` ${tag.name}` : ""}: ${counts.map((x) => `${x.option} ×${x.n}`).join("、")}`;
+  const changed = picks.some((c) => c.set);
+  const title = `${label}${tag ? ` ${tag.name}` : ""}: ${counts.map((x) => (one ? `${x.option} ${pct(one.probs[one.pick] ?? 0)}` : `${x.option} ×${x.n}`)).join("、")}`;
+  const stop = (e: React.SyntheticEvent) => e.stopPropagation();
   return (
-    <span className="inline-flex max-w-full flex-wrap items-center gap-2">
-      <button
-        type="button"
-        aria-expanded={open}
-        title={title}
-        aria-label={title}
-        onClick={(e) => {
-          e.stopPropagation();
-          setOpen((o) => !o);
-        }}
-        onKeyDown={(e) => e.stopPropagation()}
-        className={cn(
-          // 窄的那一欄 (手機) 放不下就在格子裡換行, 不要壓到右邊的傷害
-          "relative inline-flex max-w-full flex-wrap items-center gap-x-1.5 gap-y-1 rounded-md leading-none outline-none transition-colors duration-150",
-          "after:absolute after:-inset-x-1 after:-inset-y-1.5 after:content-[''] pointer-coarse:after:-inset-2",
-          "hover:bg-(--ax-fill-2) focus-visible:ring-2 focus-visible:ring-foreground/30",
-          open && "bg-(--ax-fill-2) px-1",
-        )}
-      >
-        {tag?.node}
-        {counts.map((x) => (
-          <span key={x.option} className="inline-flex items-center gap-[2px]">
-            <StatusBadge it={{ ...toggleItem(x.option), name: x.option }} size={size} plain />
-            {x.n > 1 && <span className="text-[10.5px] font-medium tabular-nums text-foreground">×{x.n}</span>}
-          </span>
-        ))}
-        {picks.some((c) => c.set) && <span aria-hidden className="absolute -right-1 -top-1 size-[5px] rounded-full bg-amber-500 ring-[1.5px] ring-background" />}
-      </button>
-      {open &&
-        picks.map((c) => {
-          const o = c.options[c.pick] ?? "隨機";
-          return (
-            <IconToggle
-              key={c.id}
-              size={size}
-              marks={[{ name: o }]}
-              on
-              changed={c.set}
-              disabled={!editable}
-              title={`${label}: ${c.options.map((x, k) => `${x} ${pct(c.probs[k] ?? 0)}`).join("、")}`}
-              onToggle={() => onToggle(c)}
-            />
-          );
-        })}
-    </span>
+    <Popover.Root
+      open={open}
+      onOpenChange={(o) => {
+        if (o) setBox(trigger.current?.closest<HTMLElement>("[role=dialog]") ?? null);
+        setOpen(o);
+      }}
+    >
+      <Popover.Trigger asChild>
+        <button
+          ref={trigger}
+          type="button"
+          title={title}
+          aria-label={title}
+          onClick={stop}
+          onKeyDown={stop}
+          className={cn(
+            // 窄的那一欄 (手機) 放不下就在格子裡換行, 不要壓到右邊的傷害
+            "relative inline-flex max-w-full flex-wrap items-center gap-x-1.5 gap-y-1 rounded-md leading-none outline-none transition-colors duration-150",
+            "after:absolute after:-inset-x-1 after:-inset-y-1.5 after:content-[''] pointer-coarse:after:-inset-2",
+            "hover:bg-(--ax-fill-2) focus-visible:ring-2 focus-visible:ring-foreground/30 data-[state=open]:bg-(--ax-fill-2)",
+          )}
+        >
+          {tag?.node}
+          {counts.map((x) => (
+            <span key={x.option} className="inline-flex items-center gap-[3px]">
+              <StatusBadge it={{ ...toggleItem(x.option), name: x.option }} size={size} plain />
+              {one ? (
+                <span className="text-[10.5px] font-medium tabular-nums text-foreground">{pct(one.probs[one.pick] ?? 0)}</span>
+              ) : (
+                x.n > 1 && <span className="text-[10.5px] font-medium tabular-nums text-foreground">×{x.n}</span>
+              )}
+            </span>
+          ))}
+          {changed && <span aria-hidden className="absolute -right-1 -top-1 size-[5px] rounded-full bg-amber-500 ring-[1.5px] ring-background" />}
+        </button>
+      </Popover.Trigger>
+      <Popover.Portal container={box ?? undefined}>
+        <Popover.Content
+          side="bottom"
+          align="start"
+          sideOffset={6}
+          collisionPadding={8}
+          collisionBoundary={box ?? undefined}
+          onClick={stop}
+          onKeyDown={stop}
+          className={cn(
+            "scroll-fade z-50 max-h-[min(26rem,var(--radix-popover-content-available-height))] w-max max-w-[calc(100vw-16px)] overflow-y-auto overscroll-contain",
+            "animate-fade-in rounded-xl bg-popover p-1.5 text-popover-foreground shadow-[0_8px_30px_-8px_rgb(0_0_0/0.3)] ring-1 ring-(--ax-line)",
+          )}
+        >
+          <div className="flex min-h-8 items-center gap-2 pl-1.5">
+            {tag?.node}
+            <span className="min-w-0 flex-1 truncate text-xs font-medium">{label}</span>
+            {editable && changed && (
+              <button
+                type="button"
+                className={cn(iconBtn, "size-8 shrink-0 pointer-coarse:size-11")}
+                title="改回預設"
+                aria-label="改回預設"
+                onClick={() => onSet(picks.map((c) => [c, c.def]))}
+              >
+                <RotateCcw className="size-3.5" />
+              </button>
+            )}
+          </div>
+          <div className="grid gap-1">
+            {picks.map((c) => (
+              <div key={c.id} className="flex">
+                <div className="flex max-w-[22rem] flex-wrap gap-1 pointer-coarse:gap-0.5">
+                  {c.options.map((o, j) => (
+                    <button
+                      key={j}
+                      type="button"
+                      disabled={!editable}
+                      aria-pressed={c.pick === j}
+                      title={`${o} ${pct(c.probs[j] ?? 0)}`}
+                      aria-label={`${o} ${pct(c.probs[j] ?? 0)}`}
+                      onClick={() => {
+                        onSet([[c, j]]);
+                        if (one) setOpen(false);
+                      }}
+                      className={cn(
+                        "flex h-10 min-w-10 flex-col items-center justify-center gap-[3px] rounded-lg px-1 outline-none transition-[background-color,scale] duration-150 ease-(--ax-ease)",
+                        "pointer-coarse:h-11 pointer-coarse:min-w-11 focus-visible:ring-2 focus-visible:ring-foreground/30 enabled:active:scale-95 disabled:cursor-default",
+                        c.pick === j ? "bg-(--ax-fill-3) ring-1 ring-inset ring-foreground/30" : "enabled:hover:bg-(--ax-fill)",
+                      )}
+                    >
+                      <span className={cn("flex", c.pick !== j && "opacity-55")}>
+                        <StatusBadge it={{ ...toggleItem(o), name: o }} size={20} plain />
+                      </span>
+                      <span className={cn("text-[10px] font-medium leading-none tabular-nums", c.pick === j ? "text-foreground" : "text-(--ax-sub)")}>{pct(c.probs[j] ?? 0)}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
   );
 }
 
@@ -833,10 +1079,6 @@ type Ally = { name: string; face: React.ReactNode };
 function moveTexts(cmd: Cmd, r: Row | null, pair: EnginePair | undefined, ally?: Ally, zeroWhy?: string | null, target?: React.ReactNode) {
   const move = cmd.sync ? null : pair?.moves.find((m) => m.moveId === cmd.moveId);
   const name = cmd.sync ? pair?.sync.name || "拍招" : move?.name ?? `招式 ${cmd.moveId ?? "?"}`;
-  const orders = [
-    cmd.waitFoe && "等對面出招",
-    cmd.waitUntil != null && "照影片晚按",
-  ].filter(Boolean) as string[];
   const fx = r?.fx ?? [];
   // 麻痺不能動的那一招引擎記 miss: 不再寫「沒打中」, 後面的麻痺圖 + 沒動已經講了原因 (跟 mango 的匯出圖卡同一套)
   const bad = (noShow(r) ? null : r?.skip) ?? (r?.miss && !cmd.paraSkip ? "沒打中" : null);
@@ -844,7 +1086,7 @@ function moveTexts(cmd: Cmd, r: Row | null, pair: EnginePair | undefined, ally?:
   // 有威力、打中了、還是 0 → 講原因 (規則擋掉)
   const zero = !!r && r.t != null && !bad && !cmd.paraSkip && !cmd.sync && (move?.power ?? 0) > 0 && !(r.dmg > 0);
   const meta =
-    bad || zero || lateLand || r?.defer || orders.length > 0 || fx.length > 0 || target || ally ? (
+    bad || zero || lateLand || r?.defer || fx.length > 0 || target || ally ? (
       <>
         {/* 打誰 / 給誰排最前面 (接在場地的「換成 X」後面會讀成換給誰; 0 傷害的原因會被截斷, 放前面才一定看得到) */}
         {target}
@@ -870,17 +1112,16 @@ function moveTexts(cmd: Cmd, r: Row | null, pair: EnginePair | undefined, ally?:
         {fx.map((f, k) => (
           <FxMark key={`fx${k}`} f={f} />
         ))}
-        {orders.map((f) => (
-          <span key={f} className="text-(--ax-sub)">{f}</span>
-        ))}
       </>
     ) : null;
   return { name, meta };
 }
 
+const VD_POS = { L: "左", C: "中", R: "右" } as const;
+
 /** 傷害: 區間 (低–高, 沒有亂數才是單值) + 底下一條 (= 照中間值, 佔這一份軸最痛那一招的幾成; 拍招金色)
  *  2026-12-12 使用者:「傷害要是區間 區間 怎麼又不見了呢」—— 收著的這一列就要看得到區間, 不要只寫平均 */
-function Dmg({ r, sync, max, pending }: { r: Row | null; sync: boolean; max: number; pending: boolean }) {
+function Dmg({ r, sync, max, pending, vd }: { r: Row | null; sync: boolean; max: number; pending: boolean; vd?: Cmd["vd"] }) {
   // 還沒算到的那一招 (剛按的): 跟數字一樣大的灰條在那裡等, 數字來了直接換上 —— 不佔位置的話整列會在結果回來時長高
   if (!r && pending)
     return (
@@ -892,10 +1133,16 @@ function Dmg({ r, sync, max, pending }: { r: Row | null; sync: boolean; max: num
   if (!r || !(r.dmg > 0)) return <span />;
   const k = max > 0 ? Math.max(0.04, Math.min(1, r.dmg / max)) : 0;
   const [lo, hi] = rowRange(r);
+  // 影片軸: 影片上的數字有一隻落在引擎區間外 = 數字前面一個琥珀點 (12/14 使用者:「這種跑完有落差的 要做出提示」); 數字進 title
+  const off = pending ? [] : rowVideoOff(vd, r);
+  const offTitle = off.map((o) => `\n影片 ${VD_POS[o.pos]} ${o.video.toLocaleString("en-US")} / ${o.lo === o.hi ? o.lo.toLocaleString("en-US") : `${o.lo.toLocaleString("en-US")}–${o.hi.toLocaleString("en-US")}`}`).join("");
   return (
     // 算的期間不淡 (2026-12-12 使用者:「畫面閃一下」—— 原本每一列淡到 40% 再亮回來); 數字照舊, 新的一來直接換
-    <span className="ax-num-in flex w-[5.25rem] flex-col items-end self-center tabular-nums lg:w-28" key={`${r.lo}-${r.hi}`} title={`平均 ${wan(r.dmg)}`}>
-      <span className="whitespace-nowrap text-[13px] font-semibold leading-5 lg:text-sm">{wanRange(lo, hi)}</span>
+    <span className="ax-num-in flex w-[5.25rem] flex-col items-end self-center tabular-nums lg:w-28" key={`${r.lo}-${r.hi}`} title={`平均 ${wan(r.dmg)}${offTitle}`}>
+      <span className="flex items-center gap-1 whitespace-nowrap text-[13px] font-semibold leading-5 lg:text-sm">
+        {off.length > 0 && <span aria-label="跟影片不同" className="size-[5px] shrink-0 rounded-full bg-amber-500" />}
+        {wanRange(lo, hi)}
+      </span>
       <span className="mt-[3px] block h-[3px] w-full">
         <span
           className={cn("block h-full origin-right rounded-full transition-transform duration-500 ease-(--ax-ease) motion-reduce:transition-none", sync ? "bg-(--ax-sync)" : "bg-foreground/45")}
@@ -922,10 +1169,13 @@ function VideoClock({ vt, rowMs, limit }: { vt: number; rowMs: number | null | u
 /** 我方的一招: 遊戲時間 / 頭像 / 招式 + 旁邊那一行 / 傷害
  *  toggles = 這一招的開關 (隨機的 + 跟引擎不一樣的效果), 跟場地 / 指令排在同一行 —— 2026-12-12 起不再另起一行 */
 function MoveLine({
-  cmd, r, pair, rec, rarity, ally, target, zeroWhy, limit, stale, open, maxDmg, toggles, onClick,
+  cmd, r, pair, rec, rarity, ally, target, zeroWhy, limit, stale, open, maxDmg, toggles, onClick, onRemove, onDragStart, onInfo,
 }: {
   cmd: Cmd; r: Row | null; pair: EnginePair | undefined; rec: ClientPairRecord | undefined; rarity?: number; ally?: Ally; target?: React.ReactNode; zeroWhy?: string | null;
   limit: number; stale: boolean; open: boolean; maxDmg: number; toggles: React.ReactNode[]; onClick: () => void;
+  onRemove?: () => void; onDragStart?: (e: React.PointerEvent<HTMLElement>) => void;
+  /** 右鍵 (觸控長按由拖曳那一支判斷) = 招式說明 */
+  onInfo?: () => void;
 }) {
   const { name, meta } = moveTexts(cmd, r, pair, ally, zeroWhy, target);
   // 還沒算到 (剛按的那一招): 有威力的招幾乎都會有一行開關 (要害…), 先把那一行的高度留著, 結果回來時這一列不會長高、下面不會被推
@@ -936,12 +1186,15 @@ function MoveLine({
       role="button"
       tabIndex={0}
       onClick={onClick}
+      onPointerDown={onDragStart}
+      onContextMenu={onInfo && ((e) => (e.preventDefault(), onInfo()))}
       onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onClick())}
       aria-expanded={open}
       className={cn(
         GRID,
-        "cursor-pointer rounded-xl px-2 py-1 outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-foreground/30 lg:py-2",
-        !open && "hover:bg-(--ax-fill)",
+        "cursor-pointer select-none rounded-xl px-2 py-1 outline-none transition-colors duration-150 [-webkit-touch-callout:none] focus-visible:ring-2 focus-visible:ring-foreground/30 lg:py-2",
+        // 拍招 = 淺淺的金色底 (12/14 「加個淺淺的底色 讓視覺上清晰地看到拍招」)
+        !open && (cmd.sync ? "bg-(--ax-sync)/12 hover:bg-(--ax-sync)/20" : "hover:bg-(--ax-fill)"),
         r?.skip && "opacity-55",
       )}
     >
@@ -964,7 +1217,8 @@ function MoveLine({
           </span>
         ) : null}
       </span>
-      <Dmg r={r} sync={!!cmd.sync} max={maxDmg} pending={pending && power > 0} />
+      <Dmg r={r} sync={!!cmd.sync} max={maxDmg} pending={pending && power > 0} vd={cmd.vd} />
+      {onRemove && <RowX title="刪掉這一招" onClick={onRemove} />}
     </div>
   );
 }
@@ -1032,22 +1286,30 @@ function nearMiss(ws: EffectWindow[] | undefined, hit: number): { gap: number; l
 /** 引擎算完才多出來的敵方行動: 淡入 (只有透明度, reduced-motion 也沒問題; 只在掛上去那一次播) */
 const FRESH = "animate-[fade-in_0.24s_ease-out_both]";
 /** 敵方那幾列的 key (跟 items 裡的同一套) */
-function foeKeysOf(result: EngineResult | null): string[] {
-  if (result?.enemyRows?.length) return result.enemyRows.map((e) => `e${e.foe}:${e.n}`);
-  return [...(result?.foes ?? []).map((_, k) => `f${k}`), ...(result?.cancels ?? []).map((_, k) => `c${k}`)];
+function foeKeysOf(result: EngineResult | null, doc: AxisDoc): string[] {
+  if (result?.enemyRows?.length) return result.enemyRows.filter((e) => !e.removed).map((e) => (e.added ? `a${e.id}` : `e${e.foe}:${e.n}`));
+  const fr = result?.foes ?? [];
+  const vIdx = followsVideoEnemy(doc) ? videoFoeIndex(doc, fr) : [];
+  return [...fr.map((_, k) => (vIdx[k] != null ? `v${vIdx[k]}` : `f${k}`)), ...(result?.cancels ?? []).map((_, k) => `c${k}`)];
 }
 
 /** 連續的敵方行動 = 一條: 時間 | 菱形 | 「對手 N 動」+ 名字一行 (拍招粗體、沒動 = 圖、改過的琥珀點) | 展開鈕; 點開 = 底下一列一列 (FoeLine) */
-function FoeGroup({ items, limit, pos, edits, fresh, children }: {
-  items: Extract<Item, { kind: "foe" }>[]; limit: number; pos: boolean; edits: EnemyEdit[]; fresh: boolean; children: React.ReactNode;
+function FoeGroup({ items, limit, pos, edits, fresh, hold, onRelease, children }: {
+  items: Extract<Item, { kind: "foe" }>[]; limit: number; pos: boolean; edits: EnemyEdit[]; fresh: boolean;
+  /** 裡面有一格點開著 (剛移進來的那一格) = 展開 */
+  hold?: boolean; onRelease?: () => void; children: React.ReactNode;
 }) {
-  const [open, setOpen] = useState(false);
-  const edited = items.some((x) => (x.enemy && edits.some((e) => e.foe === x.enemy!.foe && e.n === x.enemy!.n)) || x.chances?.some((c) => c.set));
+  const [own, setOpen] = useState(false);
+  const open = own || !!hold;
+  const edited = items.some((x) => (x.enemy && edits.some((e) => e.foe === x.enemy!.foe && e.n === x.enemy!.n)) || x.pinned || x.chances?.some((c) => c.set));
   return (
     <li className={cn("rounded-xl transition-colors duration-150", open && "bg-(--ax-fill)", fresh && FRESH)}>
       <button
         type="button"
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => {
+          if (open && hold) onRelease?.(); // 收起 = 裡面點開的那一格一起關
+          setOpen(!open);
+        }}
         aria-expanded={open}
         title={open ? "收起" : "展開"}
         className={cn(GRID, "group/fg w-full rounded-xl px-2 py-[5px] text-left text-xs hover:bg-(--ax-fill)")}
@@ -1060,7 +1322,7 @@ function FoeGroup({ items, limit, pos, edits, fresh, children }: {
             {items.map((x) => (
               <span key={x.key} className="inline-flex shrink-0 items-center gap-0.5">
                 {pos && <span className="text-[10px] text-(--ax-faint)">{FOE_POS[x.foe] ?? x.foe}</span>}
-                {x.skipped ? <Named name={x.skipped} size={14} /> : <span className={x.sync ? "font-semibold" : "opacity-80"}>{x.name}</span>}
+                {x.skipped ? <Named name={x.skipped} size={14} /> : <span className={cn("inline-flex items-center gap-0.5", x.sync ? "font-semibold" : "opacity-80")}>{x.sync && <SyncMark className="size-3.5" />}{x.name}</span>}
               </span>
             ))}
           </span>
@@ -1089,40 +1351,48 @@ function FoeTick() {
  *  那一關牠會的招 (還有次數的) / 麻痺沒動 (牠那一刻麻痺中) / 畏縮沒動 (前面我方有一招擲過畏縮沒中) / 回到照 AI
  *  2026-12-10 使用者:「要可以編輯對面的招式 … 能編輯的範圍就是關卡有的範圍」「對方每一次都麻痺 或者畏縮到一招都沒有開出來 這種是有可能的」 */
 function FoeLine({
-  it, fresh, limit, label, foeName, names, edits, editable, onEdit, chanceEditable, tagOf, onChance,
+  it, fresh, limit, label, foeName, names, edits, editable, onEdit, open, onOpen, onReset, onRemove, onDragStart, chanceEditable, tagOf, onChance,
 }: {
   it: Extract<Item, { kind: "foe" }>; fresh: boolean; limit: number; label: string | null; foeName: string;
   names: { moveId: number; name: string }[]; edits: EnemyEdit[]; editable: boolean;
   onEdit: (e: EnemyEdit | { foe: number; n: number; clear: true }) => void;
+  open: boolean; onOpen: (o: boolean) => void;
+  /** onReset = 影片軸移過的那一動改回照影片; onRemove = 影片軸拿掉這一動 (×); 上 / 下 = 拖曳 (onDragStart, 12/14) */
+  onReset?: () => void; onRemove?: () => void; onDragStart?: (e: React.PointerEvent<HTMLElement>) => void;
   /** 那一格的機率事件 (麻痺沒動 / 命中 / 追加效果 / 混亂自傷) 改得動嗎 / 對象叫什麼 / 點了 */
-  chanceEditable: boolean; tagOf: (t: number | undefined) => Tag | null; onChance: (c: Chance) => void;
+  chanceEditable: boolean; tagOf: (t: number | undefined) => Tag | null; onChance: (xs: ChanceEdit[]) => void;
 }) {
-  const [open, setOpen] = useState(false);
   const e = it.enemy;
   const edited = e ? edits.find((x) => x.foe === e.foe && x.n === e.n) : undefined;
   const av = e?.avail;
   const canEdit = editable && !!e && !!av && (av.moves.length > 0 || av.para || av.flinch || !!edited);
+  // 點得開 = 改得了招式, 或影片軸移過 (可以改回照影片)
+  const canOpen = canEdit || !!onReset;
   const nameOf = (id: number) => names.find((m) => m.moveId === id)?.name ?? `招式 ${id}`;
   const pick = (x: EnemyEdit | { foe: number; n: number; clear: true }) => {
     onEdit(x);
-    setOpen(false);
+    onOpen(false);
   };
-  const what = it.skipped ? null : it.sync ? `拍招・${it.name}` : it.name;
-  const toggles = chanceToggles({ list: it.chances ?? [], tagOf, editable: chanceEditable, size: 15, onToggle: onChance });
-  const flip = () => canEdit && setOpen((o) => !o);
+  const what = it.skipped ? null : it.name;
+  const toggles = chanceToggles({ list: it.chances ?? [], tagOf, allyTagOf: tagOf, editable: chanceEditable, size: 15, group: !open, onSet: onChance });
+  const flip = () => canOpen && onOpen(!open);
   return (
-    <li className={cn("rounded-xl transition-colors duration-150", open && "bg-(--ax-fill-2)", fresh && FRESH)}>
-      <div className={cn(GRID, "group/foe w-full rounded-xl px-2 py-[5px] text-left text-xs", canEdit && "hover:bg-(--ax-fill)")}>
+    <li className={cn("rounded-xl transition-colors duration-150", open ? "bg-(--ax-fill-2)" : it.sync && !it.skipped && "bg-(--ax-sync)/12", fresh && FRESH)}>
+      <div
+        onPointerDown={onDragStart}
+        className={cn(GRID, "group/foe w-full select-none rounded-xl px-2 py-[5px] text-left text-xs [-webkit-touch-callout:none]", canOpen && "hover:bg-(--ax-fill)", onDragStart && !canOpen && "cursor-grab")}
+      >
         <span className="text-right text-[11px] tabular-nums text-(--ax-faint)">{clockS(limit, it.t)}</span>
         <FoeTick />
         <span className="flex min-w-0 items-center gap-2">
           <button
             type="button"
-            disabled={!canEdit}
+            disabled={!canOpen}
             onClick={flip}
-            aria-expanded={canEdit ? open : undefined}
+            data-drag-ok
+            aria-expanded={canOpen ? open : undefined}
             title={foeName || undefined}
-            className={cn("flex min-w-0 items-center gap-2 text-left", !canEdit && "cursor-default")}
+            className={cn("flex min-w-0 items-center gap-2 text-left", !canOpen && "cursor-default")}
           >
             {label && <span className="shrink-0 text-(--ax-sub)">{label}</span>}
             {it.skipped ? (
@@ -1131,18 +1401,23 @@ function FoeLine({
                 沒動
               </span>
             ) : (
-              <span className={cn("truncate text-(--ax-foe)", it.sync ? "font-semibold" : "font-medium")}>{what}</span>
+              <>
+                {it.sync && <SyncMark className="size-4" />}
+                <span className={cn("truncate text-(--ax-foe)", it.sync ? "font-semibold" : "font-medium")}>{what}</span>
+              </>
             )}
-            {edited && <span className="shrink-0 text-[10px] font-medium text-foreground">{e?.edited ? "已改" : "沒生效"}</span>}
+            {editsMove(edited) && <span className="shrink-0 text-[10px] font-medium text-foreground">{e?.edited ? "已改" : "沒生效"}</span>}
+            {it.pinned && <span className="size-1.5 shrink-0 rounded-full bg-amber-500" aria-label="移過" />}
           </button>
           {toggles.length > 0 && <span className="flex shrink-0 items-center gap-2">{toggles}</span>}
           <span className="h-px min-w-4 flex-1 bg-(--ax-line)" />
         </span>
-        <button type="button" disabled={!canEdit} onClick={flip} tabIndex={-1} aria-hidden className={cn("grid w-4 place-items-center", !canEdit && "cursor-default")}>
-          {canEdit && <ChevronDown className={cn("size-3.5 text-(--ax-faint) transition-transform duration-200 ease-(--ax-ease) group-hover/foe:text-foreground", open && "rotate-180")} />}
+        <button type="button" disabled={!canOpen} onClick={flip} tabIndex={-1} aria-hidden data-drag-ok className={cn("grid w-4 place-items-center", !canOpen && "cursor-default")}>
+          {canOpen && <ChevronDown className={cn("size-3.5 text-(--ax-faint) transition-transform duration-200 ease-(--ax-ease) group-hover/foe:text-foreground", open && "rotate-180")} />}
         </button>
+        {onRemove && <RowX title="拿掉這一動" onClick={onRemove} />}
       </div>
-      {open && e && av && (
+      {open && canEdit && e && av && (
         <div className="flex animate-fade-in flex-wrap gap-1 px-2 pb-2 pl-[5rem] max-lg:pl-[4.5rem]">
           {av.moves.map((id) => (
             <button key={id} type="button" className={chip(e.moveId === id && !e.skipped)} onClick={() => pick({ foe: e.foe, n: e.n, moveId: id })}>
@@ -1158,38 +1433,97 @@ function FoeLine({
           )}
         </div>
       )}
+      {/* 影片軸移過的那一動: 改回照影片 (往上 / 往下 12/14 改成在列表上拖曳) */}
+      {open && onReset && (
+        <div className="flex min-h-9 animate-fade-in items-center px-2 pb-1 text-xs text-(--ax-sub)">
+          <button type="button" onClick={onReset} className={cn(chip(false), "ml-[4.5rem] bg-transparent text-(--ax-sub) lg:ml-[5rem]")}>
+            <RotateCcw className="size-3" />照影片
+          </button>
+        </div>
+      )}
+    </li>
+  );
+}
+
+/** 加一動對手 (12/14 使用者「可以自己根據這個關卡的對手技能增加或減少對面的出招」; 影片軸 / AI 軸都有) —— 這一關牠會的招 + 拍招; 加在最後, 再拖到要的位置 */
+function AddFoe({ nFoes, foeNames, moves, onAdd }: {
+  nFoes: number; foeNames: string[]; moves: FoeMoves[] | undefined;
+  onAdd: (foe: number, m: { moveId: number; sync?: true }) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [foe, setFoe] = useState(0);
+  const order = SCREEN_ORDER.filter((f) => f < nFoes);
+  const fm = moves?.[foe];
+  const pick = (m: { moveId: number; sync?: true }) => {
+    onAdd(foe, m);
+    setOpen(false);
+  };
+  return (
+    <li className={cn("rounded-xl transition-colors duration-150", open && "bg-(--ax-fill-2)")}>
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className={cn(GRID, "w-full rounded-xl px-2 py-[5px] text-left text-xs text-(--ax-sub) hover:bg-(--ax-fill)")}>
+        <span />
+        <span className="grid place-items-center">
+          <Plus className="size-3.5 text-(--ax-foe)" />
+        </span>
+        <span>對手</span>
+      </button>
+      {open && (
+        <div className="flex animate-fade-in flex-col items-start gap-1.5 px-2 pb-2 pl-[4.5rem] lg:pl-[5rem]">
+          {order.length > 1 && (
+            <div className={segTrack}>
+              {order.map((f) => (
+                <button key={f} type="button" className={segItem(f === foe)} onClick={() => setFoe(f)}>
+                  {FOE_POS[f]}
+                  {foeNames[f] ? ` ${foeNames[f]}` : ""}
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="flex flex-wrap gap-1">
+            {fm?.moves.map((m) => (
+              <button key={m.moveId} type="button" className={chip(false)} onClick={() => pick({ moveId: m.moveId })}>
+                {m.name}
+              </button>
+            ))}
+            {fm?.sync && (
+              <button type="button" className={chip(false)} onClick={() => pick({ moveId: fm.sync!.moveId, sync: true })}>
+                <SyncMark className="size-4" />
+                {fm.sync.name}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
     </li>
   );
 }
 
 /** 選中那一招的細節 (桌機手機同一份, 展開在那一列底下; 那一列本身就是標題: 時間 / 誰 / 招式 / 傷害)
- *  中間 = 改得到的, 一項一列 (效果 / 隨機 / 時機 / 打 / 給 / 已關), 標籤對齊左邊的時間欄、開關對齊招式名;
- *  最下面 = 詳細 (收著) · 往前 / 往後 / 刪。不設高度、不在裡面捲 (12/13 使用者:「不用這麼擠阿 這個區域還要上下拉動的體驗真的很爛欸」) */
+ *  中間 = 改得到的, 一項一列 (效果 / 隨機 / 打 / 給 / 已關), 標籤對齊左邊的時間欄、開關對齊招式名 (「時機」12/13 拿掉, 碼錶留在那一列本身);
+ *  招式說明 = 那一列長按 / 右鍵 (12/14 使用者「右邊點開招式不需要再有info icon 就統一長按或右鍵跳 modal」, 跟出招鍵同一個手勢)。不設高度、不在裡面捲 (12/13 使用者:「不用這麼擠阿 這個區域還要上下拉動的體驗真的很爛欸」) */
 function RowDetail({
-  sheet, onClose, i, n, cmd, r, pair, team, nFoes, downFoes, random, force, editable, offKeys, userSpans, effects, onDoc, onSel,
+  sheet, i, cmd, r, pair, team, faces, nFoes, downFoes, random, editable, offKeys, userSpans, effects, onDoc,
 }: {
   /** 手機的底部抽屜 (標題那一列是 DetailHead, 這裡只畫下面) */
-  sheet?: boolean; onClose?: () => void;
-  i: number; n: number; cmd: Cmd; r: Row | null; pair: EnginePair | undefined;
-  team: string[]; nFoes: number; downFoes: number[];
+  sheet?: boolean;
+  i: number; cmd: Cmd; r: Row | null; pair: EnginePair | undefined;
+  team: string[];
+  /** 三對的卡面 (給誰 = 點卡面, 12/14 使用者「開招可以選自己的其他拍組的時候 用拍組圖 不要只有文字」) */
+  faces: React.ReactNode[];
+  nFoes: number; downFoes: number[];
   /** 隨機的開關 (機率事件 / 麻痺; 舊引擎的要害在這裡是三段切換) */
   random: React.ReactNode[];
-  /** 碼錶 (當作有出手): 時機那一列 */
-  force: React.ReactNode[];
   editable: boolean; offKeys: string[]; userSpans: Span[]; effects: React.ReactNode[];
-  onDoc: Props["onDoc"]; onSel: Props["onSel"];
+  onDoc: Props["onDoc"];
 }) {
-  const [more, setMore] = useState(false);
   const move = cmd.sync ? null : pair?.moves.find((m) => m.moveId === cmd.moveId);
   const patch = (p: Partial<Record<keyof Cmd, unknown>>) => onDoc((d) => patchCmd(d, i, p));
   const single = aimable(cmd, pair);
   const odds = critOdds(r);
-  const desc = cmd.sync ? pair?.sync.desc : move?.desc;
   // 要害: 有機率才給選 (一定 / 不會要害的招, 選了也沒有意義); 已經指定的照樣給 (才改得回來)
   const showCrit = !r?.chances && !cmd.sync && (move?.power ?? 0) > 0 && (odds != null || cmd.crit != null);
   // 打誰: 開場就倒下的那隻 (道館戰接力) 不給選; 已經選了的照樣列 (才改得回來)
   const targets = (nFoes === 3 ? [...SCREEN_ORDER] : Array.from({ length: nFoes }, (_, f) => f)).filter((f) => !downFoes.includes(f) || (cmd.target ?? 0) === f);
-  const hasMore = !!desc || !!r?.mult || !!r?.passives?.length;
   return (
     <div className={cn("border-t border-(--ax-line) pt-3", sheet ? "pb-0" : "animate-fade-in mx-2 pb-1.5")}>
       <div className={cn(GRID, "gap-y-2.5")}>
@@ -1207,27 +1541,6 @@ function RowDetail({
             {random}
           </Section>
         )}
-        {(!cmd.sync || cmd.waitUntil != null || force.length > 0) && (
-          <Section label="時機">
-            {force}
-            {!cmd.sync && (
-              <button type="button" className={chip(!!cmd.waitFoe)} disabled={!editable} aria-pressed={!!cmd.waitFoe} onClick={() => patch({ waitFoe: !cmd.waitFoe })}>
-                等對面出招再按
-              </button>
-            )}
-            {cmd.waitUntil != null && (
-              <span className="inline-flex h-7 items-center gap-0.5 rounded-full bg-(--ax-fill-2) pl-2.5 pr-1 text-xs pointer-coarse:h-9">
-                照影片晚按
-                {editable && (
-                  <button type="button" onClick={() => patch({ waitUntil: undefined })} title="不等" aria-label="不等"
-                    className="grid size-5 place-items-center rounded-full text-(--ax-sub) hover:bg-(--ax-line) hover:text-foreground pointer-coarse:size-8">
-                    <X className="size-3" />
-                  </button>
-                )}
-              </span>
-            )}
-          </Section>
-        )}
         {single && targets.length > 1 && (
           <Section label="打">
             <span className={cn(segTrack, "inline-flex")}>
@@ -1241,11 +1554,27 @@ function RowDetail({
         )}
         {move?.ally && team.length > 1 && (
           <Section label="給">
-            {team.map((t, k) => (
-              <button key={k} type="button" className={chip((cmd.allyTarget ?? -1) === k)} disabled={!editable} onClick={() => patch({ allyTarget: cmd.allyTarget === k ? undefined : k })}>
-                {t}
-              </button>
-            ))}
+            {/* 給誰 = 那一對的卡面 (選著的 = 墨色外框, 其他淡一點); 名字放 title */}
+            {team.map((t, k) => {
+              const on = (cmd.allyTarget ?? -1) === k;
+              return (
+                <button
+                  key={k}
+                  type="button"
+                  title={t}
+                  aria-label={t}
+                  aria-pressed={on}
+                  disabled={!editable}
+                  onClick={() => patch({ allyTarget: cmd.allyTarget === k ? undefined : k })}
+                  className={cn(
+                    "rounded-lg p-0.5 ring-2 transition-[opacity,box-shadow] duration-150 disabled:cursor-default",
+                    on ? "ring-foreground" : "opacity-55 ring-transparent hover:opacity-90",
+                  )}
+                >
+                  {faces[k]}
+                </button>
+              );
+            })}
           </Section>
         )}
         {editable && offKeys.length > 0 && (
@@ -1259,59 +1588,15 @@ function RowDetail({
           </Section>
         )}
       </div>
-      {/* 最下面一條: 詳細 (傷害怎麼算的, 收著) · 往前 / 往後 / 刪 —— 次要的動作, 淡、靠右 */}
-      {(hasMore || editable) && (
-        <div className="mt-2 flex min-h-9 items-center gap-0.5 text-xs text-(--ax-sub)">
-          {hasMore && (
-            <button
-              type="button"
-              aria-expanded={more}
-              onClick={() => setMore((m) => !m)}
-              className="-ml-1 inline-flex h-8 items-center gap-1 rounded-lg px-1.5 transition-colors duration-150 hover:bg-(--ax-fill) hover:text-foreground pointer-coarse:h-10"
-            >
-              <ChevronDown className={cn("size-3.5 transition-transform duration-200 ease-(--ax-ease)", more && "rotate-180")} />
-              詳細
-            </button>
-          )}
-          {editable && (
-            <span className="ml-auto flex items-center gap-0.5">
-              <button type="button" className={iconBtn} title="往前" aria-label="往前" disabled={i === 0} onClick={() => { onDoc((d) => moveCmd(d, i, i - 1)); onSel(i - 1); }}>
-                <ArrowUp className="size-4" />
-              </button>
-              <button type="button" className={iconBtn} title="往後" aria-label="往後" disabled={i === n - 1} onClick={() => { onDoc((d) => moveCmd(d, i, i + 1)); onSel(i + 1); }}>
-                <ArrowDown className="size-4" />
-              </button>
-              <span aria-hidden className="mx-1 h-4 w-px bg-(--ax-line)" />
-              <button type="button" className={cn(iconBtn, "-mr-1 hover:bg-destructive/10 hover:text-destructive")} title="刪掉這一招" aria-label="刪掉這一招" onClick={() => { onDoc((d) => removeCmd(d, i)); onSel(i > 0 ? i - 1 : null); if (sheet) onClose?.(); }}>
-                <Trash2 className="size-4" />
-              </button>
-            </span>
-          )}
-        </div>
-      )}
-      {more && hasMore && (
-        <div className="animate-fade-in mb-2 space-y-1.5 border-t border-(--ax-line) pt-2.5 text-xs leading-relaxed text-(--ax-sub) tabular-nums">
-          {desc && <p>{desc}</p>}
-          {r?.mult && (
-            <p className="flex flex-wrap gap-x-3 gap-y-0.5">
-              <span>威力 {r.mult.base.power}　攻 {r.mult.base.atk}　防 {r.mult.base.def}</span>
-              {r.mult.z.map((z) => (
-                <span key={z.k} title={[z.note, ...(z.src ?? []).map((s) => `${s.n} ${s.v}`)].filter(Boolean).join("\n") || undefined}>
-                  {z.k} ×{z.x}
-                </span>
-              ))}
-            </p>
-          )}
-          {r?.passives?.length ? <p>發動：{r.passives.join("、")}</p> : null}
-        </div>
-      )}
     </div>
   );
 }
 
 /** 手機抽屜的標題: 跟出招列表那一列同一個格線 (時間 / 誰 / 招式 / 傷害), 字大一階 */
-function DetailHead({ cmd, r, pair, rec, rarity, who, limit, zeroWhy }: {
+function DetailHead({ cmd, r, pair, rec, rarity, who, limit, zeroWhy, extra }: {
   cmd: Cmd; r: Row | null; pair: EnginePair | undefined; rec: ClientPairRecord | undefined; rarity?: number; who: string; limit: number; zeroWhy?: string | null;
+  /** 那一列本身的開關 (碼錶 = 當作有出手) */
+  extra?: React.ReactNode;
 }) {
   const { name, meta } = moveTexts(cmd, r, pair, undefined, zeroWhy);
   return (
@@ -1326,6 +1611,7 @@ function DetailHead({ cmd, r, pair, rec, rarity, who, limit, zeroWhy }: {
         <span className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] leading-4 text-(--ax-sub)">
           <span>{who}</span>
           {meta}
+          {extra}
         </span>
       </span>
       {r && r.dmg > 0 ? <span className="whitespace-nowrap text-[15px] font-semibold leading-5 tabular-nums">{wanRange(...rowRange(r))}</span> : <span />}

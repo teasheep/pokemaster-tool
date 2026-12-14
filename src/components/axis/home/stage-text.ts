@@ -43,6 +43,8 @@ export type PeriodStage = {
   /** 畫得出立繪的頭目 (圖鑑裡有的訓練家才有圖; NPC 像山男沒有, 不畫就不會多一個 404) —— 沒給名字表時照畫 */
   art: string | null;
   foes: string[];
+  /** 每一隻的訓練家 / 寶可夢 (引擎的 actor id; 排軸頁對手那一排的臉 + 寶可夢, 12/14 使用者:「敵人也給個臉+寶可夢的組合」) */
+  foeActors: FoeActor[];
   /** 三打 (npcs > 1) */
   trio: boolean;
   /** 道館戰: 這一關有幾輪 / 官方資料到第幾輪 (之後的輪次 HP 與分數是引擎推測的) */
@@ -90,6 +92,8 @@ function dcName(d: Dc): string {
 }
 
 export type TrainerNames = Record<string, string>;
+export type FoeActor = { trainer: string | null; monster: string | null };
+const foeActorsOf = (st: { foes: unknown[] }): FoeActor[] => (st.foes as Foe[]).map((f) => ({ trainer: f.trainer ?? null, monster: f.monster ?? null }));
 const bossOf = (st: EngineStage, names: TrainerNames) => {
   const f = st.foes[0] as Foe | undefined;
   return (f?.trainer && names[f.trainer]) || f?.name || "";
@@ -105,6 +109,7 @@ const stagesOfDc = (d: Dc, names: TrainerNames): PeriodStage[] =>
     trainer: trainerOf(st),
     art: artOf(trainerOf(st), names),
     foes: st.foes.map((f) => f.name),
+    foeActors: foeActorsOf(st),
     trio: st.npcs > 1,
   }));
 
@@ -126,6 +131,7 @@ export function periodsOf(sf: EngineStages, mode: PickMode, names: TrainerNames 
         trainer: trainerOf(st),
         art: artOf(trainerOf(st), names),
         foes: st.foes.map((f) => f.name),
+        foeActors: foeActorsOf(st),
         trio: true,
         rounds: st.rounds,
         dataRounds: st.dataRounds ?? st.rounds,

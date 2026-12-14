@@ -66,7 +66,7 @@ export function PairDialog({ open, onOpenChange, tab, onTab, ...p }: PairSetting
       head={
         <div className="flex items-center gap-3">
           {/* 練度疊在卡面上 (PairCard = 卡牆的 SyncPairCard); 改練度那一下卡面跟著變 */}
-          <PairCard rec={rec} build={buildOf(state)} dashed={!axis.state} eager className="w-20" />
+          <PairCard rec={rec} build={buildOf(state)} eager className="w-20" />
           <div className="min-w-0 flex-1">
             <DialogTitle className="line-clamp-2 text-base font-semibold leading-snug">{pairName(rec)}</DialogTitle>
             <span className="mt-1 flex h-4 items-center"><GridPower st={state} /></span>

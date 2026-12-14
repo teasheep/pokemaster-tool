@@ -59,13 +59,14 @@ describe("出招鍵照遊戲", () => {
     const css = read("src/app/globals.css");
     for (const c of ["tl", "tr", "bl", "br"]) expect(css).toContain(`.ax-key[data-c="${c}"] { clip-path: polygon(`);
   });
-  it("招式的上色 = 色票本色 (不再把亮度壓到同一階, 也不把淺色壓到 L .74); 用完 = 遊戲的暗藍灰; 槽不夠 = 暗一階", () => {
+  it("招式的上色 = 色票本色 (不再把亮度壓到同一階, 也不把淺色壓到 L .74); 用完 = 同色相壓暗去彩 (12/14 「disable 的招式 顏色也不會都是同一個」); 槽不夠 = 暗一階", () => {
     const css = read("src/app/globals.css");
     expect(css).toMatch(/\.ax-key-fill \{[^}]*oklch\(from var\(--mv\) min\(calc\(l \+ 0\.035\), 0\.93\) c h\)/);
     // 第四輪的「壓到 L .47–.57 / .36–.44」與 12/13 上午的「淺色壓到 .74」不要長回來 (電變土褐、遊戲的電 / 一般本來就淺)
     expect(css).not.toMatch(/clamp\(0\.47, calc\(l \* 0\.64\)/);
     expect(css).not.toMatch(/min\(calc\(l \+ 0\.02\), 0\.74\)/);
-    expect(css).toMatch(/\.ax-key-fill\.ax-key-off \{[^}]*background: linear-gradient\(to bottom, #4d6d73, #354f56\)/);
+    expect(css).toMatch(/\.ax-key-fill\.ax-key-off \{[^}]*background: linear-gradient\(to bottom, oklch\(from var\(--mv\)/);
+    expect(css).not.toContain("#4d6d73");
     expect(css).toMatch(/\.ax-key-fill\.ax-key-wait \{[^}]*brightness\(0\.74\)/);
     expect(css).toMatch(/\.ax-pip \{/);
     expect(pad).toMatch(/!s\.ok \? "ax-key-off" : s\.wait && "ax-key-wait"/);

@@ -31,7 +31,7 @@ import { faceUrl } from "../face";
 import { potentialIndex } from "../team/potential-select";
 import { effPotential, effState, gridOf, typeOfId } from "../team/team-state";
 import { zeroRules } from "./axis-list";
-import { HEX_POINTS, pairShortName } from "./battle-pad";
+import { HEX_POINTS, pairFullName } from "./battle-pad";
 import { clockS, rowRange, scaleRange, wanRange } from "./format";
 import { liveStateAt, type StatusItem } from "./live-state";
 import type { StageHeroData } from "./stage-hero";
@@ -112,8 +112,6 @@ type PairView = {
   /** 整組拍組的官方卡面 (星數照這一對的練度) —— 隊伍那一塊與出招那一列同一張 (排軸頁的 PairFace; 不用訓練家胸像) */
   card: string | null;
   st: PairState | null;
-  /** 練度還是引擎預設 (這一對沒設過 state = 最高練度) —— 排軸頁 PairCard 的 dashed: 卡的外圈一圈虛線 */
-  dflt: boolean;
   grid: number;
   exRole: string | null;
   pot: { name: string; icon: string } | null;
@@ -159,11 +157,10 @@ function buildModel(input: AxisCardInput, gearData: SkillGearData | null): Model
     const hit = pot != null ? potentialIndex(info?.potentials ?? [], e?.special, general).get(pot) : undefined;
     return {
       rec,
-      short: pairShortName(rec, e?.name, k),
+      short: pairFullName(rec, e?.name, k),
       mon: rec?.pokemonNameZh ?? e?.name.split(/\s*&\s*/)[1] ?? "",
       card: rec ? cardImageUrl(rec, st?.currentRarity) : null,
       st,
-      dflt: !p.state,
       grid: st ? gridOf(st) : 0,
       // SyncPairCard 的 6c: 解鎖了 (exRoleEnabled) 而且這一組真的有 EX 體系才畫
       exRole: st?.exRoleEnabled && rec?.hasExRole && rec.exRole ? rec.exRole : null,
@@ -186,8 +183,9 @@ function buildModel(input: AxisCardInput, gearData: SkillGearData | null): Model
   if (result?.enemyRows?.length) {
     const edits = doc.enemyEdit ?? [];
     for (const e of result.enemyRows) {
+      if (e.removed) continue; // 拿掉的那一格不畫 (排軸頁同一條)
       // 改過的那一動 (排軸頁 FoeLine 的「已改 / 沒生效」; 引擎沒給 avail 的那一動本來就改不了, 不算)
-      const mine = !!e.avail && edits.some((x) => x.foe === e.foe && x.n === e.n);
+      const mine = !!e.avail && edits.some((x) => x.foe === e.foe && x.n === e.n && (x.moveId != null || !!x.skip)); // 只移了位置的不算
       foes.push({
         kind: "foe", t: e.t, pos: pos(e.foe), name: e.name, sync: !!e.sync, skip: e.skipped ?? null, edited: mine ? (e.edited ? "已改" : "沒生效") : null, cancel: false,
         chances: chanceChips(e.chances ?? [], allyTag, FOE_TOG_ICON),
@@ -343,7 +341,7 @@ function gearLine(slot: (typeof SET_SLOTS)[number], piece: GearPiece | null, dat
 
 // 一招旁邊那一行 —— axis-list.tsx 的 MoveLine 逐項同一套 (lamb 改那一段會通知 mango):
 //   moveTexts = 打誰 (單體招式 = 三個點) / 給誰 (箭頭 + 那一對的卡面) —— 這兩個排最前面 (排軸頁 7e7ceec; 「打中」「給山葵」這種字不寫) /
-//     失敗 / 打不出傷害的原因 (🚫 + 那一輪的規則) / 延後 / 場地 (圖 + 一個動詞) / 指令 (等對面出招 · 照影片晚按);
+//     失敗 / 打不出傷害的原因 (🚫 + 那一輪的規則) / 延後 / 場地 (圖 + 一個動詞);
 //   後面接一排開關 = 不確定的東西 + 跟引擎不一樣的效果 (收著那一列的 effectToggles)。
 //   不確定的東西: 新引擎 (rows[i].chances, chance: "majority") = 一個機率事件一顆 (chanceToggles; 預設 = 機率大的那一邊, 舊的強制旗標 = 琥珀點的 legacyToggles);
 //     舊引擎 = randomToggles (要害 / 機率效果 / 麻痺)
@@ -450,8 +448,6 @@ function metaOf(cmd: Cmd, r: Row | null, i: number, input: AxisCardInput, ec: Ef
     const word: Seg = { text: verb, color, weight };
     out.push(f.op === "replace" ? [word, icon] : [icon, word]);
   }
-  if (cmd.waitFoe) out.push([{ text: "等對面出招" }]);
-  if (cmd.waitUntil != null) out.push([{ text: "照影片晚按" }]);
   const procs = procsOf(r, cmd.sync ? pair?.sync.desc : move?.desc);
   const once = <T extends { name: string }>(xs: T[]) => {
     const seen = new Set<string>();
@@ -605,22 +601,13 @@ function drawBan(ctx: CanvasRenderingContext2D, x: number, cy: number, s: number
 /** 一對拍組 + 練度疊在卡面上 = 排軸頁的 PairCard (= 卡牆的 SyncPairCard), 座標是它的 viewBox 128 照比例縮 —— 不另訂一套
  *  (2026-12-12 使用者:「寶數 超覺數 這種數字一定要用官方的圖」「星6 LV200 蛋糕也都是 放在拍組的圖片上」):
  *  星數 = 那一張官方卡面 / 右上 Lv 描邊字 (第 5 段) / 左緣 EX 體系 (6c) / 下緣中央的類別徽章 (6d: 官方烤在左下角那顆被計數蓋掉, 有計數才重畫) /
- *  左下寶數六角或超覺醒旋風 + 數字 (第 7 段); 練度還是引擎預設 = 卡外一圈虛線 (dashed: rounded-[20%] outline-1 outline-offset-1 outline-dashed foreground/35) */
+ *  左下寶數六角或超覺醒旋風 + 數字 (第 7 段) */
 function drawPairCard(ctx: CanvasRenderingContext2D, img: Img, p: PairView, x: number, y: number, s: number) {
   if (!p.rec) {
     roundRect(ctx, x, y, s, s, s * 0.18);
     ctx.fillStyle = C.fill2;
     ctx.fill();
     return;
-  }
-  if (p.dflt) {
-    ctx.save();
-    roundRect(ctx, x - 1.5, y - 1.5, s + 3, s + 3, s * 0.2 + 1.5);
-    ctx.setLineDash([3, 3]);
-    ctx.lineWidth = 1;
-    ctx.strokeStyle = "rgb(31 41 55 / 0.35)";
-    ctx.stroke();
-    ctx.restore();
   }
   if (!drawImg(ctx, img, p.card, x, y, s, s)) {
     roundRect(ctx, x, y, s, s, s * 0.18);
