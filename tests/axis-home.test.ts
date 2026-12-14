@@ -9,9 +9,11 @@ import {
   cardText,
   EMPTY_AXES_FILTER,
   filterAxes,
+  groupByMode,
   hasAxesFilter,
   parseAxesFilter,
   serializeAxesFilter,
+  sortAxes,
   type AxesFilter,
 } from "@/components/axis/home/filter";
 import {
@@ -163,6 +165,7 @@ function card(key: string, kind: AxisCardData["kind"], dcId: string, stage: numb
     label: stageText(dcId, stage, SF),
     title: key,
     score: null,
+    date: null,
     faces: pairs.map((pairId) => ({ pairId, grade: null, star: null })),
     author: null,
     channel: null,
@@ -182,6 +185,8 @@ const CARDS = [
 const TEXT = new Map(CARDS.map((c) => [c.key, cardText(c, nameOf)]));
 const keys = (cs: AxisCardData[]) => cs.map((c) => c.key);
 const F = (f: Partial<AxesFilter>): AxesFilter => ({ ...EMPTY_AXES_FILTER, ...f });
+/** 寫回網址的那一份 (null = 不寫) → 讀網址的那一份 */
+const sp = (o: Record<string, string | null>) => Object.fromEntries(Object.entries(o).filter(([, v]) => v != null)) as Record<string, string>;
 
 describe("首頁篩選: 關卡字給的篩選鍵", () => {
   it("道館戰 = 期別 id + 第幾關; 傷害挑戰沒有關; 激鬥好幾關才有關 (同一個數字在道館戰是期別、在激鬥是關卡代號, 篩選一律先看種類)", () => {
@@ -200,21 +205,23 @@ describe("首頁篩選: 關卡字給的篩選鍵", () => {
 describe("首頁篩選: 網址", () => {
   it("讀得回來; 沒帶 = 不篩", () => {
     expect(parseAxesFilter({})).toEqual(EMPTY_AXES_FILTER);
-    expect(parseAxesFilter({ mode: "gvg", type: "fire", period: "8110", stage: "5", q: "阿桔" })).toEqual({ mode: "gvg", type: "fire", period: "8110", stage: 5, q: "阿桔" });
+    expect(parseAxesFilter({ mode: "gvg", type: "fire", period: "8110", stage: "5", q: "阿桔" })).toEqual({ ...EMPTY_AXES_FILTER, mode: "gvg", type: "fire", period: "8110", stage: 5, q: "阿桔" });
     expect(parseAxesFilter({ mode: ["dc", "gvg"] }).mode).toBe("dc");
   });
   it("手改網址塞垃圾 = 那一項不篩; 期別 / 第幾關要先有種類; 搜尋最多 40 字", () => {
     const f = parseAxesFilter({ mode: "custom", type: "yy", period: "8110", stage: "3", q: "長".repeat(80) });
-    expect(f).toEqual({ mode: null, type: null, period: null, stage: null, q: "長".repeat(40) });
+    expect(f).toEqual({ ...EMPTY_AXES_FILTER, q: "長".repeat(40) });
     expect(parseAxesFilter({ mode: "gvg", period: "<b>", stage: "abc" })).toMatchObject({ period: null, stage: null });
     expect(parseAxesFilter({ mode: "gvg", stage: "123" }).stage).toBeNull();
   });
   it("寫回網址: 沒選的不寫; 搜尋去頭尾空白; 期別 / 第幾關沒有種類不寫; 讀回來一樣", () => {
-    expect(serializeAxesFilter(EMPTY_AXES_FILTER)).toEqual({ mode: null, type: null, period: null, stage: null, q: null });
+    expect(serializeAxesFilter(EMPTY_AXES_FILTER)).toEqual({ mode: null, type: null, period: null, stage: null, q: null, round: null, tix: null, pairs: null, own: null, sort: null });
     expect(serializeAxesFilter(F({ q: "  小剛 " })).q).toBe("小剛");
     expect(serializeAxesFilter(F({ period: "8110", stage: 3 }))).toMatchObject({ period: null, stage: null });
-    const full = { mode: "strong", type: "ghost", period: "8110", stage: "0", q: "N" } as const;
-    expect(serializeAxesFilter(parseAxesFilter(full))).toEqual(full);
+    const full = { mode: "strong", type: "ghost", period: "8110", stage: "0", q: "N", round: null, tix: null, pairs: "p1,p3", own: "1", sort: "score" } as const;
+    expect(serializeAxesFilter(parseAxesFilter(sp(full)))).toEqual(full);
+    const g = { mode: "gvg", type: null, period: null, stage: null, q: null, round: "15", tix: "2", pairs: null, own: null, sort: null } as const;
+    expect(serializeAxesFilter(parseAxesFilter(sp(g)))).toEqual(g);
   });
   it("清除鈕只在真的有篩的時候出現", () => {
     expect(hasAxesFilter(EMPTY_AXES_FILTER)).toBe(false);
@@ -302,5 +309,84 @@ describe("首頁篩選: 每個選項的數字", () => {
     expect(f.periods).toContainEqual({ key: "9999", label: "9999", n: 0 });
     expect(f.stages).toEqual([{ key: 7, label: "第 7 關", n: 0 }]);
     expect(axesFacets(CARDS, F({ mode: "strong", period: "8110", stage: 9 }), TEXT).stages.at(-1)).toEqual({ key: 9, label: "第 10 關", n: 0 });
+  });
+});
+
+// ── 12/14 使用者:「篩選要做得好一點 要可以搜尋 做更多類型的篩選等等 因為之後會有很~多的軸」「道館賽分數不要跟傷害戰分數混在一起」 ──
+describe("首頁篩選 (12/14): 輪 / 券 / 拍組 / 只看我有的 / 排序 / 照種類分段", () => {
+  it("網址: 輪與券只在道館戰; 拍組最多三對、去重、塞垃圾不收; own 只認 1; 排序不認得 = 最新", () => {
+    expect(parseAxesFilter({ round: "15", tix: "2" })).toMatchObject({ round: null, tix: null });
+    expect(parseAxesFilter({ mode: "gvg", round: "0", tix: "4" })).toMatchObject({ round: null, tix: null });
+    expect(parseAxesFilter({ pairs: "p1,p1,<x>,p2,p3,p4" }).pairs).toEqual(["p1", "p2", "p3"]);
+    expect(parseAxesFilter({ own: "yes" }).own).toBe(false);
+    expect(parseAxesFilter({ sort: "hot" }).sort).toBe("new");
+    expect(serializeAxesFilter(F({ round: 15, tix: 2 }))).toMatchObject({ round: null, tix: null });
+  });
+  it("清除鈕: 拍組 / 只看我有的算在篩; 排序不算", () => {
+    expect(hasAxesFilter(F({ pairs: ["p1"] }))).toBe(true);
+    expect(hasAxesFilter(F({ own: true }))).toBe(true);
+    expect(hasAxesFilter(F({ sort: "score" }))).toBe(false);
+  });
+  it("關卡字帶輪與券 (R1-R3 不算券)", () => {
+    expect(stageText("gvg-8110-5-15-2", 0, SF)).toMatchObject({ roundKey: 15, tickets: 2 });
+    expect(stageText("gvg-8110-5-2-3", 0, SF)).toMatchObject({ roundKey: 2, tickets: null });
+    expect(stageText("8110", 1, SF)).toMatchObject({ roundKey: null, tickets: null });
+  });
+  it("輪 / 券", () => {
+    const cs = [...CARDS, card("g", "video", "gvg-8110-5-5-1", 0, ["p1"]), card("h", "video", "gvg-8110-5-2-3", 0, ["p2"])];
+    const text = new Map(cs.map((c) => [c.key, cardText(c, nameOf)]));
+    expect(keys(filterAxes(cs, F({ mode: "gvg", round: 15 }), text))).toEqual(["a", "b"]);
+    expect(keys(filterAxes(cs, F({ mode: "gvg", tix: 1 }), text))).toEqual(["g"]);
+    const f = axesFacets(cs, F({ mode: "gvg" }), text);
+    expect(f.rounds).toEqual([
+      { key: 2, label: "R2", n: 1 },
+      { key: 5, label: "Ex2", n: 1 },
+      { key: 15, label: "Ex12", n: 2 },
+    ]);
+    expect(f.tix).toEqual([
+      { key: 1, label: "1 張", n: 1 },
+      { key: 2, label: "2 張", n: 2 },
+    ]);
+    // 沒選道館戰 = 輪與券不篩也不列
+    expect(keys(filterAxes(cs, F({ round: 15 }), text))).toHaveLength(cs.length);
+    expect(axesFacets(cs, EMPTY_AXES_FILTER, text)).toMatchObject({ rounds: [], tix: [] });
+  });
+  it("拍組: 隊伍裡要有選的每一對; 那一排 = 選了的在前, 其他照「加上牠還剩幾份」多到少, 0 份的不列", () => {
+    expect(keys(filterAxes(CARDS, F({ pairs: ["p3"] }), TEXT))).toEqual(["c", "d"]);
+    expect(keys(filterAxes(CARDS, F({ pairs: ["p3", "p4"] }), TEXT))).toEqual(["d"]);
+    expect(axesFacets(CARDS, EMPTY_AXES_FILTER, TEXT).pairs).toEqual([
+      { pairId: "p1", n: 2 },
+      { pairId: "p2", n: 2 },
+      { pairId: "p3", n: 2 },
+      { pairId: "p4", n: 2 },
+    ]);
+    expect(axesFacets(CARDS, F({ pairs: ["p4"] }), TEXT).pairs).toEqual([
+      { pairId: "p4", n: 2 },
+      { pairId: "p2", n: 1 },
+      { pairId: "p3", n: 1 },
+    ]);
+  });
+  it("只看我有的: 三對都有才算; 收藏還沒到 = 不篩、不給數字", () => {
+    const owned = new Set(["p1", "p2", "p3"]);
+    expect(keys(filterAxes(CARDS, F({ own: true }), TEXT, owned))).toEqual(["a", "c", "e"]);
+    expect(axesFacets(CARDS, F({ mode: "gvg" }), TEXT, owned).own).toBe(1);
+    expect(keys(filterAxes(CARDS, F({ own: true }), TEXT, null))).toHaveLength(CARDS.length);
+    expect(axesFacets(CARDS, EMPTY_AXES_FILTER, TEXT, null).own).toBeNull();
+  });
+  it("搜尋: 屬性名 / 不打空白也找得到", () => {
+    expect(keys(filterAxes(CARDS, F({ q: "第5關" }), TEXT))).toEqual(["a"]);
+    expect(keys(filterAxes(CARDS, F({ q: "2張" }), TEXT))).toEqual(["a", "b"]);
+  });
+  it("排序: 最新 = 日期新的在前 (沒有日期照分數); 分數 = 高的在前, 沒有分數的最後; 同分照原本的順序", () => {
+    const cs = [card("x", "mine", "8110", 0, [], { score: 5, date: "2026-12-01" }), card("y", "mine", "8110", 0, [], { score: 9, date: null }), card("z", "mine", "8110", 0, [], { score: null, date: "2026-12-10" }), card("w", "mine", "8110", 0, [], { score: 9 })];
+    expect(keys(sortAxes(cs, "new"))).toEqual(["z", "x", "y", "w"]);
+    expect(keys(sortAxes(cs, "score"))).toEqual(["y", "w", "x", "z"]);
+  });
+  it("照種類分段: 道館戰 → 傷害挑戰 → 激鬥訓練, 沒有的不列 (道館戰的分數不跟傷害排在一起)", () => {
+    expect(groupByMode(CARDS).map((g) => [g.mode, keys(g.cards)])).toEqual([
+      ["gvg", ["a", "b"]],
+      ["dc", ["c"]],
+      ["strong", ["d", "e"]],
+    ]);
   });
 });

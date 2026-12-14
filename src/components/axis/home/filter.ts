@@ -2,13 +2,21 @@
 //   種類 / 弱點屬性 / 期別 → 第幾關 / 搜尋 (拍組的名字 · 標題 · 誰的 · 關卡字); 我的軸 / 道館分享 / 影片軸三塊吃同一組
 //   照 pomatools 的清單 (版本活動日程): 種類一排單選 + 一個搜尋框; 每個選項的數字 = 其他篩選不變、改選它會剩幾份 (0 的淡掉)
 //   期別與第幾關跟著種類走 (同一個數字在道館戰是期別、在激鬥是關卡代號): 換種類就清掉, 換期別就清掉第幾關
+//   2026-12-14 使用者:「排軸首頁的篩選要做得好一點 要可以搜尋 做更多類型的篩選等等 因為之後會有很~多的軸」→ 加:
+//     拍組 (隊伍裡要有這幾對, 一排卡面 + 幾份) / 只看我有的 (三對我都有) / 道館戰的輪與券 / 排序 (最新 · 分數)
+//   同一天:「道館賽分數不要跟傷害戰分數混在一起」→ 清單照種類分段 (groupByMode), 分數只在同一個種類裡比
 //   ⚠ 這個檔不可以標 "use client": server 的 app/axes/page.tsx 用 parseAxesFilter 讀網址的初始值
-import { ALL_TYPES } from "@/data/sync-pairs";
+import { ALL_TYPES, TYPE_LABELS } from "@/data/sync-pairs";
+import type { AxisMode } from "@/lib/axis/doc";
+import { roundLabel } from "@/lib/gym/types";
 import type { SyncPairType } from "@/lib/supabase/types";
 
 import { typeOfId } from "../team/team-state";
 import type { AxisCardData } from "./card-data";
 import { PICK_MODES, type PickMode } from "./stage-text";
+
+export type AxesSort = "new" | "score";
+export const AXES_SORTS: readonly AxesSort[] = ["new", "score"];
 
 export type AxesFilter = {
   mode: PickMode | null;
@@ -19,13 +27,24 @@ export type AxesFilter = {
   /** StageText.stageKey (道館戰 1..8 / 激鬥 0..) */
   stage: number | null;
   q: string;
+  /** 道館戰的輪 (1-3 = R1-R3, 4 = Ex1; 只在道館戰有意義) */
+  round: number | null;
+  /** 道館戰 Ex 的券 (1-3 張) */
+  tix: number | null;
+  /** 隊伍裡要有這幾對 (都要有; 最多三對) */
+  pairs: string[];
+  /** 只看我有的: 三對我都有 */
+  own: boolean;
+  /** 最新 (預設) / 分數高的在前 —— 都只在同一個種類裡排 */
+  sort: AxesSort;
 };
 
-export const EMPTY_AXES_FILTER: AxesFilter = { mode: null, type: null, period: null, stage: null, q: "" };
+export const EMPTY_AXES_FILTER: AxesFilter = { mode: null, type: null, period: null, stage: null, q: "", round: null, tix: null, pairs: [], own: false, sort: "new" };
 /** 網址上的參數名 (tests/url-state.test.ts 釘住 page.tsx 有讀) */
-export const AXES_FILTER_KEYS = ["mode", "type", "period", "stage", "q"] as const;
+export const AXES_FILTER_KEYS = ["mode", "type", "period", "stage", "q", "round", "tix", "pairs", "own", "sort"] as const;
 export type AxesFilterKey = (typeof AXES_FILTER_KEYS)[number];
 const Q_MAX = 40;
+export const MAX_FILTER_PAIRS = 3;
 
 type Raw = string | string[] | undefined;
 const first = (raw: Raw) => (Array.isArray(raw) ? raw[0] : raw);
@@ -36,52 +55,82 @@ export function parseAxesFilter(sp: Partial<Record<AxesFilterKey, Raw>>): AxesFi
   const type = ALL_TYPES.find((t) => t === first(sp.type)) ?? null;
   const p = first(sp.period);
   const s = first(sp.stage);
+  const r = first(sp.round);
+  const x = first(sp.tix);
+  const gvg = mode === "gvg";
+  const pairs = [...new Set((first(sp.pairs) ?? "").split(",").filter((id) => /^[\w-]{1,40}$/.test(id)))].slice(0, MAX_FILTER_PAIRS);
   return {
     mode,
     type,
     period: mode && p && /^[\w-]{1,40}$/.test(p) ? p : null,
     stage: mode && s && /^\d{1,2}$/.test(s) ? Number(s) : null,
     q: (first(sp.q) ?? "").slice(0, Q_MAX),
+    round: gvg && r && /^\d{1,2}$/.test(r) && +r > 0 ? Number(r) : null,
+    tix: gvg && x && /^[123]$/.test(x) ? Number(x) : null,
+    pairs,
+    own: first(sp.own) === "1",
+    sort: AXES_SORTS.find((k) => k === first(sp.sort)) ?? "new",
   };
 }
 
 /** 篩選 → 網址 (沒選的不寫, 網址不長出一串沒有意義的參數) */
 export function serializeAxesFilter(f: AxesFilter): Record<AxesFilterKey, string | null> {
+  const gvg = f.mode === "gvg";
   return {
     mode: f.mode,
     type: f.type,
     period: f.mode ? f.period : null,
     stage: f.mode && f.stage != null ? String(f.stage) : null,
     q: f.q.trim().slice(0, Q_MAX) || null,
+    round: gvg && f.round != null ? String(f.round) : null,
+    tix: gvg && f.tix != null ? String(f.tix) : null,
+    pairs: f.pairs.length ? f.pairs.slice(0, MAX_FILTER_PAIRS).join(",") : null,
+    own: f.own ? "1" : null,
+    sort: f.sort === "new" ? null : f.sort,
   };
 }
 
-export const hasAxesFilter = (f: AxesFilter) => !!(f.mode || f.type || f.q.trim());
+/** 有沒有在篩 (排序不算: 清除之後排序照舊) */
+export const hasAxesFilter = (f: AxesFilter) => !!(f.mode || f.type || f.q.trim() || f.pairs.length || f.own);
 
 /** 全形半形 / 大小寫都算同一個字 (拍組名早就統一半形, 打字的人不一定) */
 export const normText = (s: string) => s.normalize("NFKC").toLowerCase();
 const tokensOf = (q: string) => normText(q).split(/\s+/).filter(Boolean);
 
-/** 搜尋比對的字: 三對的名字 (人名 & 寶可夢) + 標題 + 關卡字 + 誰的 (道館成員 / 頻道) */
+/** 搜尋比對的字: 三對的名字 (人名 & 寶可夢) + 標題 + 關卡字 + 弱點屬性 + 誰的 (道館成員 / 頻道)
+ *  空白拿掉的那一份也接在後面 —— 「2張」「第3關」也找得到「2 張」「第 3 關」 */
 export function cardText(c: AxisCardData, nameOf: (pairId: string) => string | null): string {
   const l = c.label;
-  return normText(
-    [c.title, l.modeLabel, l.period, l.stage, l.round, c.author?.displayName, c.author?.lineName, c.channel, c.gymName, ...c.faces.map((f) => nameOf(f.pairId))]
+  const ty = typeOfId(l.weakId);
+  const t = normText(
+    [c.title, l.modeLabel, l.period, l.stage, l.round, ty ? `${TYPE_LABELS[ty]}屬性` : null, c.author?.displayName, c.author?.lineName, c.channel, c.gymName, ...c.faces.map((f) => nameOf(f.pairId))]
       .filter(Boolean)
       .join("\n"),
   );
+  return `${t}\n${t.replace(/[ \t]+/g, "")}`;
 }
 
-type Facet = "mode" | "type" | "period" | "stage" | "q";
+type Facet = "mode" | "type" | "period" | "stage" | "q" | "round" | "tix" | "pairs" | "own";
 /** 每一份軸的搜尋字 (key → cardText), 呼叫端算一次留著 */
 export type TextOf = ReadonlyMap<string, string>;
+/** 我有的拍組 (pairId; 寶1 以上) */
+export type Owned = ReadonlySet<string>;
 
-function passes(c: AxisCardData, f: AxesFilter, words: string[], text: TextOf, skip: ReadonlySet<Facet>): boolean {
+type Ctx = { f: AxesFilter; words: string[]; text: TextOf; owned: Owned | null };
+/** 三對我都有 (一對都沒有的軸不算) */
+export const ownsAll = (c: AxisCardData, owned: Owned | null) => !!owned && c.faces.length > 0 && c.faces.every((x) => owned.has(x.pairId));
+
+function passes(c: AxisCardData, { f, words, text, owned }: Ctx, skip: ReadonlySet<Facet>): boolean {
   const l = c.label;
   if (!skip.has("mode") && f.mode && l.mode !== f.mode) return false;
   if (!skip.has("type") && f.type && typeOfId(l.weakId) !== f.type) return false;
   if (!skip.has("period") && f.mode && f.period && l.periodKey !== f.period) return false;
   if (!skip.has("stage") && f.mode && f.stage != null && l.stageKey !== f.stage) return false;
+  if (!skip.has("round") && f.mode === "gvg" && f.round != null && l.roundKey !== f.round) return false;
+  if (!skip.has("tix") && f.mode === "gvg" && f.tix != null && l.tickets !== f.tix) return false;
+  if (!skip.has("pairs") && f.pairs.length && !f.pairs.every((id) => c.faces.some((x) => x.pairId === id))) return false;
+  // 我的收藏還沒到 (owned = null) 就先不篩 —— 不會整份清單先空掉再長回來
+  if (!skip.has("own") && f.own && owned && !ownsAll(c, owned)) return false;
   if (!skip.has("q") && words.length) {
     const t = text.get(c.key) ?? "";
     if (!words.every((w) => t.includes(w))) return false;
@@ -89,15 +138,33 @@ function passes(c: AxisCardData, f: AxesFilter, words: string[], text: TextOf, s
   return true;
 }
 
+const ctxOf = (f: AxesFilter, text: TextOf, owned: Owned | null = null): Ctx => ({ f, words: tokensOf(f.q), text, owned });
 const NONE: ReadonlySet<Facet> = new Set();
 /** 篩過的 (順序照原本的) */
-export function filterAxes<T extends AxisCardData>(cards: readonly T[], f: AxesFilter, text: TextOf): T[] {
-  const words = tokensOf(f.q);
-  return cards.filter((c) => passes(c, f, words, text, NONE));
+export function filterAxes<T extends AxisCardData>(cards: readonly T[], f: AxesFilter, text: TextOf, owned: Owned | null = null): T[] {
+  const ctx = ctxOf(f, text, owned);
+  return cards.filter((c) => passes(c, ctx, NONE));
+}
+
+/** 最新 = 日期新的在前 (沒有日期的放後面, 再照分數); 分數 = 分數高的在前 (沒有分數的放後面) —— 穩定排序, 同分照原本的順序 */
+export function sortAxes<T extends AxisCardData>(cards: readonly T[], sort: AxesSort): T[] {
+  const score = (c: T) => c.score ?? -Infinity;
+  const date = (c: T) => c.date ?? "";
+  return cards
+    .map((c, i) => ({ c, i }))
+    .sort((a, b) => (sort === "new" ? date(b.c).localeCompare(date(a.c)) : 0) || score(b.c) - score(a.c) || a.i - b.i)
+    .map((x) => x.c);
+}
+
+/** 照種類分段 (道館戰 → 傷害挑戰 → 激鬥訓練): 道館戰的分數是打倒分數、其他是傷害, 不放在同一條尺上比 */
+const MODE_ORDER: readonly AxisMode[] = ["gvg", "dc", "strong", "custom"];
+export function groupByMode<T extends AxisCardData>(cards: readonly T[]): { mode: AxisMode; cards: T[] }[] {
+  return MODE_ORDER.map((mode) => ({ mode, cards: cards.filter((c) => c.label.mode === mode) })).filter((g) => g.cards.length);
 }
 
 export type PeriodOption = { key: string; label: string; n: number };
 export type StageOption = { key: number; label: string; n: number };
+export type PairOption = { pairId: string; n: number };
 export type AxesFacets = {
   /** 種類 (含「全部」) 改選它會剩幾份 */
   modes: Record<PickMode | "all", number>;
@@ -107,43 +174,71 @@ export type AxesFacets = {
   periods: PeriodOption[];
   /** 這一期 (或唯一的那一期) 有的關 */
   stages: StageOption[];
+  /** 道館戰: 有的輪 (R1 → Ex 最後一輪) */
+  rounds: StageOption[];
+  /** 道館戰 Ex: 有的券數 */
+  tix: StageOption[];
+  /** 拍組: 選了的在前 (照選的順序), 再照「加上它還剩幾份」多到少; 0 份的不列 */
+  pairs: PairOption[];
+  /** 只看我有的: 打開它會剩幾份 (收藏還沒到 = null) */
+  own: number | null;
 };
 
-const SKIP_MODE: ReadonlySet<Facet> = new Set(["mode", "period", "stage"]);
+const SKIP_MODE: ReadonlySet<Facet> = new Set(["mode", "period", "stage", "round", "tix"]);
 const SKIP_TYPE: ReadonlySet<Facet> = new Set(["type"]);
-const SKIP_PERIOD: ReadonlySet<Facet> = new Set(["period", "stage"]);
+const SKIP_PERIOD: ReadonlySet<Facet> = new Set(["period", "stage", "round", "tix"]);
 const SKIP_STAGE: ReadonlySet<Facet> = new Set(["stage"]);
+const SKIP_ROUND: ReadonlySet<Facet> = new Set(["round", "tix"]);
+const SKIP_TIX: ReadonlySet<Facet> = new Set(["tix"]);
+const SKIP_OWN: ReadonlySet<Facet> = new Set(["own"]);
+/** 拍組那一排最多幾對 (選了的另外算) */
+export const PAIR_OPTIONS_MAX = 40;
 
 /**
  * 每個選項的數字。選項本身只看種類 (期別) 底下有哪些 —— 不跟著屬性 / 搜尋增減, 打字時那一排不會跳來跳去; 數字才跟著變
- * 網址帶進來、清單裡已經沒有的期別 / 關也列出來 (n = 0), 不然沒有辦法把它取消
+ * 網址帶進來、清單裡已經沒有的期別 / 關 / 輪也列出來 (n = 0), 不然沒有辦法把它取消
+ * 拍組那一排例外: 它是「這幾份軸裡有誰」, 本來就跟著篩選走
  */
-export function axesFacets(cards: readonly AxisCardData[], f: AxesFilter, text: TextOf): AxesFacets {
-  const words = tokensOf(f.q);
+export function axesFacets(cards: readonly AxisCardData[], f: AxesFilter, text: TextOf, owned: Owned | null = null): AxesFacets {
+  const ctx = ctxOf(f, text, owned);
   const modes = { all: 0, gvg: 0, dc: 0, strong: 0 } as Record<PickMode | "all", number>;
   const types = new Map<SyncPairType | "all", number>([["all", 0], ...ALL_TYPES.map((t) => [t, 0] as const)]);
   const periods = new Map<string, { label: string; start: string | null; n: number }>();
   const stages = new Map<number, { labels: Set<string>; n: number }>();
+  const rounds = new Map<number, number>();
+  const tix = new Map<number, number>();
+  const pairN = new Map<string, number>();
+  let own = 0;
   const no = (k: number) => (f.mode === "gvg" ? k : k + 1);
+  const gvg = f.mode === "gvg";
 
   for (const c of cards) {
     const l = c.label;
-    if (passes(c, f, words, text, SKIP_MODE)) {
+    if (passes(c, ctx, SKIP_MODE)) {
       modes.all++;
       if (l.mode in modes) modes[l.mode as PickMode]++;
     }
-    if (passes(c, f, words, text, SKIP_TYPE)) {
+    if (passes(c, ctx, SKIP_TYPE)) {
       types.set("all", types.get("all")! + 1);
       const t = typeOfId(l.weakId);
       if (t) types.set(t, types.get(t)! + 1);
     }
+    if (owned && ownsAll(c, owned) && passes(c, ctx, SKIP_OWN)) own++;
+    if (passes(c, ctx, NONE)) for (const x of new Set(c.faces.map((y) => y.pairId))) pairN.set(x, (pairN.get(x) ?? 0) + 1);
     if (!f.mode || l.mode !== f.mode) continue;
     const p = periods.get(l.periodKey) ?? { label: l.period || l.periodKey, start: l.periodStart, n: 0 };
     if (!p.start && l.periodStart) p.start = l.periodStart;
-    if (passes(c, f, words, text, SKIP_PERIOD)) p.n++;
+    if (passes(c, ctx, SKIP_PERIOD)) p.n++;
     periods.set(l.periodKey, p);
+    // 輪 / 券: 這一期 (選了的話) 有的; 數字照其他篩選
+    if (gvg && l.roundKey != null && (!f.period || l.periodKey === f.period)) {
+      rounds.set(l.roundKey, (rounds.get(l.roundKey) ?? 0) + (passes(c, ctx, SKIP_ROUND) ? 1 : 0));
+      if (l.tickets != null) tix.set(l.tickets, (tix.get(l.tickets) ?? 0) + (passes(c, ctx, SKIP_TIX) ? 1 : 0));
+    }
   }
   if (f.mode && f.period && !periods.has(f.period)) periods.set(f.period, { label: f.period, start: null, n: 0 });
+  if (gvg && f.round != null && !rounds.has(f.round)) rounds.set(f.round, 0);
+  if (gvg && f.tix != null && !tix.has(f.tix)) tix.set(f.tix, 0);
 
   // 第幾關: 選了期別 = 那一期的; 只有一期 = 那一期的; 好幾期又沒選 = 網址帶了關才列 (同一個號碼, 館主可能不一樣 → 只寫第幾關)
   const onlyPeriod = periods.size === 1 ? [...periods.keys()][0] : null;
@@ -155,11 +250,18 @@ export function axesFacets(cards: readonly AxisCardData[], f: AxesFilter, text: 
       if (f.period && l.periodKey !== f.period) continue;
       const s = stages.get(l.stageKey) ?? { labels: new Set<string>(), n: 0 };
       s.labels.add(l.stage || `第 ${no(l.stageKey)} 關`);
-      if (passes(c, f, words, text, SKIP_STAGE)) s.n++;
+      if (passes(c, ctx, SKIP_STAGE)) s.n++;
       stages.set(l.stageKey, s);
     }
     if (f.stage != null && !stages.has(f.stage)) stages.set(f.stage, { labels: new Set(), n: 0 });
   }
+
+  const picked = f.pairs.map((pairId) => ({ pairId, n: pairN.get(pairId) ?? 0 }));
+  const rest = [...pairN.entries()]
+    .filter(([id]) => !f.pairs.includes(id))
+    .sort(([a, x], [b, y]) => y - x || a.localeCompare(b))
+    .slice(0, PAIR_OPTIONS_MAX)
+    .map(([pairId, n]) => ({ pairId, n }));
 
   return {
     modes,
@@ -170,5 +272,9 @@ export function axesFacets(cards: readonly AxisCardData[], f: AxesFilter, text: 
     stages: [...stages.entries()]
       .sort(([a], [b]) => a - b)
       .map(([key, s]) => ({ key, label: s.labels.size === 1 ? [...s.labels][0] : `第 ${no(key)} 關`, n: s.n })),
+    rounds: [...rounds.entries()].sort(([a], [b]) => a - b).map(([key, n]) => ({ key, label: roundLabel(key), n })),
+    tix: [...tix.entries()].sort(([a], [b]) => a - b).map(([key, n]) => ({ key, label: `${key} 張`, n })),
+    pairs: [...picked, ...rest],
+    own: owned ? own : null,
   };
 }

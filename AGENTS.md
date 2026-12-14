@@ -373,6 +373,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
      每個選項後面的數字 = 其他篩選不變、改選它剩幾份 (0 淡掉); **選項只看種類 (期別) 底下有哪些, 不跟著屬性 / 搜尋增減** (打字時那一排不跳)。
      純邏輯 `home/filter.ts` (**不可以標 use client**, page.tsx 用 `parseAxesFilter` 讀網址), 網址 `mode` / `type` / `period` / `stage` / `q`;
      屬性那一排與搜尋框是 `components/axis/filters.tsx` (`TypeCountRow` / `SearchBox`, 與挑拍組同一份長相), 不要再刻一份。進排軸頁之前只拿掉 `?new`, 篩選留著。
+     **12/14 加** (使用者:「篩選要做得好一點 要可以搜尋 做更多類型的篩選等等 因為之後會有很~多的軸」): 拍組一排 (這幾份軸裡有誰 = 卡面 + 幾份, 點了 = 隊伍裡要有牠, 最多三對; 選了的在前) /
+     「只看我有的」(三對我都有, load-home 讀我的收藏) / 道館戰的輪 → 券 / 排序 最新 · 分數 (清除不動排序) / 搜尋也比對弱點屬性名、不打空白也找得到 (「2張」「第3關」);
+     網址再加 `round` / `tix` / `pairs` / `own` / `sort`。一段太長只先畫 30 份 (「再顯示」)。
+     **道館戰的分數不跟傷害排在一起** (同日:「道館賽分數不要跟傷害戰分數混在一起」): 每一塊照種類分段 (`groupByMode`, 只有一種就不寫段頭), 排序只在同一段裡。
   5. **公開的只有 `/axes/<id>`** (proxy.ts 的 `PUBLIC_CHILDREN`), `/axes` 首頁要登入 —— 公開的話訪客會先串流骨架再被導走。
      middleware 排除 `catalog/` (整本圖鑑的靜態資產; 線上本來就不經過 middleware, 本機不排除的話訪客畫不出卡片)。
   6. 別人的軸只能看 + 「複製一份」(`forked_from`); 影片軸複製帶著 `video_url`。本機引擎重開過 (8796) 要重開 next dev。

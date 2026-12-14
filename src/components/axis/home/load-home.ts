@@ -10,6 +10,7 @@ import { listAxes, type AxisRow } from "@/lib/axis/rows";
 import { getMyGyms } from "@/lib/gym/queries";
 import { loadPairsForClient } from "@/lib/pairs/loader";
 import type { ClientPairRecord } from "@/lib/pairs/types";
+import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { createClient } from "@/lib/supabase/server";
 
 import { docFaces, videoFaces, type AxisCardData } from "./card-data";
@@ -26,6 +27,8 @@ export type AxesHomeData = {
   trainerNames: TrainerNames;
   /** 有沒有加入道館 (沒有就不畫「道館成員分享的軸」) */
   hasGym: boolean;
+  /** 卡片上的拍組裡, 我有的 (寶1 以上; 篩選「只看我有的」用) */
+  owned: string[];
   /** 網址帶進來的一份軸 (/axes?import=…, MCP 給的「在排軸工具打開」): 首頁問一次要不要建立 */
   imported: { card: AxisCardData; doc: AxisDoc } | null;
 };
@@ -34,7 +37,7 @@ export type AxesHomeData = {
  *  @param importDoc 網址帶進來的一份軸 (lib/axis/import-link.ts 解好的): 卡片照「我的軸」那一列畫 */
 export async function loadAxesHome(userId: string, { demo = false, importDoc = null }: { demo?: boolean; importDoc?: AxisDoc | null } = {}): Promise<AxesHomeData> {
   const supabase = await createClient();
-  const [eng, real, gyms, fullCatalog] = await Promise.all([
+  const [eng, real, gyms, fullCatalog, mineIds] = await Promise.all([
     engine()
       .then(async (e) => {
         const [sf, vids] = await Promise.all([e.stages().catch(() => null), e.videos().catch(() => null)]);
@@ -49,6 +52,12 @@ export async function loadAxesHome(userId: string, { demo = false, importDoc = n
         }),
     getMyGyms().catch(() => []),
     loadPairsForClient().catch(() => [] as ClientPairRecord[]),
+    // 我的收藏 (自己的列, RLS own rows only): 寶數 > 0 或超覺醒 = 有 (與挑拍組的 useMyGrades 同一個判斷)
+    fetchAllRows<{ pair_id: string; potential: number | null; super_awakening: number | null }>((from, to) =>
+      supabase.from("user_collection").select("pair_id, potential, super_awakening").eq("user_id", userId).order("pair_id").range(from, to),
+    )
+      .then((rs) => new Set(rs.filter((r) => (r.potential ?? 0) > 0 || (r.super_awakening ?? 0) > 0).map((r) => r.pair_id)))
+      .catch(() => new Set<string>()),
   ]);
   const rows = demo ? (await import("./demo")).demoRows(gyms[0]?.id ?? "demo-gym") : real;
   const sf: EngineStages | null = eng.sf;
@@ -69,6 +78,7 @@ export async function loadAxesHome(userId: string, { demo = false, importDoc = n
     label: stageText(r.dcId, r.stage, sf, trainerNames, videoDcs),
     title: r.title,
     score: r.score,
+    date: r.updatedAt,
     gap: listGap(r.doc.videoScore, r.score),
     faces: docFaces(r.doc),
     author: r.mine ? null : r.author,
@@ -91,6 +101,7 @@ export async function loadAxesHome(userId: string, { demo = false, importDoc = n
     label: stageText(v.site!.dcId, v.site!.stage, sf, trainerNames, videoDcs),
     title: v.title,
     score: v.score,
+    date: v.source.date ?? null,
     faces: videoFaces(v),
     author: null,
     channel: v.source.author?.trim() || null,
@@ -104,7 +115,7 @@ export async function loadAxesHome(userId: string, { demo = false, importDoc = n
         doc: importDoc,
         card: {
           key: "import", kind: "mine", id: null, videoId: null, dcId: importDoc.dcId, stage: importDoc.stage,
-          label: stageText(importDoc.dcId, importDoc.stage, sf, trainerNames, videoDcs), title: "", score: null,
+          label: stageText(importDoc.dcId, importDoc.stage, sf, trainerNames, videoDcs), title: "", score: null, date: null,
           faces: docFaces(importDoc), author: null, channel: null, visibility: "private", gymName: null, videoUrl: null,
         },
       }
@@ -116,6 +127,7 @@ export async function loadAxesHome(userId: string, { demo = false, importDoc = n
     shared,
     videos,
     catalog: fullCatalog.filter((p) => used.has(p.pairId)),
+    owned: [...used].filter((id) => mineIds.has(id)),
     trainerNames,
     hasGym: gyms.length > 0 || demo,
     imported,

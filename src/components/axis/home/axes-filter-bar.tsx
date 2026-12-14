@@ -2,37 +2,51 @@
 
 // 排軸工具首頁的篩選列 (mango 2026-12-13; 使用者:「排軸工具進去的地方要做篩選」) —— 純邏輯在 filter.ts
 //   照 pomatools 的清單 (版本活動日程: 種類一排單選 + 搜尋框), 長相用排軸頁既有的零件 (components/axis/ui.ts, filters.tsx):
-//   1. 種類 = 分段 (全部 / 道館戰 / 傷害挑戰 / 激鬥訓練) + 搜尋 (拍組名字 · 標題 · 誰的)
+//   1. 種類 = 分段 (全部 / 道館戰 / 傷害挑戰 / 激鬥訓練) + 搜尋 (拍組名字 · 標題 · 誰的 · 關卡 · 屬性) + 排序 (最新 / 分數)
 //   2. 弱點屬性 = 挑拍組那一排 (圖 + 幾份, 0 的淡掉)
-//   3. 選了種類才有: 期別 (只有一期就不畫) → 第幾關, 都是 chip + 幾份
-//   手機: 分段整條、搜尋整條, 屬性 / 期別 / 關各一排橫捲 (撐到螢幕邊, PageShell 手機留白 px-3; 網址帶進來選好的那一顆捲進畫面)
+//   3. 拍組 = 「只看我有的」+ 一排卡面 (這幾份軸裡有誰, 底下幾份; 點了 = 隊伍裡要有牠, 最多三對) —— 12/14 使用者「做更多類型的篩選」
+//   4. 選了種類才有: 期別 (只有一期就不畫) → 第幾關 → 道館戰的輪 → 券, 都是 chip + 幾份
+//   手機: 分段整條、搜尋整條, 其他各一排橫捲 (撐到螢幕邊, PageShell 手機留白 px-3; 網址帶進來選好的那一顆捲進畫面)
 import { useEffect, useRef } from "react";
 import { X } from "lucide-react";
 
+import { pairName } from "@/lib/pairs/name";
+import type { ClientPairRecord } from "@/lib/pairs/types";
 import { cn } from "@/lib/utils";
 
+import { PairFace } from "../face";
 import { scrollPressedIntoView, SearchBox, TypeCountRow } from "../filters";
 import { chip, segItem, segTrack } from "../ui";
-import { EMPTY_AXES_FILTER, hasAxesFilter, type AxesFacets, type AxesFilter } from "./filter";
+import { AXES_SORTS, EMPTY_AXES_FILTER, hasAxesFilter, MAX_FILTER_PAIRS, type AxesFacets, type AxesFilter, type AxesSort } from "./filter";
 import { MODE_LABEL, PICK_MODES, type PickMode } from "./stage-text";
 
 const count = (on: boolean) => cn("text-[11px] tabular-nums", on ? "opacity-70" : "text-(--ax-sub)");
 /** 期別 / 關 / 清除: 排軸頁的 chip; 觸控 44px 時字跟著放大 (跟站上 PairFilterBar 的 chip 一樣), 不然是一顆胖膠囊裝小字 */
 const filterChip = (on: boolean, dim = false) => cn(chip(on), "shrink-0 pointer-coarse:h-11 pointer-coarse:px-3 pointer-coarse:text-sm", dim && "opacity-35");
+const SORT_LABEL: Record<AxesSort, string> = { new: "最新", score: "分數" };
 
 export function AxesFilterBar({
   filter,
   onChange,
   facets,
+  byId,
   className,
 }: {
   filter: AxesFilter;
   onChange: (f: AxesFilter) => void;
   facets: AxesFacets;
+  /** 拍組那一排的卡面 (首頁那一份圖鑑子集) */
+  byId: ReadonlyMap<string, ClientPairRecord>;
   className?: string;
 }) {
   const set = (patch: Partial<AxesFilter>) => onChange({ ...filter, ...patch });
   const modes: (PickMode | null)[] = [null, ...PICK_MODES];
+  const togglePair = (id: string) => {
+    const on = filter.pairs.includes(id);
+    if (!on && filter.pairs.length >= MAX_FILTER_PAIRS) return;
+    set({ pairs: on ? filter.pairs.filter((x) => x !== id) : [...filter.pairs, id] });
+  };
+  const full = filter.pairs.length >= MAX_FILTER_PAIRS;
 
   return (
     <div className={cn("space-y-2", className)}>
@@ -46,8 +60,8 @@ export function AxesFilterBar({
                 type="button"
                 role="radio"
                 aria-checked={on}
-                // 期別 / 第幾關跟著種類走: 換種類就清掉
-                onClick={() => set({ mode: m, period: null, stage: null })}
+                // 期別 / 第幾關 / 輪 / 券跟著種類走: 換種類就清掉
+                onClick={() => set({ mode: m, period: null, stage: null, round: null, tix: null })}
                 // 手機照字的長短分寬度 (四個一樣寬的話「傷害挑戰 12」在 360 寬擠不下)
                 className={cn(segItem(on), "whitespace-nowrap max-sm:flex-auto max-sm:px-1.5 sm:flex-none sm:px-3")}
               >
@@ -57,13 +71,21 @@ export function AxesFilterBar({
             );
           })}
         </div>
-        <SearchBox value={filter.q} onChange={(q) => set({ q })} placeholder="拍組、標題" className="min-w-0 flex-1 sm:max-w-72" />
+        <SearchBox value={filter.q} onChange={(q) => set({ q })} placeholder="拍組、標題、作者" className="min-w-0 flex-1 sm:max-w-72" />
         {hasAxesFilter(filter) && (
-          <button type="button" onClick={() => onChange(EMPTY_AXES_FILTER)} className={cn(filterChip(false), "pl-2 pointer-coarse:pl-2.5")}>
+          // 清除不動排序
+          <button type="button" onClick={() => onChange({ ...EMPTY_AXES_FILTER, sort: filter.sort })} className={cn(filterChip(false), "pl-2 pointer-coarse:pl-2.5")}>
             <X className="size-3.5" />
             清除
           </button>
         )}
+        <div role="radiogroup" aria-label="排序" className={cn(segTrack, "ml-auto")}>
+          {AXES_SORTS.map((k) => (
+            <button key={k} type="button" role="radio" aria-checked={filter.sort === k} onClick={() => set({ sort: k })} className={cn(segItem(filter.sort === k), "flex-none px-2.5 text-xs")}>
+              {SORT_LABEL[k]}
+            </button>
+          ))}
+        </div>
       </div>
 
       <TypeCountRow
@@ -75,12 +97,46 @@ export function AxesFilterBar({
         className="-mx-3 px-3 sm:mx-0 sm:px-0"
       />
 
+      {(facets.pairs.length > 0 || facets.own != null) && (
+        <ChipRow label="拍組" active={filter.pairs.join(",") + (filter.own ? "+own" : "")} scroll>
+          {facets.own != null && (
+            <button type="button" aria-pressed={filter.own} onClick={() => set({ own: !filter.own })} className={cn(filterChip(filter.own, !filter.own && !facets.own), "self-center")}>
+              只看我有的
+              <span className={count(filter.own)}>{facets.own}</span>
+            </button>
+          )}
+          {facets.pairs.map((p) => {
+            const on = filter.pairs.includes(p.pairId);
+            const rec = byId.get(p.pairId);
+            const name = rec ? pairName(rec) : p.pairId;
+            return (
+              <button
+                key={p.pairId}
+                type="button"
+                aria-pressed={on}
+                aria-label={name}
+                title={`${name} · ${p.n} 份`}
+                onClick={() => togglePair(p.pairId)}
+                disabled={!on && full}
+                className={cn(
+                  "flex shrink-0 flex-col items-center gap-0.5 rounded-xl p-1 transition-[background-color,opacity] duration-150 disabled:opacity-35",
+                  on ? "bg-foreground/10 ring-2 ring-foreground" : "hover:bg-(--ax-fill-2)",
+                )}
+              >
+                <PairFace rec={rec} className="size-10 pointer-coarse:size-12" />
+                <span className={cn("text-[11px] leading-none tabular-nums", on ? "font-medium" : "text-(--ax-sub)")}>{p.n}</span>
+              </button>
+            );
+          })}
+        </ChipRow>
+      )}
+
       {filter.mode && facets.periods.length > 1 && (
         <ChipRow label="期別" active={filter.period}>
           {facets.periods.map((p) => {
             const on = filter.period === p.key;
             return (
-              <button key={p.key} type="button" aria-pressed={on} onClick={() => set({ period: on ? null : p.key, stage: null })} className={filterChip(on, !on && !p.n)}>
+              <button key={p.key} type="button" aria-pressed={on} onClick={() => set({ period: on ? null : p.key, stage: null, round: null, tix: null })} className={filterChip(on, !on && !p.n)}>
                 {p.label}
                 <span className={count(on)}>{p.n}</span>
               </button>
@@ -102,16 +158,50 @@ export function AxesFilterBar({
           })}
         </ChipRow>
       )}
+
+      {filter.mode === "gvg" && facets.rounds.length > 1 && (
+        <ChipRow label="輪" active={filter.round}>
+          {facets.rounds.map((r) => {
+            const on = filter.round === r.key;
+            return (
+              <button key={r.key} type="button" aria-pressed={on} onClick={() => set({ round: on ? null : r.key, tix: on || r.key <= 3 ? null : filter.tix })} className={filterChip(on, !on && !r.n)}>
+                {r.label}
+                <span className={count(on)}>{r.n}</span>
+              </button>
+            );
+          })}
+        </ChipRow>
+      )}
+
+      {filter.mode === "gvg" && facets.tix.length > 1 && (filter.round == null || filter.round > 3) && (
+        <ChipRow label="券" active={filter.tix}>
+          {facets.tix.map((t) => {
+            const on = filter.tix === t.key;
+            return (
+              <button key={t.key} type="button" aria-pressed={on} onClick={() => set({ tix: on ? null : t.key })} className={filterChip(on, !on && !t.n)}>
+                {t.label}
+                <span className={count(on)}>{t.n}</span>
+              </button>
+            );
+          })}
+        </ChipRow>
+      )}
     </div>
   );
 }
 
-/** 一排 chip: 手機橫捲 (撐到螢幕邊), 桌機換行; 選好的那一顆一律捲進畫面 (網址帶進來的可能在右邊看不到的地方) */
-function ChipRow({ label, active, children }: { label: string; active: string | number | null; children: React.ReactNode }) {
+/** 一排 chip: 手機橫捲 (撐到螢幕邊), 桌機換行 (scroll = 桌機也橫捲: 拍組卡面一多會長好幾排);
+ *  選好的那一顆一律捲進畫面 (網址帶進來的可能在右邊看不到的地方) */
+function ChipRow({ label, active, scroll = false, children }: { label: string; active: string | number | null; scroll?: boolean; children: React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => scrollPressedIntoView(ref.current), [active]);
   return (
-    <div ref={ref} role="group" aria-label={label} className="scroll-fade-x relative -mx-3 flex gap-1 overflow-x-auto px-3 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
+    <div
+      ref={ref}
+      role="group"
+      aria-label={label}
+      className={cn("scroll-fade-x relative -mx-3 flex gap-1 overflow-x-auto px-3", scroll ? "items-end sm:mx-0 sm:px-0" : "sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0")}
+    >
       {children}
     </div>
   );

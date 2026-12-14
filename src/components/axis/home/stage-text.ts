@@ -178,6 +178,10 @@ export type StageText = {
   periodStart: string | null;
   /** 首頁篩選的「第幾關」: 道館戰 1..8; 激鬥 = 引擎的 stage (0..); 傷害挑戰 / 只有一關的激鬥 = null */
   stageKey: number | null;
+  /** 道館戰的輪 (1-3 = R1-R3, 4 = Ex1); 其他 = null */
+  roundKey: number | null;
+  /** 道館戰 Ex 的券 (1-3 張); R1-R3 固定 3 張不算 = null */
+  tickets: number | null;
 };
 
 export const MODE_LABEL: Record<AxisMode, string> = { gvg: "道館戰", dc: "傷害挑戰", strong: "激鬥訓練", custom: "自訂關卡" };
@@ -199,6 +203,8 @@ export function stageText(dcId: string, stage: number, sf: EngineStages | null, 
     periodKey: dcId,
     periodStart: null,
     stageKey: mode === "strong" ? stage : null,
+    roundKey: null,
+    tickets: null,
   };
   if (mode === "gvg") {
     const g = parseGvgId(dcId);
@@ -215,6 +221,8 @@ export function stageText(dcId: string, stage: number, sf: EngineStages | null, 
       periodKey: g.edition,
       periodStart: ed ? ymd(ed.start) : null,
       stageKey: g.stage,
+      roundKey: g.round,
+      tickets: g.round > 3 ? g.tickets : null,
     };
   }
   const d = sf?.dcs.find((x) => x.id === dcId) ?? extraDcs.find((x) => x.id === dcId);

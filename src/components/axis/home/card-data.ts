@@ -22,6 +22,8 @@ export type AxisCardData = {
   label: StageText;
   title: string;
   score: number | null;
+  /** 排「最新」用: 我的軸 / 道館的軸 = 最後改的時間; 影片軸 = 影片日期 (軸庫有寫才有) */
+  date: string | null;
   /** 影片軸: 存檔時的引擎分數跟影片差超過 2% (lib/axis/video-gap.ts 的 listGap; 正 = 引擎多) */
   gap?: number | null;
   faces: AxisFace[];

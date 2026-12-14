@@ -7,6 +7,8 @@
 //   影片軸沒有 id: 點了 = 複製一份變成自己的 (docFromVideo, forkedFrom = v:<id>, 影片連結跟著帶) → /axes/<id>
 //   寫入一律走 lib/axis/rows.ts (gym 的), 不另寫查詢
 //   2026-12-13 使用者:「排軸工具進去的地方要做篩選」→ 最上面一條篩選 (axes-filter-bar.tsx / filter.ts), 三塊吃同一組; 篩選進網址
+//   2026-12-14 使用者:「篩選要做得好一點 … 之後會有很~多的軸」→ 拍組 / 只看我有的 / 輪 / 券 / 排序; 一塊太長只先畫 PAGE 份 (「再顯示」)
+//   同一天「道館賽分數不要跟傷害戰分數混在一起」→ 每一塊照種類分段 (只有一種就不分), 排序只在同一段裡
 //   ?import=<…> (MCP 給 AI 的「在排軸工具打開」, lib/axis/import-link.ts): 跳一個「建立」→ createAxis (只有自己看得到) → /axes/<id>; 取消 = 只拿掉網址那一段
 import { startTransition, useDeferredValue, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -26,14 +28,16 @@ import { StagePickerPanel, type PickedStage } from "../stage-picker";
 import { AxisRow } from "./axis-card";
 import { AxesFilterBar } from "./axes-filter-bar";
 import type { AxisCardData } from "./card-data";
-import { axesFacets, cardText, EMPTY_AXES_FILTER, filterAxes, hasAxesFilter, serializeAxesFilter, type AxesFilter } from "./filter";
-import { defaultTitle, type TrainerNames } from "./stage-text";
+import { axesFacets, cardText, EMPTY_AXES_FILTER, filterAxes, groupByMode, hasAxesFilter, serializeAxesFilter, sortAxes, type AxesFilter } from "./filter";
+import { defaultTitle, MODE_LABEL, type TrainerNames } from "./stage-text";
 
 export type AxesHomeProps = {
   mine: AxisCardData[];
   shared: AxisCardData[];
   videos: AxisCardData[];
   catalog: ClientPairRecord[];
+  /** 卡片上的拍組裡, 我有的 (load-home.ts 讀我的收藏) */
+  owned?: string[];
   trainerNames: TrainerNames;
   hasGym: boolean;
   /** 網址帶 ?new=1 (重新整理時選關卡側板還開著) */
@@ -51,7 +55,7 @@ const errText = (err: unknown) => String((err as Error)?.message ?? err);
 /** 這個分頁看過的清單 (bfcacheId): 再看到同一個 = 按上一頁 / 下一頁回來的 */
 const seenLists = new Set<string>();
 
-export function AxesHome({ mine: serverMine, shared, videos, catalog, trainerNames, hasGym, initialNew, initialFilter = EMPTY_AXES_FILTER, demo, imported = null }: AxesHomeProps) {
+export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: ownedIds = [], trainerNames, hasGym, initialNew, initialFilter = EMPTY_AXES_FILTER, demo, imported = null }: AxesHomeProps) {
   const [pickerOpen, setPickerOpen] = useState(initialNew);
   const [importOpen, setImportOpen] = useState(!!imported);
   const [importing, startImport] = useTransition();
@@ -64,6 +68,7 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, trainerNam
   }, [filter.q]);
   useUrlState({ new: pickerOpen ? "1" : null, ...serializeAxesFilter({ ...filter, q: urlQ }) });
   const byId = useMemo(() => new Map(catalog.map((p) => [p.pairId, p])), [catalog]);
+  const owned = useMemo(() => new Set(ownedIds), [ownedIds]);
   const supabase = useMemo(() => createClient(), []);
   const router = useRouter();
 
@@ -96,11 +101,13 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, trainerNam
     return new Map(all.map((c) => [c.key, cardText(c, nameOf)]));
   }, [all, byId]);
   const shown = useDeferredValue(filter);
-  const facets = useMemo(() => axesFacets(all, shown, text), [all, shown, text]);
+  const facets = useMemo(() => axesFacets(all, shown, text, owned), [all, shown, text, owned]);
   const filtering = hasAxesFilter(shown);
-  const mineShown = useMemo(() => filterAxes(mine, shown, text), [mine, shown, text]);
-  const sharedShown = useMemo(() => filterAxes(shared, shown, text), [shared, shown, text]);
-  const videosShown = useMemo(() => filterAxes(videos, shown, text), [videos, shown, text]);
+  const mineShown = useMemo(() => sortAxes(filterAxes(mine, shown, text, owned), shown.sort), [mine, shown, text, owned]);
+  const sharedShown = useMemo(() => sortAxes(filterAxes(shared, shown, text, owned), shown.sort), [shared, shown, text, owned]);
+  const videosShown = useMemo(() => sortAxes(filterAxes(videos, shown, text, owned), shown.sort), [videos, shown, text, owned]);
+  // 篩選一換, 每一塊回到只畫第一頁
+  const pageKey = JSON.stringify(serializeAxesFilter(shown));
   const emptyText = (total: number) => (total && filtering ? "沒有符合的" : "還沒有");
 
   /** 建好了 → 進排軸頁。在 transition 裡跳 = 按鈕一路轉圈到新頁面畫出來 (中間不能再按, 不會建兩份);
@@ -211,7 +218,7 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, trainerNam
 
   return (
     <div className="axis-ui space-y-8">
-      <AxesFilterBar filter={filter} onChange={setFilter} facets={facets} className="mb-5" />
+      <AxesFilterBar filter={filter} onChange={setFilter} facets={facets} byId={byId} className="mb-5" />
 
       <Section
         title="我的軸"
@@ -228,11 +235,7 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, trainerNam
         }
       >
         {mineShown.length ? (
-          <List>
-            {mineShown.map((c) => (
-              <AxisRow key={c.key} card={c} byId={byId} onRename={rename} onDelete={remove} />
-            ))}
-          </List>
+          <Groups key={pageKey} cards={mineShown} row={(c) => <AxisRow key={c.key} card={c} byId={byId} onRename={rename} onDelete={remove} />} />
         ) : (
           <Empty>{emptyText(mine.length)}</Empty>
         )}
@@ -241,11 +244,7 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, trainerNam
       {hasGym ? (
         <Section title="道館成員分享的軸" count={sharedShown.length}>
           {sharedShown.length ? (
-            <List>
-              {sharedShown.map((c) => (
-                <AxisRow key={c.key} card={c} byId={byId} />
-              ))}
-            </List>
+            <Groups key={pageKey} cards={sharedShown} row={(c) => <AxisRow key={c.key} card={c} byId={byId} />} />
           ) : (
             <Empty>{emptyText(shared.length)}</Empty>
           )}
@@ -254,11 +253,7 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, trainerNam
 
       <Section title="影片軸" count={videosShown.length}>
         {videosShown.length ? (
-          <List>
-            {videosShown.map((c) => (
-              <AxisRow key={c.key} card={c} byId={byId} onFork={onFork} forking={forking && forkKey === c.key} locked={forking} />
-            ))}
-          </List>
+          <Groups key={pageKey} cards={videosShown} row={(c) => <AxisRow key={c.key} card={c} byId={byId} onFork={onFork} forking={forking && forkKey === c.key} locked={forking} />} />
         ) : (
           <Empty>{emptyText(videos.length)}</Empty>
         )}
@@ -301,6 +296,43 @@ function Section({ title, count, action, children }: { title: string; count: num
       </div>
       {children}
     </section>
+  );
+}
+
+/** 一塊太長只先畫這麼多份 (一列三張卡面; 影片軸會有好幾百份) */
+const PAGE = 30;
+
+/** 一塊裡照種類分段 (道館戰 / 傷害挑戰 / 激鬥訓練; 只有一種就不寫段頭): 道館戰的分數是打倒分數、其他是傷害, 不排在一起 */
+function Groups({ cards, row }: { cards: AxisCardData[]; row: (c: AxisCardData) => React.ReactNode }) {
+  const groups = groupByMode(cards);
+  const [limit, setLimit] = useState<Record<string, number>>({});
+  return (
+    <div className="space-y-3">
+      {groups.map((g) => {
+        const n = limit[g.mode] ?? PAGE;
+        const more = g.cards.length - n;
+        return (
+          <div key={g.mode}>
+            {groups.length > 1 && (
+              <h3 className="flex h-8 items-end gap-1.5 pb-1 text-xs font-medium text-(--ax-sub)">
+                {MODE_LABEL[g.mode]}
+                <span className="tabular-nums text-(--ax-faint)">{g.cards.length}</span>
+              </h3>
+            )}
+            <List>{g.cards.slice(0, n).map(row)}</List>
+            {more > 0 && (
+              <button
+                type="button"
+                onClick={() => setLimit((m) => ({ ...m, [g.mode]: n + PAGE * 2 }))}
+                className="mt-1 flex h-9 w-full items-center justify-center rounded-lg text-xs text-(--ax-sub) transition-colors hover:bg-(--ax-fill) hover:text-foreground pointer-coarse:h-11"
+              >
+                再顯示 {Math.min(more, PAGE * 2)} 份<span className="ml-1 tabular-nums text-(--ax-faint)">/ {more}</span>
+              </button>
+            )}
+          </div>
+        );
+      })}
+    </div>
   );
 }
 

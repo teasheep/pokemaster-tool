@@ -18,12 +18,13 @@ export const dynamic = "force-dynamic";
  *   新增 = 選好關卡 → 建一份只有自己看得到的軸 → 進 /axes/<id> (gym 的排軸頁)
  *   ?new=1 = 選關卡側板開著; ?demo=1 (只有本機 next dev) = 我的軸 / 道館的軸換成假資料看版面
  *   篩選 (2026-12-13): ?mode= 種類 / type= 弱點屬性 / period= 期別 / stage= 第幾關 / q= 搜尋 (home/filter.ts; 沒選的不寫)
+ *     12/14 加: round= 道館戰的輪 / tix= 券 / pairs= 隊伍裡要有的拍組 (逗號) / own=1 只看我有的 / sort=score 分數排序
  *   ?import=<…> = 一份軸整份在網址裡 (MCP 給 AI 的「在排軸工具打開」, lib/axis/import-link.ts): 問一次「建立」才存成自己的軸
  */
 export default async function AxesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ new?: string; demo?: string; mode?: string; type?: string; period?: string; stage?: string; q?: string; import?: string }>;
+  searchParams: Promise<{ new?: string; demo?: string; mode?: string; type?: string; period?: string; stage?: string; q?: string; round?: string; tix?: string; pairs?: string; own?: string; sort?: string; import?: string }>;
 }) {
   const [user, sp] = await Promise.all([getSessionUser(), searchParams]);
   // 沒登入: 帶著那一份軸去登入, 回來照樣問要不要建立
