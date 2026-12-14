@@ -203,6 +203,8 @@ export type EnemyRow = {
 /** 使用者改的敵方行動: 第 foe 隻的第 n 次改用這一招 / 麻痺沒動 / 畏縮沒動 (不可能的改法引擎直接忽略);
  *  after = 排在我方第 after 招之後 (−1 = 開場; 12/13 拿掉「時機」改成上下移, sim xlwf / 引擎 7e64b713) —— 可以只有 after (招式照 AI) */
 export type EnemyEdit = { foe: number; n: number; moveId?: number; skip?: "para" | "flinch"; after?: number;
+  /** 單體招打我方第幾對 (0–2; 沒給 = 照 AI 挑)。12/15 gym 影片軸 99PTRoMjkWc: 跺腳打小優, AI 挑阿球 → 阿球「無傷時」不見; 畫面還沒有改它的地方 */
+  target?: number;
   /** 拿掉這一格 (整格不動: 不演、不擲骰、不扣次數; 輪序 / 招式循環 / 拍招倒數照舊; sim 892d73a8) */
   remove?: true };
 /** 使用者多加的一動 (AI 軸; 12/14 使用者「可以自己根據這個關卡的對手技能增加或減少對面的出招」, sim 892d73a8):

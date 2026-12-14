@@ -563,12 +563,12 @@ function paraWhyOf(para: ParaHint | null, nFoes: number, limit: number): string 
   return para?.move ? `從 ${nFoes > 1 ? `${FOE_POS[para.foe ?? 0] ?? ""} ` : ""}${para.move}${para.tMs != null ? ` ${clockS(limit, para.tMs)}` : ""} 開始` : "";
 }
 
-/** 改一次敵方出手; clear = 那一格整個回到照 AI (招式與位置) —— 改招式時移過的位置 (after) 留著 */
+/** 改一次敵方出手; clear = 那一格整個回到照 AI (招式與位置) —— 改招式時移過的位置 (after) 與打誰 (target) 留著 */
 function setEnemyEdit(d: AxisDoc, e: EnemyEdit | { foe: number; n: number; clear: true }): AxisDoc {
   const same = (x: EnemyEdit) => x.foe === e.foe && x.n === e.n;
   const cur = (d.enemyEdit ?? []).find(same);
   const rest = (d.enemyEdit ?? []).filter((x) => !same(x));
-  const next = "clear" in e ? rest : [...rest, { ...e, ...(cur?.after != null ? { after: cur.after } : {}) }].sort((a, b) => a.foe - b.foe || a.n - b.n);
+  const next = "clear" in e ? rest : [...rest, { ...e, ...(cur?.after != null ? { after: cur.after } : {}), ...(cur?.target != null && !("target" in e) ? { target: cur.target } : {}) }].sort((a, b) => a.foe - b.foe || a.n - b.n);
   const out: AxisDoc = { ...d, enemyEdit: next };
   if (!next.length) delete out.enemyEdit;
   return out;

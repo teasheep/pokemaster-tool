@@ -150,8 +150,9 @@ function cleanEnemyEdit(e: unknown): EnemyEdit[] {
   if (Number.isInteger(x.moveId)) out.moveId = x.moveId as number;
   else if (x.skip === "para" || x.skip === "flinch") out.skip = x.skip;
   if (isAfter(x.after)) out.after = x.after;
+  if (Number.isInteger(x.target) && (x.target as number) >= 0 && (x.target as number) <= 2) out.target = x.target as number;
   if (x.remove === true) return [{ foe: out.foe, n: out.n, remove: true }];
-  return out.moveId != null || out.skip || out.after != null ? [out] : [];
+  return out.moveId != null || out.skip || out.after != null || out.target != null ? [out] : [];
 }
 /** 多加的一動: 第幾隻 / 招式 / 位置 / id 都要對 (id 照引擎的規則 [A-Za-z0-9_-]{1,40}) */
 function cleanFoeAdd(e: unknown): FoeAdd[] {

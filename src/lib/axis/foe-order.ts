@@ -50,7 +50,7 @@ export function setFoeAfter(doc: AxisDoc, foe: number, n: number, after: number 
   let next: EnemyEdit | null;
   if (after == null) {
     const { after: _drop, ...r } = cur ?? { foe, n }; // eslint-disable-line @typescript-eslint/no-unused-vars
-    next = r.moveId != null || r.skip ? r : null;
+    next = r.moveId != null || r.skip || r.target != null ? r : null;
   } else next = { ...(cur ?? { foe, n }), after };
   const all = next ? [...rest, next].sort((a, b) => a.foe - b.foe || a.n - b.n) : rest;
   const out: AxisDoc = { ...doc, enemyEdit: all };
