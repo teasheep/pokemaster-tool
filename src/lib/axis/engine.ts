@@ -1,7 +1,7 @@
 // 排軸工具: 叫引擎 (server 端專用) —— 引擎不在這個 repo (pm-gym 是公開 repo), 在 sim 那邊
 //   線上: 同帳號 Worker 的 service binding `ENGINE` (RPC, 沒有網址、不用金鑰; sim 提案 sim-egtv, 12/10)
 //   本機開發: 一樣走 binding —— next dev 底下 getCloudflareContext({ async: true }) 會用 wrangler 的 getPlatformProxy,
-//     經 dev registry 叫 sim 本機的 poma-engine (cd C:codepoma-sim-axissite && npm run dev:engine, port 8796)。
+//     經 dev registry 叫本機的 poma-engine (port 8796; 12/14 起引擎由 gym 顧, 只有 C:\code\poma-sim 一棵 —— 重開用 C:/code/team/axis-tool/restart-engine.ps1, 細節 poma-sim/HANDOFF.md)。
 //     ⚠ 不要退回打 sim 網站的 /api/lab (8795): 那邊的預設石盤帶「排行」資料 (我們算好的東西), 本機會跟線上不一樣 (sim 12/10)
 //   只開白名單: 關卡清單 / 一關的資訊 / 三對的招式 / 算一份軸 / 影片軸 / 一般潛能 —— 推薦、計算佇列、機率樹那些一律不經過這裡
 //   ⚠ 呼叫前登入與「這份軸你看得到嗎」由呼叫端 (route handler) 自己擋; 引擎不知道使用者是誰
@@ -36,7 +36,7 @@ export type EngineRunBody = {
 };
 
 // 本機開發才會看到的兩種錯誤 (線上照原文): 引擎沒開 / 引擎重開過 (next dev 手上的連線是舊的, 要重開 next dev)
-const DEV_HINT = "本機引擎沒開: 到 sim 的 site 資料夾跑 npm run dev:engine (poma-engine, port 8796)";
+const DEV_HINT = "本機引擎沒開: 跑 C:/code/team/axis-tool/restart-engine.ps1 (poma-engine, port 8796; 見 C:/code/poma-sim/HANDOFF.md)";
 const OFFLINE = "計算引擎暫時連不上, 稍後再試";
 const UNREACHABLE = /Network connection lost|Worker "[^"]*" not found|local dev session|Couldn.t find|not running|No such|fetch failed/i;
 const DEV_STALE = "本機引擎重開過, 這邊的連線還是舊的: 重開 next dev (npm run dev)";
