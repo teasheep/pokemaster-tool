@@ -7,10 +7,11 @@
 //   桌機 = 左邊出招列表的最下面 (展開時列表讓出位置); 手機 = 出招鍵上面那一條的一顆圖 → 底部抽屜 (手機的列表只有 100-150px, 不再擠一行)
 import { useState } from "react";
 import Link from "next/link";
-import { Clapperboard, Info, LogIn, StickyNote, TriangleAlert, Video } from "lucide-react";
+import { Clapperboard, Crosshair, Info, LogIn, Shirt, StickyNote, TriangleAlert, Video } from "lucide-react";
 
 import { AxisDialog } from "@/components/axis/dialog";
 import { MemberAvatar, memberLabel } from "@/components/gym/member-card";
+import { BUILD_SRC_LABELS, type BuildSrc, type DerivedItem } from "@/lib/axis/derived";
 import type { AxisRow } from "@/lib/axis/rows";
 import { cn } from "@/lib/utils";
 
@@ -25,9 +26,79 @@ export type AxisInfoData = {
   note: string | null;
   /** 訪客: 登入後存到我的軸 */
   loginHref: string | null;
+  /** 影片軸: 練度每一項怎麼來的 + 影片每一下對上幾下 (lib/axis/derived.ts); 沒有 = 不畫 */
+  build: AxisBuildInfo | null;
 };
 
-export const hasAxisInfo = (d: AxisInfoData) => !!(d.author || d.videoUrl || d.gridIssue || d.videoEnemy || d.note || d.loginHref);
+/** 2026-12-16 使用者選「影片軸資訊視窗加一塊」: 影片沒寫出來的石盤 / 潛能 / 裝備從傷害反推 —— 每一項 = 影片 / 反推 (N 種傷害一樣) / 推定 */
+export type AxisBuildInfo = {
+  /** 影片上有數字的那幾下, 落在引擎區間內幾下 (title = 對不上的那幾下) */
+  hits: { n: number; total: number; title: string } | null;
+  /** 裝備合計 (白值 / 招式 % / 拍招 %); src 沒有 = 不是影片軸反推的 (使用者自己改過) */
+  gear: { src: BuildSrc; text: string; title: string } | null;
+  pairs: { key: string; face: string | null; name: string; grid: DerivedItem | null; potential: DerivedItem | null }[];
+};
+
+export const hasAxisInfo = (d: AxisInfoData) => !!(d.author || d.videoUrl || d.gridIssue || d.videoEnemy || d.note || d.loginHref || d.build);
+
+/** 影片 / 反推 / 推定 (反推有好幾種傷害一樣 = 後面寫幾種) */
+function Src({ item }: { item: Pick<DerivedItem, "src" | "alts"> | null }) {
+  if (!item) return <span className="text-(--ax-faint)">—</span>;
+  return (
+    <span className={cn("whitespace-nowrap", item.src === "guess" ? "text-(--ax-sub)" : item.src === "damage" && "font-medium")}>
+      {BUILD_SRC_LABELS[item.src]}
+      {item.alts && item.alts > 1 ? <span className="ml-1 font-normal tabular-nums text-(--ax-sub)">{item.alts} 種</span> : null}
+    </span>
+  );
+}
+
+/** 練度那一塊: 裝備一列 + 每一對一列 (石盤 / 潛能) + 影片傷害 */
+function BuildBlock({ b }: { b: AxisBuildInfo }) {
+  const head = "text-[11px] text-(--ax-sub)";
+  return (
+    <div className="space-y-1.5 border-y border-(--ax-line) py-2.5 text-sm">
+      {b.gear && (
+        <div className="flex min-h-7 items-center gap-2.5" title={b.gear.title}>
+          <Shirt className={cn(NOTE_ICON, "mx-1 text-(--ax-sub)")} />
+          <span className="w-9 shrink-0">裝備</span>
+          <Src item={b.gear} />
+          <span className="min-w-0 tabular-nums text-(--ax-sub)">{b.gear.text}</span>
+        </div>
+      )}
+      {b.pairs.some((p) => p.grid || p.potential) && (
+        <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-4 gap-y-1">
+          <span />
+          <span className={head}>石盤</span>
+          <span className={head}>潛能</span>
+          {b.pairs.map((p) => (
+            <div key={p.key} className="contents">
+              <span className="flex min-w-0 items-center gap-2.5">
+                {p.face ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={p.face} alt="" draggable={false} className="size-6 shrink-0 rounded-[18%] object-contain" />
+                ) : (
+                  <span className="size-6 shrink-0 rounded-[18%] bg-(--ax-fill-2)" />
+                )}
+                <span className="min-w-0 truncate">{p.name}</span>
+              </span>
+              <Src item={p.grid} />
+              <Src item={p.potential} />
+            </div>
+          ))}
+        </div>
+      )}
+      {b.hits && (
+        <div className={cn("flex min-h-7 items-center gap-2.5", b.hits.n < b.hits.total && "text-amber-800 dark:text-amber-300")} title={b.hits.title || undefined}>
+          <Crosshair className={cn(NOTE_ICON, "mx-1", b.hits.n === b.hits.total && "text-(--ax-sub)")} />
+          <span>影片傷害</span>
+          <span className="tabular-nums">
+            {b.hits.n} / {b.hits.total}
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}
 
 const NOTE_ICON = "size-4 shrink-0";
 
@@ -50,6 +121,7 @@ export function AxisInfoBody({ d, className }: { d: AxisInfoData; className?: st
           </a>
         </div>
       )}
+      {d.build && <BuildBlock b={d.build} />}
       {d.gridIssue && (
         <div className={cn(row, "text-amber-800 dark:text-amber-300")} title={d.gridIssue}>
           <TriangleAlert className={cn(NOTE_ICON, "mx-1")} />

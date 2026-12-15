@@ -34,7 +34,9 @@ import { aimAt, liveAim, withAim } from "@/lib/axis/target";
 import { createClient } from "@/lib/supabase/client";
 import { foeCarryParts } from "@/lib/axis/carry";
 import { fxEvents, hasFx } from "@/lib/axis/fx";
-import { effectiveGearSet, SET_SLOTS } from "@/lib/axis/gear-set";
+import { liveDerived } from "@/lib/axis/derived";
+import { effectiveGearSet, gearTotals, SET_SLOTS } from "@/lib/axis/gear-set";
+import { rowVideoOff } from "@/lib/axis/video-gap";
 import { cn } from "@/lib/utils";
 import { UserMenu } from "@/components/user-menu";
 import { iconBtn } from "../ui";
@@ -42,7 +44,7 @@ import { AxisList } from "./axis-list";
 import { BattlePad, pairFullName, SaveMark, type PadState } from "./battle-pad";
 import { AllyHp, AllyStatus, FieldPills, FoeRow, liveStateAt } from "./live-state";
 import { AxisCardButton } from "./axis-card-button";
-import { AxisInfoButton, type AxisInfoData } from "./axis-info";
+import { AxisInfoButton, type AxisBuildInfo, type AxisInfoData } from "./axis-info";
 import { playFx } from "./fx-play";
 import { CarrySummary, OpeningDialog } from "./opening-dialog";
 import { PairHead, TeamPanel, TeamTools } from "./team-panel";
@@ -379,6 +381,38 @@ export function AxisEditor({
     });
   // 資訊卡 (axis-info.tsx): 作者 / 看影片 / 提醒 / 備註 / 訪客的登入 —— 原本散在最上面那一條底下、分數旁邊、整塊底下
   const gridIssues = calc.result?.gridIssues;
+  // 影片軸的練度那一塊 (derived.ts): 每一項怎麼來的 + 影片每一下對上幾下 —— 算的期間 (behind) 不比, 免得數字跳
+  const build = useMemo<AxisBuildInfo | null>(() => {
+    const live = liveDerived(doc.derived, doc.gearSet, doc.team);
+    const POS = { L: "左", C: "中", R: "右" } as const;
+    let n = 0, total = 0;
+    const off: string[] = [];
+    if (calc.result && !behind) {
+      const byI = new Map(calc.result.rows.map((r) => [r.i, r]));
+      doc.script.forEach((c, i) => {
+        if (!c.vd) return;
+        const k = Object.keys(c.vd).length;
+        const bad = rowVideoOff(c.vd, byI.get(i));
+        total += k;
+        n += k - bad.length;
+        for (const o of bad) off.push(`#${i + 1} ${POS[o.pos]} ${o.video.toLocaleString("en-US")} / ${o.lo === o.hi ? o.lo.toLocaleString("en-US") : `${o.lo.toLocaleString("en-US")}–${o.hi.toLocaleString("en-US")}`}`);
+      });
+    }
+    const hits = total ? { n, total, title: off.join("\n") } : null;
+    if (!live && !hits) return null;
+    let gear: AxisBuildInfo["gear"] = null;
+    if (live?.gear) {
+      const t = gearTotals(doc.gearSet, gearData?.skills);
+      const keys = live.gear.stats ?? (["atk", "spa"] as const).filter((k) => (t.stats[k] ?? 0) > 0);
+      const statText = keys.map((k) => `${k === "atk" ? "攻擊" : "特攻"} +${t.stats[k] ?? 0}`);
+      gear = { src: live.gear.src, text: [...statText, `招式 +${t.move}%`, `拍招 +${t.sync}%`].join(" · "), title: "" };
+    }
+    const pairs = doc.team.map((p, k) => {
+      const rec = catalogById.get(p.id);
+      return { key: String(k), face: rec ? cardImageUrl(rec) : null, name: pairFullName(rec, calc.pairs[k]?.name, k), grid: live?.pairs[k]?.grid ?? null, potential: live?.pairs[k]?.potential ?? null };
+    });
+    return { hits, gear, pairs };
+  }, [doc.derived, doc.gearSet, doc.team, doc.script, calc.result, behind, calc.pairs, gearData, catalogById]);
   const axisInfo: AxisInfoData = {
     author: editable ? null : row.author,
     authorKey: row.id,
@@ -387,6 +421,7 @@ export function AxisEditor({
     videoEnemy: followsVideoEnemy(doc),
     note: meta.note?.trim() || null,
     loginHref: loggedIn ? null : `/login?redirect=/axes/${row.id}`,
+    build,
   };
   const openPair = (k: number, tab: PairTab = "level") => {
     setPairDlg({ k, tab, open: true });

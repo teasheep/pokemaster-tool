@@ -143,3 +143,31 @@ export function gearSetBody(set: GearSet): Record<GearSlot, unknown> | { flat: {
     }),
   ) as Record<GearSlot, unknown>;
 }
+
+/** 整隊裝備的合計 (三件都當作生效): 白值每一項加起來 / 招式 % / 拍招 % —— 影片軸從傷害反推的裝備只定得出合計 (三件怎麼分推不出來),
+ *  ⓘ 那個視窗照這個寫 (2026-12-16 使用者:「至少要幫我假設他的裝備要多少白值多少增傷」); skills = skill-gear.json 的詞條 (還沒載 = 技能裝備的 % 不算) */
+export function gearTotals(
+  set: GearSet | null | undefined,
+  skills: readonly { id: number; on: string; pct: number }[] | null | undefined,
+): { stats: Record<string, number>; move: number; sync: number } {
+  if (!set) return { stats: {}, move: 0, sync: 0 };
+  if (set.flat) return { stats: { atk: set.flat.stat, spa: set.flat.stat }, move: set.flat.move, sync: set.flat.sync };
+  const byId = new Map((skills ?? []).map((s) => [s.id, s]));
+  const stats: Record<string, number> = {};
+  let move = 0, sync = 0;
+  for (const slot of SET_SLOTS) {
+    const p = set[slot];
+    if (!p) continue;
+    if (p.kind === "type") {
+      for (const [k, v] of TYPE_GEAR_STATS[slot]) stats[k] = (stats[k] ?? 0) + v;
+      continue;
+    }
+    for (const [k, v] of Object.entries(p.stats ?? {})) if (Number(v) > 0) stats[k] = (stats[k] ?? 0) + Number(v);
+    for (const id of p.skills ?? []) {
+      const s = byId.get(id);
+      if (s?.on === "move") move += s.pct;
+      else if (s?.on === "sync") sync += s.pct;
+    }
+  }
+  return { stats, move, sync };
+}

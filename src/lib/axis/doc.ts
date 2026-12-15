@@ -2,6 +2,7 @@
 //   存在 Supabase axes.doc (jsonb); 送給引擎算的內容由 toEngineBody() 轉 —— 引擎只認它自己的格式, 這份是我們的
 //   這個檔不可以標 "use client" (server 的 route handler / page.tsx 也會 import; 從 use client 的檔 import 到的是 client reference)
 import type { ChanceSet, Cmd, EnemyCmd, EnemyEdit, FoeAdd, GearSet, GymCarry, PairGear, PairState, Span, TeamGear, VideoAxis } from "./engine-types";
+import { cleanDerived, type AxisDerived } from "./derived";
 import { movedAfters, vtAfters } from "./foe-order";
 import { legacyGearSet, normalizeGearSet } from "./gear-set";
 
@@ -61,6 +62,8 @@ export type AxisDoc = {
   openChances?: ChanceSet;
   /** 影片上的分數 (影片軸複製來的才有; 畫在總分旁邊, 差多少一眼看得到) —— 每一招影片上的秒數在 script[i].vt */
   videoScore?: number;
+  /** 影片軸: 練度每一項是影片看得到的 / 從傷害反推的 / 推定的 (lib/axis/derived.ts; gym 的腳本寫, 畫在 ⓘ 那個視窗) */
+  derived?: AxisDerived;
 };
 
 /** 機率開關讀回來: 只留 key 是字串、值是 true / false / 0..9 的 (引擎那邊格式不對的也是丟掉不報錯) */
@@ -141,6 +144,10 @@ export function normalizeDoc(x: unknown): AxisDoc | null {
     ...(Object.keys(foeChances).length ? { foeChances } : {}),
     ...(openChances ? { openChances } : {}),
     ...(typeof d.videoScore === "number" && Number.isFinite(d.videoScore) && d.videoScore > 0 ? { videoScore: Math.round(d.videoScore) } : {}),
+    ...(() => {
+      const derived = cleanDerived(d.derived, team.length);
+      return derived ? { derived } : {};
+    })(),
   };
 }
 
