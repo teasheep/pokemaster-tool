@@ -30,14 +30,14 @@
 //   「龍之領域 沒開成」=「[龍之領域圖] 沒開成」、「可能麻痺 30%」=「🎲[麻痺圖] 30%」、「麻痺沒動」=「[麻痺圖] 沒動」
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Popover } from "radix-ui";
-import { ArrowRight, Ban, ChevronDown, Clapperboard, Dices, Hourglass, Plus, RotateCcw, RotateCw, X } from "lucide-react";
+import { ArrowRight, ChevronDown, Clapperboard, Dices, Hourglass, Plus, RotateCcw, RotateCw, X } from "lucide-react";
 
 import { followsVideoEnemy, forceOf, noShow, setForce, type AxisDoc } from "@/lib/axis/doc";
 import { addAiFoe, addVideoFoe, editsMove, moveAiFoeAdd, moveVideoFoe, removeAiFoe, removeAiFoeAdd, removeVideoFoe, resetVideoFoe, setFoeAfter, videoFoeIndex } from "@/lib/axis/foe-order";
 import type { CancelRow, Chance, Cmd, EffectWindow, EnemyEdit, EnemyRow, EnginePair, EngineResult, EngineStageInfo, FoeMoves, FoeRow, Row, Span } from "@/lib/axis/engine-types";
 import { chanceName, chanceShown, chanceSource, groupAllTargets, legacyForced, pickCounts, pickRunKey, pickRuns, screenOrder, setChances, setCmdChances, setFoeChances, setOpenChances, type ChanceGroup, type PickChance } from "@/lib/axis/chances";
 import { colId, columnsOf, covers, effectiveSpans, isPinned, moveCmd, paint, patchCmd, removeCmd, resetEffect, type SpanCol } from "@/lib/axis/spans";
-import { fxText, fxWhy, paraHint, procsOf, skipView, usesEffect, type ParaHint, type Proc } from "@/lib/axis/row-hints";
+import { fxText, fxWhy, paraHint, procsOf, skipView, usesEffect, zeroHit, type ParaHint, type Proc } from "@/lib/axis/row-hints";
 import { battleIconSrc, effectIconFile, iconFileOf } from "@/lib/axis/status-icons";
 import { aimable, nextTarget, SCREEN_ORDER } from "@/lib/axis/target";
 import type { ClientPairRecord } from "@/lib/pairs/types";
@@ -773,7 +773,6 @@ function FxMark({ f }: { f: NonNullable<Row["fx"]>[number] }) {
       )}
       {f.op === "refresh" && <RotateCw className="size-3" aria-hidden />}
       {(f.op === "exExtend" || f.op === "extend") && <Plus className="size-3" strokeWidth={2.5} aria-hidden />}
-      {f.op === "fail" && <Ban className="size-3" aria-hidden />}
     </span>
   );
 }
@@ -1111,10 +1110,11 @@ function moveTexts(cmd: Cmd, r: Row | null, pair: EnginePair | undefined, ally?:
   // 麻痺不能動的那一招引擎記 miss: 不再寫「沒打中」, 後面的麻痺圖 + 沒動已經講了原因 (跟 mango 的匯出圖卡同一套)
   const bad = (noShow(r) ? null : r?.skip) ?? (r?.miss && !cmd.paraSkip ? "沒打中" : null);
   const lateLand = !!r?.late && !r.forced;
-  // 有威力、打中了、還是 0 → 講原因 (規則擋掉)
+  // 有威力、打中了、還是 0 = 規則擋掉: 傷害那一欄寫 0 (Dmg), 那一輪的規則原文放 title —— 12/15 起不畫 🚫
   const zero = !!r && r.t != null && !bad && !cmd.paraSkip && !cmd.sync && (move?.power ?? 0) > 0 && !(r.dmg > 0);
+  const zeroTitle = zero ? (zeroWhy ? `傷害 0：${zeroWhy}` : "傷害 0") : null;
   const meta =
-    bad || zero || lateLand || r?.defer || fx.length > 0 || target || ally ? (
+    bad || lateLand || r?.defer || fx.length > 0 || target || ally ? (
       <>
         {/* 打誰 / 給誰排最前面 (接在場地的「換成 X」後面會讀成換給誰; 0 傷害的原因會被截斷, 放前面才一定看得到) */}
         {target}
@@ -1130,32 +1130,33 @@ function moveTexts(cmd: Cmd, r: Row | null, pair: EnginePair | undefined, ally?:
             <StatusBadge it={{ ...FORCE_ITEM, name: "時間到後命中" }} size={13} plain />
           </span>
         )}
-        {zero && (
-          <span className="inline-flex min-w-0 items-center gap-0.5 font-medium text-destructive dark:text-red-400" title={zeroWhy ? `傷害 0：${zeroWhy}` : "傷害 0"} aria-label="傷害 0">
-            <Ban className="size-3 shrink-0" aria-hidden />
-            {zeroWhy && <span className="truncate">{zeroWhy}</span>}
-          </span>
-        )}
         {r?.defer && <SkipMark s={r.defer} wait />}
         {fx.map((f, k) => (
           <FxMark key={`fx${k}`} f={f} />
         ))}
       </>
     ) : null;
-  return { name, meta };
+  return { name, meta, zeroTitle };
 }
 
 const VD_POS = { L: "左", C: "中", R: "右" } as const;
 
 /** 傷害: 區間 (低–高, 沒有亂數才是單值) + 底下一條 (= 照中間值, 佔這一份軸最痛那一招的幾成; 拍招金色)
  *  2026-12-12 使用者:「傷害要是區間 區間 怎麼又不見了呢」—— 收著的這一列就要看得到區間, 不要只寫平均 */
-function Dmg({ r, sync, max, pending, vd }: { r: Row | null; sync: boolean; max: number; pending: boolean; vd?: Cmd["vd"] }) {
+function Dmg({ r, sync, max, pending, vd, zero }: { r: Row | null; sync: boolean; max: number; pending: boolean; vd?: Cmd["vd"]; zero?: string | null }) {
   // 還沒算到的那一招 (剛按的): 跟數字一樣大的灰條在那裡等, 數字來了直接換上 —— 不佔位置的話整列會在結果回來時長高
   if (!r && pending)
     return (
       <span aria-label="計算中" className="flex w-[5.25rem] flex-col items-end self-center lg:w-28">
         <span className="skeleton my-[4px] h-3 w-14 rounded-full lg:w-16" />
         <span className="mt-[3px] block h-[3px] w-6 rounded-full bg-(--ax-fill-2)" />
+      </span>
+    );
+  // 有出手、有威力、還是 0 (沒打中 / 規則擋掉) = 寫 0 (12/15 使用者:「禁止符號其實有點莫名其妙 是不是寫0就好了」); 原因放 title
+  if (r && zero)
+    return (
+      <span className="flex w-[5.25rem] justify-end self-center text-[13px] font-semibold tabular-nums leading-5 text-(--ax-sub) lg:w-28 lg:text-sm" title={zero}>
+        0
       </span>
     );
   if (!r || !(r.dmg > 0)) return <span />;
@@ -1205,7 +1206,7 @@ function MoveLine({
   /** 右鍵 (觸控長按由拖曳那一支判斷) = 招式說明 */
   onInfo?: () => void;
 }) {
-  const { name, meta } = moveTexts(cmd, r, pair, ally, zeroWhy, target);
+  const { name, meta, zeroTitle } = moveTexts(cmd, r, pair, ally, zeroWhy, target);
   // 還沒算到 (剛按的那一招): 有威力的招幾乎都會有一行開關 (要害…), 先把那一行的高度留著, 結果回來時這一列不會長高、下面不會被推
   const power = cmd.sync ? 1 : (pair?.moves.find((m) => m.moveId === cmd.moveId)?.power ?? 0);
   const pending = stale && !r;
@@ -1245,7 +1246,7 @@ function MoveLine({
           </span>
         ) : null}
       </span>
-      <Dmg r={r} sync={!!cmd.sync} max={maxDmg} pending={pending && power > 0} vd={cmd.vd} />
+      <Dmg r={r} sync={!!cmd.sync} max={maxDmg} pending={pending && power > 0} vd={cmd.vd} zero={zeroHit(cmd, r, pair) ? zeroTitle ?? "傷害 0" : null} />
       {onRemove && <RowX title="刪除" onClick={onRemove} />}
     </div>
   );
@@ -1442,9 +1443,7 @@ function FoeLine({
               (e?.edited ? (
                 <span className="size-1.5 shrink-0 rounded-full bg-amber-500" title="已變更" aria-label="已變更" />
               ) : (
-                <span className="shrink-0 text-amber-600 dark:text-amber-400" title="變更無效" aria-label="變更無效">
-                  <Ban className="size-3" aria-hidden />
-                </span>
+                <span className="size-1.5 shrink-0 rounded-full ring-[1.5px] ring-amber-500" title="變更無效" aria-label="變更無效" />
               ))}
             {it.pinned && <span className="size-1.5 shrink-0 rounded-full bg-amber-500" aria-label="移過" />}
           </button>
@@ -1638,7 +1637,7 @@ function DetailHead({ cmd, r, pair, rec, rarity, who, limit, zeroWhy, extra }: {
   /** 那一列本身的開關 (碼錶 = 當作有出手) */
   extra?: React.ReactNode;
 }) {
-  const { name, meta } = moveTexts(cmd, r, pair, undefined, zeroWhy);
+  const { name, meta, zeroTitle } = moveTexts(cmd, r, pair, undefined, zeroWhy);
   return (
     <div className={cn(GRID, "items-start")}>
       <span className="text-right text-[11px] tabular-nums leading-5 text-(--ax-sub)">{clockS(limit, r?.t ?? null)}</span>
@@ -1654,7 +1653,13 @@ function DetailHead({ cmd, r, pair, rec, rarity, who, limit, zeroWhy, extra }: {
           {extra}
         </span>
       </span>
-      {r && r.dmg > 0 ? <span className="whitespace-nowrap text-[15px] font-semibold leading-5 tabular-nums">{wanRange(...rowRange(r))}</span> : <span />}
+      {r && r.dmg > 0 ? (
+        <span className="whitespace-nowrap text-[15px] font-semibold leading-5 tabular-nums">{wanRange(...rowRange(r))}</span>
+      ) : zeroHit(cmd, r, pair) ? (
+        <span className="text-[15px] font-semibold leading-5 tabular-nums text-(--ax-sub)" title={zeroTitle ?? "傷害 0"}>0</span>
+      ) : (
+        <span />
+      )}
     </div>
   );
 }

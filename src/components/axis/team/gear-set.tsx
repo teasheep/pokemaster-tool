@@ -10,7 +10,7 @@
 //   數值 = 白值 (攻擊 / 特攻各加多少, 0–100) + 招式 % + 拍招 % (合計 ≤ 45 —— 九格詞條, 一格最多 5%, 那一條細條就是九格);
 //   三對吃一樣的, 不看屬性 / 主題; 三件照樣留著, 切回「三件」就回來
 import { useState } from "react";
-import { Ban, RotateCcw } from "lucide-react";
+import { RotateCcw } from "lucide-react";
 
 import { DialogTitle } from "@/components/ui/dialog";
 import { ALL_TYPES, TYPE_LABELS } from "@/data/sync-pairs";
@@ -117,9 +117,7 @@ function EffectFaces({ piece, pairs, themesReady }: { piece: GearPiece | null; p
               <span className="absolute -bottom-1 -right-1 grid h-3.5 min-w-3.5 place-items-center rounded-full bg-amber-500 px-0.5 text-[9px] font-bold leading-none text-white ring-2 ring-background">½</span>
             )}
             {!pending && e === "off" && (
-              <span className="absolute -bottom-1 -right-1 grid size-3.5 place-items-center rounded-full bg-background text-destructive">
-                <Ban className="size-3" strokeWidth={2.5} />
-              </span>
+              <span className="absolute -bottom-1 -right-1 grid h-3.5 min-w-3.5 place-items-center rounded-full bg-(--ax-sub) px-0.5 text-[9px] font-bold leading-none text-white ring-2 ring-background">0</span>
             )}
           </span>
         );

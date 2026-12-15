@@ -4,7 +4,7 @@
 //   - 麻痺: 道館戰這類模式引擎只給提示 (rows[i].paraP = 可能麻痺中的機率, paraBy = 誰的哪一招), 開關只在這種時候 (或已經勾了) 出現
 //   - 天氣 / 場地 / 領域 / 鬥陣: rows[i].fx 翻成一句話 (不寫秒數) —— 使用者問的「一般的重開就會重算 / EX 的情況下繼續開就會加算」就是 refresh / exExtend
 //   這個檔不可以標 "use client" (測試會 import)
-import type { Row, RowFx, RowProc } from "./engine-types";
+import type { Cmd, EnginePair, Row, RowFx, RowProc } from "./engine-types";
 
 export type Proc = { name: string; p: number; passive?: boolean; source?: string };
 
@@ -108,4 +108,11 @@ export function skipView(s: string): SkipView {
   }
   const t = SKIP_TEXT[s] ?? s;
   return { text: t, title: t };
+}
+
+/** 傷害那一欄寫 0 (2026-12-15 使用者:「禁止符號其實有點莫名其妙 是不是寫0就好了」): 這一招有出手 (t 有值)、有威力、傷害還是 0
+ *  —— 沒打中 / 道館戰那一輪的規則擋掉都是; 麻痺沒動 (paraSkip) 與拍招不算。排軸頁的 Dmg 與匯出圖卡同一條 */
+export function zeroHit(cmd: Cmd, r: Row | null | undefined, pair: EnginePair | undefined): boolean {
+  if (!r || r.t == null || cmd.sync || cmd.paraSkip || r.dmg > 0) return false;
+  return (pair?.moves.find((m) => m.moveId === cmd.moveId)?.power ?? 0) > 0;
 }
