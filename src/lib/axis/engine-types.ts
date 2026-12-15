@@ -34,8 +34,11 @@ export type SkillPiece = { stats?: Partial<Record<string, number>>; skills?: num
 export type PairGear = { kind: "none" } | { kind: "type"; type: number | "own"; rarity?: number } | { kind: "skill"; slots: Partial<Record<GearSlot, SkillPiece>> };
 /** 整隊一套裡的一件: 一般裝備 (一個屬性, ★3 Lv15) / 技能裝備 (主題 + 白值 + 詞條) */
 export type GearPiece = { kind: "type"; type: number; rarity?: number } | ({ kind: "skill" } & SkillPiece);
-/** 整隊一套三件 (遊戲規則: 一隊共用; lib/axis/gear-set.ts); 一件 null = 沒穿 */
-export type GearSet = Record<GearSlot, GearPiece | null>;
+/** 直接填數值 (2026-12-15 使用者): stat = 攻擊與特攻各加多少 (三件白值加起來, 0–100); move / sync = 裝備倍率 % (合計 ≤ 45) */
+export type FlatGear = { stat: number; move: number; sync: number };
+/** 整隊一套三件 (遊戲規則: 一隊共用; lib/axis/gear-set.ts); 一件 null = 沒穿。
+ *  flat 有值 = 改用直接填的數值 (三件照樣留著, 切回「三件」就回來) */
+export type GearSet = Record<GearSlot, GearPiece | null> & { flat?: FlatGear };
 /** (舊) 整隊的裝備字串: none = 沒穿 / type = 每一對自己屬性 ★3 / type:<屬性> —— 只剩讀舊的軸時轉成 GearSet */
 export type TeamGear = "none" | "type" | `type:${number}`;
 export type GearMeta = { slots: Record<GearSlot, { stat: string; max: number; guaranteed: boolean }[]>; skills: { id: number; name: string }[] };

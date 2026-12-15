@@ -416,9 +416,10 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
           </li>
         )}
         {blocks.map((it) => {
-          const foeLine = (x: Extract<Item, { kind: "foe" }>) => (
+          const foeLine = (x: Extract<Item, { kind: "foe" }>, nested = false) => (
             <FoeLine
               key={x.key}
+              nested={nested}
               it={x}
               fresh={fresh(x.key)}
               limit={limit}
@@ -442,12 +443,12 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
           if (it.kind === "foes")
             return (
               <FoeGroup key={it.key} items={it.items} limit={limit} pos={nFoes > 1} edits={doc.enemyEdit ?? []} fresh={fresh(it.items[0]!.key)} hold={it.items.some((x) => x.key === openFoe)} onRelease={() => setOpenFoe(null)}>
-                {it.items.map(foeLine)}
+                {it.items.map((x) => foeLine(x, true))}
               </FoeGroup>
             );
           if (it.kind === "cancel")
             return (
-              <li key={it.key} className={cn(GRID, "px-2 py-1 text-[11px] text-(--ax-sub)", fresh(it.key) && FRESH)}>
+              <li key={it.key} className={cn(GRID, FOE_ROW, "px-2 py-1 text-[11px] text-(--ax-sub)", fresh(it.key) && FRESH)}>
                 <span className="text-right tabular-nums text-(--ax-faint)">{clockS(limit, it.t)}</span>
                 <FoeTick />
                 <span className="col-span-2 flex min-w-0 items-center gap-2">
@@ -1303,7 +1304,7 @@ function FoeGroup({ items, limit, pos, edits, fresh, hold, onRelease, children }
   const open = own || !!hold;
   const edited = items.some((x) => (x.enemy && edits.some((e) => e.foe === x.enemy!.foe && e.n === x.enemy!.n)) || x.pinned || x.chances?.some((c) => c.set));
   return (
-    <li className={cn("rounded-xl transition-colors duration-150", open && "bg-(--ax-fill)", fresh && FRESH)}>
+    <li className={cn(FOE_ROW, "transition-colors duration-150", open && "bg-(--ax-foe)/10", fresh && FRESH)}>
       <button
         type="button"
         onClick={() => {
@@ -1312,7 +1313,7 @@ function FoeGroup({ items, limit, pos, edits, fresh, hold, onRelease, children }
         }}
         aria-expanded={open}
         title={open ? "收起" : "展開"}
-        className={cn(GRID, "group/fg w-full rounded-xl px-2 py-[5px] text-left text-xs hover:bg-(--ax-fill)")}
+        className={cn(GRID, "group/fg w-full rounded-xl px-2 py-[5px] text-left text-xs hover:bg-(--ax-foe)/8")}
       >
         <span className="text-right text-[11px] tabular-nums text-(--ax-faint)">{clockS(limit, items[0]!.t)}</span>
         <FoeTick />
@@ -1338,6 +1339,11 @@ function FoeGroup({ items, limit, pos, edits, fresh, hold, onRelease, children }
   );
 }
 
+/** 敵方的一列 / 一條: 淺淺的磚紅底 + 上下多留一點 —— 跟我方那一招底下的效果分得開
+ *  (2026-12-15 使用者:「敵人出招可以用淺淺的紅底嗎? 比較好看懂 然後稍微間距再大一點 不然很容易以為是我方的招式效果被忽略了」);
+ *  收在「對手 N 動」裡面的那幾列 (nested) 不再各墊一層, 底色是外面那一條的 */
+const FOE_ROW = "my-1.5 rounded-xl bg-(--ax-foe)/[0.06]";
+
 /** 敵方那一列在頭像那一欄的記號: 磚紅的小菱形 */
 function FoeTick() {
   return (
@@ -1351,9 +1357,9 @@ function FoeTick() {
  *  那一關牠會的招 (還有次數的) / 麻痺沒動 (牠那一刻麻痺中) / 畏縮沒動 (前面我方有一招擲過畏縮沒中) / 回到照 AI
  *  2026-12-10 使用者:「要可以編輯對面的招式 … 能編輯的範圍就是關卡有的範圍」「對方每一次都麻痺 或者畏縮到一招都沒有開出來 這種是有可能的」 */
 function FoeLine({
-  it, fresh, limit, label, foeName, names, edits, editable, onEdit, open, onOpen, onReset, onRemove, onDragStart, chanceEditable, tagOf, onChance,
+  it, nested = false, fresh, limit, label, foeName, names, edits, editable, onEdit, open, onOpen, onReset, onRemove, onDragStart, chanceEditable, tagOf, onChance,
 }: {
-  it: Extract<Item, { kind: "foe" }>; fresh: boolean; limit: number; label: string | null; foeName: string;
+  it: Extract<Item, { kind: "foe" }>; nested?: boolean; fresh: boolean; limit: number; label: string | null; foeName: string;
   names: { moveId: number; name: string }[]; edits: EnemyEdit[]; editable: boolean;
   onEdit: (e: EnemyEdit | { foe: number; n: number; clear: true }) => void;
   open: boolean; onOpen: (o: boolean) => void;
@@ -1377,10 +1383,10 @@ function FoeLine({
   const toggles = chanceToggles({ list: it.chances ?? [], tagOf, allyTagOf: tagOf, editable: chanceEditable, size: 15, group: !open, onSet: onChance });
   const flip = () => canOpen && onOpen(!open);
   return (
-    <li className={cn("rounded-xl transition-colors duration-150", open ? "bg-(--ax-fill-2)" : it.sync && !it.skipped && "bg-(--ax-sync)/12", fresh && FRESH)}>
+    <li className={cn("rounded-xl transition-colors duration-150", !nested && FOE_ROW, open ? "bg-(--ax-foe)/12" : it.sync && !it.skipped && "bg-(--ax-foe)/12", fresh && FRESH)}>
       <div
         onPointerDown={onDragStart}
-        className={cn(GRID, "group/foe w-full select-none rounded-xl px-2 py-[5px] text-left text-xs [-webkit-touch-callout:none]", canOpen && "hover:bg-(--ax-fill)", onDragStart && !canOpen && "cursor-grab")}
+        className={cn(GRID, "group/foe w-full select-none rounded-xl px-2 py-[5px] text-left text-xs [-webkit-touch-callout:none]", canOpen && "hover:bg-(--ax-foe)/8", onDragStart && !canOpen && "cursor-grab")}
       >
         <span className="text-right text-[11px] tabular-nums text-(--ax-faint)">{clockS(limit, it.t)}</span>
         <FoeTick />

@@ -6,13 +6,16 @@
 //   右邊: 一般 / 技能 / 不穿 → 一般 = 屬性 + 白值, 技能 = 主題 / 白值 / 詞條 (skill-gear.tsx);
 //   最下面三個小頭像 = 這一件對三對各是全吃 / 白值一半 (屬性不同) / 不生效 (主題不符) —— 引擎也是逐對這樣判斷 (gear.js resolveGear)
 //   預設 (沒改過) = 三件弱點屬性的一般裝備 ★3 (遊戲裡大部分人會穿的); 選回預設 = 存 undefined, 不算改過
+//   最上面「三件 / 數值」(2026-12-15 使用者:「裝備的地方再多一個直接填數值 … 白值 跟 招式加成 拍招加成 三個」「原本的功能還是要在」):
+//   數值 = 白值 (攻擊 / 特攻各加多少, 0–100) + 招式 % + 拍招 % (合計 ≤ 45 —— 九格詞條, 一格最多 5%, 那一條細條就是九格);
+//   三對吃一樣的, 不看屬性 / 主題; 三件照樣留著, 切回「三件」就回來
 import { useState } from "react";
 import { Ban, RotateCcw } from "lucide-react";
 
 import { DialogTitle } from "@/components/ui/dialog";
 import { ALL_TYPES, TYPE_LABELS } from "@/data/sync-pairs";
-import type { GearMeta, GearPiece, GearSet, GearSlot, SkillPiece } from "@/lib/axis/engine-types";
-import { defaultGearSet, pieceEffect, SET_SLOTS, sameGearSet, typePieceStats, type PieceEffect } from "@/lib/axis/gear-set";
+import type { FlatGear, GearMeta, GearPiece, GearSet, GearSlot, SkillPiece } from "@/lib/axis/engine-types";
+import { defaultGearSet, FLAT_MAX, flatFromPieces, pieceEffect, SET_SLOTS, sameGearSet, typePieceStats, type PieceEffect } from "@/lib/axis/gear-set";
 import { GEAR_ICON, GEAR_SLOT_ZH, GEAR_STAT_ZH, typeGearIcon } from "@/lib/axis/skill-gear";
 import { cn } from "@/lib/utils";
 import { AxisDialog } from "../dialog";
@@ -53,8 +56,31 @@ function pieceText(slot: GearSlot, p: GearPiece | null): string {
   return `${GEAR_SLOT_ZH[slot]}: 技能裝備 · 詞條 ${p.skills?.length ?? 0}`;
 }
 
-/** 整隊的三件 (排軸頁最上面 / 手機的隊伍 modal): 點了開裝備 */
+const FLAT_ROWS = [["stat", "白值", ""], ["move", "招式", "%"], ["sync", "拍招", "%"]] as const;
+
+/** 整隊的三件 (排軸頁最上面 / 手機的隊伍 modal): 點了開裝備; 直接填數值 = 三欄 名稱 / 數字 */
 export function GearSetButton({ set, onClick, className }: { set: GearSet | null; onClick: () => void; className?: string }) {
+  const flat = set?.flat;
+  if (flat)
+    return (
+      <button
+        type="button"
+        onClick={onClick}
+        title={["裝備", ...FLAT_ROWS.map(([k, name, unit]) => `${name} +${flat[k]}${unit}`)].join("\n")}
+        aria-label="裝備"
+        className={cn("flex items-center gap-0.5 rounded-xl px-1 py-1 transition-colors hover:bg-(--ax-fill-2)", className)}
+      >
+        {FLAT_ROWS.map(([k, name, unit]) => (
+          <span key={k} className="flex h-8 min-w-9 flex-col items-center justify-center rounded-lg bg-(--ax-fill-2) px-1 leading-none">
+            <span className="text-[9px] text-(--ax-sub)">{name}</span>
+            <span className={cn("mt-0.5 text-[11px] font-semibold tabular-nums", k === "sync" && flat.sync > 0 && "text-(--ax-sync)")}>
+              {flat[k]}
+              {unit && <span className="text-[9px] font-medium text-(--ax-sub)">{unit}</span>}
+            </span>
+          </span>
+        ))}
+      </button>
+    );
   return (
     <button
       type="button"
@@ -128,6 +154,14 @@ export function GearSetDialog({ open, onOpenChange, set, custom, weak, pairs, me
     onChange(def && sameGearSet(next, def) ? undefined : next);
   };
   const setPiece = (slot: GearSlot, p: GearPiece | null) => commit({ ...base, [slot]: p });
+  const flat = base.flat;
+  const toMode = (m: "set" | "flat") => {
+    if ((flat ? "flat" : "set") === m) return;
+    if (m === "flat") return commit({ ...base, flat: flatFromPieces(set) });
+    const { flat: _f, ...pieces } = base;
+    void _f;
+    commit(pieces);
+  };
   const fallbackType = weak ?? pairs.find((p) => p.type)?.type ?? 1;
   const toKind = (slot: GearSlot, k: Kind) => {
     const cur = base[slot];
@@ -156,6 +190,16 @@ export function GearSetDialog({ open, onOpenChange, set, custom, weak, pairs, me
         </div>
       }
     >
+      <div role="radiogroup" aria-label="裝備的填法" className={cn(segTrack, "mb-2 w-full max-w-[12rem]")}>
+        {([["set", "三件"], ["flat", "數值"]] as const).map(([m, label]) => (
+          <button key={m} type="button" role="radio" aria-checked={(flat ? "flat" : "set") === m} disabled={!editable} onClick={() => toMode(m)} className={segItem((flat ? "flat" : "set") === m)}>
+            {label}
+          </button>
+        ))}
+      </div>
+      {flat ? (
+        <FlatEditor flat={flat} editable={editable} onChange={(f) => commit({ ...base, flat: f })} />
+      ) : (
       <div className="divide-y">
         {SET_SLOTS.map((slot) => (
           <PieceRow
@@ -178,7 +222,89 @@ export function GearSetDialog({ open, onOpenChange, set, custom, weak, pairs, me
           />
         ))}
       </div>
+      )}
     </AxisDialog>
+  );
+}
+
+/** 直接填數值: 白值 / 招式 / 拍招 三列 (拉桿 + 數字), 招式與拍招下面一條九格的細條 (一格 = 一個詞條 5%; 金色 = 拍招) */
+function FlatEditor({ flat, editable, onChange }: { flat: FlatGear; editable: boolean; onChange: (f: FlatGear) => void }) {
+  const set = (k: keyof FlatGear, v: number) => {
+    const next = { ...flat, [k]: v };
+    // 招式 + 拍招 ≤ 45: 改哪一個就夾哪一個 (另一個不動)
+    if (k === "move") next.move = Math.min(v, FLAT_MAX.pct - flat.sync);
+    if (k === "sync") next.sync = Math.min(v, FLAT_MAX.pct - flat.move);
+    onChange(next);
+  };
+  return (
+    <div className="space-y-1 py-2">
+      {FLAT_ROWS.map(([k, name, unit]) => (
+        <div key={k} className="grid grid-cols-[3rem_minmax(0,1fr)_4.5rem] items-center gap-3 py-1.5">
+          <span className="text-sm font-medium" title={k === "stat" ? "攻擊 / 特攻" : undefined}>{name}</span>
+          <input
+            type="range"
+            min={0}
+            max={k === "stat" ? FLAT_MAX.stat : FLAT_MAX.pct}
+            step={1}
+            value={flat[k]}
+            disabled={!editable}
+            aria-label={name}
+            onChange={(e) => set(k, Number(e.target.value))}
+            className={cn("h-6 w-full cursor-pointer accent-foreground disabled:cursor-default", k === "sync" && "accent-(--ax-sync)")}
+          />
+          <NumField value={flat[k]} max={k === "stat" ? FLAT_MAX.stat : FLAT_MAX.pct} unit={unit} label={name} editable={editable} onChange={(v) => set(k, v)} />
+        </div>
+      ))}
+      <div className="grid grid-cols-[3rem_minmax(0,1fr)_4.5rem] gap-3 pt-1">
+        <span />
+        <SlotMeter move={flat.move} sync={flat.sync} />
+      </div>
+    </div>
+  );
+}
+
+/** 九格 (招式 + 拍招 ≤ 45%, 一格 5%): 墨色 = 招式, 金色 = 拍招, 空的 = 還沒用的格子 */
+function SlotMeter({ move, sync }: { move: number; sync: number }) {
+  const n = FLAT_MAX.pct / FLAT_MAX.slotPct;
+  return (
+    <div className="flex gap-0.5" aria-hidden title={`招式 ${move}% / 拍招 ${sync}%`}>
+      {Array.from({ length: n }, (_, i) => {
+        const lo = i * FLAT_MAX.slotPct;
+        const seg = (a: number, b: number) => Math.max(0, Math.min(b, lo + FLAT_MAX.slotPct) - Math.max(a, lo)) / FLAT_MAX.slotPct;
+        const m = seg(0, move), s = seg(move, move + sync);
+        return (
+          <span key={i} className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-(--ax-fill-2)">
+            <span className="absolute inset-y-0 left-0 bg-foreground/70 transition-[width] duration-200" style={{ width: `${m * 100}%` }} />
+            <span className="absolute inset-y-0 bg-(--ax-sync) transition-[width,left] duration-200" style={{ left: `${m * 100}%`, width: `${s * 100}%` }} />
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
+/** 數字欄: 手機叫數字鍵盤, 聚焦全選, 清空離開 = 回到原本的值 (背包的 CountInput 同一套) */
+function NumField({ value, max, unit, label, editable, onChange }: { value: number; max: number; unit: string; label: string; editable: boolean; onChange: (v: number) => void }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  return (
+    <label className="flex h-9 items-center justify-end gap-0.5 rounded-lg bg-(--ax-fill-2) px-2 focus-within:ring-1 focus-within:ring-foreground/40 pointer-coarse:h-10">
+      <input
+        type="text"
+        inputMode="numeric"
+        aria-label={label}
+        disabled={!editable}
+        value={draft ?? String(value)}
+        onFocus={(e) => e.currentTarget.select()}
+        onChange={(e) => {
+          const t = e.target.value.replace(/\D/g, "").slice(0, 3);
+          setDraft(t);
+          if (t !== "") onChange(Math.min(max, Number(t)));
+        }}
+        onBlur={() => setDraft(null)}
+        className="w-full min-w-0 bg-transparent text-right text-sm font-semibold tabular-nums outline-none"
+      />
+      {unit && <span className="text-xs text-(--ax-sub)">{unit}</span>}
+    </label>
   );
 }
 

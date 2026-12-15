@@ -27,8 +27,8 @@ export type EngineRpc = {
 };
 export type EngineRunBody = {
   dcId: string; stage: number;
-  /** 整隊一套 (sim eae7b432 checkTeamGear): 三對都穿這一套; 沒給 = 引擎的舊預設 (每一對自己屬性 ★3) */
-  teamGear?: Record<GearSlot, unknown>;
+  /** 整隊一套 (sim eae7b432 checkTeamGear): 三對都穿這一套; { flat } = 直接填的數值 (poma-sim checkFlatGear); 沒給 = 引擎的舊預設 (每一對自己屬性 ★3) */
+  teamGear?: Record<GearSlot, unknown> | { flat: { atk: number; spa: number; move: number; sync: number } };
   team: { id: string; state: EnginePair["state"] & { targetOrder?: number }; potential: number | null; grid: string[]; noGrid: boolean }[];
   script: AxisDoc["script"]; carry?: AxisDoc["carry"]; cheer?: boolean; enemy?: AxisDoc["enemy"]; enemyEdit?: EnemyEditBody[]; spans?: AxisDoc["spans"]; mult?: boolean; range?: boolean;
   /** 機率事件: "majority" = 機率大的那一邊當預設 + 逐項開關 (sim c42a7589); 沒帶 = 舊的累加器 */

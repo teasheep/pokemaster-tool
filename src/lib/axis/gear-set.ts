@@ -4,9 +4,14 @@
 //   逐對判斷 (引擎 gear.js resolveGear 做, 這裡只為了畫面標得出來): 一般裝備屬性跟這一對不同 = 白值 ×50% (捨去);
 //   技能裝備的主題沒有一個跟這一對相符 = 整件不生效
 //   這個檔不可以標 "use client" (doc.ts / engine.ts 在 server 端也 import)
-import type { GearPiece, GearSet, GearSlot, PairGear, SkillPiece, TeamGear } from "./engine-types";
+//   直接填數值 (flat, 2026-12-15 使用者:「裝備的地方再多一個直接填數值 … 白值 跟 招式加成 拍招加成 三個」「原本的功能還是要在」):
+//   三對吃一樣的, 不看屬性 / 主題; 三件照樣存著 (切回「三件」就回來)
+import type { FlatGear, GearPiece, GearSet, GearSlot, PairGear, SkillPiece, TeamGear } from "./engine-types";
 
 export const SET_SLOTS: GearSlot[] = ["Bracelet", "Bandana", "Pin"];
+/** 三件各自一個值 (GearSet 的三個部位) */
+const bySlot = (f: (s: GearSlot) => GearPiece | null): Record<GearSlot, GearPiece | null> =>
+  Object.fromEntries(SET_SLOTS.map((s) => [s, f(s)])) as Record<GearSlot, GearPiece | null>;
 
 /** 一般裝備 ★3 Lv15 的白值 (引擎 DeckItemParam; 屬性不同 ×50% 捨去) */
 export const TYPE_GEAR_STATS: Record<GearSlot, [string, number][]> = {
@@ -18,13 +23,17 @@ export const TYPE_GEAR_STATS: Record<GearSlot, [string, number][]> = {
 /** 預設 = 三件都是這一關弱點屬性的一般裝備 ★3 (遊戲裡大部分人會穿的; sim 12/12 建議); 不知道弱點 = null (交給引擎的舊預設) */
 export function defaultGearSet(weak: number | null | undefined): GearSet | null {
   if (!weak || weak < 1 || weak > 18) return null;
-  return Object.fromEntries(SET_SLOTS.map((s) => [s, { kind: "type", type: weak }])) as GearSet;
+  return bySlot(() => ({ kind: "type", type: weak }));
 }
 
 /** 這一份軸實際穿的那一套 (沒改過 = 預設) */
 export function effectiveGearSet(set: GearSet | undefined, weak: number | null | undefined): GearSet | null {
   return set ?? defaultGearSet(weak);
 }
+
+/** 直接填數值的上限 (poma-sim checkFlatGear 同一組數字):
+ *  白值 = 三件加起來 (手繩 攻 ≤80 + 胸針 攻 ≤20; 領巾 特攻 ≤80 + 胸針 特攻 ≤20); 招式 + 拍招 = 九格詞條 × 每格最多 5% */
+export const FLAT_MAX = { stat: 100, pct: 45, slotPct: 5 } as const;
 
 const int = (v: unknown, lo: number, hi: number): number | null => {
   const n = Number(v);
@@ -49,11 +58,32 @@ function cleanPiece(x: unknown): GearPiece | null {
   return null;
 }
 
+/** 直接填的數值夾進範圍: 招式先佔, 拍招最多到 45 − 招式 */
+export function cleanFlat(x: unknown): FlatGear | undefined {
+  if (!x || typeof x !== "object") return undefined;
+  const o = x as Record<string, unknown>;
+  const move = int(o.move, 0, FLAT_MAX.pct) ?? 0;
+  return { stat: int(o.stat, 0, FLAT_MAX.stat) ?? 0, move, sync: Math.min(int(o.sync, 0, FLAT_MAX.pct) ?? 0, FLAT_MAX.pct - move) };
+}
+
 /** 讀回來的形狀不保證: 三件各自清一次; 不是物件 = undefined (照預設) */
 export function normalizeGearSet(x: unknown): GearSet | undefined {
   if (!x || typeof x !== "object") return undefined;
   const o = x as Record<string, unknown>;
-  return Object.fromEntries(SET_SLOTS.map((s) => [s, cleanPiece(o[s])])) as GearSet;
+  const flat = cleanFlat(o.flat);
+  return { ...bySlot((s) => cleanPiece(o[s])), ...(flat ? { flat } : {}) };
+}
+
+/** 切到「數值」時的起點: 三件全吃的話 攻擊 / 特攻 各加多少 (取大的那個), 倍率從 0 開始 */
+export function flatFromPieces(set: GearSet | null): FlatGear {
+  const sum = { atk: 0, spa: 0 };
+  for (const s of SET_SLOTS) {
+    const p = set?.[s];
+    if (!p) continue;
+    const stats = p.kind === "type" ? TYPE_GEAR_STATS[s] : Object.entries(p.stats ?? {});
+    for (const [k, v] of stats) if (k === "atk" || k === "spa") sum[k] += Number(v) || 0;
+  }
+  return { stat: Math.min(FLAT_MAX.stat, Math.max(sum.atk, sum.spa)), move: 0, sync: 0 };
 }
 
 /** 舊的軸 (12/12 以前): 每一對各自一套 (team[k].gear) / 整隊的 teamGear 字串 → 一套
@@ -64,14 +94,17 @@ export function legacyGearSet(pairGears: (PairGear | null | undefined)[], teamGe
   const g = pairGears.find((x) => x != null);
   if (g) {
     if (g.kind === "none") return { Bracelet: null, Bandana: null, Pin: null };
-    if (g.kind === "skill") return Object.fromEntries(SET_SLOTS.map((s) => [s, g.slots[s] ? cleanSkill(g.slots[s]!) : null])) as GearSet;
-    if (g.kind === "type" && typeof g.type === "number") return Object.fromEntries(SET_SLOTS.map((s) => [s, { kind: "type", type: g.type }])) as GearSet;
+    if (g.kind === "skill") return bySlot((s) => (g.slots[s] ? cleanSkill(g.slots[s]!) : null));
+    if (g.kind === "type" && typeof g.type === "number") {
+      const type = g.type;
+      return bySlot(() => ({ kind: "type", type }));
+    }
     return undefined;
   }
   if (teamGear === "none") return { Bracelet: null, Bandana: null, Pin: null };
   if (teamGear?.startsWith("type:")) {
     const t = Number(teamGear.slice(5));
-    return Object.fromEntries(SET_SLOTS.map((s) => [s, { kind: "type", type: t }])) as GearSet;
+    return bySlot(() => ({ kind: "type", type: t }));
   }
   return undefined;
 }
@@ -97,8 +130,9 @@ export function sameGearSet(a: GearSet | null | undefined, b: GearSet | null | u
   return JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 }
 
-/** 送給引擎 (poma-sim lab/run.mjs checkTeamGear): { Bracelet, Bandana, Pin }, 一件 null = 沒穿 */
-export function gearSetBody(set: GearSet): Record<GearSlot, unknown> {
+/** 送給引擎 (poma-sim lab/run.mjs checkTeamGear): { Bracelet, Bandana, Pin }, 一件 null = 沒穿; 直接填數值 = { flat: { atk, spa, move, sync } } (白值攻擊特攻都加) */
+export function gearSetBody(set: GearSet): Record<GearSlot, unknown> | { flat: { atk: number; spa: number; move: number; sync: number } } {
+  if (set.flat) return { flat: { atk: set.flat.stat, spa: set.flat.stat, move: set.flat.move, sync: set.flat.sync } };
   return Object.fromEntries(
     SET_SLOTS.map((s) => {
       const p = set[s];

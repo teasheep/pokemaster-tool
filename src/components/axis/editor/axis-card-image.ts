@@ -17,7 +17,7 @@ import { FONT, INK, TYPE_HEX, drawAvatar, ellipsis, loadImages, makeCanvas, roun
 import { TYPE_LABELS, typeIconUrl } from "@/data/sync-pairs";
 import { chanceName, chanceShown, legacyForced } from "@/lib/axis/chances";
 import type { AxisDoc } from "@/lib/axis/doc";
-import type { Chance, Cmd, EffectWindow, EnginePair, EngineResult, EngineStageInfo, GearPiece, PairState, PotentialGroup, Row, RowFx, Span } from "@/lib/axis/engine-types";
+import type { Chance, Cmd, EffectWindow, EnginePair, EngineResult, EngineStageInfo, FlatGear, GearPiece, PairState, PotentialGroup, Row, RowFx, Span } from "@/lib/axis/engine-types";
 import { effectiveGearSet, SET_SLOTS } from "@/lib/axis/gear-set";
 import { paraHint, procsOf, usesEffect } from "@/lib/axis/row-hints";
 import { colId, columnsOf, covers, effectiveSpans, isPinned, type SpanCol } from "@/lib/axis/spans";
@@ -137,6 +137,8 @@ type Model = {
   maxDmg: number;
   limit: number;
   gear: GearLine[];
+  /** 裝備直接填數值 (gear-set.ts 的 flat): 有的話不畫三件, 畫 白值 / 招式 / 拍招 一行 */
+  gearFlat: FlatGear | null;
   opening: { foes: FoeOpen[]; field: StatusItem[]; cheer: boolean } | null;
   /** 第一招之前的機率開關 (新引擎的 openChances; 出招最上面「開場」那一列) */
   open: Toggle[];
@@ -233,7 +235,8 @@ function buildModel(input: AxisCardInput, gearData: SkillGearData | null): Model
   // 裝備 (整隊一套三件)
   const weak = info?.weak ?? hero.weakId ?? null;
   const set = effectiveGearSet(doc.gearSet, weak);
-  const gear: GearLine[] = set ? SET_SLOTS.map((s) => gearLine(s, set[s], gearData)) : [];
+  const gear: GearLine[] = set && !set.flat ? SET_SLOTS.map((s) => gearLine(s, set[s], gearData)) : [];
+  const gearFlat = set?.flat ?? null;
 
   // 開場 (道館戰的接力 / 聲援): 只有真的有東西才畫
   const carry = doc.carry ?? [];
@@ -295,6 +298,7 @@ function buildModel(input: AxisCardInput, gearData: SkillGearData | null): Model
     maxDmg: Math.max(0, ...(result?.rows ?? []).map((r) => r.dmg || 0)),
     limit: result?.limit ?? 180000,
     gear,
+    gearFlat,
     opening,
     open,
     rules: info?.gym?.rules ?? [],
@@ -1135,10 +1139,21 @@ function balanced(ctx: CanvasRenderingContext2D, s: string, w: number, f: string
 
 /** 整隊的裝備 (一套三件): 一件一列 —— 一般 = 屬性 ★3; 技能 = 主題 · 白值 / 詞條 */
 function drawGear(ctx: CanvasRenderingContext2D, m: Model, img: Img, y0: number): number {
-  if (!m.gear.length) return y0;
+  if (!m.gear.length && !m.gearFlat) return y0;
   let y = y0 + 16;
   label(ctx, "裝備", y);
   y += 12;
+  if (m.gearFlat) {
+    // 直接填數值: 一行三欄 名稱 + 數字 (排軸頁的 GearSetButton 同一套; 拍招金色)
+    const f = m.gearFlat;
+    const colW = CW / 3;
+    ([["白值", `+${f.stat}`, C.text], ["招式", `+${f.move}%`, C.text], ["拍招", `+${f.sync}%`, f.sync > 0 ? C.syncInk : C.text]] as const).forEach(([name, v, col], k) => {
+      const x = X0 + k * colW;
+      text(ctx, name, x, y + 12, font(11, 500), C.sub);
+      text(ctx, v, x + width(ctx, name, font(11, 500)) + 6, y + 12.5, font(13, 700), col);
+    });
+    return y + 18 + 14;
+  }
   const allType = m.gear.every((g) => g.kind === "type");
   if (allType) {
     // 三件都是一般裝備: 一行三件並排
@@ -1475,7 +1490,7 @@ function layout(ctx: CanvasRenderingContext2D, m: Model, img: Img, total: number
     hairline(ctx, y);
   }
   y = drawTeam(ctx, m, img, y);
-  if (m.gear.length) {
+  if (m.gear.length || m.gearFlat) {
     hairline(ctx, y);
     y = drawGear(ctx, m, img, y);
   }
@@ -1520,7 +1535,7 @@ export async function renderAxisCard(input: AxisCardInput): Promise<HTMLCanvasEl
   const fonts = document.fonts;
   if (fonts) await Promise.all([fonts.ready, ...[400, 500, 600, 700, 900].map((w) => fonts.load(font(14, w)).catch(() => null))]);
   const set = effectiveGearSet(input.doc.gearSet, input.info?.weak ?? input.hero.weakId ?? null);
-  const gearData = set && SET_SLOTS.some((s) => set[s]?.kind === "skill") ? await loadSkillGear().catch(() => null) : null;
+  const gearData = set && !set.flat && SET_SLOTS.some((s) => set[s]?.kind === "skill") ? await loadSkillGear().catch(() => null) : null;
   const model = buildModel(input, gearData);
   const img = await loadImages(model.urls);
   const probe = makeCanvas(1, 1, 1).ctx;
