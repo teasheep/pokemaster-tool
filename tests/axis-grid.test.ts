@@ -1,7 +1,9 @@
 // 排軸工具 · 石盤格子的規則 (src/components/axis/team/grid-state.ts)
+import { readFileSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
 
-import { fixGrid, gridCap, gridProblems, litOf, manualOf, reachable, toggleCell, usedEnergy, type GridCell } from "@/components/axis/team/grid-state";
+import { addedOf, cellLabel, fixGrid, gridCap, gridProblems, litOf, manualOf, reachable, toggleCell, usedEnergy, type GridCell } from "@/components/axis/team/grid-state";
 
 const cell = (cellId: string, x: number, y: number, energy: number, level = 1, extra: Partial<GridCell> = {}): GridCell => ({
   cellId, x, y, energy, level, kind: "stat", name: cellId, free: false, selectable: true, ...extra,
@@ -78,5 +80,38 @@ describe("改了寶數 / 段數之後, 存著的格子", () => {
   it("按一下才拿掉 (寶數不夠 + 斷開); 能量超過的不幫他挑", () => {
     expect(fixGrid(cells, ["B", "C", "D"], { bonusLevel: 2, cap: 70 })).toEqual(["B", "D"]);
     expect(fixGrid(cells, ["B", "C"], { bonusLevel: 5, cap: 12 })).toEqual(["B", "C"]);
+  });
+});
+
+describe("格子上的字 / 加了什麼 (12/15 使用者:「我想要可以看到字 看到加了什麼」)", () => {
+  const lab = (kind: GridCell["kind"], name: string) => cellLabel({ kind, name });
+  it("拍招 / 極巨寫「+N」, 招式寫「威力+N / 命中+N」, 能力兩行; 數字不會被切開", () => {
+    expect(lab("sync", "加速的時間之飛葉快刀 威力 +25")).toEqual({ lines: ["拍招", "+25"], size: 10 });
+    expect(lab("max", "超極巨臭氣沖天 威力 +100").lines).toEqual(["極巨", "+100"]);
+    expect(lab("move", "葉刃 威力 +3").lines).toEqual(["葉刃", "威力+3"]);
+    expect(lab("move", "垃圾射擊：命中率 +10").lines).toEqual(["垃圾射擊", "命中+10"]);
+    expect(lab("stat", "攻擊 +5")).toEqual({ lines: ["攻擊", "+5"], size: 10 });
+  });
+  it("長的最多三行, 放不下截成「…」", () => {
+    const l = lab("moveEffect", "垃圾射擊: 攻擊中毒中的對手時能力下降2階段9");
+    expect(l.lines).toHaveLength(3);
+    expect(l.lines[0]).toBe("垃圾射擊");
+    expect(l.lines[2]!.endsWith("…")).toBe(true);
+  });
+  it("能力加總、同一招的威力加總、其他同名併成 ×N; 拍招排最前面", () => {
+    const cs = [
+      cell("s1", 1, 0, 1, 1, { name: "攻擊 +5" }), cell("s2", 2, 0, 1, 1, { name: "攻擊 +5" }), cell("s3", 3, 0, 1, 1, { name: "HP +10" }),
+      cell("p1", 4, 0, 1, 1, { kind: "passive", name: "解除異常狀態" }), cell("p2", 5, 0, 1, 1, { kind: "passive", name: "解除異常狀態" }),
+      cell("y1", 6, 0, 1, 1, { kind: "sync", name: "飛葉快刀 威力 +25" }), cell("y2", 7, 0, 1, 1, { kind: "sync", name: "飛葉快刀 威力 +25" }),
+      cell("off", 8, 0, 1, 1, { name: "速度 +5" }),
+    ];
+    const a = addedOf(cs, new Set(["s1", "s2", "s3", "p1", "p2", "y1", "y2"]));
+    expect(a.stats).toEqual([{ stat: "HP", n: 10 }, { stat: "攻擊", n: 10 }]);
+    expect(a.items.map((i) => [i.text, i.times])).toEqual([["飛葉快刀 威力 +50", 1], ["解除異常狀態", 2]]);
+  });
+  it("能量下面那一條量條不要長回來 (12/15 使用者:「底下那個69/70 的條完全不需要」)", () => {
+    const src = readFileSync("src/components/axis/team/grid-board.tsx", "utf8");
+    expect(src).not.toMatch(/\(used \/ cap\) \* 100/);
+    expect(src).toMatch(/cellLabel/);
   });
 });

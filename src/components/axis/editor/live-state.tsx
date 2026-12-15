@@ -310,14 +310,14 @@ function Num({ n, cap }: { n: number; cap?: number }) {
 }
 
 /** 狀態圖: 照順序排, 一排放幾個看寬度 (auto-fill), 多的往下換行 —— 全部攤開 (2026-12-11 使用者:「不要用輪播的 就兩三行全部顯示出來」)
- *  格寬 = 1.3 × 圖 (桌機: 一排固定 4 個 (12/14 使用者「定好 一排就是四個狀態 icon」「敵人跟我們都一樣」), 4 欄固定寬、每一排上下對齊成直欄, 整組置中往內縮 —— 不硬貼兩邊 (「不用硬對齊兩邊 會看起來跟旁邊拍組的太近」), 行距 0.85 ×: 12/14 使用者「狀態icon那些都可以再縮小一點 然後彼此間距大一點」「icon彼此的間距 也包含上下」; 右下的數字 0.4 × —— 「數字太大」): 數字凸出圖外的那一點剛好落在格子的空隙裡; 行距留給右下的數字與右上的「EX」
+ *  格寬 = 1.3 × 圖 (桌機: 一排固定 4 個 (12/14 使用者「定好 一排就是四個狀態 icon」「敵人跟我們都一樣」), 4 欄固定寬、每一排上下對齊成直欄, 整組置中往內縮 —— 不硬貼兩邊 (「不用硬對齊兩邊 會看起來跟旁邊拍組的太近」), 行距 = 欄距 (12/15 使用者圈圖:「主要就是狀態 icon 希望間距視覺上都是一致的」; 原本行距 0.85 ×, 手機 0.42 ×); 12/14 使用者「狀態icon那些都可以再縮小一點 然後彼此間距大一點」「icon彼此的間距 也包含上下」; 右下的數字 0.4 × —— 「數字太大」): 數字凸出圖外的那一點剛好落在格子的空隙裡; 行距留給右下的數字與右上的「EX」
  *  size = 手機, sizeLg = 桌機 (lg 以上); reserve = 沒有狀態也留一排的高度 (高度不跟著每一招跳) */
 export function StatusSlots({ items, size = 18, sizeLg, reserve = false, className }: { items: StatusItem[]; size?: number; sizeLg?: number | string; reserve?: boolean; className?: string }) {
   if (!items.length && !reserve) return null;
   return (
     <span
       className={cn(
-        "grid min-h-(--s) grid-cols-[repeat(auto-fill,calc(var(--s)*1.3))] items-end gap-y-[calc(var(--s)*0.42)] [--s:var(--s-base)] lg:grid-cols-[repeat(4,var(--s))] lg:justify-center lg:gap-x-[calc(var(--s)*0.95)] lg:gap-y-[calc(var(--s)*0.85)] lg:[--s:var(--s-lg)]",
+        "grid min-h-(--s) grid-cols-[repeat(auto-fill,calc(var(--s)*1.3))] items-end gap-y-[calc(var(--s)*0.3)] [--s:var(--s-base)] lg:grid-cols-[repeat(4,var(--s))] lg:justify-center lg:gap-x-[calc(var(--s)*0.95)] lg:gap-y-[calc(var(--s)*0.95)] lg:[--s:var(--s-lg)]",
         className,
       )}
       style={{ "--s-base": `${size}px`, "--s-lg": typeof sizeLg === "string" ? sizeLg : `${sizeLg ?? size}px` } as CSSProperties}
@@ -357,7 +357,8 @@ const FOE_S_DENSE = 14;
 
 /** 對手 (遊戲: 對手頭上 = HP 條 + 底下一排狀態圖)
  *  2026-12-11 使用者:「對面如果有三隻 那個狀態顯示要清楚 然後血量變化也想要清楚」:
- *    HP 條加粗, 上一招打掉的那一段留成淡紅色 (= 遊戲裡扣血那一下), 底下寫「−X萬」(桌機另外寫剩多少); 倒下的不畫狀態 */
+ *    HP 條加粗, 上一招打掉的那一段留成淡紅色 (= 遊戲裡扣血那一下); 倒下的不畫狀態
+ *    條底下的「−X萬」12/15 拿掉 (使用者:「有點看不太懂 反正右邊有傷害了」—— 出招列表每一列就有傷害), 打掉多少放條的 title; 道館戰 (有真 HP) 桌機照舊寫剩多少 */
 export function FoeRow({ live, foes, aim = null, onAim, className }: {
   live: LiveState | null; foes: { pos: string; name: string; face?: FoeFaceIds | null }[];
   /** 目標 (照遊戲: 點一隻 = 之後的單體招式打牠; null = 不給選 —— 只有一隻 / 唯讀) */
@@ -410,7 +411,7 @@ export function FoeRow({ live, foes, aim = null, onAim, className }: {
               className={cn(
                 "relative min-w-0 rounded-lg transition-colors duration-150",
                 f === 2 ? "lg:col-start-1" : f === 0 ? "lg:col-start-2" : "lg:col-start-3",
-                aim != null && "-mx-1.5 px-1.5 lg:-mx-2 lg:px-2 lg:py-1",
+                aim != null && "-mx-1.5 px-1.5 lg:-mx-2 lg:px-2 lg:pt-1.5 lg:pb-3",
                 pickable && "cursor-pointer outline-none hover:bg-(--ax-fill) focus-visible:ring-2 focus-visible:ring-foreground/30",
                 aimed && "bg-(--ax-fill-2) hover:bg-(--ax-fill-2)",
               )}
@@ -435,9 +436,8 @@ export function FoeRow({ live, foes, aim = null, onAim, className }: {
                   <StatusSlots items={items} size={dense ? FOE_S_DENSE : FOE_S} className="py-0.5" />
                 </span>
                 {hp && (
-                  <span data-fx-hit={f} className="flex w-[7.25rem] shrink-0 items-center justify-end gap-1" title={hp.hit > 0 ? `上一招打掉 ${wanRange(hp.hitLo, hp.hitHi)}` : undefined}>
-                    {hp.hit > 0 && <span key={hp.hit} className="shrink-0 animate-fade-in whitespace-nowrap text-[10px] font-semibold tabular-nums text-(--ax-foe)">−{wanRange(hp.hitLo, hp.hitHi)}</span>}
-                    <HpBar hp={hp} className="h-3.5 min-w-[3rem] flex-1" />
+                  <span data-fx-hit={f} className="flex w-[4.5rem] shrink-0 items-center" title={hp.hit > 0 ? `上一招打掉 ${wanRange(hp.hitLo, hp.hitHi)}` : undefined}>
+                    <HpBar hp={hp} className="h-3.5 min-w-0 flex-1" />
                   </span>
                 )}
               </div>
@@ -446,11 +446,12 @@ export function FoeRow({ live, foes, aim = null, onAim, className }: {
                 {/* HP 在頭上, % / ∞ 寫在條的正中間 (12/14 使用者「敵人的血量放頭上 %數跟無限符號放血量中間」) */}
                 {hp && (
                   <>
-                    <HpBar hp={hp} className="h-4" />
-                    <span className="mt-1 flex h-3.5 items-center gap-1 text-[11px] tabular-nums leading-none">
-                      {!hp.fainted && !hp.inf && <span className="whitespace-nowrap text-(--ax-sub)">剩 {wanRange(hp.leftLo, hp.leftHi)}</span>}
-                      {hp.hit > 0 && <span key={hp.hit} className="ml-auto animate-fade-in whitespace-nowrap font-semibold text-(--ax-foe)" title="上一招打掉的">−{wanRange(hp.hitLo, hp.hitHi)}</span>}
+                    <span className="block" title={hp.hit > 0 ? `上一招打掉 ${wanRange(hp.hitLo, hp.hitHi)}` : undefined}>
+                      <HpBar hp={hp} className="h-4" />
                     </span>
+                    {!hp.fainted && !hp.inf && (
+                      <span className="mt-1 block whitespace-nowrap text-[11px] leading-none tabular-nums text-(--ax-sub)">剩 {wanRange(hp.leftLo, hp.leftHi)}</span>
+                    )}
                   </>
                 )}
                 <div className="mt-1.5 flex items-center gap-2.5 leading-tight">
@@ -462,7 +463,7 @@ export function FoeRow({ live, foes, aim = null, onAim, className }: {
                 </div>
               </div>
               {/* 桌機: 倒下的不畫狀態也不留位置; 活著的留一排 (高度不跟著每一招跳) */}
-              {!hp?.fainted && <StatusSlots items={items} size={18} sizeLg="clamp(14px, 1.9dvh, 18px)" reserve className="mt-4 max-lg:hidden" />}
+              {!hp?.fainted && <StatusSlots items={items} size={18} sizeLg="clamp(14px, 1.9dvh, 18px)" reserve className="mt-[calc(var(--s)*0.95)] max-lg:hidden" />}
             </div>
           );
         })}

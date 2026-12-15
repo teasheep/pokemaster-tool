@@ -25,7 +25,10 @@ describe("傷害一律區間 (「我說傷害要是區間 區間 怎麼又不見
     const list = read("src/components/axis/editor/axis-list.tsx");
     expect(list).toMatch(/function Dmg[\s\S]*?wanRange\(lo, hi\)/);
     expect(read("src/components/axis/editor/stage-hero.tsx")).toMatch(/scaleRange\(result\.score/);
-    expect(read("src/components/axis/editor/live-state.tsx")).toMatch(/−\{wanRange\(hp\.hitLo, hp\.hitHi\)\}/);
+    // 對手 HP 底下的「−X萬」12/15 拿掉 (使用者:「有點看不太懂 反正右邊有傷害了」); 打掉多少只留在條的 title
+    const live = read("src/components/axis/editor/live-state.tsx");
+    expect(live).not.toMatch(/−\{wanRange\(hp\.hitLo, hp\.hitHi\)\}/);
+    expect(live).toMatch(/上一招打掉 \$\{wanRange\(hp\.hitLo, hp\.hitHi\)\}/);
   });
 });
 

@@ -261,7 +261,8 @@ function PairColumn({
         </button>
       </div>
       </div>
-      <div className="min-w-0 self-start">{status}</div>
+      {/* 狀態圖上下的空一樣寬: 上面 = 迎擊那顆鈕的下半 + pb-1 + 列距, 下面 = 這裡的 pb + 列距 (12/15 使用者圈圖:「狀態 icon 希望間距視覺上都是一致的」) */}
+      <div className="min-w-0 self-start pb-1 lg:pb-2.5">{status}</div>
       {!readOnly && (
         <Keys
           k={k} e={e} state={state} onAdd={onAdd} onInfo={onInfo}

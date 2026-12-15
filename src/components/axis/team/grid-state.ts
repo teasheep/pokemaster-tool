@@ -132,6 +132,85 @@ export function fixGrid(cells: GridCell[], picked: readonly string[], opt: { bon
   return manualOf(cells, picked.filter((id) => !drop.has(id)));
 }
 
+/** 字寬 (em): 中日文 1, 英數 / 符號 0.55 */
+const emOf = (s: string) => [...s].reduce((n, ch) => n + (/[\u0000-ÿ]/.test(ch) ? 0.55 : 1), 0);
+/** 「葉刃 威力 +3」「垃圾射擊：命中率 +10」 */
+const BOOST = /^(.+?)\s*[：:]?\s*(威力|命中率)\s*\+\s*(\d+)$/;
+/** 六角裡一行最多多寬 (盤的座標; R=30 的六角, 上面留一行給能量) */
+const LABEL_W = 30;
+
+/**
+ * 格子上的字 (12/15 使用者:「石盤都特地做一個 modal 了 我想要可以看到字」): 拍招 / 極巨 = 「拍招 +25」, 招式 = 「名字 威力+3 / 命中+10」,
+ * 其他照名稱 (空白 / 冒號斷開)。先找不用把詞切開的最大字級 (10 ≤2 行, 9 / 8 / 7.5 ≤3 行), 沒有才切字, 還是放不下第三行截成「…」
+ * (完整的在盤下面的清單 / 點那一格)
+ */
+export function cellLabel(c: Pick<GridCell, "name" | "kind">): { lines: string[]; size: number } {
+  const m = BOOST.exec(c.name.trim());
+  const tokens = m
+    ? c.kind === "sync" || c.kind === "max"
+      ? [c.kind === "sync" ? "拍招" : "極巨", `+${m[3]}`]
+      : [m[1]!, `${m[2] === "命中率" ? "命中" : "威力"}+${m[3]}`]
+    : c.name.trim().split(/\s+|(?<=[:：])/).map((t) => t.replace(/[:：]$/, "")).filter(Boolean);
+  /** 塞進一行 cap em 寬; whole = 一個詞放不下就算失敗 (回 null) */
+  const pack = (cap: number, whole: boolean) => {
+    const lines: string[] = [];
+    let cur = "";
+    for (const t of tokens) {
+      const joined = cur ? `${cur} ${t}` : t;
+      if (emOf(joined) <= cap) { cur = joined; continue; }
+      if (cur) lines.push(cur);
+      cur = "";
+      if (emOf(t) <= cap) { cur = t; continue; }
+      if (whole) return null;
+      for (const ch of t) {
+        if (cur && emOf(cur + ch) > cap) { lines.push(cur); cur = ""; }
+        cur += ch;
+      }
+    }
+    if (cur) lines.push(cur);
+    return lines;
+  };
+  const SIZES = [[10, 2], [9, 3], [8, 3], [7.5, 3]] as const;
+  for (const whole of [true, false])
+    for (const [size, max] of SIZES) {
+      const lines = pack(LABEL_W / size, whole);
+      if (lines && lines.length <= max) return { lines, size };
+    }
+  const size = 7.5, cap = LABEL_W / size;
+  const lines = pack(cap, false)!;
+  let last = lines[2]!;
+  while (last && emOf(last + "…") > cap) last = [...last].slice(0, -1).join("");
+  return { lines: [lines[0]!, lines[1]!, last + "…"], size };
+}
+
+const STATS = ["HP", "攻擊", "防禦", "特攻", "特防", "速度"] as const;
+const KIND_ORDER: GridKind[] = ["sync", "max", "move", "moveEffect", "passive", "learn", "stat", "other"];
+
+/**
+ * 點亮的格子加了什麼 (12/15 使用者:「看到加了什麼」): 能力加總成一行 (HP +40 / 攻擊 +15 …),
+ * 招式 / 拍招 / 極巨的「威力 +N」「命中率 +N」照招式加總, 其他同名的併成 ×N; 照種類 (拍招 → 極巨 → 招式 → 招式效果 → 被動) 再照盤上的順序
+ */
+export function addedOf(cells: GridCell[], lit: ReadonlySet<string>) {
+  const stat = new Map<string, number>();
+  const items = new Map<string, { key: string; kind: GridKind; head: string; n: number | null; count: number; cellId: string }>();
+  for (const c of cells) {
+    if (!lit.has(c.cellId)) continue;
+    const s = /^(HP|攻擊|防禦|特攻|特防|速度)\s*\+\s*(\d+)$/.exec(c.name.trim());
+    if (s) { stat.set(s[1]!, (stat.get(s[1]!) ?? 0) + Number(s[2])); continue; }
+    const m = BOOST.exec(c.name.trim());
+    const key = m ? `${m[1]}|${m[2]}` : c.name;
+    const it = items.get(key);
+    if (it) { it.count++; if (m && it.n != null) it.n += Number(m[3]); }
+    else items.set(key, { key, kind: c.kind, head: m ? `${m[1]} ${m[2]}` : c.name, n: m ? Number(m[3]) : null, count: 1, cellId: c.cellId });
+  }
+  return {
+    stats: STATS.filter((k) => stat.has(k)).map((k) => ({ stat: k, n: stat.get(k)! })),
+    items: [...items.values()]
+      .sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind))
+      .map((it) => ({ key: it.key, kind: it.kind, cellId: it.cellId, text: it.n != null ? `${it.head} +${it.n}` : it.head, times: it.n != null ? 1 : it.count })),
+  };
+}
+
 /** 畫圖: 平頂六角, y 朝上 (中心 (0,0)); 回傳每一格的中心點 (R = 六角的半徑) */
 export function hexPos(c: { x: number; y: number }, R: number) {
   return { px: 1.5 * R * c.x, py: -Math.sqrt(3) * R * (c.y + c.x / 2) };
