@@ -234,6 +234,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   `script[i].vt` (秒, 戰鬥時鐘, 對 `Row.t / 1000`) + `doc.videoScore`, 由 `docFromVideo` 複製時留下; 12/12 以前複製的 (forked_from = `v:<id>`) 頁面照「同一對的同一招」對齊補回 (`withVideoTimes`)。
   **vt 不送引擎** (`toRunBody` 拿掉)。畫面 = 時鐘底下淡淡一行「🎬 m:ss」, 差 >2 秒 (`VIDEO_GAP_S`) 或引擎沒出手 = 琥珀色; 總分底下「影片 X萬」(**道館戰寫「影片 125,000 分」** —— 那一關的影片分數是分數不是傷害, 跟「打倒 X 分」同一個單位, sim 7elx)。**不是輸入框**, 不要長出改秒數的地方。
   手機的關卡卡片: 分數自己一行 (左邊寫「石盤不合練度」「敵方照影片」—— 名稱, 不是只剩圖示), 標題最多兩行不截斷。`tests/axis-video-times.test.ts` 擋。
+  **影片軸的練度來源** (2026-12-16 使用者選「影片軸資訊視窗加一塊」): 影片沒寫出來的石盤 / 潛能 / 裝備從傷害反推 (gym 的 `potall.mjs` / `gridall.mjs`, 只在本機跑), 結果是 `doc.derived` (`lib/axis/derived.ts`),
+  畫在 ⓘ 視窗的「練度」一塊: 裝備合計 (白值 / 招式 % / 拍招 %, `gearTotals`) · 每一對的石盤 / 潛能 = 影片 / 反推 (N 種傷害一樣) / 推定 · 影片傷害 n / 總數。
+  每一項帶一把 key (寫的時候那一份練度的指紋), 改過的那一項自動不畫 —— **不要改成存一份合計數字** (存到我的軸之後換了裝備, 那份數字就是錯的)。
+  ⚠ `derived.ts` 不可以有 runtime import 也不可以標 use client: publish.mjs 用 node 直接 import 它算 key (`tests/axis-derived.test.ts` 擋)。
   **沒有的可能就不要給選** (同日:「很多效果如果拍組沒有不需要顯示讓他加 … 對面麻痺不能動那要先前面有某一張讓他麻痺才可以」, `lib/axis/row-hints.ts`):
   (下面這兩條是**舊引擎** (沒有 `rows[i].chances`) 的退路; 新引擎一律走下面「機率事件的預設」那條)
   「機率效果發生」只在引擎的 `rows[i].procs` 有東西時出現 (舊引擎沒這欄才退回讀招式說明), 開關同時送 `passiveProcs` + `procs`;
