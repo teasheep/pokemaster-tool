@@ -9,11 +9,11 @@
 //     一對的設定 (PairDialog) / 挑拍組 (PickPairDialog) / 隊伍 (整隊裝備 + 帶入我的練度) 都是 modal, 由這裡開
 //   分享 = 最上面右上角那一顆開 modal (share-dialog.tsx); 道館戰的開場狀態 = HP 那一排右邊開 modal (opening-dialog.tsx)
 //   改了就重算 (/api/axis/run, 300ms 合併), 自己的軸自動存檔 (700ms 合併; 離開分頁前立刻存)
-//   別人的軸只能看, 想改就「複製一份」(使用者:「不要同時可以改的功能」)
+//   別人的軸只能看, 想改就「存到我的軸」(= 複製一份)(使用者:「不要同時可以改的功能」)
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Copy, Redo2, Undo2, Users } from "lucide-react";
+import { ChevronLeft, ChevronRight, CopyPlus, Redo2, Undo2, Users } from "lucide-react";
 import { toast } from "sonner";
 
 import { AxisDialog } from "@/components/axis/dialog";
@@ -276,7 +276,7 @@ export function AxisEditor({
       const id = await createAxis(sb, doc, { title: `${meta.title || stageLabel}（複製）`, forkedFrom: row.id, videoUrl: meta.videoUrl });
       router.push(`/axes/${id}`);
     } catch (e) {
-      toast.error(`複製失敗: ${String((e as Error)?.message ?? e)}`);
+      toast.error(`存到我的軸失敗: ${String((e as Error)?.message ?? e)}`);
     }
   };
 
@@ -475,9 +475,10 @@ export function AxisEditor({
           computing={behind}
           doc={doc}
           showHp={false}
-          // 右上角: 匯出圖卡 (mango) + 分享 / 複製一份
+          // 右上角: 匯出圖卡 (mango) + 分享 / 存到我的軸
+          //   最右邊是分享 (只有圖示) 才往外推 6px 對齊邊緣; 「存到我的軸」有框, 推出去會被外面那一塊 overflow 切掉右邊框 (12/15 使用者:「複製一份的按鈕會被右邊裁切到」)
           action={
-            <span className="flex items-center gap-0.5">
+            <span className={cn("flex items-center gap-0.5", editable && "-mr-1.5")}>
             {/* 整隊裝備 (桌機): 原本在出招鍵上面那一條, 那一條只剩它 = 對手與三對中間一大塊空白 (12/14 使用者截圖打 X) → 搬上來 */}
             {doc.team.length > 0 && (
               <span className="mr-1.5 flex items-center border-r border-(--ax-line) pr-1.5 max-lg:hidden">
@@ -522,9 +523,10 @@ export function AxisEditor({
                 <VisIcon className="size-4" />
               </button>
             ) : (
+              // 12/15 使用者:「複製一份 這四個字也不太直觀」→ 講結果: 存進「我的軸」, 之後在那裡改
               <Button size="sm" variant="outline" className="h-8 pointer-coarse:min-h-10" onClick={fork}>
-                <Copy className="mr-1 size-3.5" />
-                複製一份
+                <CopyPlus className="mr-1 size-3.5" />
+                存到我的軸
               </Button>
             )}
             {/* 手機: 站名列收起來了, 頭像選單 (同一個 UserMenu) 縮成這一顆 */}
@@ -755,4 +757,4 @@ export function AxisEditor({
   );
 }
 
-/** 別人的軸的備註 + 沒登入的「登入後可以複製一份」 */
+/** 別人的軸的備註 + 沒登入的「登入後存到我的軸」 */

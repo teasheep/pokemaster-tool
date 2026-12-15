@@ -153,11 +153,12 @@ describe("匯出圖卡: 練度疊在卡面上 = 排軸頁的 PairCard (卡牆的
 });
 
 describe("接近方形 (12/15 使用者:「看能不能弄成方形一點 現在還是太長不易閱讀」)", () => {
-  it("兩欄: 一欄 = 原本手機那一張的寬; 上半 左隊伍 / 右裝備 · 開場 · QR, 下半出招照時間由左欄接到右欄", () => {
+  it("兩欄: 一欄 = 原本手機那一張的寬; 左 = 隊伍 · 裝備 · 開場 · QR, 右 = 出招 (「出招固定在右邊 資訊固定在左邊」)", () => {
     expect(src).toMatch(/const CW = 2 \* COL \+ GAP;/);
-    expect(src).toMatch(/inCol\(LEFT, \(\) => drawTeam\(/);
-    expect(src).toMatch(/drawQr\(ctx, m, y\)/);
-    expect(src).toMatch(/cols\.push\(\[RIGHT, m\.items\.slice\(split\), false\]\)/);
+    expect(src).toMatch(/const yl = inCol\(LEFT, /);
+    expect(src).toMatch(/parts\.push\(\(y\) => drawTeam\(ctx, m, img, y\)\)/);
+    expect(src).toMatch(/parts\.push\(\(y\) => drawQr\(ctx, m, y\)\)/);
+    expect(src).toMatch(/const yr = inCol\(RIGHT, \(\) => drawMoves\(ctx, m, img, bodyTop\)\)/);
   });
   it("左上角關卡的圖一定有東西: 頭目立繪 → 對手的訓練家 → 對手的寶可夢 → 大的弱點屬性 → 名字第一個字", () => {
     expect(src).toMatch(/function artOf\(hero: StageHeroData\)/);
@@ -167,5 +168,16 @@ describe("接近方形 (12/15 使用者:「看能不能弄成方形一點 現在
   it("裝備的詞條照條件併成一條 (「麻痺+招式20% 這樣就好 不用5*2 4*3」): 不寫 ×N", () => {
     expect(src).toMatch(/function skillLabel\(/);
     expect(src).not.toMatch(/×\$\{n\}/);
+  });
+});
+
+describe("別人的軸右上角那一顆 (12/15 使用者:「複製一份的按鈕會被右邊裁切到」「複製一份 這四個字也不太直觀」)", () => {
+  const editor = readFileSync("src/components/axis/editor/axis-editor.tsx", "utf8").replace(/\r\n/g, "\n");
+  const hero = readFileSync("src/components/axis/editor/stage-hero.tsx", "utf8");
+  it("叫「存到我的軸」; 只有最右邊是分享圖示時才往外推 (有框的鈕推出去會被切掉右邊框)", () => {
+    expect(editor).toMatch(/存到我的軸\n\s*<\/Button>/);
+    expect(editor).not.toMatch(/>\s*複製一份\s*</);
+    expect(editor).toMatch(/cn\("flex items-center gap-0\.5", editable && "-mr-1\.5"\)/);
+    expect(hero).toMatch(/\{action && <div className="shrink-0">\{action\}<\/div>\}/);
   });
 });

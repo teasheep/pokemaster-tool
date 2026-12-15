@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
  *   出招鍵 (battle-pad.tsx): 上面那一條 h-10 + 三對並排 (頭像列 h-8 / 觸控 h-10、狀態一排 17 / lg 19px、四招 2×2 = h-12 / 觸控 3.25rem / lg --ax-key) + 計量槽 mt-3 h-1.5
  *     桌機每一對的頭 = team-panel.tsx PairHead: 卡吃剩下的高度 (cqmin, 貼著名字) + 名字 18px + 練度 h-5, 出招鍵一路到底 (右邊第 3-4 列)
  *   資訊卡 (axis-info.tsx AxisInfoButton): 標題旁邊一顆 ⓘ (12/14 起, 下半部不再有那一行)
- * 訪客 (site-header.tsx 的 data-guest) 的真頁面不一樣: 站名列在 (排軸那一塊矮 57px) / 沒有「‹」與頭像 / 右上角是「複製一份」/
+ * 訪客 (site-header.tsx 的 data-guest) 的真頁面不一樣: 站名列在 (排軸那一塊矮 57px) / 沒有「‹」與頭像 / 右上角是「存到我的軸」/
  *   沒有開場狀態那一行 (2026-12-13 線上 17 份分享的軸: 開場狀態 0 份; 作者 / 看影片 / 敵方照影片 12/13 起都在資訊卡) /
  *   出招鍵是唯讀的 (沒有復原重做、招式鍵、計量槽); 手機 (< sm) 的狀態畫兩排 —— 一對一欄只有 ~113px (一排 5 格, 360 寬 4 格), 影片軸打完的狀態常常放不下
  *   (那 17 份 390 寬 10 份兩排、360 寬 9 份; 平板 13 份一排)。loading.tsx 不知道是不是訪客, 靠 GUEST 那幾個 class 用 body:has([data-guest]) 切。
@@ -27,9 +27,9 @@ const GUEST = {
   block: "[body:has([data-site-header][data-guest])_&]:block",
   // 手機: 站名列在, 跟 axis-editor 訪客那一份同高
   h: "max-sm:[body:has([data-site-header][data-guest])_&]:h-[calc(100dvh-7.75rem-2px-env(safe-area-inset-bottom))]",
-  // 右上角的「複製一份」(Button size=sm, 觸控 min-h-10)
-  copy: "[body:has([data-site-header][data-guest])_&]:w-[95px] [body:has([data-site-header][data-guest])_&]:pointer-coarse:h-10",
-  // 標題 (第三行, 11px leading-tight, 最多兩行): 訪客打得開的軸標題都是 23–39 字 + 右上角「複製一份」比較寬 → 手機一定折兩行
+  // 右上角的「存到我的軸」(Button size=sm, 觸控 min-h-10; 比原本的「存到我的軸」多一個字 = 寬 14px)
+  copy: "[body:has([data-site-header][data-guest])_&]:w-[109px] [body:has([data-site-header][data-guest])_&]:pointer-coarse:h-10",
+  // 標題 (第三行, 11px leading-tight, 最多兩行): 訪客打得開的軸標題都是 23–39 字 + 右上角「存到我的軸」比較寬 → 手機一定折兩行
   title: "max-sm:[body:has([data-site-header][data-guest])_&]:h-[27.5px]",
   titleLine2: "max-sm:[body:has([data-site-header][data-guest])_&]:block",
   // 出招鍵每一對的狀態 (StatusSlots size 17, 列距 0.42 倍): 訪客手機兩排 = 17 + 7.14 + 17
@@ -99,7 +99,7 @@ function Hero() {
               </div>
             </div>
           </div>
-          {/* 右上角: 匯出圖卡 / 分享 (訪客是「複製一份」) (+ 手機的頭像選單, 訪客沒有) */}
+          {/* 右上角: 匯出圖卡 / 分享 (訪客是「存到我的軸」) (+ 手機的頭像選單, 訪客沒有) */}
           <div className="-mr-1.5 flex shrink-0 items-center gap-0.5">
             <Sk className="size-8 rounded-lg" delay={250} />
             <Sk className={cn("size-8 rounded-lg", GUEST.copy)} delay={300} />

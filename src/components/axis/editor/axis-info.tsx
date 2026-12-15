@@ -1,7 +1,7 @@
 "use client";
 
 // 這份軸的資訊卡 (2026-12-13 使用者:「QA 排軸 / 看影片 傷害照影片 還有底下那一大堆字 感覺都可以藏進某個需要展開的資訊卡內 放最下面」)
-//   原本散在三個地方: 最上面那一條底下的作者 + 看影片 / 分數旁邊的提醒 (石盤不合練度 · 敵方照影片) / 整塊底下的備註 + 「登入後複製一份」
+//   原本散在三個地方: 最上面那一條底下的作者 + 看影片 / 分數旁邊的提醒 (石盤不合練度 · 敵方照影片) / 整塊底下的備註 + 「登入後存到我的軸」
 //   收著 = 一行只有圖 (作者頭像 / 影片 / ⚠ / 敵方照影片 / 備註 / 登入), 名字放 title;
 //   展開 = 作者、看影片、提醒的名稱、備註全文 —— 不設高度、不在裡面捲
 //   桌機 = 左邊出招列表的最下面 (展開時列表讓出位置); 手機 = 出招鍵上面那一條的一顆圖 → 底部抽屜 (手機的列表只有 100-150px, 不再擠一行)
@@ -23,7 +23,7 @@ export type AxisInfoData = {
   gridIssue: string | null;
   videoEnemy: boolean;
   note: string | null;
-  /** 訪客: 登入後複製一份 */
+  /** 訪客: 登入後存到我的軸 */
   loginHref: string | null;
 };
 
@@ -72,7 +72,7 @@ export function AxisInfoBody({ d, className }: { d: AxisInfoData; className?: st
         <div className={row}>
           <LogIn className={cn(NOTE_ICON, "mx-1 text-(--ax-sub)")} />
           <span>
-            <Link href={d.loginHref} className="text-primary hover:underline">登入</Link>後複製一份
+            <Link href={d.loginHref} className="text-primary hover:underline">登入</Link>後存到我的軸
           </span>
         </div>
       )}

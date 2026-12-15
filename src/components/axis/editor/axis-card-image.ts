@@ -55,8 +55,8 @@ export type AxisCardInput = {
   catalogById: Map<string, ClientPairRecord>;
 };
 
-/** 兩欄 (12/15 使用者:「看能不能弄成方形一點 現在還是太長不易閱讀」): 一欄 = 原本手機那一張的寬 (COL), 標題整條, 下面左右兩欄
- *  上半 = 左 隊伍 / 右 裝備 · 開場 · QR code; 下半 = 出招照時間由左欄往下、接著右欄 (兩欄一樣高) —— 匯出 ×2 = 1,688px */
+/** 兩欄 (12/15 使用者:「看能不能弄成方形一點 現在還是太長不易閱讀」→「出招固定在右邊 資訊固定在左邊好了」): 一欄 = 原本手機那一張的寬 (COL)
+ *  標題整條; 下面 左 = 隊伍 · 裝備 · 開場 · QR code, 右 = 出招 (從上到下) —— 匯出 ×2 = 1,688px */
 const COL = 380;
 const GAP = 32;
 const M = 10; // 卡片外面
@@ -1152,56 +1152,31 @@ function moveRow(ctx: CanvasRenderingContext2D, m: Model, c: MoveCols, it: MeIte
   return { nx, nf, lines, lastW, metaOwn, textH, h: Math.max(ROW_H, textH + 10) };
 }
 /** 欄名一行 (淡): 這張圖會被轉貼, 數字是哪一欄要看得出來 */
-function moveHead(ctx: CanvasRenderingContext2D, c: MoveCols, y: number, first: boolean) {
+function moveHead(ctx: CanvasRenderingContext2D, c: MoveCols, y: number) {
   const { right, aimC, bcC } = moveXs(c);
-  if (first) label(ctx, "出招", y);
+  label(ctx, "出招", y);
   const hf = font(9.5, 600);
   text(ctx, "BC", bcC, y, hf, C.faint, "center");
   if (c.hasAim) text(ctx, "打誰", aimC, y, hf, C.faint, "center");
   text(ctx, "傷害", right, y, hf, C.faint, "right");
 }
-/** 出招: 照時間由左欄往下、接著右欄; 兩欄的高度盡量一樣 (少於 4 招就只有左欄) */
+/** 出招 (右欄, 從上到下照時間): 欄名一行 → 開場就發生的機率事件 → 一招一列 */
 function drawMoves(ctx: CanvasRenderingContext2D, m: Model, img: Img, y0: number): number {
-  const c = inCol(LEFT, () => moveCols(ctx, m));
-  const hs = m.items.map((it) => inCol(LEFT, () => moveRow(ctx, m, c, it).h));
-  const total = hs.reduce((a, b) => a + b, 0) + (m.open.length ? ROW_H : 0);
-  let split = m.items.length;
-  if (m.items.length >= 4) {
-    let acc = m.open.length ? ROW_H : 0;
-    let best = Infinity;
-    for (let k = 1; k < m.items.length; k++) {
-      acc += hs[k - 1]!;
-      const tall = Math.max(acc, total - acc);
-      if (tall < best) {
-        best = tall;
-        split = k;
-      }
-    }
-  }
+  const c = moveCols(ctx, m);
   const top = y0 + 16;
-  const cols: [number, MeItem[], boolean][] = [[LEFT, m.items.slice(0, split), true]];
-  if (split < m.items.length) cols.push([RIGHT, m.items.slice(split), false]);
-  let bottom = top;
-  for (const [x, items, first] of cols) {
-    const yEnd = inCol(x, () => {
-      moveHead(ctx, c, top, first);
-      let y = top + 8;
-      if (first && m.open.length) {
-        // 開場就發生的機率事件 (新引擎的 openChances, 通常沒有): 最上面一列, 時間那一欄寫「開場」
-        const cy = y + ROW_H / 2;
-        text(ctx, "開場", BX + TIME_W, cy + 0.5, font(10.5), C.faint, "right");
-        inlineChips(ctx, img, m.open, moveXs(c).nameX, cy, moveXs(c).right);
-        y += ROW_H;
-      }
-      items.forEach((it, n) => {
-        y += drawMoveRow(ctx, m, img, c, it, y, n > 0 || (first && m.open.length > 0));
-      });
-      return y;
-    });
-    bottom = Math.max(bottom, yEnd);
+  moveHead(ctx, c, top);
+  let y = top + 8;
+  if (m.open.length) {
+    // 開場就發生的機率事件 (新引擎的 openChances, 通常沒有): 最上面一列, 時間那一欄寫「開場」
+    const cy = y + ROW_H / 2;
+    text(ctx, "開場", BX + TIME_W, cy + 0.5, font(10.5), C.faint, "right");
+    inlineChips(ctx, img, m.open, moveXs(c).nameX, cy, moveXs(c).right);
+    y += ROW_H;
   }
-  if (cols.length > 1) midLine(ctx, y0, bottom + 6);
-  return bottom + 6;
+  m.items.forEach((it, n) => {
+    y += drawMoveRow(ctx, m, img, c, it, y, n > 0 || m.open.length > 0);
+  });
+  return y + 6;
 }
 function drawMoveRow(ctx: CanvasRenderingContext2D, m: Model, img: Img, c: MoveCols, it: MeItem, y: number, line: boolean): number {
   const { cmd, r } = it;
@@ -1296,12 +1271,12 @@ function layout(ctx: CanvasRenderingContext2D, m: Model, img: Img, total: number
   y = drawHeader(ctx, m, img, y);
   const headBottom = y;
   hairline(ctx, y);
-  // 上半: 左 = 隊伍; 右 = 裝備 → 開場 (道館戰接力) → QR code, 中間細線隔開
-  const bandTop = y;
-  const yl = inCol(LEFT, () => drawTeam(ctx, m, img, bandTop));
-  const yr = inCol(RIGHT, () => {
-    let yy = bandTop;
+  // 左 = 資訊 (隊伍 → 裝備 → 開場 (道館戰接力) → QR code), 右 = 出招 (12/15 使用者:「出招固定在右邊 資訊固定在左邊」), 中間細線隔開
+  const bodyTop = y;
+  const yl = inCol(LEFT, () => {
+    let yy = bodyTop;
     const parts: ((y: number) => number)[] = [];
+    if (m.pairs.length) parts.push((y) => drawTeam(ctx, m, img, y));
     if (m.gear.length || m.gearFlat) parts.push((y) => drawGear(ctx, m, img, y));
     if (m.opening) parts.push((y) => drawOpening(ctx, m, img, y));
     if (m.qr) parts.push((y) => drawQr(ctx, m, y));
@@ -1311,10 +1286,9 @@ function layout(ctx: CanvasRenderingContext2D, m: Model, img: Img, total: number
     });
     return yy;
   });
+  const yr = inCol(RIGHT, () => drawMoves(ctx, m, img, bodyTop));
   y = Math.max(yl, yr);
-  if (yr > bandTop) midLine(ctx, bandTop, y);
-  hairline(ctx, y);
-  y = drawMoves(ctx, m, img, y);
+  midLine(ctx, bodyTop, y);
   y = drawMark(ctx, y); // 卡片下緣
   const h = y + M;
   if (total != null) {

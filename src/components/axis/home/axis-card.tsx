@@ -24,7 +24,7 @@ import type { AxisCardData } from "./card-data";
 import { gapText } from "@/lib/axis/video-gap";
 
 const VIS_ICON: Record<AxisVisibility, typeof Lock> = { private: Lock, gym: Users, link: Link2 };
-const FORK_HINT = "複製一份變成自己的";
+const FORK_HINT = "存到我的軸";
 
 /** 三對 = PairCard (官方卡面; 寶數六角 / 超覺醒旋風在卡面左下, 跟卡牆同一套) —— 2026-12-12 使用者:「為什麼又變成奇怪的數字 … 一定要用官方的圖」
  *  「拍組可以長得大一點沒關係 不管是列表上的」; 練度沒改過 (= 引擎預設) 不畫六角。⚠ 不要再畫右下角的圓形數字 (tests/axis-round3.test.ts 擋) */

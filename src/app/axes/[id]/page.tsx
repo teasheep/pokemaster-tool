@@ -21,7 +21,7 @@ export const dynamic = "force-dynamic";
 
 /**
  * 一份軸的排軸頁 (2026-12-10, 規格 C:\code\team\axis-tool\SPEC.md) —— gym
- *   自己的 = 編輯 (自動存檔); 別人分享的 / 有連結的 = 唯讀 + 「複製一份」
+ *   自己的 = 編輯 (自動存檔); 別人分享的 / 有連結的 = 唯讀 + 「存到我的軸」
  *   ⚠ /axes 在 middleware 的 PUBLIC_ROUTES (有連結就能看要免登入) —— 這一頁自己擋: 讀不到就導去登入 / 顯示找不到
  *   第一次的計算在 server 端算好 (沒登入的人也看得到結果; 引擎的 /api/axis 要登入, 改了出招才由 client 重算)
  */

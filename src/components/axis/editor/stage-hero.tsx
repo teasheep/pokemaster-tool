@@ -5,7 +5,7 @@
 //   2026-12-11 使用者:「整個頁面不要那麼多資訊」「隨機RNG的部分要標清楚」→ 拿掉拍招順序那一串 (出招列表的拍招本來就有金色六角);
 //   分數底下那一行 = 照機率會落在的範圍 (骰子), 道館戰另外寫打倒 / 沒打倒 + 分數
 //   自己沒有框: 外面整塊「戰鬥畫面」是一張卡 (axis-editor), 這裡只用一條細線跟出招列表分開
-//   右上角 = 這份軸的動作 (自己的: 分享 modal; 別人的: 複製一份) —— 2026-12-11 使用者:「分享權限這種就應該去右上角然後跳 modal」
+//   右上角 = 這份軸的動作 (自己的: 分享 modal; 別人的: 存到我的軸) —— 2026-12-11 使用者:「分享權限這種就應該去右上角然後跳 modal」
 //   道館戰: HP 那一排的右邊 = 開場狀態 (接力留下來的 HP / 能力 / 抵抗 / 異常 + 聲援), 點了開 modal
 //   2026-12-12 使用者:「上面不重要的內容可以縮很小 放著就好」「整個畫面不需要再一層東西包著」→ 一條細的頂欄:
 //     桌機一行 = 關卡 (立繪 + VS 誰) | 三對的練度 (below, 縮小) | 分數 | 圖卡 / 分享; 手機 = 關卡 + 分數一行, 開場狀態在下面一小行
@@ -48,7 +48,7 @@ export function StageHero({
   error?: string;
   computing: boolean;
   doc: AxisDoc;
-  /** 右上角 (自己的: 分享; 別人的: 複製一份) */
+  /** 右上角 (自己的: 分享; 別人的: 存到我的軸) */
   action?: React.ReactNode;
   /** 最左邊 (手機: 「‹」回排軸工具 —— 站名列在這一頁收起來了) */
   lead?: React.ReactNode;
@@ -152,7 +152,7 @@ export function StageHero({
             <span className="text-xs text-(--ax-sub)">{doc.team.length ? "尚無出招" : "選擇拍組"}</span>
           )}
         </div>
-        {action && <div className="-mr-1.5 shrink-0">{action}</div>}
+        {action && <div className="shrink-0">{action}</div>}
       </div>
       {g && showHp && (
         <div className="mt-2 flex items-center gap-1.5">
