@@ -56,6 +56,19 @@ describe("每一招: 影片每一隻的數字 (vd) 對引擎每一隻的區間",
   it("有一隻在外面 = 只回那一隻 (位置照畫面)", () => {
     expect(rowVideoOff({ L: 5_294_870, C: 5_000_000, R: 5_654_550 }, r)).toEqual([{ pos: "L", video: 5_294_870, lo: 4_900_000, hi: 5_100_000 }]);
   });
+  it("差 1–3 分 = 遊戲自己的浮點捨去, 不標 (qHP6 #19: 引擎上限 8,493,861 / 8,743,681, 影片 8,493,862 / 8,743,682)", () => {
+    const q = { per: [8_000_000, 8_200_000, 8_000_000], perLo: [7_644_475, 7_869_312, 7_644_475], perHi: [8_493_861, 8_743_681, 8_493_861] };
+    expect(rowVideoOff({ C: 8_493_862, R: 8_743_682, L: 7_644_472 }, q)).toEqual([]);
+    // 真的差 (0.01% 以上) 照樣標
+    expect(rowVideoOff({ C: 8_494_900 }, q)).toEqual([{ pos: "C", video: 8_494_900, lo: 7_644_475, hi: 8_493_861 }]);
+    // 小數字: 最少放寬 3 分
+    const small = { per: [0, 0, 95], perLo: [0, 0, 90], perHi: [0, 0, 96] };
+    expect(rowVideoOff({ L: 99 }, small)).toEqual([]);
+    expect(rowVideoOff({ L: 100 }, small)).toEqual([{ pos: "L", video: 100, lo: 90, hi: 96 }]);
+  });
+  it("總分 / 道館戰分數照舊嚴格比 (videoGap 沒有放寬)", () => {
+    expect(videoGap(125_001, 125_000, 125_000)).not.toBeNull();
+  });
   it("沒有 vd / 引擎沒那一隻 = 不比", () => {
     expect(rowVideoOff(undefined, r)).toEqual([]);
     expect(rowVideoOff({ L: 1 }, { per: [5] })).toEqual([]);

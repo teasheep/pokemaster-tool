@@ -18,8 +18,11 @@ export function listGap(video: number | null | undefined, score: number | null |
 }
 
 /** 那一招: 影片上每一隻的數字 (Cmd.vd, 畫面 左 中 右) 對引擎每一隻的區間 (perLo / perHi; 引擎的順序 0 中 / 1 右 / 2 左)
- *  回落在區間外的那幾隻 (空 = 都對得上); 引擎沒有那一隻的數字就不比 */
+ *  回落在區間外的那幾隻 (空 = 都對得上); 引擎沒有那一隻的數字就不比
+ *  兩端各放寬 FLOAT_SLACK: 遊戲自己的浮點捨去 —— 16 支影片軸 273 下落在亂數格點上的, 208 下 = 引擎的捨去、其餘差 1–3 分
+ *  (乘積在 10⁻⁷ 量級的差, 遊戲乘的順序 / 精度跟引擎不同; 2026-12-15 qHP6 #19: 精確乘積 8,493,861.58, 影片 8,493,862) —— 差 1 分不是練度不對 */
 const FOE_OF = { L: 2, C: 0, R: 1 } as const;
+export const floatSlack = (video: number): number => Math.max(3, video * 1e-6);
 export type VideoOff = { pos: "L" | "C" | "R"; video: number; lo: number; hi: number };
 export function rowVideoOff(
   vd: Partial<Record<"L" | "C" | "R", number>> | undefined,
@@ -34,7 +37,8 @@ export function rowVideoOff(
     if (video == null || mid == null) continue;
     const lo = r.perLo?.[f] ?? mid;
     const hi = r.perHi?.[f] ?? mid;
-    if (videoGap(video, lo, hi) != null) out.push({ pos, video, lo, hi });
+    const s = floatSlack(video);
+    if (videoGap(video, Math.min(lo, hi) - s, Math.max(lo, hi) + s) != null) out.push({ pos, video, lo, hi });
   }
   return out;
 }
