@@ -88,7 +88,7 @@ export function SkillPieceEditor({ slot, piece, data, pairs, editable, onChange 
               </button>
             );
           })}
-          {!editable && !skills.length && <span className="text-xs text-(--ax-sub)">沒有詞條</span>}
+          {!editable && !skills.length && <span className="text-xs text-(--ax-sub)">無詞條</span>}
         </div>
       </div>
       {picker?.kind === "tags" && (
@@ -327,7 +327,7 @@ function SkillPicker({ skills, slot, value, onPick, onClose }: {
               </button>
             </li>
           ))}
-          {!list.length && <li className="py-8 text-center text-sm text-(--ax-sub)">沒有符合的詞條</li>}
+          {!list.length && <li className="py-8 text-center text-sm text-(--ax-sub)">無符合的詞條</li>}
         </ul>
       </DialogContent>
     </Dialog>

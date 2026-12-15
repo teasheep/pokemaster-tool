@@ -90,7 +90,7 @@ function named(name: string, key: string, n?: number, title?: string): StatusIte
 
 function windowItem(w: EffectWindow, t: number, prefix = ""): StatusItem {
   const name = w.ex && !/^EX/.test(w.name) ? `EX ${w.name}` : w.name;
-  return named(name, `${prefix}${w.key}|${String(w.value)}`, undefined, w.end === "open" ? undefined : `還剩 ${clockLeft(w.to - t)}`);
+  return named(name, `${prefix}${w.key}|${String(w.value)}`, undefined, w.end === "open" ? undefined : `剩餘 ${clockLeft(w.to - t)}`);
 }
 
 function rankItems(ranks: Partial<Record<StatKey, number>> | undefined, prefix: string): StatusItem[] {
@@ -153,7 +153,7 @@ const critItem = (key: string, n: number): StatusItem => ({ key, name: `要害 $
 function tagItems(tags: { name: string; left?: number; n?: number }[] | undefined, prefix: string, seen: Set<string>): StatusItem[] {
   return (tags ?? [])
     .filter((g) => !seen.has(g.name))
-    .map((g) => named(g.name, `${prefix}tag:${g.name}`, g.n, g.left != null ? `還剩 ${clockLeft(g.left)}` : undefined));
+    .map((g) => named(g.name, `${prefix}tag:${g.name}`, g.n, g.left != null ? `剩餘 ${clockLeft(g.left)}` : undefined));
 }
 
 /** 我方 HP 照引擎的 result.allyHpAbs (true = state.allies[i].hp 是真的剩幾 %, 沒給 = 100; 12/14 sim: 目前只有每週特訓 cyc-* 帶)。
@@ -341,7 +341,7 @@ export function FieldPills({ items, className, iconsOnly = false }: { items: Sta
       {items.map((it) => (
         <span key={it.key} data-fx-key={it.key} title={it.title ? `${it.name} · ${it.title}` : it.name} className="ax-pop inline-flex shrink-0 items-center gap-1 text-[11px] leading-none tabular-nums text-(--ax-sub)">
           <StatusBadge it={it} size={iconsOnly ? 20 : 18} />
-          {!iconsOnly && it.title && <span>{it.title.replace(/^還剩 /, "")}</span>}
+          {!iconsOnly && it.title && <span>{it.title.replace(/^剩餘 /, "")}</span>}
         </span>
       ))}
     </span>

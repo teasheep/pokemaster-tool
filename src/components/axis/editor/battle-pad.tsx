@@ -39,6 +39,7 @@ import { toast } from "sonner";
 import type { AxisDoc } from "@/lib/axis/doc";
 import { MOVE_TYPE_HEX, TRAINER_MOVE_HEX, typeGlyphUrl } from "@/lib/axis/move-colors";
 import { slotsOf } from "@/lib/axis/pad-slots";
+import { skipView } from "@/lib/axis/row-hints";
 import type { Avail, Cmd, EngineMove, EnginePair } from "@/lib/axis/engine-types";
 import type { ClientPairRecord } from "@/lib/pairs/types";
 import { cn } from "@/lib/utils";
@@ -283,7 +284,7 @@ function syncOk(state: PadState, k: number): { ok: boolean; why: string | null }
   const a = state.avail;
   if (a?.sync?.length) return { ok: !!a.sync[k], why: a.syncWhy?.[k] ?? null };
   const cd = a?.cd ?? state.cd;
-  if (cd != null && cd > 0) return { ok: false, why: `同步倒數還剩 ${cd}` };
+  if (cd != null && cd > 0) return { ok: false, why: `拍招倒數 ${cd}` };
   return { ok: true, why: null };
 }
 
@@ -294,7 +295,7 @@ function moveOk(state: PadState, k: number, m: EngineMove): { ok: boolean; why: 
   if (a) return { ok: a.ok, why: a.why ?? null, left: a.left, cost: a.cost, wait: gauge != null && gauge < a.cost, type: a.type ?? m.typeId };
   const used = state.used.get(`${k}:${m.moveId}`) ?? 0;
   const left = m.uses != null ? Math.max(0, m.uses - used) : null;
-  return { ok: left !== 0, why: left === 0 ? "沒有次數" : null, left, cost: m.gauge, wait: gauge != null && gauge < m.gauge, type: m.typeId };
+  return { ok: left !== 0, why: left === 0 ? "次數 0" : null, left, cost: m.gauge, wait: gauge != null && gauge < m.gauge, type: m.typeId };
 }
 
 /** 一對的四招 + 正中間的拍招六角 (2026-12-12 第四輪 使用者:「拍招擺在中間一定要那麼寬那麼醜嗎? 能不能是有個六角的外框 然後其他四招是切一個斜角跟他切齊的樣式」)
@@ -427,7 +428,7 @@ function PressButton({
       }}
       onClick={() => {
         if (long.current) return void (long.current = false);
-        if (!ok) return void toast(why ?? "現在不能按");
+        if (!ok) return void toast(why ? skipView(why).title : "無法使用");
         setPing((n) => n + 1);
         onPress();
       }}

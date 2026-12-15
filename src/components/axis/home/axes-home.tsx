@@ -108,7 +108,7 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: own
   const videosShown = useMemo(() => sortAxes(filterAxes(videos, shown, text, owned), shown.sort), [videos, shown, text, owned]);
   // 篩選一換, 每一塊回到只畫第一頁
   const pageKey = JSON.stringify(serializeAxesFilter(shown));
-  const emptyText = (total: number) => (total && filtering ? "沒有符合的" : "還沒有");
+  const emptyText = (total: number) => (total && filtering ? "無符合項目" : "尚無");
 
   /** 建好了 → 進排軸頁。在 transition 裡跳 = 按鈕一路轉圈到新頁面畫出來 (中間不能再按, 不會建兩份);
    *  先把 ?new=1 拿掉 —— 從排軸頁按上一頁回來是清單, 不是又開著的選關卡側板 (篩選留著, 回來還是篩過的那一份) */

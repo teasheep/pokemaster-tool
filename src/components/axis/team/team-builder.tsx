@@ -109,7 +109,7 @@ export function useImportMine({ team, enginePairs, byId, common, general, onPair
       const notes = [
         missing.length ? `照預設：${missing.join("、")}` : "",
         noLevel.length ? `照 Lv${DEFAULT_STATE.level}：${noLevel.join("、")}` : "",
-        noPot ? "潛能還沒帶入" : "",
+        noPot ? "潛能未帶入" : "",
       ].filter(Boolean);
       if (n) toast.success(`帶入 ${n} 對的練度`, notes.length ? { description: notes.join("\n") } : undefined);
       else toast.info("收藏裡沒有這幾對");

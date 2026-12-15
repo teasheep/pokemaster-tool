@@ -87,7 +87,7 @@ export function OpeningDialog({ open, onOpenChange, foes, carry, cheer, types, e
             <input
               type="range" min={0} max={100} step={1} value={Math.round(cur.hpPct ?? 100)}
               onChange={(e) => put({ ...cur, hpPct: Number(e.target.value) })}
-              aria-label="HP 剩幾 %"
+              aria-label="HP %"
               className="h-2 min-w-0 flex-1 accent-foreground"
             />
             <span className="w-12 shrink-0 text-right text-sm font-semibold tabular-nums">{Math.round(cur.hpPct ?? 100) <= 0 ? "倒下" : `${Math.round(cur.hpPct ?? 100)}%`}</span>

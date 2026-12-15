@@ -76,10 +76,10 @@ describe("出招列表: 機率效果 / 場地", () => {
     expect(procsOf({}, "有30%的機率會讓對手陷入畏縮狀態")).toEqual([{ name: "畏縮", p: 0.3 }]);
   });
 
-  it("可能麻痺: 只有引擎給 paraP 才是提示; 真的會麻痺的模式 (沒有 paraP) 不出提示", () => {
-    expect(paraHint({ para: true, paraP: 0.3, paraBy: { foe: 0, moveId: 1, move: "放電", t: 40.3 } })).toEqual({ label: "可能麻痺 30%", p: 0.3, foe: 0, move: "放電", tMs: 40300 });
+  it("麻痺的提示: 只有引擎給 paraP 才是提示; 真的會麻痺的模式 (沒有 paraP) 不出提示", () => {
+    expect(paraHint({ para: true, paraP: 0.3, paraBy: { foe: 0, moveId: 1, move: "放電", t: 40.3 } })).toEqual({ label: "麻痺 30%", p: 0.3, foe: 0, move: "放電", tMs: 40300 });
     expect(paraHint({ para: true, paraP: 1 })?.label).toBe("麻痺中");
-    expect(paraHint({ para: true, paraP: 0.996 })?.label).toBe("可能麻痺 99%");
+    expect(paraHint({ para: true, paraP: 0.996 })?.label).toBe("麻痺 99%");
     expect(paraHint({ para: true })).toBeNull();
     expect(paraHint({ para: false, paraP: 0.5 })).toBeNull();
     expect(paraHint(null)).toBeNull();
@@ -95,12 +95,14 @@ describe("出招列表: 機率效果 / 場地", () => {
 
   it("場地 / 領域的一句話不寫秒數", () => {
     // name 是引擎的 (跟 spans 的 label 同一套, EX 已經寫在名字裡)
-    expect(fxText({ key: "zone", name: "EX 大地領域", ex: true, op: "open" })).toBe("開 EX 大地領域");
-    expect(fxText({ key: "zone", name: "大地領域", ex: false, op: "refresh" })).toBe("大地領域 重新計時");
-    expect(fxText({ key: "zone", name: "EX 大地領域", ex: true, op: "exExtend" })).toBe("EX 大地領域 延長");
-    expect(fxText({ key: "zone", name: "龍之領域", ex: false, op: "fail", why: "ex" })).toBe("龍之領域 沒開成");
-    expect(fxWhy({ key: "zone", name: "龍之領域", ex: false, op: "fail", why: "ex" })).toContain("EX 期間");
-    expect(fxWhy({ key: "zone", name: "EX 大地領域", ex: true, op: "replace", from: "龍之領域" })).toBe("原本是 龍之領域");
+    // 12/15 起只放 title、用短名詞 (畫面上是 圖 + ↻ / + / → / 🚫; 使用者:「沒開成 這種 都換掉」)
+    expect(fxText({ key: "zone", name: "EX 大地領域", ex: true, op: "open" })).toBe("EX 大地領域");
+    expect(fxText({ key: "zone", name: "大地領域", ex: false, op: "refresh" })).toBe("大地領域：重置");
+    expect(fxText({ key: "zone", name: "EX 大地領域", ex: true, op: "exExtend" })).toBe("EX 大地領域：延長");
+    expect(fxText({ key: "zone", name: "龍之領域", ex: false, op: "fail", why: "ex" })).toBe("龍之領域：無效");
+    expect(fxText({ key: "zone", name: "EX 大地領域", ex: true, op: "replace", from: "龍之領域" })).toBe("龍之領域 → EX 大地領域");
+    expect(fxWhy({ key: "zone", name: "龍之領域", ex: false, op: "fail", why: "ex" })).toBe("EX 期間無法變更");
+    expect(fxWhy({ key: "zone", name: "EX 大地領域", ex: true, op: "replace", from: "龍之領域" })).toBe("");
     for (const op of ["open", "refresh", "keep", "exExtend", "extend", "replace", "fail"] as const) {
       expect(fxText({ key: "k", name: "x", ex: false, op })).not.toMatch(/\d/);
       expect(fxWhy({ key: "k", name: "x", ex: false, op })).not.toMatch(/\d+\s*秒/);

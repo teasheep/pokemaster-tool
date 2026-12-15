@@ -209,7 +209,7 @@ export function StagePicker({
       ) : !sf ? (
         <PickerSkeleton />
       ) : !period ? (
-        <p className="text-sm text-(--ax-sub)">沒有關卡</p>
+        <p className="text-sm text-(--ax-sub)">無關卡</p>
       ) : (
         <>
           <section className="space-y-1.5">

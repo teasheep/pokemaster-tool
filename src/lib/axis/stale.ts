@@ -65,7 +65,7 @@ export function optimisticAvail(avail: Avail | null, cmds: readonly Cmd[]): Avai
     const m = moves[c.actor]?.[c.moveId];
     if (!m) continue;
     const left = m.left == null ? null : Math.max(0, m.left - 1);
-    moves[c.actor] = { ...moves[c.actor], [c.moveId]: { ...m, left, ...(left === 0 ? { ok: false, why: "沒有次數" } : {}) } };
+    moves[c.actor] = { ...moves[c.actor], [c.moveId]: { ...m, left, ...(left === 0 ? { ok: false, why: "次數 0" } : {}) } };
     gauge = Math.max(0, gauge - m.cost);
   }
   return { ...avail, moves, gauge, sync, syncWhy };

@@ -30,14 +30,14 @@
 //   「龍之領域 沒開成」=「[龍之領域圖] 沒開成」、「可能麻痺 30%」=「🎲[麻痺圖] 30%」、「麻痺沒動」=「[麻痺圖] 沒動」
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Popover } from "radix-ui";
-import { ArrowRight, Ban, ChevronDown, Clapperboard, Dices, Plus, RotateCcw, X } from "lucide-react";
+import { ArrowRight, Ban, ChevronDown, Clapperboard, Dices, Hourglass, Plus, RotateCcw, RotateCw, X } from "lucide-react";
 
 import { followsVideoEnemy, forceOf, noShow, setForce, type AxisDoc } from "@/lib/axis/doc";
 import { addAiFoe, addVideoFoe, editsMove, moveAiFoeAdd, moveVideoFoe, removeAiFoe, removeAiFoeAdd, removeVideoFoe, resetVideoFoe, setFoeAfter, videoFoeIndex } from "@/lib/axis/foe-order";
 import type { CancelRow, Chance, Cmd, EffectWindow, EnemyEdit, EnemyRow, EnginePair, EngineResult, EngineStageInfo, FoeMoves, FoeRow, Row, Span } from "@/lib/axis/engine-types";
 import { chanceName, chanceShown, chanceSource, groupAllTargets, legacyForced, pickCounts, pickRunKey, pickRuns, screenOrder, setChances, setCmdChances, setFoeChances, setOpenChances, type ChanceGroup, type PickChance } from "@/lib/axis/chances";
 import { colId, columnsOf, covers, effectiveSpans, isPinned, moveCmd, paint, patchCmd, removeCmd, resetEffect, type SpanCol } from "@/lib/axis/spans";
-import { fxText, fxWhy, paraHint, procsOf, usesEffect, type ParaHint, type Proc } from "@/lib/axis/row-hints";
+import { fxText, fxWhy, paraHint, procsOf, skipView, usesEffect, type ParaHint, type Proc } from "@/lib/axis/row-hints";
 import { battleIconSrc, effectIconFile, iconFileOf } from "@/lib/axis/status-icons";
 import { aimable, nextTarget, SCREEN_ORDER } from "@/lib/axis/target";
 import type { ClientPairRecord } from "@/lib/pairs/types";
@@ -352,7 +352,7 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
         on={on}
         struck={cmd.force === false}
         changed={cmd.force !== undefined}
-        title={on ? FORCE_NAME : (r?.skip ?? "沒有出手")}
+        title={on ? FORCE_NAME : skipView(r?.skip ?? "沒有出手").title}
         disabled={!editable}
         size={size}
         onToggle={() => edit((d) => ({ ...d, script: setForce(d.script, i, !on) }))}
@@ -614,7 +614,7 @@ function Named({ name, size = 15, title }: { name: string; size?: number; title?
   const it = iconItem(name);
   return it ? <StatusBadge it={title ? { ...it, name: title } : it} size={size} plain /> : <span>{name}</span>;
 }
-const FORCE_NAME = "當作有出手";
+const FORCE_NAME = "視為出手";
 const FORCE_ITEM: StatusItem = { key: FORCE_NAME, name: FORCE_NAME, icon: { kind: "img", src: battleIconSrc("effect_timer") } };
 /** 不可能發生的機率事件不給開關: 變化招式 (威力 0) 沒有要害 (12/13 使用者「為什麼瞪眼有要害阿」; 引擎 sim 也在修, 這裡再擋一層) */
 export function possibleChances(list: Chance[], cmd: Pick<Cmd, "sync" | "moveId">, pair: EnginePair | undefined): Chance[] {
@@ -741,29 +741,56 @@ function IconToggle({ marks, on, struck, changed, title, disabled, size = 17, on
     </button>
   );
 }
-/** 場地 / 領域 / 鬥陣 / 天氣這一招做了什麼: 圖 + 一個動詞 (開 / 重新計時 / 延長 / 換成 / 沒開成); 全句在 title */
+/** 場地 / 領域 / 鬥陣 / 天氣這一招做了什麼: 只有圖 + 記號 —— 開 = 圖 / 重置 = 圖 ↻ / 維持 = 淡掉的圖 / 延長 = 圖 + / 換成 = (原本的) → 圖 / 無效 = 灰圖 🚫;
+ *  名字與那一句在 title (2026-12-15 使用者:「太白話了 很掉價 … 沒開成 這種 都換掉 我寧願你只用 icon」—— 原本是 圖 + 「重新計時 / 沒重算 / 沒開成」) */
 function FxMark({ f }: { f: NonNullable<Row["fx"]>[number] }) {
-  const verb = { open: "開", refresh: "重新計時", keep: "沒重算", exExtend: "延長", extend: "延長", replace: "換成", fail: "沒開成" }[f.op] ?? "";
   const icon = iconItem(f.name);
+  const from = f.op === "replace" && f.from ? iconItem(f.from) : null;
+  const why = fxWhy(f);
+  const dim = f.op === "fail" || f.op === "keep";
   return (
     <span
-      title={`${fxText(f)}\n${fxWhy(f)}`}
-      className={cn(
-        "inline-flex items-center gap-1 whitespace-nowrap",
-        f.op === "fail" ? "text-destructive dark:text-red-400" : f.op === "keep" || f.op === "refresh" ? "text-(--ax-sub)" : "font-medium text-foreground/80",
-      )}
+      title={why ? `${fxText(f)}\n${why}` : fxText(f)}
+      aria-label={fxText(f)}
+      className={cn("inline-flex items-center gap-0.5 whitespace-nowrap", f.op === "fail" ? "text-destructive dark:text-red-400" : "text-(--ax-sub)")}
     >
-      {f.op === "replace" && <span>{verb}</span>}
+      {f.op === "replace" && (
+        <>
+          {from && (
+            <span className="flex opacity-45 grayscale">
+              <StatusBadge it={{ ...from, name: f.from! }} size={15} plain />
+            </span>
+          )}
+          <ArrowRight className="size-3" aria-hidden />
+        </>
+      )}
       {icon ? (
-        <span className={cn("flex", f.op === "fail" && "opacity-50 grayscale")}>
+        <span className={cn("flex", dim && "opacity-45 grayscale")}>
           <StatusBadge it={{ ...icon, name: f.name }} size={15} plain />
         </span>
       ) : (
-        <span>{f.name}</span>
+        <span className={cn(f.op === "fail" && "line-through")}>{f.name}</span>
       )}
-      {f.op !== "replace" && <span>{verb}</span>}
+      {f.op === "refresh" && <RotateCw className="size-3" aria-hidden />}
+      {(f.op === "exExtend" || f.op === "extend") && <Plus className="size-3" strokeWidth={2.5} aria-hidden />}
+      {f.op === "fail" && <Ban className="size-3" aria-hidden />}
     </span>
   );
+}
+
+/** 引擎的略過 / 延後原因 (skipView): 拍招倒數 = 拍招圖 (+ 沙漏 = 等歸零再放) + 數字; 其他 = 短名詞 */
+function SkipMark({ s, wait = false }: { s: string; wait?: boolean }) {
+  const v = skipView(s);
+  const tone = wait ? "text-amber-800 dark:text-amber-300" : "text-destructive dark:text-red-400";
+  if ("sync" in v)
+    return (
+      <span title={v.title} aria-label={v.title} className={cn("inline-flex items-center gap-0.5 font-medium tabular-nums", tone)}>
+        <SyncMark className="size-3.5" />
+        {v.wait && <Hourglass className="size-3" aria-hidden />}
+        {v.sync}
+      </span>
+    );
+  return <span title={v.title} className={cn("font-medium", tone)}>{v.text}</span>;
 }
 
 /** 這一招的要害機率 (0..1); 沒有傷害 / 一定要害 / 不會要害 = null (那就不是隨機) */
@@ -1097,19 +1124,19 @@ function moveTexts(cmd: Cmd, r: Row | null, pair: EnginePair | undefined, ally?:
             {ally.face}
           </span>
         )}
-        {bad && <span className="font-medium text-destructive dark:text-red-400">{bad}</span>}
+        {bad && <SkipMark s={bad} />}
         {lateLand && (
           <span className="inline-flex opacity-60">
-            <StatusBadge it={{ ...FORCE_ITEM, name: "時間到之後才打中" }} size={13} plain />
+            <StatusBadge it={{ ...FORCE_ITEM, name: "時間到後命中" }} size={13} plain />
           </span>
         )}
         {zero && (
-          <span className="inline-flex min-w-0 items-center gap-0.5 font-medium text-destructive dark:text-red-400" title={`傷害 0: ${zeroWhy ?? "這一招在這一關打不出傷害"}`}>
+          <span className="inline-flex min-w-0 items-center gap-0.5 font-medium text-destructive dark:text-red-400" title={zeroWhy ? `傷害 0：${zeroWhy}` : "傷害 0"} aria-label="傷害 0">
             <Ban className="size-3 shrink-0" aria-hidden />
-            <span className="truncate">{zeroWhy ?? "打不出傷害"}</span>
+            {zeroWhy && <span className="truncate">{zeroWhy}</span>}
           </span>
         )}
-        {r?.defer && <span className="text-amber-800 dark:text-amber-300">{r.defer}</span>}
+        {r?.defer && <SkipMark s={r.defer} wait />}
         {fx.map((f, k) => (
           <FxMark key={`fx${k}`} f={f} />
         ))}
@@ -1219,7 +1246,7 @@ function MoveLine({
         ) : null}
       </span>
       <Dmg r={r} sync={!!cmd.sync} max={maxDmg} pending={pending && power > 0} vd={cmd.vd} />
-      {onRemove && <RowX title="刪掉這一招" onClick={onRemove} />}
+      {onRemove && <RowX title="刪除" onClick={onRemove} />}
     </div>
   );
 }
@@ -1243,13 +1270,13 @@ function effectToggles({
     const engOn = isPinned(userSpans, c.effect) ? hit != null && (windowsOf.get(c.id) ?? []).some((w) => w.from <= hit && hit <= w.to) : covers(engineSpans, c, i);
     if (on) {
       if (engOn) {
-        if (all) chips.push({ c, state: "on", title: "有吃到" });
-      } else chips.push({ c, state: "manual", title: "改成有吃到" });
-    } else if (engOn) chips.push({ c, state: "off", title: "改成沒吃到" });
+        if (all) chips.push({ c, state: "on", title: "生效" });
+      } else chips.push({ c, state: "manual", title: "設為生效" });
+    } else if (engOn) chips.push({ c, state: "off", title: "設為不生效" });
     else if (hit != null && !onEffects.has(c.effect)) {
       // 差一點 (前後 3 秒內): 灰的圖, 點了 = 當作有吃到 —— 不寫「晚一點才開始 / 剛結束」(使用者: 通通拿掉), 原因在 title
       const near = nearMiss(windowsOf.get(c.id), hit);
-      if (near) chips.push({ c, state: "near", title: near.late ? "還沒開始" : "剛結束" });
+      if (near) chips.push({ c, state: "near", title: near.late ? "未開始" : "已結束" });
     }
   }
   return chips.map(({ c, state, title }) => (
@@ -1318,7 +1345,7 @@ function FoeGroup({ items, limit, pos, edits, fresh, hold, onRelease, children }
         <span className="text-right text-[11px] tabular-nums text-(--ax-faint)">{clockS(limit, items[0]!.t)}</span>
         <FoeTick />
         <span className="flex min-w-0 items-center gap-2">
-          <span className="shrink-0 tabular-nums text-(--ax-sub)">對手 {items.length} 動</span>
+          <span className="shrink-0 tabular-nums text-(--ax-sub)" aria-label={`敵方 ${items.length} 次行動`}>×{items.length}</span>
           <span className="flex min-w-0 items-center gap-1.5 overflow-hidden whitespace-nowrap text-(--ax-foe)">
             {items.map((x) => (
               <span key={x.key} className="inline-flex shrink-0 items-center gap-0.5">
@@ -1402,9 +1429,8 @@ function FoeLine({
           >
             {label && <span className="shrink-0 text-(--ax-sub)">{label}</span>}
             {it.skipped ? (
-              <span className="inline-flex shrink-0 items-center gap-1 text-(--ax-sub)" title={`${it.skipped}沒動`}>
-                <Named name={it.skipped} />
-                沒動
+              <span className="inline-flex shrink-0 items-center text-(--ax-sub)" title={`${it.skipped}：無法行動`}>
+                <Named name={it.skipped} title={`${it.skipped}：無法行動`} />
               </span>
             ) : (
               <>
@@ -1412,7 +1438,14 @@ function FoeLine({
                 <span className={cn("truncate text-(--ax-foe)", it.sync ? "font-semibold" : "font-medium")}>{what}</span>
               </>
             )}
-            {editsMove(edited) && <span className="shrink-0 text-[10px] font-medium text-foreground">{e?.edited ? "已改" : "沒生效"}</span>}
+            {editsMove(edited) &&
+              (e?.edited ? (
+                <span className="size-1.5 shrink-0 rounded-full bg-amber-500" title="已變更" aria-label="已變更" />
+              ) : (
+                <span className="shrink-0 text-amber-600 dark:text-amber-400" title="變更無效" aria-label="變更無效">
+                  <Ban className="size-3" aria-hidden />
+                </span>
+              ))}
             {it.pinned && <span className="size-1.5 shrink-0 rounded-full bg-amber-500" aria-label="移過" />}
           </button>
           {toggles.length > 0 && <span className="flex shrink-0 items-center gap-2">{toggles}</span>}
@@ -1421,7 +1454,7 @@ function FoeLine({
         <button type="button" disabled={!canOpen} onClick={flip} tabIndex={-1} aria-hidden data-drag-ok className={cn("grid w-4 place-items-center", !canOpen && "cursor-default")}>
           {canOpen && <ChevronDown className={cn("size-3.5 text-(--ax-faint) transition-transform duration-200 ease-(--ax-ease) group-hover/foe:text-foreground", open && "rotate-180")} />}
         </button>
-        {onRemove && <RowX title="拿掉這一動" onClick={onRemove} />}
+        {onRemove && <RowX title="刪除" onClick={onRemove} />}
       </div>
       {open && canEdit && e && av && (
         <div className="flex animate-fade-in flex-wrap gap-1 px-2 pb-2 pl-[5rem] max-lg:pl-[4.5rem]">
@@ -1430,11 +1463,11 @@ function FoeLine({
               {nameOf(id)}
             </button>
           ))}
-          {av.para && !it.chances?.some((c) => c.what === "para") && <button type="button" title="麻痺沒動" className={chip(e.skipped === "麻痺")} onClick={() => pick({ foe: e.foe, n: e.n, skip: "para" })}><Named name="麻痺" size={16} />沒動</button>}
-          {av.flinch && <button type="button" title="畏縮沒動" className={chip(e.skipped === "畏縮")} onClick={() => pick({ foe: e.foe, n: e.n, skip: "flinch" })}><Named name="畏縮" size={16} />沒動</button>}
+          {av.para && !it.chances?.some((c) => c.what === "para") && <button type="button" title="麻痺：無法行動" aria-label="麻痺：無法行動" className={chip(e.skipped === "麻痺")} onClick={() => pick({ foe: e.foe, n: e.n, skip: "para" })}><Named name="麻痺" size={16} title="麻痺：無法行動" /></button>}
+          {av.flinch && <button type="button" title="畏縮：無法行動" aria-label="畏縮：無法行動" className={chip(e.skipped === "畏縮")} onClick={() => pick({ foe: e.foe, n: e.n, skip: "flinch" })}><Named name="畏縮" size={16} title="畏縮：無法行動" /></button>}
           {edited && (
-            <button type="button" onClick={() => pick({ foe: e.foe, n: e.n, clear: true })} className={cn(chip(false), "bg-transparent text-(--ax-sub)")}>
-              <RotateCcw className="size-3" />照 AI
+            <button type="button" title="還原" onClick={() => pick({ foe: e.foe, n: e.n, clear: true })} className={cn(chip(false), "bg-transparent text-(--ax-sub)")}>
+              <RotateCcw className="size-3" />AI
             </button>
           )}
         </div>
@@ -1442,8 +1475,9 @@ function FoeLine({
       {/* 影片軸移過的那一動: 改回照影片 (往上 / 往下 12/14 改成在列表上拖曳) */}
       {open && onReset && (
         <div className="flex min-h-9 animate-fade-in items-center px-2 pb-1 text-xs text-(--ax-sub)">
-          <button type="button" onClick={onReset} className={cn(chip(false), "ml-[4.5rem] bg-transparent text-(--ax-sub) lg:ml-[5rem]")}>
-            <RotateCcw className="size-3" />照影片
+          <button type="button" title="還原為影片" aria-label="還原為影片" onClick={onReset} className={cn(chip(false), "ml-[4.5rem] bg-transparent text-(--ax-sub) lg:ml-[5rem]")}>
+            <RotateCcw className="size-3" />
+            <Clapperboard className="size-3.5" />
           </button>
         </div>
       )}
@@ -1584,7 +1618,7 @@ function RowDetail({
           </Section>
         )}
         {editable && offKeys.length > 0 && (
-          <Section label="已關">
+          <Section label="停用">
             {offKeys.map((k) => (
               <button key={k} type="button" onClick={() => onDoc((d) => ({ ...d, spans: resetEffect(d.spans, k) }))} className={cn(chip(false), "text-(--ax-sub)")}>
                 <RotateCcw className="size-3" />

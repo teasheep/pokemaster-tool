@@ -21,7 +21,9 @@ describe("匯出圖卡: 不確定的東西 = 遊戲的圖 + 機率, 不寫字", 
   });
   it("有威力的招打中還是 0 = 🚫 + 擋掉它的那一輪規則 (排軸頁的 zeroRules, 同一支)", () => {
     expect(src).toMatch(/import \{ zeroRules \} from "\.\/axis-list"/);
-    expect(src).toMatch(/zeroWhy \?\? "打不出傷害"/);
+    // 找不到那一條規則 = 只有 🚫 (12/15 使用者:「打不出傷害 沒開成 這種 都換掉 我寧願你只用 icon」)
+    expect(src).toMatch(/zeroWhy \? \[\{ glyph: "ban", color: C\.bad \}, \{ text: zeroWhy/);
+    expect(src).not.toMatch(/打不出傷害"/);
   });
 });
 
@@ -43,8 +45,8 @@ describe("匯出圖卡: 跟排軸頁第三輪同一套", () => {
     expect(src).toMatch(/typeGearIcon\(t, slot\)/);
     expect(src).not.toMatch(/type: t \? typeIconUrl\(t\)/);
   });
-  it("連續的敵方行動收成「對手 N 動」一條 (「為什麼敵人那麼多動」)", () => {
-    expect(src).toMatch(/`對手 \$\{g\.items\.length\} 動`/);
+  it("連續的敵方行動收成一條「×N」(「為什麼敵人那麼多動」; 12/15 起不寫「對手 N 動」)", () => {
+    expect(src).toMatch(/`×\$\{g\.items\.length\}`/);
     expect(src).toMatch(/kind: "foes"/);
   });
 });

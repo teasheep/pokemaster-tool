@@ -67,36 +67,45 @@ export function paraHint(r: Pick<Row, "para" | "paraP" | "paraBy"> | null | unde
   const pct = Math.min(99, Math.max(1, Math.round(p * 100)));
   const by = r.paraBy;
   return {
-    label: p >= 1 ? "麻痺中" : `可能麻痺 ${pct}%`,
+    label: p >= 1 ? "麻痺中" : `麻痺 ${pct}%`,
     p,
     ...(by ? { foe: by.foe, move: by.move, tMs: Number.isFinite(by.t) ? by.t * 1000 : undefined } : {}),
   };
 }
 
-/** 這一招讓天氣 / 場地 / 領域 / 鬥陣怎麼了 (不寫秒數; name 本來就帶「EX」) */
+/** 這一招讓天氣 / 場地 / 領域 / 鬥陣怎麼了 —— 只放 title (畫面上是 圖 + 記號: ↻ 重置 / + 延長 / → 換成 / 🚫 無效, FxMark);
+ *  用詞照遊戲的短名詞, 不寫口語 (2026-12-15 使用者:「太白話了 很掉價 … 打不出傷害 沒開成 這種 都換掉 我寧願你只用 icon」) */
 export function fxText(f: RowFx): string {
   switch (f.op) {
-    case "open": return `開 ${f.name}`;
-    case "refresh": return `${f.name} 重新計時`;
-    case "keep": return `${f.name} 沒重算`;
+    case "open": return f.name;
+    case "refresh": return `${f.name}：重置`;
+    case "keep": return `${f.name}：維持`;
     case "exExtend":
-    case "extend": return `${f.name} 延長`;
-    case "replace": return `換成 ${f.name}`;
-    case "fail": return `${f.name} 沒開成`;
+    case "extend": return `${f.name}：延長`;
+    case "replace": return f.from ? `${f.from} → ${f.name}` : `→ ${f.name}`;
+    case "fail": return `${f.name}：無效`;
     default: return f.name;
   }
 }
 
-/** 滑過去看得到的那一句 (為什麼) */
+/** 無效的原因 (title 第二行); 其他不寫說明 */
 export function fxWhy(f: RowFx): string {
-  switch (f.op) {
-    case "open": return "原本沒有, 開了";
-    case "refresh": return "同一種再開一次: 重新計時";
-    case "keep": return "同一種再開一次, 但原本的剩得比較久: 沒變";
-    case "exExtend": return "EX 期間補上同一種的一般版: EX 延長";
-    case "extend": return "6★EX 首次拍招: 延長剩下的時間";
-    case "replace": return f.from ? `原本是 ${f.from}` : "換掉原本的";
-    case "fail": return f.why === "ex" ? "EX 期間放別種的一般版: 開不了" : f.why === "locked" ? "這時候禁止變更" : "沒開成";
-    default: return "";
+  if (f.op !== "fail") return "";
+  return f.why === "ex" ? "EX 期間無法變更" : f.why === "locked" ? "無法變更" : "";
+}
+
+/** 引擎寫在 rows[i].skip / defer 的原因 → 畫面上的寫法: 拍招倒數 = 拍招圖 + 數字 (wait = 等歸零再放, 多一個沙漏); 其他換成短名詞
+ *  (引擎的字是給人讀的句子「同步倒數還剩 3, 歸零再放」—— 12/15 使用者嫌太白話; 引擎不改, 這裡翻) */
+export type SkipView = ({ sync: number; wait: boolean } | { text: string }) & { title: string };
+const SKIP_TEXT: Record<string, string> = {
+  沒有次數: "次數 0", 這一組的極巨化一場只能一次: "極巨化已使用", 消耗超過量表上限: "超過計量槽上限", 沒打中: "未命中", 沒有出手: "未出手",
+};
+export function skipView(s: string): SkipView {
+  const m = /^同步倒數還剩 (\d+)/.exec(s);
+  if (m) {
+    const wait = /歸零再放/.test(s);
+    return { sync: Number(m[1]), wait, title: `拍招倒數 ${m[1]}${wait ? "：歸零後施放" : ""}` };
   }
+  const t = SKIP_TEXT[s] ?? s;
+  return { text: t, title: t };
 }

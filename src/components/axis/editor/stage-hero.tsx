@@ -142,14 +142,14 @@ export function StageHero({
                 ) : null}
                 {g && (
                   <span>
-                    <span className={g.cleared ? "font-medium text-[oklch(0.5_0.12_155)] dark:text-[oklch(0.78_0.13_155)]" : "font-medium text-(--ax-foe)"}>{g.cleared ? "打倒" : "沒打倒"}</span>
+                    <span className={g.cleared ? "font-medium text-[oklch(0.5_0.12_155)] dark:text-[oklch(0.78_0.13_155)]" : "font-medium text-(--ax-foe)"}>{g.cleared ? "打倒" : "未打倒"}</span>
                     {g.points != null && <span className="ml-1 font-semibold text-foreground">{g.points.toLocaleString("en-US")} 分</span>}
                   </span>
                 )}
               </div>
             </div>
           ) : (
-            <span className="text-xs text-(--ax-sub)">{doc.team.length ? "還沒有出招" : "先挑拍組"}</span>
+            <span className="text-xs text-(--ax-sub)">{doc.team.length ? "尚無出招" : "選擇拍組"}</span>
           )}
         </div>
         {action && <div className="-mr-1.5 shrink-0">{action}</div>}

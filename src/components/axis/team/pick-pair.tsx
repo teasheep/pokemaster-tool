@@ -183,8 +183,8 @@ function Picker({
                     onRemove(k);
                     setActive(Math.min(k, team.length - 1));
                   }}
-                  title="拿掉這一對"
-                  aria-label="拿掉這一對"
+                  title="移除"
+                  aria-label="移除"
                   className="absolute -right-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-foreground text-background shadow-sm transition-transform duration-150 hover:scale-110 pointer-coarse:size-7"
                 >
                   <X className="size-3" />

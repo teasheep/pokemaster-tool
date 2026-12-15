@@ -54,8 +54,7 @@ describe("畫面", () => {
   });
   it("沒有往前 / 往後 / 垃圾桶; 每一列右邊固定一個 × (第 5 欄, 可以改才有寬度)", () => {
     expect(list).not.toMatch(/<ArrowUp|<ArrowDown|<Trash2/);
-    expect(list).toContain('{onRemove && <RowX title="刪掉這一招" onClick={onRemove} />}');
-    expect(list).toContain('{onRemove && <RowX title="拿掉這一動" onClick={onRemove} />}');
+    expect(list.split('{onRemove && <RowX title="刪除" onClick={onRemove} />}').length - 1).toBe(2);
     expect(list).toContain("_auto_var(--ax-xcol,0px)]");
     expect(list).toContain('editable && "[--ax-xcol:1.25rem]"');
   });

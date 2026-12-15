@@ -25,7 +25,7 @@ import { idOfType, typeOfId } from "./team-state";
 
 export type { GearPairInfo };
 
-const EFFECT_ZH: Record<PieceEffect, string> = { full: "生效", half: "白值一半", off: "不生效", none: "沒穿" };
+const EFFECT_ZH: Record<PieceEffect, string> = { full: "生效", half: "白值 ½", off: "不生效", none: "未裝備" };
 
 /** 這一件的圖: 一般 = 遊戲裡那個屬性的那一件 (每個屬性的圖都不一樣, 不加角落圖示); 技能 = 技能裝備的圖 + 下面詞條數的點; 沒穿 = 虛線框 */
 export function PieceArt({ slot, piece, size = "md", className }: { slot: GearSlot; piece: GearPiece | null; size?: "sm" | "md"; className?: string }) {
@@ -48,7 +48,7 @@ export function PieceArt({ slot, piece, size = "md", className }: { slot: GearSl
 
 /** 一句話講這一件 (滑過去的 title) */
 function pieceText(slot: GearSlot, p: GearPiece | null): string {
-  if (!p) return `${GEAR_SLOT_ZH[slot]}: 沒穿`;
+  if (!p) return `${GEAR_SLOT_ZH[slot]}: 未裝備`;
   if (p.kind === "type") {
     const t = typeOfId(p.type);
     return `${GEAR_SLOT_ZH[slot]}: ${t ? TYPE_LABELS[t] : ""} ★3`;
@@ -322,7 +322,7 @@ function PieceRow({ slot, piece, pairs, themesReady, editable, onKind, onPiece, 
       <div className="min-w-0 space-y-2.5">
         <div className="flex items-center gap-2">
           <div role="radiogroup" aria-label={`${GEAR_SLOT_ZH[slot]}的種類`} className={cn(segTrack, "w-full max-w-[15rem]")}>
-            {([["type", "一般"], ["skill", "技能"], ["none", "不穿"]] as const).map(([k, label]) => (
+            {([["type", "一般"], ["skill", "技能"], ["none", "無"]] as const).map(([k, label]) => (
               <button key={k} type="button" role="radio" aria-checked={kind === k} disabled={!editable} onClick={() => onKind(k)} className={segItem(kind === k)}>
                 {label}
               </button>

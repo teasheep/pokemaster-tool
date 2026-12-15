@@ -124,11 +124,11 @@ export function chanceSource(c: Chance): string | null {
 /** 發生 / 沒發生 各叫什麼 (title 用) */
 export function chanceWords(c: Chance): [on: string, off: string] {
   switch (c.what) {
-    case "hit": return ["命中", "沒打中"];
-    case "crit": return ["要害", "不要害"];
-    case "para": return ["麻痺不能動", "照常出招"];
-    case "confuse": return ["混亂自傷", "沒自傷"];
-    default: return ["發生", "沒發生"];
+    case "hit": return ["命中", "未命中"];
+    case "crit": return ["要害", "非要害"];
+    case "para": return ["麻痺：無法行動", "正常行動"];
+    case "confuse": return ["混亂自傷", "未自傷"];
+    default: return ["發生", "未發生"];
   }
 }
 

@@ -164,7 +164,7 @@ function LevelPanel({ rec, editable, onPair, state }: PairSettingsProps & { stat
           {rec.hasExRole ? (
             <Field label="EX 體系">
               <button type="button" disabled={!editable || state.currentRarity < 6} aria-pressed={state.exRoleEnabled}
-                title={state.currentRarity < 6 ? "要 6★EX 才能解鎖" : undefined}
+                title={state.currentRarity < 6 ? "需 6★EX" : undefined}
                 onClick={() => setState({ exRoleEnabled: !state.exRoleEnabled })}
                 className={cn(
                   "flex h-9 w-full items-center gap-2 rounded-md px-3 text-sm transition-all active:scale-[0.99] pointer-coarse:min-h-11 disabled:cursor-default disabled:opacity-50",

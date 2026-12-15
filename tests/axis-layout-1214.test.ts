@@ -125,7 +125,7 @@ describe("HP 條的數字在正中間 / 對手 HP 在頭上 / 一隻也只佔 1/
     expect(live).toContain('f === 2 ? "lg:col-start-1" : f === 0 ? "lg:col-start-2" : "lg:col-start-3"');
   });
   it("給誰 = 三對的卡面, 不是名字", () => {
-    const give = list.slice(list.indexOf('<Section label="給">'), list.indexOf('<Section label="已關">'));
+    const give = list.slice(list.indexOf('<Section label="給">'), list.indexOf('<Section label="停用">'));
     expect(give).toContain("{faces[k]}");
     expect(give).not.toMatch(/>\s*\{t\}\s*</);
   });
