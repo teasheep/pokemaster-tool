@@ -1009,11 +1009,13 @@ function drawTeam(ctx: CanvasRenderingContext2D, m: Model, img: Img, y0: number)
   label(ctx, "隊伍", y);
   y += 14;
   // 12/15 使用者:「拍組 + 石盤 一左一右 然後直向的放 三個拍組」「石盤70 那個 icon 就不用了 或者你要寫 69/70 這樣子才有意義」
+  //   「左邊空間這麼大的話 把大一點多一點的空間分給石盤」: 左 = 卡 + 下面名字 / 潛能 (LW 寬), 右 = 剩下的寬全部給石盤
   const ART = 76;
-  const GRID_W = 124;
-  const GRID_H = 100;
-  const tx = BX + ART + 12;
-  const tw = BX + BW - GRID_W - 14 - tx;
+  const LW = 150;
+  const GRID_W = BW - LW - 18;
+  const GRID_H = 180;
+  const tx = BX;
+  const tw = LW;
   const NAME_F = font(13.5, 700);
   const POT_F = font(11.5, 500);
   const POT_ICON = 15;
@@ -1021,31 +1023,31 @@ function drawTeam(ctx: CanvasRenderingContext2D, m: Model, img: Img, y0: number)
     const top = y;
     drawPairCard(ctx, img, p, BX, top, ART);
     // 名字寫完整 (「名稱要寫完整」) + 潛能寫完整 (「潛能要寫完整」): 放不下就換行
-    let yy = top + 10;
+    let yy = top + ART + 14;
     for (const ln of wrapF(ctx, p.short, tw, NAME_F)) {
       text(ctx, ln, tx, yy, NAME_F, C.text);
       yy += 18;
     }
     if (p.pot) {
-      yy += 3;
+      yy += 2;
       wrapF(ctx, p.pot.name, tw - POT_ICON - 4, POT_F).forEach((ln, li) => {
         if (!li) drawImg(ctx, img, p.pot!.icon, tx, yy - POT_ICON / 2, POT_ICON, POT_ICON);
         text(ctx, ln, tx + POT_ICON + 4, yy + 0.5, POT_F, C.sub);
         yy += 16;
       });
     }
-    // 右邊: 小石盤 + 能量 用了 / 上限
+    // 右邊: 小石盤 (盡量大) + 能量 用了 / 上限
     const mg = m.grids[k];
     let gh = 0;
     if (mg) {
       gh = drawMiniGrid(ctx, mg, BX + BW - GRID_W / 2, top, GRID_W, GRID_H);
       // 能量 用了 / 上限 (石盤 modal 同一行); 學院拍組整盤 0 能量 (花寶珠), 不寫
       if (!mg.academy) {
-        text(ctx, `能量 ${mg.used}/${mg.cap}`, BX + BW - GRID_W / 2, top + gh + 10, font(11, 600), mg.used > mg.cap ? C.warn : C.sub, "center");
-        gh += 18;
+        text(ctx, `能量 ${mg.used}/${mg.cap}`, BX + BW - GRID_W / 2, top + gh + 12, font(12, 600), mg.used > mg.cap ? C.warn : C.sub, "center");
+        gh += 22;
       }
     }
-    y = Math.max(top + ART, yy - 6, top + gh) + 16;
+    y = Math.max(yy - 6, top + gh) + 18;
     if (k < ps.length - 1) colLine(ctx, y - 8);
   });
   return y;
