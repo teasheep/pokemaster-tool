@@ -16,6 +16,15 @@ export function modeOf(dcId: string): AxisMode {
   return "strong";
 }
 
+/** 潛能 id 一律存數字: 字串的 ("13016403") 引擎照算, 但排軸頁與圖卡用數字查名字 → 查不到就整個不畫 (12/15 使用者:「潛能不見了」, 那幾份是腳本存成字串的);
+ *  null = 不裝潛能, 讀不懂的 = 照預設 (拿掉這一鍵) */
+function potentialOf(v: unknown): { potential?: number | null } {
+  if (v === null) return { potential: null };
+  if (v === undefined || (typeof v === "string" && !v.trim())) return {};
+  const n = Number(v);
+  return Number.isInteger(n) && n > 0 ? { potential: n } : {};
+}
+
 /** 一對拍組。state / potential / grid 是 null 或沒給 = 用引擎的預設 (使用者沒改過);
  *  potential: undefined = 預設, null = 不裝潛能 (一對只有一個潛能 —— 遊戲規則, poma-sim MECHANICS.md)
  *  gear: 舊的軸才有 (每一對各自一套, 遊戲裡做不到) —— normalizeDoc 讀進來就轉成整隊的 gearSet, 不再寫回 */
@@ -123,7 +132,7 @@ export function normalizeDoc(x: unknown): AxisDoc | null {
   // 裝備: 新的 gearSet 優先; 沒有就從舊的 (每一對各自一套 / 整隊字串) 轉; 都沒有 = 預設
   const gearSet = d.gearSet !== undefined ? normalizeGearSet(d.gearSet) : legacyGearSet(team.map((p) => p.gear), teamGear);
   return {
-    v: 1, dcId: d.dcId, stage: d.stage!, team: team.map((p) => ({ id: String(p.id), state: p.state ?? null, ...(p.potential !== undefined ? { potential: p.potential } : {}), grid: Array.isArray(p.grid) ? p.grid.map(String) : null })),
+    v: 1, dcId: d.dcId, stage: d.stage!, team: team.map((p) => ({ id: String(p.id), state: p.state ?? null, ...potentialOf(p.potential), grid: Array.isArray(p.grid) ? p.grid.map(String) : null })),
     orders: Array.isArray(d.orders) && d.orders.length === team.length ? d.orders.map(Number) : [], ...(gearSet ? { gearSet } : {}), script, spans,
     ...(d.carry !== undefined ? { carry: d.carry } : {}), ...(d.cheer ? { cheer: true } : {}),
     ...(Array.isArray(d.enemy) && d.enemy.length ? { enemy: d.enemy.filter((e): e is EnemyCmd => !!e && Number.isFinite(e.t) && Number.isInteger(e.foe)).slice(0, 300).map(cleanEnemy) } : {}),

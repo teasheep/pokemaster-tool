@@ -186,6 +186,13 @@ export type StageText = {
 
 export const MODE_LABEL: Record<AxisMode, string> = { gvg: "道館戰", dc: "傷害挑戰", strong: "激鬥訓練", custom: "自訂關卡" };
 
+/** 關卡清單 + 引擎清單以外另外知道的期別 (影片軸那份檔自己帶的 dcs: 關卡清單已經拿掉的舊一期每週傷害挑戰; 首頁 load-home 同一份) */
+export function withExtraDcs(sf: EngineStages | null, extra: EngineStages["dcs"]): EngineStages | null {
+  const add = extra.filter((d) => d && Array.isArray(d.stages) && !sf?.dcs.some((x) => x.id === d.id));
+  if (!add.length) return sf;
+  return sf ? { ...sf, dcs: [...sf.dcs, ...add] } : { dcs: add };
+}
+
 /**
  * 一份軸的關卡字。引擎的清單沒有這一期 (太舊被拿掉 / 引擎沒開) 時退回只寫種類, 不要整張卡壞掉
  * @param extraDcs 引擎清單以外、另外知道的期別 (影片軸那份檔自己帶的)

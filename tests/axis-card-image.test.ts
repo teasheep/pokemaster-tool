@@ -47,8 +47,11 @@ describe("匯出圖卡: 跟排軸頁第三輪同一套", () => {
     expect(src).toMatch(/typeGearIcon\(t, slot\)/);
     expect(src).not.toMatch(/type: t \? typeIconUrl\(t\)/);
   });
-  it("敵方的行動不畫 (12/15 使用者:「圖卡重點還是簡明扼要 不重要的資訊就不要放」)", () => {
-    expect(src).not.toMatch(/function drawFoeLine|function drawFoeGroup|kind: "foes"/);
+  it("敵方的行動畫回來 (12/15 使用者:「對手出招直接不見了? 那個還是蠻重要的」): 我方兩招之間連續的幾動一列, 淺磚紅底, 每一動 = 那一隻的寶可夢 + 招式名", () => {
+    expect(src).toMatch(/function drawFoeRun\(/);
+    expect(src).toMatch(/result\.enemyRows\.filter\(\(e\) => !e\.removed\)/);
+    expect(src).toMatch(/kind: "foes"/);
+    expect(src).toMatch(/ctx\.fillStyle = C\.foeWash/);
   });
 });
 
@@ -89,7 +92,8 @@ describe("匯出圖卡: 一招一行 = 時間 / 招式 / BC / 打誰 / 傷害", 
   it("BC = 按下去那一刻的拍招倒數 (引擎的 avail.cd); 欄名一行", () => {
     expect(src).toMatch(/bc: r\?\.avail\?\.cd \?\? null/);
     expect(src).toMatch(/text\(ctx, "BC", bcC/);
-    expect(src).toMatch(/const ROW_H = 26;/);
+    // 12/15 使用者:「右邊有點太擠 … 間距大一點」: 一列 26 → 36
+    expect(src).toMatch(/const ROW_H = 36;/);
   });
   it("沒有影片 / 網址 / 作者 / 備註: 網址只進 QR code (詳細版, 「都有QRcode了 備註就不要寫」), 右下角「@教練休息室」", () => {
     expect(src).toMatch(/encodeQr\(`\$\{SITE_URL\}\/axes\/\$\{input\.axisId\}`/);
@@ -103,8 +107,8 @@ describe("匯出圖卡: 一招一行 = 時間 / 招式 / BC / 打誰 / 傷害", 
     expect(src).not.toMatch(/function drawHex|HEX_POINTS/);
   });
   it("名字寫完整 (「名稱要寫完整 潛能要寫完整」): 招式名 / 拍組名 / 潛能 / 標題放不下就換行, 不截斷", () => {
-    expect(src).toMatch(/wrapF\(ctx, name, nameR - nx, nf\)/);
-    expect(src).toMatch(/wrapF\(ctx, p\.short, colW/);
+    expect(src).toMatch(/wrapF\(ctx, name, room, nf\)/);
+    expect(src).toMatch(/wrapF\(ctx, p\.short, tw, NAME_F\)/);
     expect(src).toMatch(/wrapF\(ctx, p\.pot\.name, /);
     expect(src).toMatch(/wrapF\(ctx, title, tw/);
     expect(src).not.toMatch(/fit\(ctx, (name|p\.short|p\.pot\.name|title),/);
@@ -142,28 +146,44 @@ describe("匯出圖卡: 練度疊在卡面上 = 排軸頁的 PairCard (卡牆的
   it("卡旁邊不再排寶數 chip / 「Lv200」字; 隊伍畫的是 drawPairCard; 虛線拿掉了 (12/14 「拍組選了以後虛線就可以拿掉」)", () => {
     expect(src).not.toMatch(/drawGrade|GRADE_SWATCH|GRADE_LABELS/);
     expect(src).not.toMatch(/`Lv\$\{/);
-    const team = src.slice(src.indexOf("function drawTeam("), src.indexOf("function balanced("));
+    const team = src.slice(src.indexOf("function drawTeam("), src.indexOf("function drawGear("));
     expect(team).toMatch(/drawPairCard\(ctx, img, p, /);
     expect(src).not.toMatch(/dflt/);
   });
   it("出招那一列的卡面是小的 (排軸頁 MoveLine 的 size-6: 只認人, 不疊練度)", () => {
-    expect(src).toMatch(/const FACE = 20;/);
+    expect(src).toMatch(/const FACE = 24;/);
     expect(src).toMatch(/drawPairFace\(ctx, img, pv\?\.card \?\? null, faceX, cy, FACE, null\)/);
   });
 });
 
-describe("接近方形 (12/15 使用者:「看能不能弄成方形一點 現在還是太長不易閱讀」)", () => {
-  it("兩欄: 一欄 = 原本手機那一張的寬; 左 = 隊伍 · 裝備 · 開場 · QR, 右 = 出招 (「出招固定在右邊 資訊固定在左邊」)", () => {
-    expect(src).toMatch(/const CW = 2 \* COL \+ GAP;/);
+describe("兩欄 (12/15 使用者:「出招固定在右邊 資訊固定在左邊」「我也沒有一定要正方形 該容易閱讀的地方 還是幫我容易閱讀一點」)", () => {
+  it("左 = 隊伍 · 裝備 · 開場 · QR, 右 = 出招 (右邊比左邊寬)", () => {
+    expect(src).toMatch(/const CW = LCOL \+ GAP \+ RCOL;/);
+    const n = (k: string) => Number(src.match(new RegExp(`const ${k} = (\\d+);`))?.[1]);
+    expect(n("RCOL")).toBeGreaterThan(n("LCOL"));
     expect(src).toMatch(/const yl = inCol\(LEFT, /);
     expect(src).toMatch(/parts\.push\(\(y\) => drawTeam\(ctx, m, img, y\)\)/);
     expect(src).toMatch(/parts\.push\(\(y\) => drawQr\(ctx, m, y\)\)/);
     expect(src).toMatch(/const yr = inCol\(RIGHT, \(\) => drawMoves\(ctx, m, img, bodyTop\)\)/);
   });
-  it("左上角關卡的圖一定有東西: 頭目立繪 → 對手的訓練家 → 對手的寶可夢 → 大的弱點屬性 → 名字第一個字", () => {
-    expect(src).toMatch(/function artOf\(hero: StageHeroData\)/);
-    expect(src).toMatch(/artOf\(hero\)\.find\(\(u\) => img\.has\(u\)\)/);
-    expect(src).toMatch(/if \(!artSrc && !ty\)/);
+  it("左上角 = 主要的對手 (訓練家 + 右下角牠的寶可夢); 都沒有 = 大的弱點屬性, 不寫名字第一個字 (「一個傷字 很醜欸」)", () => {
+    expect(src).toMatch(/const trainer = trainerArts\(hero\)\.find\(\(u\) => img\.has\(u\)\)/);
+    expect(src).toMatch(/const mon = monArts\(hero\)\.find\(\(u\) => img\.has\(u\)\)/);
+    expect(src).toMatch(/hero\.weakId \?\? m\.input\.info\?\.weak/);
+    expect(src).not.toMatch(/hero\.boss\.replace\(\/\^VS\\s\*\/, ""\)\]\[0\]/);
+  });
+  it("隊伍: 三對直的排, 卡 + 名字 / 潛能在左, 小石盤 + 能量「用了/上限」在右 (「石盤70 那個 icon 就不用了 或者你要寫 69/70」)", () => {
+    const team = src.slice(src.indexOf("function drawTeam("), src.indexOf("function drawGear("));
+    expect(team).toMatch(/drawMiniGrid\(ctx, mg, BX \+ BW - GRID_W \/ 2/);
+    expect(team).toMatch(/能量 \$\{mg\.used\}\/\$\{mg\.cap\}/);
+    expect(team).toMatch(/!mg\.academy/);
+    expect(src).not.toMatch(/grid_\$\{60/);
+  });
+  it("字太長先縮字, 不截斷 (12/15 使用者:「字太長的招式可以考慮縮小字體 但不要裁切掉文字內容」): 招式名縮到 NAME_MIN 才換行; 裝備名 / VS 誰 / 傷害 / 開場對手名一樣", () => {
+    expect(src).toMatch(/function fitSize\(/);
+    expect(src).toMatch(/const alone = fitSize\(ctx, name, room, NAME_F, wt\)/);
+    expect(src).toMatch(/const NAME_MIN = 11;/);
+    expect(src).not.toMatch(/fit\(ctx, (g\.head|hero\.boss|fo\.name|wanRange)/);
   });
   it("裝備的詞條照條件併成一條 (「麻痺+招式20% 這樣就好 不用5*2 4*3」): 不寫 ×N", () => {
     expect(src).toMatch(/function skillLabel\(/);
