@@ -17,19 +17,9 @@ import { X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { addedOf, cellLabel, fixGrid, gridProblems, hexPos, litOf, toggleCell, usedEnergy, type GridCell, type GridKind } from "./grid-state";
+import { addedOf, cellLabel, fixGrid, GRID_KIND, gridProblems, hexPos, litOf, toggleCell, usedEnergy, type GridCell } from "./grid-state";
 
-/** 遊戲裡格子的顏色 (能力藍 / 招式綠 / 拍招紫 / 極巨粉 / 被動橘 / 招式效果紅 / 學招淺藍) */
-const KIND: Record<GridKind, { fill: string; label: string }> = {
-  stat: { fill: "#779EFF", label: "能力" },
-  move: { fill: "#47D147", label: "招式" },
-  sync: { fill: "#BF80FF", label: "拍組招式" },
-  max: { fill: "#FF80BF", label: "極巨招式" },
-  passive: { fill: "#FFC266", label: "被動" },
-  moveEffect: { fill: "#FF0066", label: "招式效果" },
-  learn: { fill: "#7ADAF4", label: "學招" },
-  other: { fill: "#B8C0CC", label: "其他" },
-};
+const KIND = GRID_KIND;
 const kindOf = (c: GridCell) => KIND[c.kind] ?? KIND.other;
 
 const R = 30;

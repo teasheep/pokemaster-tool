@@ -30,6 +30,17 @@ export type GridCell = {
   selectable?: boolean;
 };
 export type GridKind = "stat" | "move" | "sync" | "max" | "passive" | "moveEffect" | "learn" | "other";
+/** 遊戲裡格子的顏色 (石盤 modal 與匯出圖卡同一組) (能力藍 / 招式綠 / 拍招紫 / 極巨粉 / 被動橘 / 招式效果紅 / 學招淺藍) */
+export const GRID_KIND: Record<GridKind, { fill: string; label: string }> = {
+  stat: { fill: "#779EFF", label: "能力" },
+  move: { fill: "#47D147", label: "招式" },
+  sync: { fill: "#BF80FF", label: "拍組招式" },
+  max: { fill: "#FF80BF", label: "極巨招式" },
+  passive: { fill: "#FFC266", label: "被動" },
+  moveEffect: { fill: "#FF0066", label: "招式效果" },
+  learn: { fill: "#7ADAF4", label: "學招" },
+  other: { fill: "#B8C0CC", label: "其他" },
+};
 /** 引擎 grid() 的回傳 (sim-fwyc): energy = 這個寶數 / 段數的能量上限; academy = 學院拍組 (整盤 0 能量, 改花寶珠, 上限是推測 → 不擋) */
 export type GridBoard = { id: string; bonusLevel: number; syncGrid: number; energy: number; caps: number[]; academy: boolean; cells: GridCell[] };
 

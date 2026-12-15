@@ -19,9 +19,10 @@ describe("匯出圖卡: 不確定的東西 = 遊戲的圖 + 機率, 不寫字", 
   it("對手身上的效果 (「中束縛」) 拿掉位置再找圖", () => {
     expect(src).toMatch(/\^\(\[中右左\]\)/);
   });
-  it("沒出手 / 沒打中 / 有威力打中了還是 0 = 傷害那一欄一個 🚫, 不寫原因 (12/15 使用者:「我寧願你只用 icon」)", () => {
+  it("沒出手 / 沒打中 / 有威力打中了還是 0 = 傷害那一欄寫 0, 不寫原因 (12/15 使用者:「禁止符號其實有點莫名其妙 是不是寫0就好了」)", () => {
     expect(src).toMatch(/function failedOf\(/);
-    expect(src).toMatch(/else if \(it\.failed\) drawBan\(/);
+    expect(src).toMatch(/else if \(it\.failed\) text\(ctx, "0", right/);
+    expect(src).not.toMatch(/glyph: "ban"/);
     expect(src).not.toMatch(/zeroRules|打不出傷害"/);
   });
 });
@@ -88,10 +89,29 @@ describe("匯出圖卡: 一招一行 = 時間 / 招式 / BC / 打誰 / 傷害", 
     expect(src).toMatch(/text\(ctx, "BC", bcC/);
     expect(src).toMatch(/const ROW_H = 26;/);
   });
-  it("最下面沒有影片 / 網址 / 作者那一塊, 只有右下角「@教練休息室」; 有備註才畫備註", () => {
-    expect(src).not.toMatch(/function drawFooter|SITE_URL|\/axes\/\$\{axisId\}/);
+  it("最下面沒有影片 / 網址 / 作者那一塊: 網址只進 QR code (詳細版), 右下角「@教練休息室」; 有備註才畫備註", () => {
+    expect(src).toMatch(/encodeQr\(`\$\{SITE_URL\}\/axes\/\$\{input\.axisId\}`/);
+    expect(src).not.toMatch(/text\(ctx, [^;]*SITE_URL/);
+    expect(src).toMatch(/input\.visibility !== "private"/);
     expect(src).toMatch(/`@\$\{SITE_NAME\}`/);
     expect(src).toMatch(/if \(m\.note\) \{/);
+  });
+  it("拍招 = 遊戲的拍招圖示 (sync_icon.webp), 不畫自己的六角", () => {
+    expect(src).toMatch(/SYNC_ICON_SRC = "\/reference\/ui\/sync_icon\.webp"/);
+    expect(src).not.toMatch(/function drawHex|HEX_POINTS/);
+  });
+  it("名字寫完整 (「名稱要寫完整 潛能要寫完整」): 招式名 / 拍組名 / 潛能 / 標題放不下就換行, 不截斷", () => {
+    expect(src).toMatch(/wrapF\(ctx, name, nameR - nx, nf\)/);
+    expect(src).toMatch(/wrapF\(ctx, p\.short, colW/);
+    expect(src).toMatch(/wrapF\(ctx, p\.pot\.name, /);
+    expect(src).toMatch(/wrapF\(ctx, title, tw/);
+    expect(src).not.toMatch(/fit\(ctx, (name|p\.short|p\.pot\.name|title),/);
+  });
+  it("裝備加起來寫一行 (「裝備至少總結一下白值跟+%數」): 攻擊 / 特攻 / 招式 % / 拍招 %; 石盤 = 每一對一個小盤, 顏色跟石盤 modal 同一組", () => {
+    expect(src).toMatch(/function sumGear\(/);
+    expect(src).toMatch(/\["攻擊", `\+\$\{g\.atk\}`/);
+    expect(src).toMatch(/function drawMiniGrid\(/);
+    expect(src).toMatch(/GRID_KIND\[c\.kind\]/);
   });
 });
 

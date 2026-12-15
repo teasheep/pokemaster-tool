@@ -17,18 +17,20 @@ import { TYPE_LABELS, typeIconUrl } from "@/data/sync-pairs";
 import { chanceName, chanceShown, legacyForced } from "@/lib/axis/chances";
 import type { AxisDoc } from "@/lib/axis/doc";
 import type { Chance, Cmd, EnginePair, EngineResult, EngineStageInfo, FlatGear, GearPiece, PairState, PotentialGroup, Row } from "@/lib/axis/engine-types";
-import { effectiveGearSet, SET_SLOTS } from "@/lib/axis/gear-set";
+import { effectiveGearSet, SET_SLOTS, TYPE_GEAR_STATS } from "@/lib/axis/gear-set";
 import { procsOf } from "@/lib/axis/row-hints";
 import type { AxisVisibility } from "@/lib/axis/rows";
 import { GEAR_ICON, GEAR_STAT_ZH, loadSkillGear, typeGearIcon, type SkillGearData } from "@/lib/axis/skill-gear";
 import { battleIconSrc, effectIconFile, iconFileOf, statusIconOf, type StatusIcon } from "@/lib/axis/status-icons";
 import { aimable, SCREEN_ORDER } from "@/lib/axis/target";
 import type { ClientPairRecord } from "@/lib/pairs/types";
-import { SITE_NAME } from "@/lib/site";
+import { SITE_NAME, SITE_URL } from "@/lib/site";
+import { encode as encodeQr, type QrCodeGenerateResult } from "uqr";
 import { faceUrl } from "../face";
 import { potentialIndex } from "../team/potential-select";
+import { GRID_KIND, hexPos, litOf, type GridBoard } from "../team/grid-state";
 import { effPotential, effState, gridOf, typeOfId } from "../team/team-state";
-import { HEX_POINTS, pairFullName } from "./battle-pad";
+import { pairFullName } from "./battle-pad";
 import { clockS, rowRange, scaleRange, wanRange } from "./format";
 import { liveStateAt, type StatusItem } from "./live-state";
 import type { StageHeroData } from "./stage-hero";
@@ -119,6 +121,8 @@ type PairView = {
 type Aim = { foe: number } | { all: true } | { ally: string | null };
 /** 出招一列 (12/15 使用者:「是不是只需要 時間 BC 打誰 傷害數 這樣就好」): bc = 按下去那一刻的拍招倒數 (引擎的 avail.cd) */
 type MeItem = { i: number; cmd: Cmd; r: Row | null; meta: Chip[]; aim: Aim | null; bc: number | null; failed: boolean };
+/** 小石盤的一格: x / y = 盤上的位置 (hexPos 的單位 1), fill = 遊戲裡那一種格子的顏色, lit = 點亮了 */
+type MiniGrid = { x: number; y: number; fill: string; lit: boolean }[];
 type GearLine = { icon: string; kind: "type" | "skill" | "none"; head: string; side: string; lines: { text: string; faint: boolean }[] };
 type FoeOpen = { pos: string; name: string; pct: number | null; fainted: boolean; items: StatusItem[] };
 
@@ -131,10 +135,16 @@ type Model = {
   gear: GearLine[];
   /** 裝備直接填數值 (gear-set.ts 的 flat): 有的話不畫三件, 畫 白值 / 招式 / 拍招 一行 */
   gearFlat: FlatGear | null;
+  /** 三件加起來: 攻擊 / 特攻白值 + 詞條的招式 % / 拍招 % (12/15 使用者:「裝備至少總結一下白值跟+%數」); skills = 詞條原文 (同一個兩次寫 ×2) */
+  gearSum: { atk: number; spa: number; move: number; sync: number; skills: string[] } | null;
   opening: { foes: FoeOpen[]; field: StatusItem[]; cheer: boolean } | null;
   /** 第一招之前的機率事件 (新引擎的 openChances; 有發生的才有) —— 出招最上面「開場」那一列 */
   open: Toggle[];
   note: string | null;
+  /** 每一對的小石盤 (12/15 使用者:「圖卡也想要有很簡單的石盤」): 按下去那一刻跟網站要整張盤 (訪客要不到 = null, 不畫) */
+  grids: (MiniGrid | null)[];
+  /** 網站上這份軸的 QR code (自己看得到的軸 = null) */
+  qr: QrCodeGenerateResult | null;
   urls: string[];
 };
 
@@ -188,6 +198,7 @@ function buildModel(input: AxisCardInput, gearData: SkillGearData | null): Model
   const set = effectiveGearSet(doc.gearSet, weak);
   const gear: GearLine[] = set && !set.flat ? SET_SLOTS.map((s) => gearLine(s, set[s], gearData)) : [];
   const gearFlat = set?.flat ?? null;
+  const gearSum = set && !set.flat ? sumGear(set, gearData) : null;
 
   // 開場 (道館戰的接力 / 聲援): 只有真的有東西才畫
   const carry = doc.carry ?? [];
@@ -241,9 +252,12 @@ function buildModel(input: AxisCardInput, gearData: SkillGearData | null): Model
     limit: result?.limit ?? 180000,
     gear,
     gearFlat,
+    gearSum,
     opening,
     open,
     note: input.note?.trim() || null,
+    grids: [],
+    qr: input.visibility !== "private" && input.axisId ? encodeQr(`${SITE_URL}/axes/${input.axisId}`, { ecc: "M", border: 0 }) : null,
     urls: [...urls],
   };
 }
@@ -266,6 +280,26 @@ function countOf(p: PairView): { icon: string; n: number; sa: boolean; maxed: bo
 
 /** 一件裝備的一列: 一般 = 屬性 ★3; 技能 = 主題 / 白值 / 詞條 (同一個詞條兩次寫 ×2; 減傷的淡掉 —— 引擎不算)
  *  一般裝備的圖 = 遊戲裡那個屬性的那一件 (typeGearIcon; 2026-12-12 使用者:「屬性裝備有對應的圖示 不要混用」) —— 不是技能裝備的圖 + 角落屬性圖示 */
+/** 三件的白值與詞條加起來 (一般裝備 = ★3 Lv15 的白值, 屬性不同的那一對實際只吃一半; 技能裝備 = 填的白值 + 詞條的 %) */
+function sumGear(set: NonNullable<ReturnType<typeof effectiveGearSet>>, data: SkillGearData | null): Model["gearSum"] {
+  const sum = { atk: 0, spa: 0, move: 0, sync: 0 };
+  const counts = new Map<string, number>();
+  for (const slot of SET_SLOTS) {
+    const p = set[slot];
+    if (!p) continue;
+    const stats = p.kind === "type" ? TYPE_GEAR_STATS[slot] : Object.entries(p.stats ?? {});
+    for (const [k, v] of stats) if (k === "atk" || k === "spa") sum[k] += Number(v) || 0;
+    if (p.kind !== "skill") continue;
+    for (const id of p.skills ?? []) {
+      const sk = data?.skills.find((x) => x.id === id);
+      if (sk?.on === "move") sum.move += sk.pct;
+      else if (sk?.on === "sync") sum.sync += sk.pct;
+      const name = sk?.name ?? `詞條 ${id}`;
+      counts.set(name, (counts.get(name) ?? 0) + 1);
+    }
+  }
+  return { ...sum, skills: [...counts].map(([n, c]) => (c > 1 ? `${n} ×${c}` : n)) };
+}
 function gearLine(slot: (typeof SET_SLOTS)[number], piece: GearPiece | null, data: SkillGearData | null): GearLine {
   if (!piece) return { icon: GEAR_ICON[slot], kind: "none", head: "未裝備", side: "", lines: [] };
   if (piece.kind === "type") {
@@ -361,7 +395,7 @@ function metaOf(cmd: Cmd, r: Row | null, input: AxisCardInput, mc: MetaCtx): Chi
     if (f.op === "keep") continue; // 原本剩得比較久 = 這一招沒改到場地, 不畫
     const ic = namedIcon(f.name);
     if (!ic) continue;
-    out.push([{ icon: ic, dim: f.op === "fail" }, ...(f.op === "fail" ? [{ glyph: "ban", color: C.bad } as Seg] : [])]);
+    out.push([{ icon: ic, dim: f.op === "fail" }]); // 無效 = 灰掉的圖 (不畫 🚫; 12/15 使用者:「禁止符號其實有點莫名其妙」)
   }
   if (r?.chances) {
     // 舊的強制旗標 (影片軸 / 之前存的軸): 那些事件不會出現在 chances —— 指定發生的才畫
@@ -451,20 +485,6 @@ function label(ctx: CanvasRenderingContext2D, s: string, y: number) {
   text(ctx, s, X0, y, font(11, 700), C.sub);
 }
 
-/** 拍招的金色六角 (axis-list.tsx 的 SyncMark, 同一個 HEX_POINTS) */
-const HEX = HEX_POINTS.split(" ").map((p) => p.split(",").map(Number) as [number, number]);
-function drawHex(ctx: CanvasRenderingContext2D, x: number, cy: number, s: number) {
-  const h = s * 0.9;
-  ctx.beginPath();
-  HEX.forEach(([px, py], i) => (i ? ctx.lineTo : ctx.moveTo).call(ctx, x + (px / 100) * s, cy - h / 2 + (py / 90) * h));
-  ctx.closePath();
-  ctx.fillStyle = C.sync;
-  ctx.fill();
-  ctx.lineWidth = s * 0.07;
-  ctx.lineJoin = "round";
-  ctx.strokeStyle = C.syncInk;
-  ctx.stroke();
-}
 /** 🚫 (= 排軸頁的 lucide Ban: 一個圈 + 一條斜線, 24 的格子畫成 s) —— 打不出傷害的那一招 */
 /** lucide 的 ArrowRight (viewBox 24: M5 12h14 / m12 5 7 7-7 7, 線寬 2 照比例縮) —— 給誰的箭頭 */
 function drawArrowRight(ctx: CanvasRenderingContext2D, x: number, cy: number, s: number, color: string) {
@@ -835,10 +855,12 @@ function drawHeader(ctx: CanvasRenderingContext2D, m: Model, img: Img, y0: numbe
     px += width(ctx, t, f);
   });
   text(ctx, fit(ctx, hero.boss, tw, font(20, 700)), tx, top + 31, font(20, 700), C.text);
-  if (title) text(ctx, fit(ctx, title, tw, font(12, 500)), tx, top + 52, font(12, 500), C.sub);
+  // 自己取的名字寫完整 (放不下換行, 標題那一塊跟著長高)
+  const titleLines = title ? wrapF(ctx, title, tw, font(12, 500)) : [];
+  titleLines.forEach((ln, i) => text(ctx, ln, tx, top + 52 + i * 15, font(12, 500), C.sub));
 
   // 道館戰這一輪的規則 (詞條) 12/15 拿掉: 關卡本身的規則, 看關卡就知道 (使用者:「不重要的資訊就不要放」)
-  let y = top + ART + 14;
+  let y = Math.max(top + ART, top + 52 + (titleLines.length - 1) * 15 + 8) + 14;
   if (result?.gridIssues?.length) {
     text(ctx, "⚠ 石盤不合目前練度，分數偏高", X0, y + 8, font(11, 600), C.warn);
     y += 22;
@@ -927,11 +949,12 @@ function drawTeam(ctx: CanvasRenderingContext2D, m: Model, img: Img, y0: number)
   const n = 3;
   const gap = 10;
   const colW = (CW - gap * (n - 1)) / n;
-  // 12/15 壓扁 (使用者:「不要這麼長一張」): 卡 72 + 名字一行 + 石盤力量 / 潛能一行; 寶可夢名那一行拿掉 (完整名字裡就有)
+  // 12/15 壓扁 (使用者:「不要這麼長一張」): 卡 72 + 完整名字 + 石盤力量 + 完整潛能; 寶可夢名那一行拿掉 (完整名字裡就有)
   const ART = 72;
   const GRID_H = 14;
   const POT_F = font(10.5, 500);
   const POT_ICON = 14;
+  const GRID_MAX_H = 92;
   let bottom = y;
   ps.forEach((p, k) => {
     const cx = X0 + k * (colW + gap);
@@ -939,25 +962,31 @@ function drawTeam(ctx: CanvasRenderingContext2D, m: Model, img: Img, y0: number)
     let yy = y;
     drawPairCard(ctx, img, p, mid - ART / 2, yy, ART);
     yy += ART + 11;
-    text(ctx, fit(ctx, p.short, colW, font(12, 700)), mid, yy, font(12, 700), C.text, "center");
-    yy += 16;
-    // 石盤力量 (60 不畫) + 潛能 (餅乾 + 名字): 一行, 放不下截潛能的名字
-    const g = p.grid > 0 ? gridUrl(p.grid) : null;
-    const gw = g ? imgW(img, g, GRID_H) : 0;
-    const potName = p.pot ? fit(ctx, p.pot.name, colW - (gw ? gw + 5 : 0) - POT_ICON - 3, POT_F) : "";
-    const lw = gw + (gw && p.pot ? 5 : 0) + (p.pot ? POT_ICON + 3 + width(ctx, potName, POT_F) : 0);
-    if (lw) {
-      let lx = mid - lw / 2;
-      if (g) {
-        drawImgH(ctx, img, g, lx, yy, GRID_H);
-        lx += gw + 5;
-      }
-      if (p.pot) {
-        drawImg(ctx, img, p.pot.icon, lx, yy - POT_ICON / 2, POT_ICON, POT_ICON);
-        text(ctx, potName, lx + POT_ICON + 3, yy + 0.5, POT_F, C.text);
-      }
-      yy += 12;
+    // 名字寫完整 (12/15 使用者:「名稱要寫完整」): 放不下就換行, 一行一行置中
+    for (const ln of wrapF(ctx, p.short, colW, font(12, 700))) {
+      text(ctx, ln, mid, yy, font(12, 700), C.text, "center");
+      yy += 15;
     }
+    yy += 1;
+    // 石盤力量 (60 不畫) 自己一行; 潛能 (餅乾 + 名字) 寫完整 (「潛能要寫完整」): 第一行前面是餅乾, 放不下就換行
+    if (p.grid > 0) {
+      const g = gridUrl(p.grid);
+      drawImgH(ctx, img, g, mid - imgW(img, g, GRID_H) / 2, yy, GRID_H);
+      yy += 17;
+    }
+    if (p.pot) {
+      const lines = wrapF(ctx, p.pot.name, colW - POT_ICON - 3, POT_F);
+      lines.forEach((ln, li) => {
+        const lw = width(ctx, ln, POT_F) + (li ? 0 : POT_ICON + 3);
+        const lx = mid - lw / 2;
+        if (!li) drawImg(ctx, img, p.pot!.icon, lx, yy - POT_ICON / 2, POT_ICON, POT_ICON);
+        text(ctx, ln, lx + (li ? 0 : POT_ICON + 3), yy + 0.5, POT_F, C.text);
+        yy += 14;
+      });
+    }
+    // 小石盤: 欄寬以內, 最高 GRID_MAX_H
+    const mg = m.grids[k];
+    if (mg) yy += 4 + drawMiniGrid(ctx, mg, mid, yy - 4, colW - 8, GRID_MAX_H) + 4;
     bottom = Math.max(bottom, yy);
   });
   return bottom + 4;
@@ -995,7 +1024,35 @@ function drawGear(ctx: CanvasRenderingContext2D, m: Model, img: Img, y0: number)
     text(ctx, head, x + S + 6, cy + 0.5, hf, g.kind === "none" ? C.sub : C.text);
     if (side) text(ctx, side, x + S + 6 + width(ctx, head, hf) + 4, cy + 0.5, font(10.5, 600), C.sub);
   });
-  return y + 26 + 8;
+  let yy = y + 26 + 6;
+  // 加起來: 攻擊 / 特攻 / 招式 % / 拍招 % (拍招金色) —— 別人照著穿要知道的就是這幾個數字
+  const g = m.gearSum;
+  if (g) {
+    const parts: [string, string, string][] = [
+      ["攻擊", `+${g.atk}`, C.text],
+      ["特攻", `+${g.spa}`, C.text],
+      ["招式", `+${g.move}%`, C.text],
+      ["拍招", `+${g.sync}%`, g.sync > 0 ? C.syncInk : C.text],
+    ];
+    const ly = yy + 8;
+    let px = x0;
+    for (const [name, v, col] of parts) {
+      text(ctx, name, px, ly + 0.5, font(11, 500), C.sub);
+      px += width(ctx, name, font(11, 500)) + 4;
+      text(ctx, v, px, ly + 0.5, font(12.5, 700), col);
+      px += width(ctx, v, font(12.5, 700)) + 14;
+    }
+    yy += 18;
+    // 詞條原文 (條件寫在名字裡: 物理 / 特殊 / 屬性…): 放不下就換行
+    if (g.skills.length) {
+      for (const ln of wrapF(ctx, g.skills.join("・"), w, font(11, 400))) {
+        text(ctx, ln, x0, yy + 8, font(11, 400), C.sub);
+        yy += 15;
+      }
+      yy += 2;
+    }
+  }
+  return yy + 4;
 }
 /** 一件裝備的圖 (排軸頁的 PieceArt): 一般 = 那個屬性的那一件 / 技能 = 技能裝備的圖, 都是原本的顏色; 沒穿 = 虛線框 + 淡掉去色的那個部位 */
 function drawGearIcon(ctx: CanvasRenderingContext2D, img: Img, g: GearLine, x: number, y: number, s: number) {
@@ -1025,6 +1082,10 @@ const FACE = 20;
 const FACE_X = X0 + 34;
 const NAME_X = FACE_X + FACE + 7;
 const ROW_H = 26;
+/** 招式名換行時一行多高 */
+const NAME_LINE = 16;
+const SYNC_ICON = 16;
+const SYNC_ICON_SRC = "/reference/ui/sync_icon.webp";
 /** 傷害那一欄: 至少這麼寬, 區間太長就加寬 (最多 DMG_MAX), 招式那一欄跟著窄 */
 const DMG_MIN = 56;
 const DMG_MAX = 112;
@@ -1087,9 +1148,18 @@ function drawMoves(ctx: CanvasRenderingContext2D, m: Model, img: Img, y0: number
     const pv = m.pairs[cmd.actor];
     const pair = input.pairs[cmd.actor];
     const name = cmd.sync ? pair?.sync.name || "拍招" : pair?.moves.find((mv) => mv.moveId === cmd.moveId)?.name ?? `招式 ${cmd.moveId ?? "?"}`;
-    const cy = y + ROW_H / 2;
+    // 招式名寫完整 (12/15 使用者:「名稱要寫完整」): 一行放不下就換行, 後面發生的小圖接在最後一行後面 (再放不下就自己一行)
+    const nx = NAME_X + (cmd.sync ? SYNC_ICON + 4 : 0);
+    const nf = font(13, cmd.sync ? 700 : 600);
+    const metaW = it.meta.reduce((sum, c) => sum + chipWidth(ctx, c) + 5, 0) - (it.meta.length ? 5 : 0);
+    const lines = width(ctx, name, nf) + (metaW ? 7 + metaW : 0) <= nameR - nx ? [name] : wrapF(ctx, name, nameR - nx, nf);
+    const lastW = width(ctx, lines[lines.length - 1]!, nf);
+    const metaOwn = metaW > 0 && nx + lastW + 7 + metaW > nameR; // 小圖自己一行
+    const textH = lines.length * NAME_LINE + (metaOwn ? NAME_LINE : 0);
+    const h = Math.max(ROW_H, textH + 10);
+    const cy = y + h / 2;
     if (cmd.sync) {
-      roundRect(ctx, X0 - 8, y + 1, CW + 16, ROW_H - 2, 9);
+      roundRect(ctx, X0 - 8, y + 1, CW + 16, h - 2, 9);
       ctx.fillStyle = C.syncWash;
       ctx.fill();
     } else if (n) {
@@ -1103,30 +1173,29 @@ function drawMoves(ctx: CanvasRenderingContext2D, m: Model, img: Img, y0: number
     if (skipped) ctx.globalAlpha = 0.55;
     text(ctx, clockS(m.limit, r?.t ?? null), X0 + TIME_W, cy + 0.5, font(10.5, 500), C.faint, "right");
     drawPairFace(ctx, img, pv?.card ?? null, FACE_X, cy, FACE, null);
-    // 招式名 (拍招 = 金色六角 + 粗一點) + 後面發生的小圖; 放不下先截名字, 小圖留著
-    let nx = NAME_X;
-    if (cmd.sync) {
-      drawHex(ctx, nx, cy, 13);
-      nx += 17;
+    const ty0 = cy - textH / 2 + NAME_LINE / 2;
+    // 拍招 = 遊戲的拍招圖示 (排軸頁 axis-list 的 SyncMark 同一張 sync_icon.webp; 不畫自己的六角)
+    if (cmd.sync) drawImg(ctx, img, SYNC_ICON_SRC, NAME_X, ty0 - SYNC_ICON / 2, SYNC_ICON, SYNC_ICON);
+    lines.forEach((ln, li) => {
+      const ly = ty0 + li * NAME_LINE;
+      text(ctx, ln, nx, ly + 0.5, nf, skipped ? C.sub : C.text);
+      if (skipped) {
+        ctx.fillStyle = C.sub;
+        ctx.fillRect(nx, Math.round(ly) + 0.5, width(ctx, ln, nf), 1);
+      }
+    });
+    if (it.meta.length) {
+      const my = ty0 + (lines.length - (metaOwn ? 0 : 1)) * NAME_LINE;
+      inlineChips(ctx, img, it.meta, metaOwn ? nx : nx + lastW + 7, my, nameR);
     }
-    const metaW = it.meta.reduce((s, c) => s + chipWidth(ctx, c) + 5, 0);
-    const nf = font(13, cmd.sync ? 700 : 600);
-    const nt = fit(ctx, name, Math.max(48, nameR - nx - (metaW ? metaW + 2 : 0)), nf);
-    text(ctx, nt, nx, cy + 0.5, nf, skipped ? C.sub : C.text);
-    const nw = width(ctx, nt, nf);
-    if (skipped) {
-      ctx.fillStyle = C.sub;
-      ctx.fillRect(nx, Math.round(cy) + 0.5, nw, 1);
-    }
-    if (it.meta.length) inlineChips(ctx, img, it.meta, nx + nw + 7, cy, nameR);
     // BC: 按下去那一刻的拍招倒數 (0 = 拍招好了, 金色)
     if (it.bc != null) text(ctx, String(it.bc), bcC, cy + 0.5, font(12, 700), it.bc === 0 ? C.syncInk : C.sub, "center");
     if (it.aim) drawAim(ctx, img, it.aim, m.nFoes, aimC, cy);
-    // 傷害: 區間; 沒出手 / 沒打中 / 有威力還是 0 = 🚫
+    // 傷害: 區間; 沒出手 / 沒打中 / 有威力還是 0 = 寫 0 (12/15 使用者:「禁止符號其實有點莫名其妙 是不是寫0就好了」)
     if (r && r.dmg > 0) text(ctx, fit(ctx, dmgText(r), dmgW, df), right, cy + 0.5, df, cmd.sync ? C.syncInk : C.text, "right");
-    else if (it.failed) drawBan(ctx, right - 13, cy, 13, C.bad);
+    else if (it.failed) text(ctx, "0", right, cy + 0.5, df, C.sub, "right");
     ctx.restore();
-    y += ROW_H;
+    y += h;
   });
   return y + 6;
 }
@@ -1158,11 +1227,32 @@ function drawNote(ctx: CanvasRenderingContext2D, m: Model, y0: number): number {
   return y + 4;
 }
 
-/** 浮水印: 右下角一行「@教練休息室」(12/15 使用者:「加一個 @教練休息室 的浮水印就好 網址也不要」「圖片上放網址是什麼想法 又不能點」)
- *  —— 影片 / 網址 / 作者那一塊整個拿掉了 */
+/** 最下面: 左邊 QR code = 網站上這份軸 (詳細版; 12/15 使用者:「加一個 QR code 是詳細板可以參考這個連結」), 右下角「@教練休息室」浮水印
+ *  網址不印字 (「圖片上放網址是什麼想法 又不能點」); 只有自己看得到的軸 (private) 別人掃了也打不開 → 不畫 QR */
 const MARK_H = 22;
-function drawWatermark(ctx: CanvasRenderingContext2D, y: number) {
-  text(ctx, `@${SITE_NAME}`, X0 + CW, y + MARK_H / 2 - 2, font(10.5, 600), C.faint, "right");
+const QR_PX = 84;
+function drawFooter(ctx: CanvasRenderingContext2D, m: Model, y0: number): number {
+  const qr = m.qr;
+  if (!qr) {
+    text(ctx, `@${SITE_NAME}`, X0 + CW, y0 + MARK_H / 2 - 2, font(10.5, 600), C.faint, "right");
+    return y0 + MARK_H;
+  }
+  const top = y0 + 12;
+  const cell = QR_PX / qr.size;
+  ctx.fillStyle = C.text;
+  qr.data.forEach((row, ry) =>
+    row.forEach((on, rx) => {
+      // 一格一格畫會在格與格之間留一條細縫 (反鋸齒), 每格多畫 0.3 蓋過去
+      if (on) ctx.fillRect(X0 + rx * cell, top + ry * cell, cell + 0.3, cell + 0.3);
+    }),
+  );
+  const tx = X0 + QR_PX + 12;
+  const cy = top + QR_PX / 2;
+  text(ctx, "詳細版", tx, cy - 9, font(13, 700), C.text);
+  text(ctx, "掃碼開啟排軸工具", tx, cy + 10, font(11, 500), C.sub);
+  const bottom = top + QR_PX + 12;
+  text(ctx, `@${SITE_NAME}`, X0 + CW, bottom - 10, font(10.5, 600), C.faint, "right");
+  return bottom;
 }
 
 // ───────────────────────── 組起來 ─────────────────────────
@@ -1188,8 +1278,8 @@ function layout(ctx: CanvasRenderingContext2D, m: Model, img: Img, total: number
     hairline(ctx, y);
     y = drawNote(ctx, m, y);
   }
-  drawWatermark(ctx, y);
-  y += MARK_H; // 卡片下緣
+  if (m.qr) hairline(ctx, y);
+  y = drawFooter(ctx, m, y); // 卡片下緣
   const h = y + M;
   if (total != null) {
     // 底色墊到下面: 標題那一塊 (弱點屬性的淡色) → 卡片 → 紙
@@ -1220,6 +1310,64 @@ function layout(ctx: CanvasRenderingContext2D, m: Model, img: Img, total: number
   return h;
 }
 
+/** 三對的整張石盤 (排軸頁石盤 modal 同一支 GET /api/axis/grid?id=&b=) + 點亮了哪幾格 (自己改過的 → 引擎預設的; 自動格一律亮)
+ *  訪客 (middleware 導去登入) / 抓不到 = null, 那一對就不畫石盤 —— 圖照樣匯得出來 */
+async function loadGrids(input: AxisCardInput): Promise<(MiniGrid | null)[]> {
+  const { doc, pairs } = input;
+  return Promise.all(
+    doc.team.map(async (p, k) => {
+      const eng = pairs[k]?.id === p.id ? pairs[k] : undefined;
+      const st = effState(p, eng);
+      if (!st) return null;
+      const b = Math.min(5, Math.max(1, st.bonusLevel));
+      try {
+        const r = await fetch(`/api/axis/grid?id=${encodeURIComponent(p.id)}&b=${b}`, { redirect: "manual" });
+        if (!r.ok) return null;
+        const board = (await r.json().catch(() => null)) as GridBoard | null;
+        if (!board || !Array.isArray(board.cells) || !board.cells.length) return null;
+        const lit = litOf(board.cells, p.grid ?? eng?.grid ?? []);
+        return board.cells.map((c) => {
+          const at = hexPos(c, 1);
+          return { x: at.px, y: at.py, fill: (GRID_KIND[c.kind] ?? GRID_KIND.other).fill, lit: lit.has(c.cellId) };
+        });
+      } catch {
+        return null;
+      }
+    }),
+  );
+}
+
+/** 小石盤 (平頂六角, 跟石盤 modal 同一個擺法): 亮的 = 那一種格子的顏色, 沒亮的 = 淡灰; 中心 = 深色一格; 照欄寬縮放, 最高 maxH */
+function drawMiniGrid(ctx: CanvasRenderingContext2D, g: MiniGrid, mid: number, top: number, maxW: number, maxH: number): number {
+  const xs = [0, ...g.map((c) => c.x)];
+  const ys = [0, ...g.map((c) => c.y)];
+  const H = Math.sqrt(3) / 2;
+  const x0 = Math.min(...xs) - 1, x1 = Math.max(...xs) + 1;
+  const y0 = Math.min(...ys) - H, y1 = Math.max(...ys) + H;
+  const k = Math.min(maxW / (x1 - x0), maxH / (y1 - y0));
+  const ox = mid - ((x0 + x1) / 2) * k;
+  const oy = top - y0 * k;
+  const hex = (cx: number, cy: number, r: number) => {
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const a = (i * Math.PI) / 3;
+      const px = cx + r * Math.cos(a), py = cy + r * Math.sin(a);
+      if (i) ctx.lineTo(px, py);
+      else ctx.moveTo(px, py);
+    }
+    ctx.closePath();
+  };
+  for (const c of g) {
+    hex(ox + c.x * k, oy + c.y * k, k * 0.9);
+    ctx.fillStyle = c.lit ? c.fill : C.fill2;
+    ctx.fill();
+  }
+  hex(ox, oy, k * 0.9);
+  ctx.fillStyle = C.text;
+  ctx.fill();
+  return (y1 - y0) * k;
+}
+
 /** 畫出整張圖卡 (邏輯寬 432, ×2.5 = 1080px) */
 export async function renderAxisCard(input: AxisCardInput): Promise<HTMLCanvasElement> {
   FAM = fontStack();
@@ -1228,6 +1376,7 @@ export async function renderAxisCard(input: AxisCardInput): Promise<HTMLCanvasEl
   const set = effectiveGearSet(input.doc.gearSet, input.info?.weak ?? input.hero.weakId ?? null);
   const gearData = set && !set.flat && SET_SLOTS.some((s) => set[s]?.kind === "skill") ? await loadSkillGear().catch(() => null) : null;
   const model = buildModel(input, gearData);
+  model.grids = await loadGrids(input);
   const img = await loadImages(model.urls);
   const probe = makeCanvas(1, 1, 1).ctx;
   const h = layout(probe, model, img, null);
