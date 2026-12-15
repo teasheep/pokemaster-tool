@@ -12,25 +12,22 @@
 //     版面的程式只有一份: 先在 1×1 的畫布上跑一次量出總高度, 再開真的畫布跑第二次; 卡片 / 標題的底色最後用 destination-over 墊到下面
 //   這個檔沒有 React, 只在按下去的時候 dynamic import (axis-card-button.tsx)
 import { cardImageUrl } from "@/components/sync-pair-card";
-import { memberLabel, type MemberCardData } from "@/components/gym/member-card";
-import { FONT, INK, TYPE_HEX, drawAvatar, ellipsis, loadImages, makeCanvas, roundRect, tint, wrap } from "@/components/gym/export-image";
+import { FONT, INK, TYPE_HEX, ellipsis, loadImages, makeCanvas, roundRect, tint, wrap } from "@/components/gym/export-image";
 import { TYPE_LABELS, typeIconUrl } from "@/data/sync-pairs";
 import { chanceName, chanceShown, legacyForced } from "@/lib/axis/chances";
 import type { AxisDoc } from "@/lib/axis/doc";
-import type { Chance, Cmd, EffectWindow, EnginePair, EngineResult, EngineStageInfo, FlatGear, GearPiece, PairState, PotentialGroup, Row, RowFx, Span } from "@/lib/axis/engine-types";
+import type { Chance, Cmd, EnginePair, EngineResult, EngineStageInfo, FlatGear, GearPiece, PairState, PotentialGroup, Row } from "@/lib/axis/engine-types";
 import { effectiveGearSet, SET_SLOTS } from "@/lib/axis/gear-set";
-import { paraHint, procsOf, skipView, usesEffect } from "@/lib/axis/row-hints";
-import { colId, columnsOf, covers, effectiveSpans, isPinned, type SpanCol } from "@/lib/axis/spans";
+import { procsOf } from "@/lib/axis/row-hints";
 import type { AxisVisibility } from "@/lib/axis/rows";
 import { GEAR_ICON, GEAR_STAT_ZH, loadSkillGear, typeGearIcon, type SkillGearData } from "@/lib/axis/skill-gear";
 import { battleIconSrc, effectIconFile, iconFileOf, statusIconOf, type StatusIcon } from "@/lib/axis/status-icons";
 import { aimable, SCREEN_ORDER } from "@/lib/axis/target";
 import type { ClientPairRecord } from "@/lib/pairs/types";
-import { SITE_NAME, SITE_URL } from "@/lib/site";
+import { SITE_NAME } from "@/lib/site";
 import { faceUrl } from "../face";
 import { potentialIndex } from "../team/potential-select";
 import { effPotential, effState, gridOf, typeOfId } from "../team/team-state";
-import { zeroRules } from "./axis-list";
 import { HEX_POINTS, pairFullName } from "./battle-pad";
 import { clockS, rowRange, scaleRange, wanRange } from "./format";
 import { liveStateAt, type StatusItem } from "./live-state";
@@ -53,6 +50,8 @@ export type AxisCardInput = {
   videoUrl?: string | null;
   /** 別人的軸才有 (自己的 = null, 貼圖的人就是作者) */
   author?: { displayName: string; lineName: string | null; avatarUrl: string | null } | null;
+  /** 這份軸的備註 (分享 modal 填的; 沒有 = null) —— 圖卡最下面一塊 (12/15 使用者:「重要的用備註」) */
+  note?: string | null;
   catalogById: Map<string, ClientPairRecord>;
 };
 
@@ -116,33 +115,26 @@ type PairView = {
   exRole: string | null;
   pot: { name: string; icon: string } | null;
 };
-type MeItem = { kind: "me"; i: number; cmd: Cmd; r: Row | null; meta: Chip[] };
-/** 敵方的一動 (排軸頁的 FoeLine): pos = 第幾隻 (只有一隻 = ""); skip = 麻痺 / 畏縮沒動的那個狀態名 (畫成 狀態圖 + 沒動);
- *  edited = 使用者改過的那一動 (引擎照做了 = 已改, 那一刻不可能 = 沒生效); cancel = 舊引擎的「沒動」那一列 (name = 原因, 淡色, 不併進一條);
- *  chances = 那一格的機率開關 (新引擎; 單獨一列才畫, 收成一條的只剩琥珀點); chanceSet = 裡面有改過的 */
-type FoeItem = {
-  kind: "foe"; t: number; pos: string; name: string; sync: boolean; skip: string | null; edited: "已改" | "沒生效" | null; cancel: boolean;
-  chances: Toggle[]; chanceSet: boolean;
-};
-/** 我方兩招之間連續的敵方行動 = 一條「對手 N 動」(排軸頁的 FoeGroup) */
-type FoeGroupItem = { kind: "foes"; t: number; items: FoeItem[] };
-type Item = MeItem | FoeItem | FoeGroupItem;
+/** 打誰 (12/15 自己一欄): 單體 = 第幾隻 (三個點, 實心的是牠) / 全體有打到好幾隻 = 三個點全亮 / 給隊友 = 那一對的小卡面 */
+type Aim = { foe: number } | { all: true } | { ally: string | null };
+/** 出招一列 (12/15 使用者:「是不是只需要 時間 BC 打誰 傷害數 這樣就好」): bc = 按下去那一刻的拍招倒數 (引擎的 avail.cd) */
+type MeItem = { i: number; cmd: Cmd; r: Row | null; meta: Chip[]; aim: Aim | null; bc: number | null; failed: boolean };
 type GearLine = { icon: string; kind: "type" | "skill" | "none"; head: string; side: string; lines: { text: string; faint: boolean }[] };
 type FoeOpen = { pos: string; name: string; pct: number | null; fainted: boolean; items: StatusItem[] };
 
 type Model = {
   input: AxisCardInput;
   pairs: PairView[];
-  items: Item[];
-  maxDmg: number;
+  items: MeItem[];
+  nFoes: number;
   limit: number;
   gear: GearLine[];
   /** 裝備直接填數值 (gear-set.ts 的 flat): 有的話不畫三件, 畫 白值 / 招式 / 拍招 一行 */
   gearFlat: FlatGear | null;
   opening: { foes: FoeOpen[]; field: StatusItem[]; cheer: boolean } | null;
-  /** 第一招之前的機率開關 (新引擎的 openChances; 出招最上面「開場」那一列) */
+  /** 第一招之前的機率事件 (新引擎的 openChances; 有發生的才有) —— 出招最上面「開場」那一列 */
   open: Toggle[];
-  rules: string[];
+  note: string | null;
   urls: string[];
 };
 
@@ -170,67 +162,26 @@ function buildModel(input: AxisCardInput, gearData: SkillGearData | null): Model
     };
   });
 
-  // 出招: 我方照 script 的順序, 敵方插在「時間比它早的那一招」前面 (axis-list.tsx 同一套)
+  // 出招: 我方照 script 的順序 —— 敵方的行動不畫 (12/15 使用者:「圖卡重點還是簡明扼要 不重要的資訊就不要放」; 照著打的人管不到對手)
   const rowsByI = new Map((result?.rows ?? []).map((r) => [r.i, r]));
   // 幾隻 / 叫什麼: axis-editor.tsx 的 foes 同一個順序 (道館戰的資料 → 引擎結果 → 關卡資訊 → 標題那張卡)
   const gymFoes = info?.gym?.foes ?? [];
   const nFoes = gymFoes.length || result?.gym?.hpMax.length || info?.nFoes || hero.foes?.length || 1;
   const foeName = (i: number) =>
     (gymFoes[i] ? gymFoes[i].pokemon || gymFoes[i].trainer : "") || hero.foes?.[i] || (nFoes === 1 ? hero.boss.replace(/^VS\s*/, "") : "") || `第 ${i + 1} 隻`;
-  const foes: FoeItem[] = [];
-  const pos = (i: number) => (nFoes > 1 ? FOE_POS[i] ?? String(i) : "");
-  // 機率開關的對象 (同一種事件打好幾個才標, 也是圖; 排軸頁的 tagOf): 我方的招 = 敵人的位置三個點 (只有一隻不標), 敵方的招 = 我方那一對的小卡面
+  // 機率事件打好幾個對象、只有其中幾個發生時, 圖前面標是哪一隻 (三個點, 也是圖; 排軸頁的 tagOf)
   const foeTag = (t: number | undefined): Tag | null => (nFoes > 1 && t != null ? { foe: t } : null);
-  const allyTag = (t: number | undefined): Tag | null => (t != null && pv[t] ? { card: pv[t].card } : null);
-  if (result?.enemyRows?.length) {
-    const edits = doc.enemyEdit ?? [];
-    for (const e of result.enemyRows) {
-      if (e.removed) continue; // 拿掉的那一格不畫 (排軸頁同一條)
-      // 改過的那一動 (排軸頁 FoeLine 的「已改 / 沒生效」; 引擎沒給 avail 的那一動本來就改不了, 不算)
-      const mine = !!e.avail && edits.some((x) => x.foe === e.foe && x.n === e.n && (x.moveId != null || !!x.skip)); // 只移了位置的不算
-      foes.push({
-        kind: "foe", t: e.t, pos: pos(e.foe), name: e.name, sync: !!e.sync, skip: e.skipped ?? null, edited: mine ? (e.edited ? "已改" : "沒生效") : null, cancel: false,
-        chances: chanceChips(e.chances ?? [], allyTag, FOE_TOG_ICON),
-        chanceSet: !!e.chances?.some((c) => c.set),
-      });
-    }
-  } else {
-    const none = { edited: null, chances: [], chanceSet: false };
-    for (const f of result?.foes ?? []) foes.push({ kind: "foe", t: f.t, pos: pos(f.foe), name: f.move, sync: f.sync, skip: null, cancel: false, ...none });
-    for (const c of result?.cancels ?? []) foes.push({ kind: "foe", t: c.t, pos: nFoes > 1 ? c.pos : "", name: c.why, sync: false, skip: null, cancel: true, ...none });
-  }
-  foes.sort((a, b) => a.t - b.t);
-  const flat: (MeItem | FoeItem)[] = [];
-  let f = 0;
-  let last = -Infinity;
-  const ec = effCtxOf(doc, result);
-  const zeroWhy = zeroRules(info?.gym?.rules);
-  const mc: MetaCtx = { nFoes, foeTag, faceOf: (k) => (pv[k] ? { src: pv[k].card } : null) };
-  doc.script.forEach((cmd, i) => {
-    const r = rowsByI.get(i) ?? null;
-    const t = r?.t ?? null;
-    if (t != null) last = Math.max(last, t);
-    while (f < foes.length && foes[f]!.t < (t ?? last)) flat.push(foes[f++]!);
-    flat.push({ kind: "me", i, cmd, r, meta: metaOf(cmd, r, i, input, ec, zeroWhy, mc) });
-  });
-  while (f < foes.length) flat.push(foes[f++]!);
-  // 我方兩招之間連續的敵方行動收成一條「對手 N 動」(排軸頁的 FoeGroup, 2026-12-12 使用者:「為什麼敵人那麼多動」);
-  //   只有一動的照舊一列; 舊引擎的「沒動」那一列不併 (排軸頁同一條)
-  const items: Item[] = [];
-  let run: FoeItem[] = [];
-  const flush = () => {
-    if (run.length > 1) items.push({ kind: "foes", t: run[0]!.t, items: run });
-    else items.push(...run);
-    run = [];
+  // 打誰: 給隊友 = 那一對的卡面 / 單體 (target.ts 的 aimable) = 第幾隻 / 全體而且真的打到兩隻以上 = 全亮; 只有一隻對手就整欄不畫
+  const aimOf = (cmd: Cmd, r: Row | null): Aim | null => {
+    if (cmd.allyTarget != null && pv[cmd.allyTarget]) return { ally: pv[cmd.allyTarget]!.card };
+    if (nFoes < 2) return null;
+    if (aimable(cmd, input.pairs[cmd.actor])) return { foe: cmd.target ?? 0 };
+    return r && r.dmg > 0 && (r.per ?? []).filter((x) => x > 0).length > 1 ? { all: true } : null;
   };
-  for (const it of flat) {
-    if (it.kind === "foe" && !it.cancel) run.push(it);
-    else {
-      flush();
-      items.push(it);
-    }
-  }
-  flush();
+  const items: MeItem[] = doc.script.map((cmd, i) => {
+    const r = rowsByI.get(i) ?? null;
+    return { i, cmd, r, meta: metaOf(cmd, r, input, { foeTag }), aim: aimOf(cmd, r), bc: r?.avail?.cd ?? null, failed: failedOf(cmd, r, input) };
+  });
 
   // 裝備 (整隊一套三件)
   const weak = info?.weak ?? hero.weakId ?? null;
@@ -278,30 +229,21 @@ function buildModel(input: AxisCardInput, gearData: SkillGearData | null): Model
   // 開場的機率開關 (新引擎; 沒有 = 空的)
   const open = chanceChips(result?.openChances ?? [], () => null);
   const chipIcons = (cs: Chip[]) => cs.flatMap((c) => (Array.isArray(c) ? c.map((s) => s.icon) : c.marks.map((m) => m.icon)));
-  for (const it of items) {
-    const icons =
-      it.kind === "me"
-        ? chipIcons(it.meta)
-        : it.kind === "foes"
-          ? it.items.map((x) => (x.skip ? namedIcon(x.skip) : null))
-          : [it.skip ? namedIcon(it.skip) : null, ...chipIcons(it.chances)];
-    for (const ic of icons) if (ic?.kind === "img") add(ic.src);
-  }
+  for (const it of items) for (const ic of chipIcons(it.meta)) if (ic?.kind === "img") add(ic.src);
   for (const ic of chipIcons(open)) if (ic?.kind === "img") add(ic.src);
   if (opening) for (const x of [...opening.field, ...opening.foes.flatMap((o) => o.items)]) if (x.icon.kind === "img") add(x.icon.src);
-  if (input.author?.avatarUrl) add(input.author.avatarUrl);
 
   return {
     input,
     pairs: pv,
     items,
-    maxDmg: Math.max(0, ...(result?.rows ?? []).map((r) => r.dmg || 0)),
+    nFoes,
     limit: result?.limit ?? 180000,
     gear,
     gearFlat,
     opening,
     open,
-    rules: info?.gym?.rules ?? [],
+    note: input.note?.trim() || null,
     urls: [...urls],
   };
 }
@@ -325,7 +267,7 @@ function countOf(p: PairView): { icon: string; n: number; sa: boolean; maxed: bo
 /** 一件裝備的一列: 一般 = 屬性 ★3; 技能 = 主題 / 白值 / 詞條 (同一個詞條兩次寫 ×2; 減傷的淡掉 —— 引擎不算)
  *  一般裝備的圖 = 遊戲裡那個屬性的那一件 (typeGearIcon; 2026-12-12 使用者:「屬性裝備有對應的圖示 不要混用」) —— 不是技能裝備的圖 + 角落屬性圖示 */
 function gearLine(slot: (typeof SET_SLOTS)[number], piece: GearPiece | null, data: SkillGearData | null): GearLine {
-  if (!piece) return { icon: GEAR_ICON[slot], kind: "none", head: "沒穿", side: "", lines: [] };
+  if (!piece) return { icon: GEAR_ICON[slot], kind: "none", head: "未裝備", side: "", lines: [] };
   if (piece.kind === "type") {
     const t = typeOfId(piece.type);
     return { icon: t ? typeGearIcon(t, slot) : GEAR_ICON[slot], kind: "type", head: t ? TYPE_LABELS[t] : "", side: `★${piece.rarity ?? 3}`, lines: [] };
@@ -343,15 +285,8 @@ function gearLine(slot: (typeof SET_SLOTS)[number], piece: GearPiece | null, dat
   return { icon: GEAR_ICON[slot], kind: "skill", head: tags.join("・") || "技能裝備", side: stats.join(" "), lines };
 }
 
-// 一招旁邊那一行 —— axis-list.tsx 的 MoveLine 逐項同一套 (lamb 改那一段會通知 mango):
-//   moveTexts = 打誰 (單體招式 = 三個點) / 給誰 (箭頭 + 那一對的卡面) —— 這兩個排最前面 (排軸頁 7e7ceec; 「打中」「給山葵」這種字不寫) /
-//     失敗 / 打不出傷害的原因 (🚫 + 那一輪的規則) / 延後 / 場地 (圖 + 一個動詞);
-//   後面接一排開關 = 不確定的東西 + 跟引擎不一樣的效果 (收著那一列的 effectToggles)。
-//   不確定的東西: 新引擎 (rows[i].chances, chance: "majority") = 一個機率事件一顆 (chanceToggles; 預設 = 機率大的那一邊, 舊的強制旗標 = 琥珀點的 legacyToggles);
-//     舊引擎 = randomToggles (要害 / 機率效果 / 麻痺)
-//   開關 = 圖 + 機率, **沒有任何字的退路** (排軸頁 665bcf3 的 toggleItem: 遊戲的圖 → effectIconFile 的關鍵字分類 → 補的 effect_*):
-//   亮 = 有 (這次算發生), 灰 = 沒有, 斜線 = 指定沒有 (不要害), 右上角琥珀點 = 自己改過的
-//   —— 「要害 N% / 發生 / 沒動 / 手動 / 晚一點才開始」這些字一律不寫, 這一行也沒有骰子 (2026-12-12 使用者:「通通拿掉 你加一個icon … 旁邊寫個機率」)
+// 一招後面那幾顆小圖 (12/15 起只畫發生了的, 不寫機率): 場地 / 領域 / 鬥陣 / 天氣 + 這次算發生的機率事件 (要害 / 麻痺 / 追加效果…)
+//   一定是遊戲的圖 (toggleIcon: 狀態圖 → effectIconFile 的關鍵字分類 → 補的 effect_*), 沒有字的退路; 改過的右上角琥珀點
 /** glyph = 自己畫的小圖 (ban = lucide 的 Ban, 打不出傷害那一段; arrow = lucide 的 ArrowRight, 給誰)
  *  aim = 單體招式打誰 (排軸頁的 TargetDots: order = 畫面由左到右是哪一隻, 實心的是 foe); face = 那一對的小卡面 (給誰) */
 type Seg = {
@@ -360,23 +295,10 @@ type Seg = {
 };
 /** 同一種事件打好幾個對象時, 圖前面標是哪一個 —— 也是圖 (排軸頁的 Tag): 對手 = 三個點 (左 中 右, 實心的是牠), 我方 = 那一對的小卡面 */
 type Tag = { foe: number } | { card: string | null };
-type Mark = { icon: StatusIcon; p: number | null; tag?: Tag | null };
+type Mark = { icon: StatusIcon; tag?: Tag | null };
 /** size = 圖的大小 (預設 TOG_ICON; 敵方那一列小一號, 排軸頁的 size 15) */
 type Toggle = { marks: Mark[]; on: boolean; struck?: boolean; changed?: boolean; size?: number };
 type Chip = Seg[] | Toggle;
-/** 效果吃不吃得到要的東西 (AxisList 算的同一套; known = [] —— 打開頁面那一刻看到的欄) */
-type EffCtx = { cols: SpanCol[]; eff: Span[]; engine: Span[]; user: Span[]; windowsOf: Map<string, EffectWindow[]> };
-function effCtxOf(doc: AxisDoc, result: EngineResult | null): EffCtx {
-  const engine = result?.spans ?? [];
-  const windowsOf = new Map<string, EffectWindow[]>();
-  for (const w of result?.windows ?? []) {
-    const id = colId(w.key, w.value, w.ex);
-    windowsOf.set(id, [...(windowsOf.get(id) ?? []), w]);
-  }
-  return { cols: columnsOf(engine, doc.spans), eff: effectiveSpans(doc.spans, engine), engine, user: doc.spans, windowsOf };
-}
-/** 場地那一招的記號 (排軸頁 FxMark 同一套: 開 = 圖 / 重置 ↻ / 延長 + / 維持 = 淡掉的圖 / 換成 = → 圖 / 無效 = 灰圖 🚫; 不寫「重新計時 / 沒開成」這種字) */
-const FX_MARK: Partial<Record<RowFx["op"], string>> = { refresh: "↻", exExtend: "+", extend: "+" };
 /** 能力的名字 → 圖檔的 key (「特防↓」這種機率效果畫能力圖) */
 const STAT_KEY: Record<string, string> = { 攻擊: "atk", 防禦: "def", 特攻: "spa", 特防: "spd", 速度: "spe", 命中: "acc", 閃避: "eva", 要害: "crit" };
 /** 效果名字 → 遊戲的圖 (axis-list 的 iconItem 同一條規則: 對手身上的效果引擎會帶位置 (「中束縛」), 拿掉位置再找圖); 沒有圖 = null */
@@ -397,109 +319,77 @@ const toggleIcon = (name: string): StatusIcon =>
   name === "要害" ? CRIT_ICON
   : name === "命中" ? HIT_ICON
   : namedIcon(name) ?? { kind: "img", src: battleIconSrc(effectIconFile(name.replace(/^[中右左](?=\S)/, ""))) };
-const markOf = (name: string, p: number | null, tag: Tag | null = null): Mark => ({ icon: toggleIcon(name), p, tag });
-const pct = (p: number) => `${Math.round(p * 100)}%`;
-/** 敵方那一列的開關小一號 (排軸頁 FoeLine 的 size 15) */
-const FOE_TOG_ICON = 15;
+const markOf = (name: string, tag: Tag | null = null): Mark => ({ icon: toggleIcon(name), tag });
 
-/** 機率事件 (新引擎) → 一顆一顆的開關 —— axis-list 的 chanceToggles 同一套 (lib/axis/chances.ts):
- *  只畫真的會擲骰的或改過的 (chanceShown); 圖 = chanceName (要害 / 命中 / 麻痺 / 混亂 / 效果名); 亮 = 這次算發生, 灰 = 沒發生, 改過的琥珀點;
- *  同一種事件打好幾個對象 (全體招式) 才在圖前面寫是哪一隻 / 哪一對; 多選一 = 選中的那一個 (亮) + 它的機率 */
-function chanceChips(list: Chance[], tagOf: (t: number | undefined) => Tag | null, size?: number): Toggle[] {
+/** 機率事件 (新引擎) → 只留「這次算發生」的那幾個, 一個一顆亮著的圖, 不寫機率 (12/15 使用者:「有打中就亮 icon 不需要再寫機率了吧」)
+ *  圖 = chanceName (要害 / 命中 / 麻痺 / 混亂 / 效果名); 命中本身不畫 (打中是常態, 沒打中才是要講的 —— 那一列傷害欄是 🚫);
+ *  同一種事件打好幾個對象 (全體招式) 只有其中幾個發生時, 圖前面標是哪一隻 / 哪一對; 多選一 = 選中的那一個 */
+function chanceChips(list: Chance[], tagOf: (t: number | undefined) => Tag | null): Toggle[] {
   const shown = list.filter(chanceShown);
   const key = (c: Chance) => `${c.what}|${chanceName(c)}`;
-  const count = new Map<string, number>();
-  for (const c of shown) count.set(key(c), (count.get(key(c)) ?? 0) + 1);
-  return shown.map((c) => {
-    const name = chanceName(c);
-    const tag = (count.get(key(c)) ?? 0) > 1 ? tagOf(c.target) : null;
-    return c.what === "pick"
-      ? { marks: [markOf(name, c.probs[c.pick] ?? null, tag)], on: true, changed: c.set, size }
-      : { marks: [markOf(name, c.p, tag)], on: c.on, changed: c.set, size };
-  });
+  const all = new Map<string, number>();
+  for (const c of shown) all.set(key(c), (all.get(key(c)) ?? 0) + 1);
+  const hit = shown.filter((c) => c.what === "pick" || c.on).filter((c) => chanceName(c) !== "命中");
+  const on = new Map<string, number>();
+  for (const c of hit) on.set(key(c), (on.get(key(c)) ?? 0) + 1);
+  const out: Toggle[] = [];
+  const seen = new Set<string>();
+  for (const c of hit) {
+    const k = key(c);
+    // 全部對象都發生 = 一顆就好 (不標是誰); 只有幾個發生 = 一個一顆, 前面標是誰
+    const every = (on.get(k) ?? 0) === (all.get(k) ?? 0);
+    if (every) {
+      if (seen.has(k)) continue;
+      seen.add(k);
+    }
+    const tag = !every && (all.get(k) ?? 0) > 1 ? tagOf(c.target) : null;
+    out.push({ marks: [markOf(chanceName(c), tag)], on: true, changed: c.set });
+  }
+  return out;
 }
-/** 差一點: 效果在這一招之後 3 秒內才開始, 或之前 3 秒內才結束 (被別的蓋掉的不算) —— axis-list 的 nearMiss 同一條 */
-const NEAR_MS = 3000;
-const nearMiss = (ws: EffectWindow[] | undefined, hit: number) =>
-  (ws ?? []).some((w) => (hit < w.from && w.from - hit <= NEAR_MS) || (hit > w.to && hit - w.to <= NEAR_MS && w.end !== "replaced"));
 
-/** 出招那一行要的: 幾隻對手 / 機率開關的對象 / 每一對的卡面 (給誰) */
-type MetaCtx = { nFoes: number; foeTag: (t: number | undefined) => Tag | null; faceOf: (k: number) => { src: string | null } | null };
-function metaOf(cmd: Cmd, r: Row | null, i: number, input: AxisCardInput, ec: EffCtx, zeroWhy: string | null, mc: MetaCtx): Chip[] {
+/** 出招那一行要的: 機率事件的對象 (對手第幾隻) */
+type MetaCtx = { foeTag: (t: number | undefined) => Tag | null };
+/** 一招後面那一串小圖 (12/15 使用者:「是不是只需要 時間 BC 打誰 傷害數 這樣就好 … 有打中就亮 icon」):
+ *  場地 / 領域 / 鬥陣 / 天氣 (圖; 無效 = 灰圖 🚫) + 這次算發生的機率事件 (亮的圖, 不寫機率)
+ *  打誰 / 給誰是自己一欄 (Aim), 沒打中 / 0 傷害是傷害那一欄的 🚫, 效果吃不吃得到的手動開關不畫 (細節在排軸頁) */
+function metaOf(cmd: Cmd, r: Row | null, input: AxisCardInput, mc: MetaCtx): Chip[] {
   const out: Chip[] = [];
   const pair = input.pairs[cmd.actor];
   const move = cmd.sync ? null : pair?.moves.find((m) => m.moveId === cmd.moveId);
-  // 打誰 / 給誰排最前面 (排軸頁 7e7ceec: 接在場地的「換成 X」後面會讀成換給誰; 0 傷害的原因會被截斷, 放前面才一定看得到)
-  //   打誰 = 單體招式 (target.ts 的 aimable) 一律三個點, 照畫面左 中 右, 實心 = cmd.target ?? 0; 只有一隻不畫
-  if (mc.nFoes > 1 && aimable(cmd, pair))
-    out.push([{ aim: { foe: cmd.target ?? 0, order: mc.nFoes === 3 ? SCREEN_ORDER : Array.from({ length: mc.nFoes }, (_, f) => f) } }]);
-  //   給誰 = 箭頭 + 那一對的卡面 (星數照那一對的練度)
-  const ally = cmd.allyTarget != null ? mc.faceOf(cmd.allyTarget) : null;
-  if (ally) out.push([{ glyph: "arrow", color: C.sub }, { face: ally }]);
-  // 「麻痺不能動」的那一招引擎記成沒打中 —— 不寫, 後面那顆亮著的麻痺圖已經講了原因
-  //   時間到之後才打中 (late) 照樣計分 —— 不寫「超時」(排軸頁是一顆淡淡的碼錶)
-  const bad = r?.skip ?? (r?.miss && !cmd.paraSkip ? "沒打中" : null);
-  if (bad) out.push([{ text: skipView(bad).title, color: C.bad, weight: 500 }]);
-  // 有威力、打中了、還是 0 → 寫擋掉它的那一輪規則 (axis-list 的 zeroRules; 不是道館戰 / 找不到那一條 = 「打不出傷害」)
-  if (r && !bad && !cmd.paraSkip && !cmd.sync && (move?.power ?? 0) > 0 && !(r.dmg > 0))
-    out.push(zeroWhy ? [{ glyph: "ban", color: C.bad }, { text: zeroWhy, color: C.bad, weight: 500 }] : [{ glyph: "ban", color: C.bad }]);
-  if (r?.defer) out.push([{ text: skipView(r.defer).title, color: C.warn }]);
-  // 場地 / 領域 / 鬥陣 / 天氣: 圖 + 動詞 (只有「換成」是動詞在前); 沒開成 = 圖變灰 + 紅字
   for (const f of r?.fx ?? []) {
-    const color = f.op === "fail" ? C.bad : C.sub;
+    if (f.op === "keep") continue; // 原本剩得比較久 = 這一招沒改到場地, 不畫
     const ic = namedIcon(f.name);
-    const icon: Seg = ic ? { icon: ic, dim: f.op === "fail" || f.op === "keep" } : { text: f.name, color, weight: 500 };
-    const from = f.op === "replace" && f.from ? namedIcon(f.from) : null;
-    const mark = FX_MARK[f.op];
-    out.push([
-      ...(from ? [{ icon: from, dim: true } as Seg] : []),
-      ...(f.op === "replace" ? [{ glyph: "arrow", color: C.sub } as Seg] : []),
-      icon,
-      ...(mark ? [{ text: mark, color, weight: 600 } as Seg] : []),
-      ...(f.op === "fail" ? [{ glyph: "ban", color: C.bad } as Seg] : []),
-    ]);
+    if (!ic) continue;
+    out.push([{ icon: ic, dim: f.op === "fail" }, ...(f.op === "fail" ? [{ glyph: "ban", color: C.bad } as Seg] : [])]);
   }
-  const procs = procsOf(r, cmd.sync ? pair?.sync.desc : move?.desc);
-  const once = <T extends { name: string }>(xs: T[]) => {
-    const seen = new Set<string>();
-    return xs.filter((x) => (seen.has(x.name) ? false : (seen.add(x.name), true)));
-  };
   if (r?.chances) {
-    // 新引擎 (chance: "majority"): 舊的強制旗標 (影片軸 / 之前存的軸) = 一顆琥珀點的開關 (legacyToggles) —— 那些事件不會出現在 chances;
-    //   其他每一個機率事件一顆 (chanceToggles), 預設 = 機率大的那一邊 (2026-12-12 使用者:「超過50%就預設中 低於50%就預設不中」)
+    // 舊的強制旗標 (影片軸 / 之前存的軸): 那些事件不會出現在 chances —— 指定發生的才畫
     const forced = legacyForced(cmd);
-    if (forced.crit) out.push({ marks: [markOf("要害", null)], on: cmd.crit === true, struck: cmd.crit === false, changed: true });
+    if (forced.crit && cmd.crit === true) out.push({ marks: [markOf("要害")], on: true, changed: true });
+    if (forced.para) out.push({ marks: [markOf("麻痺")], on: true, changed: true });
     if (forced.procs) {
-      const marks = once(procs).map((x) => markOf(x.name, null));
-      out.push({ marks: marks.length ? marks : [markOf("機率效果", null)], on: true, changed: true });
+      const names = [...new Set(procsOf(r, cmd.sync ? pair?.sync.desc : move?.desc).map((x) => x.name))];
+      out.push({ marks: (names.length ? names : ["機率效果"]).map((n) => markOf(n)), on: true, changed: true });
     }
-    if (forced.para) out.push({ marks: [markOf("麻痺", null)], on: true, changed: true });
     out.push(...chanceChips(r.chances, mc.foeTag));
   } else {
-    // 舊引擎 (randomToggles): 只給這一招真的可能的 —— 要害 (有威力的招) / 機率效果 / 麻痺 (訓練家招式不會)
-    const odds = r && r.dmg > 0 && r.crit != null && r.crit > 0 && r.crit < 1 ? r.crit : null;
-    if (!cmd.sync && (move?.power ?? 0) > 0 && (odds != null || cmd.crit != null))
-      out.push({ marks: [markOf("要害", odds)], on: cmd.crit === true, struck: cmd.crit === false });
-    const procsOn = !!(cmd.passiveProcs || cmd.procs);
-    if (procs.length || procsOn) {
-      const marks = once(procs).map((x) => markOf(x.name, x.p));
-      out.push({ marks: marks.length ? marks : [markOf("機率效果", null)], on: procsOn });
+    // 舊引擎: 指定了要害 / 機率效果 / 麻痺才畫
+    if (cmd.crit === true) out.push({ marks: [markOf("要害")], on: true });
+    if (cmd.passiveProcs || cmd.procs) {
+      const names = [...new Set(procsOf(r, cmd.sync ? pair?.sync.desc : move?.desc).map((x) => x.name))];
+      out.push({ marks: (names.length ? names : ["機率效果"]).map((n) => markOf(n)), on: true });
     }
-    const para = cmd.sync ? null : paraHint(r);
-    if ((para && !move?.trainer) || cmd.paraSkip) out.push({ marks: [markOf("麻痺", para && para.p < 1 ? para.p : null)], on: !!cmd.paraSkip });
-  }
-  // 跟引擎不一樣的效果 (收著那一列的 effectToggles): 改成有吃到 = 亮 + 琥珀點 / 改成沒吃到 = 灰 + 琥珀點 / 差一點 (前後 3 秒) = 灰
-  const hit = r?.hitAt ?? r?.t ?? null;
-  const onEffects = new Set(ec.cols.filter((c) => covers(ec.eff, c, i)).map((c) => c.effect));
-  for (const c of ec.cols) {
-    if (!usesEffect(r?.uses, c.effect)) continue;
-    const on = covers(ec.eff, c, i);
-    // 「本來會不會吃到」: 動過的效果 (整條釘下來了) 看引擎算的時間區間, 沒動過的照引擎的 spans
-    const engOn = isPinned(ec.user, c.effect) ? hit != null && (ec.windowsOf.get(c.id) ?? []).some((w) => w.from <= hit && hit <= w.to) : covers(ec.engine, c, i);
-    if (on !== engOn) out.push({ marks: [markOf(c.label, null)], on, changed: true });
-    else if (!on && hit != null && !onEffects.has(c.effect) && nearMiss(ec.windowsOf.get(c.id), hit)) out.push({ marks: [markOf(c.label, null)], on: false });
+    if (cmd.paraSkip) out.push({ marks: [markOf("麻痺")], on: true });
   }
   return out;
+}
+/** 這一招沒出手 / 沒打中 / 有威力打中了還是 0 → 傷害那一欄畫 🚫 (12/15 使用者:「我寧願你只用 icon」) */
+function failedOf(cmd: Cmd, r: Row | null, input: AxisCardInput): boolean {
+  if (!r) return false;
+  if (r.skip || (r.miss && !cmd.paraSkip)) return true;
+  const move = cmd.sync ? null : input.pairs[cmd.actor]?.moves.find((m) => m.moveId === cmd.moveId);
+  return !cmd.paraSkip && !cmd.sync && (move?.power ?? 0) > 0 && !(r.dmg > 0);
 }
 
 // ───────────────────────── 小零件 ─────────────────────────
@@ -716,9 +606,6 @@ function drawStatus(ctx: CanvasRenderingContext2D, img: Img, it: { icon: StatusI
 const SEG_ICON = 15; // 場地那一顆 (FxMark)
 const TOG_ICON = 17; // 開關的圖 (IconToggle)
 const SEG_FONT = 11;
-const TOG_FONT = 10.5;
-const SEG_LINE = 20;
-const SEG_GAP = 10; // 段落之間 (gap-x-2.5)
 const BAN = 12; // 🚫 (size-3), 跟後面的字只隔 2 (gap-0.5)
 /** 開關的圖前面「打誰」: 對手 = 三個 4px 的點隔 2px (FoePosDots), 我方 = 15px 的卡面; 跟圖隔 3 (gap-[3px]) */
 const DOT = 4;
@@ -753,28 +640,8 @@ function chipWidth(ctx: CanvasRenderingContext2D, chip: Chip) {
     if (k) w += 4;
     if (m.tag) w += tagW(m.tag) + 3;
     w += chip.size ?? TOG_ICON;
-    if (m.p != null) w += 3 + width(ctx, pct(m.p), font(TOG_FONT, 500));
   });
   return w;
-}
-function flow(ctx: CanvasRenderingContext2D, img: Img, chips: Chip[], x: number, y: number, w: number, draw: boolean): number {
-  if (!chips.length) return 0;
-  let cx = x;
-  let line = 0;
-  for (const chip of chips) {
-    const cw = Math.min(w, chipWidth(ctx, chip));
-    if (cx > x && cx + cw > x + w) {
-      cx = x;
-      line++;
-    }
-    if (draw) {
-      const cy = y + line * SEG_LINE + SEG_LINE / 2;
-      if (Array.isArray(chip)) drawSegs(ctx, img, chip, cx, cy, x + w);
-      else drawToggle(ctx, img, chip, cx, cy);
-    }
-    cx += cw + SEG_GAP;
-  }
-  return line + 1;
 }
 function drawSegs(ctx: CanvasRenderingContext2D, img: Img, segs: Seg[], x: number, cy: number, right: number) {
   let sx = x;
@@ -831,9 +698,8 @@ function drawTag(ctx: CanvasRenderingContext2D, img: Img, tag: Tag, x: number, c
   }
   drawPairFace(ctx, img, tag.card, x, cy, TAG_FACE, null);
 }
-/** 一顆開關 (axis-list 的 IconToggle): (打誰) 圖 (灰 = 40% + 去色; 一定是圖, 沒有字的退路) + 機率 (不跟著變灰); 斜線在圖上; 琥珀點在右上角外面一點 */
+/** 一顆發生了的事件 (axis-list 的 IconToggle 的長相): (打誰) 圖 —— 一定是圖, 沒有字的退路, 不寫機率; 琥珀點 = 改過的, 在右上角外面一點 */
 function drawToggle(ctx: CanvasRenderingContext2D, img: Img, t: Toggle, x: number, cy: number) {
-  const tf = font(TOG_FONT, 500);
   const S = t.size ?? TOG_ICON;
   let sx = x;
   t.marks.forEach((m, k) => {
@@ -858,12 +724,6 @@ function drawToggle(ctx: CanvasRenderingContext2D, img: Img, t: Toggle, x: numbe
     }
     ctx.restore();
     sx += gw;
-    if (m.p != null) {
-      sx += 3;
-      const s = pct(m.p);
-      text(ctx, s, sx, cy + 0.5, tf, t.on ? C.text : C.sub);
-      sx += width(ctx, s, tf);
-    }
   });
   if (t.changed) {
     const top = cy - S / 2;
@@ -977,27 +837,8 @@ function drawHeader(ctx: CanvasRenderingContext2D, m: Model, img: Img, y0: numbe
   text(ctx, fit(ctx, hero.boss, tw, font(20, 700)), tx, top + 31, font(20, 700), C.text);
   if (title) text(ctx, fit(ctx, title, tw, font(12, 500)), tx, top + 52, font(12, 500), C.sub);
 
+  // 道館戰這一輪的規則 (詞條) 12/15 拿掉: 關卡本身的規則, 看關卡就知道 (使用者:「不重要的資訊就不要放」)
   let y = top + ART + 14;
-  // 道館戰這一輪的規則 (詞條): 一條一顆, 放不下換行
-  if (m.rules.length) {
-    const f = font(11, 500);
-    let cx = X0;
-    let line = 0;
-    for (const r of m.rules) {
-      const w = Math.min(CW, width(ctx, r, f) + 14);
-      if (cx > X0 && cx + w > X0 + CW) {
-        cx = X0;
-        line++;
-      }
-      const cy = y + line * 26 + 11;
-      roundRect(ctx, cx, cy - 11, w, 22, 7);
-      ctx.fillStyle = "rgb(255 255 255 / 0.62)";
-      ctx.fill();
-      text(ctx, fit(ctx, r, w - 14, f), cx + 7, cy + 0.5, f, C.text);
-      cx += w + 6;
-    }
-    y += (line + 1) * 26 + 6;
-  }
   if (result?.gridIssues?.length) {
     text(ctx, "⚠ 石盤不合目前練度，分數偏高", X0, y + 8, font(11, 600), C.warn);
     y += 22;
@@ -1082,115 +923,79 @@ function drawTeam(ctx: CanvasRenderingContext2D, m: Model, img: Img, y0: number)
   if (!ps.length) return y0;
   let y = y0 + 16;
   label(ctx, "隊伍", y);
-  y += 12;
+  y += 10;
   const n = 3;
   const gap = 10;
   const colW = (CW - gap * (n - 1)) / n;
-  const ART = 96;
-  const GRID_H = 16; // GridPower 的 h-4
-  const POT_F = font(11, 500);
-  const POT_ICON = 16;
-  // 潛能的名字先斷好行 (兩行差不多長)
-  const pots = ps.map((p) => (p.pot ? balanced(ctx, p.pot.name, colW - POT_ICON - 3, POT_F) : []));
-  // 石盤力量那一行: 三對有一對升過就三欄都留 (下面的潛能才在同一條線上)
-  const anyGrid = ps.some((p) => p.grid > 0);
+  // 12/15 壓扁 (使用者:「不要這麼長一張」): 卡 72 + 名字一行 + 石盤力量 / 潛能一行; 寶可夢名那一行拿掉 (完整名字裡就有)
+  const ART = 72;
+  const GRID_H = 14;
+  const POT_F = font(10.5, 500);
+  const POT_ICON = 14;
   let bottom = y;
   ps.forEach((p, k) => {
     const cx = X0 + k * (colW + gap);
     const mid = cx + colW / 2;
     let yy = y;
     drawPairCard(ctx, img, p, mid - ART / 2, yy, ART);
-    yy += ART + 12;
-    text(ctx, fit(ctx, p.short, colW, font(13.5, 700)), mid, yy, font(13.5, 700), C.text, "center");
+    yy += ART + 11;
+    text(ctx, fit(ctx, p.short, colW, font(12, 700)), mid, yy, font(12, 700), C.text, "center");
     yy += 16;
-    if (p.mon) text(ctx, fit(ctx, p.mon, colW, font(11, 400)), mid, yy, font(11, 400), C.sub, "center");
-    yy += 19;
-    if (anyGrid) {
-      if (p.grid > 0) {
-        const g = gridUrl(p.grid);
-        drawImgH(ctx, img, g, mid - imgW(img, g, GRID_H) / 2, yy, GRID_H);
+    // 石盤力量 (60 不畫) + 潛能 (餅乾 + 名字): 一行, 放不下截潛能的名字
+    const g = p.grid > 0 ? gridUrl(p.grid) : null;
+    const gw = g ? imgW(img, g, GRID_H) : 0;
+    const potName = p.pot ? fit(ctx, p.pot.name, colW - (gw ? gw + 5 : 0) - POT_ICON - 3, POT_F) : "";
+    const lw = gw + (gw && p.pot ? 5 : 0) + (p.pot ? POT_ICON + 3 + width(ctx, potName, POT_F) : 0);
+    if (lw) {
+      let lx = mid - lw / 2;
+      if (g) {
+        drawImgH(ctx, img, g, lx, yy, GRID_H);
+        lx += gw + 5;
       }
-      yy += 21;
+      if (p.pot) {
+        drawImg(ctx, img, p.pot.icon, lx, yy - POT_ICON / 2, POT_ICON, POT_ICON);
+        text(ctx, potName, lx + POT_ICON + 3, yy + 0.5, POT_F, C.text);
+      }
+      yy += 12;
     }
-    // 潛能: 餅乾 + 名字 (斷成差不多長的兩行, 不會剩一個字掛在第二行)
-    const lines = pots[k]!;
-    lines.forEach((ln, li) => {
-      const lw = width(ctx, ln, POT_F) + (li ? 0 : POT_ICON + 3);
-      const lx = mid - lw / 2;
-      if (!li) drawImg(ctx, img, p.pot!.icon, lx, yy - POT_ICON / 2, POT_ICON, POT_ICON);
-      text(ctx, ln, lx + (li ? 0 : POT_ICON + 3), yy + 0.5, POT_F, C.text);
-      yy += 15;
-    });
     bottom = Math.max(bottom, yy);
   });
   return bottom + 4;
 }
 
-/** 斷成最多兩行、兩行差不多長 (中文隨處可斷; 英數字連在一起的不拆) —— 一行放得下就一行 */
-function balanced(ctx: CanvasRenderingContext2D, s: string, w: number, f: string): string[] {
-  if (width(ctx, s, f) <= w) return [s];
-  const chars = [...s];
-  const cands: { a: string; b: string; w: number; nice: boolean }[] = [];
-  for (let i = 1; i < chars.length; i++) {
-    if (/[0-9A-Za-z.%+↑↓]/.test(chars[i - 1]!) && /[0-9A-Za-z.%+↑↓]/.test(chars[i]!)) continue;
-    const a = chars.slice(0, i).join("");
-    const b = chars.slice(i).join("");
-    // 「…時 / 拍組招式提升」這種在子句結尾斷的, 讀起來比較順: 寬度差不多 (放得下) 就優先
-    cands.push({ a, b, w: Math.max(width(ctx, a, f), width(ctx, b, f)), nice: /[時後的，、,]$/.test(a) });
-  }
-  if (!cands.length) return [fit(ctx, s, w, f)];
-  const min = Math.min(...cands.map((c) => c.w));
-  const best = cands.filter((c) => c.nice && c.w <= w && c.w <= min * 1.25).sort((x, y) => x.w - y.w)[0] ?? cands.find((c) => c.w === min)!;
-  return [fit(ctx, best.a, w, f), fit(ctx, best.b, w, f)];
-}
-
-/** 整隊的裝備 (一套三件): 一件一列 —— 一般 = 屬性 ★3; 技能 = 主題 · 白值 / 詞條 */
+/** 整隊的裝備 (一套三件): 一行三件 (圖 + 屬性 ★3 / 主題); 技能裝備的白值與詞條不畫 (12/15「不重要的資訊就不要放」) —— 直接填數值 = 白值 / 招式 / 拍招 一行 */
 function drawGear(ctx: CanvasRenderingContext2D, m: Model, img: Img, y0: number): number {
   if (!m.gear.length && !m.gearFlat) return y0;
-  let y = y0 + 16;
-  label(ctx, "裝備", y);
-  y += 12;
+  const y = y0 + 12;
+  const cy = y + 13;
+  const lf = font(10.5, 600);
+  text(ctx, "裝備", X0, cy + 0.5, lf, C.sub);
+  const x0 = X0 + width(ctx, "裝備", lf) + 12;
+  const w = X0 + CW - x0;
   if (m.gearFlat) {
-    // 直接填數值: 一行三欄 名稱 + 數字 (排軸頁的 GearSetButton 同一套; 拍招金色)
+    // 直接填數值: 名稱 + 數字 (排軸頁的 GearSetButton 同一套; 拍招金色)
     const f = m.gearFlat;
-    const colW = CW / 3;
+    const colW = w / 3;
     ([["白值", `+${f.stat}`, C.text], ["招式", `+${f.move}%`, C.text], ["拍招", `+${f.sync}%`, f.sync > 0 ? C.syncInk : C.text]] as const).forEach(([name, v, col], k) => {
-      const x = X0 + k * colW;
-      text(ctx, name, x, y + 12, font(11, 500), C.sub);
-      text(ctx, v, x + width(ctx, name, font(11, 500)) + 6, y + 12.5, font(13, 700), col);
+      const x = x0 + k * colW;
+      text(ctx, name, x, cy + 0.5, font(11, 500), C.sub);
+      text(ctx, v, x + width(ctx, name, font(11, 500)) + 6, cy + 0.5, font(12.5, 700), col);
     });
-    return y + 18 + 14;
+    return y + 26 + 8;
   }
-  const allType = m.gear.every((g) => g.kind === "type");
-  if (allType) {
-    // 三件都是一般裝備: 一行三件並排
-    const colW = (CW - 20) / 3;
-    m.gear.forEach((g, k) => {
-      const x = X0 + k * (colW + 10);
-      drawGearIcon(ctx, img, g, x, y, 30);
-      text(ctx, g.head, x + 38, y + 15, font(12.5, 600), C.text);
-      text(ctx, g.side, x + 38 + width(ctx, g.head, font(12.5, 600)) + 5, y + 15.5, font(11, 600), C.sub);
-    });
-    return y + 30 + 14;
-  }
-  for (const g of m.gear) {
-    const top = y;
-    drawGearIcon(ctx, img, g, X0, top, 32);
-    const tx = X0 + 42;
-    const tw = CW - 42;
-    const sideW = g.side ? width(ctx, g.side, font(11, 500)) : 0;
-    text(ctx, fit(ctx, g.head, tw - sideW - 10, font(12.5, 700)), tx, top + 9, font(12.5, 700), g.kind === "none" ? C.sub : C.text);
-    if (g.side) text(ctx, g.side, X0 + CW, top + 9.5, font(11, 500), C.sub, "right");
-    let yy = top + 27;
-    for (const ln of g.lines) {
-      for (const part of wrapF(ctx, ln.text, tw, font(11.5, 400))) {
-        text(ctx, part, tx, yy, font(11.5, 400), ln.faint ? C.faint : C.text);
-        yy += 16;
-      }
-    }
-    y = Math.max(top + 36, yy - 4) + 8;
-  }
-  return y + 4;
+  const colW = w / 3;
+  const S = 26;
+  m.gear.forEach((g, k) => {
+    const x = x0 + k * colW;
+    drawGearIcon(ctx, img, g, x, cy - S / 2, S);
+    const hf = font(11.5, 600);
+    const side = g.kind === "type" ? g.side : "";
+    const sw = side ? width(ctx, side, font(10.5, 600)) + 4 : 0;
+    const head = fit(ctx, g.head, colW - S - 6 - sw - 4, hf);
+    text(ctx, head, x + S + 6, cy + 0.5, hf, g.kind === "none" ? C.sub : C.text);
+    if (side) text(ctx, side, x + S + 6 + width(ctx, head, hf) + 4, cy + 0.5, font(10.5, 600), C.sub);
+  });
+  return y + 26 + 8;
 }
 /** 一件裝備的圖 (排軸頁的 PieceArt): 一般 = 那個屬性的那一件 / 技能 = 技能裝備的圖, 都是原本的顏色; 沒穿 = 虛線框 + 淡掉去色的那個部位 */
 function drawGearIcon(ctx: CanvasRenderingContext2D, img: Img, g: GearLine, x: number, y: number, s: number) {
@@ -1212,279 +1017,152 @@ function drawGearIcon(ctx: CanvasRenderingContext2D, img: Img, g: GearLine, x: n
   ctx.restore();
 }
 
-/** 出招: 時間 (遊戲的倒數) | 卡面 | 招式 + 旁邊那一行 | 傷害區間 + 比例條; 敵方 = 磚紅的細行, 連續的收成「對手 N 動」一條 (axis-list.tsx 同一套) */
-const TIME_W = 30;
-const FACE_X = X0 + 37;
-/** 只認人的小卡面 (排軸頁 c1d4222 的 MoveLine: size-6 —— 「底下出招的拍組就可以是小小的」, 練度不疊) */
-const FACE = 24;
-const NAME_X = FACE_X + FACE + 10;
+/** 出招 = 一招一行的表 (12/15 使用者:「不要這麼長一張 … 是不是只需要 時間 BC 打誰 傷害數 這樣就好」):
+ *  時間 | 卡面 + 招式 + 發生的小圖 | BC (按下去那一刻的拍招倒數) | 打誰 | 傷害區間; 敵方的行動不畫 */
+const TIME_W = 28;
+/** 只認人的小卡面 (排軸頁 MoveLine: 只認人, 練度不疊) */
+const FACE = 20;
+const FACE_X = X0 + 34;
+const NAME_X = FACE_X + FACE + 7;
+const ROW_H = 26;
 /** 傷害那一欄: 至少這麼寬, 區間太長就加寬 (最多 DMG_MAX), 招式那一欄跟著窄 */
-const DMG_MIN = 66;
-const DMG_MAX = 116;
-const DMG_FONT = 13.5;
-const FOE_H = 24;
-const FOE_LINE = 20;
+const DMG_MIN = 56;
+const DMG_MAX = 112;
+const DMG_FONT = 12.5;
+const BC_W = 20;
+const AIM_W = 3 * AIM_DOT + 2 * AIM_GAP;
+const COL_GAP = 10;
 
-/** 敵方那幾列開頭: 時間 + 磚紅的小菱形 (排軸頁的 FoeTick) */
-function foeHead(ctx: CanvasRenderingContext2D, m: Model, t: number, cy: number) {
-  text(ctx, clockS(m.limit, t), X0 + TIME_W, cy + 0.5, font(10.5, 500), C.faint, "right");
-  ctx.save();
-  ctx.translate(FACE_X + FACE / 2, cy);
-  ctx.rotate(Math.PI / 4);
-  roundRect(ctx, -3.6, -3.6, 7.2, 7.2, 1.5);
-  ctx.fillStyle = C.foe;
-  ctx.fill();
-  ctx.restore();
-}
-/** 敵方那幾列最後面那條細線 (排軸頁的 h-px flex-1) */
-function foeTail(ctx: CanvasRenderingContext2D, x: number, cy: number) {
-  if (x >= X0 + CW) return;
-  ctx.fillStyle = C.line;
-  ctx.fillRect(x, Math.round(cy) - 0.5, X0 + CW - x, 1);
-}
-
-/** 敵方的一動 (排軸頁的 FoeLine): (第幾隻) 招式名 / 麻痺 · 畏縮沒動 = 狀態圖 + 沒動 (不寫狀態名, 也沒有骰子) / 改過的「已改 · 沒生效」
- *  / 那一格的機率開關 (新引擎: 命中 / 麻痺沒動 / 追加效果…, 打好幾對才寫是哪一對; 名字放不下先截名字, 開關不截) */
-function drawFoeLine(ctx: CanvasRenderingContext2D, m: Model, img: Img, it: FoeItem, y: number): number {
-  const cy = y + FOE_H / 2;
-  foeHead(ctx, m, it.t, cy);
-  let x = NAME_X;
-  if (it.pos) {
-    text(ctx, it.pos, x, cy + 0.5, font(11.5, 500), C.sub);
-    x += width(ctx, it.pos, font(11.5, 500)) + 6;
+/** 打誰那一格: 單體 = 三個點 (照畫面左 中 右, 實心的是牠) / 全體 = 三個點全亮 / 給隊友 = 箭頭 + 那一對的卡面 */
+function drawAim(ctx: CanvasRenderingContext2D, img: Img, aim: Aim, nFoes: number, cx: number, cy: number) {
+  if ("ally" in aim) {
+    const w = ARROW + 2 + ALLY_FACE;
+    drawArrowRight(ctx, cx - w / 2, cy, ARROW, C.sub);
+    drawPairFace(ctx, img, aim.ally, cx - w / 2 + ARROW + 2, cy, ALLY_FACE, null);
+    return;
   }
-  // 名字後面要留的寬: 改過的記號 (已變更 = 琥珀點 / 變更無效 = 🚫) + 機率開關 (排軸頁: 開關 shrink-0, 名字 truncate)
-  const tailW = (it.edited ? 12 + 8 : 0) + it.chances.reduce((s, c) => s + chipWidth(ctx, c) + 8, 0);
-  if (it.skip) {
-    const sf = font(11.5, 400);
-    const ic = namedIcon(it.skip);
-    if (ic) drawStatus(ctx, img, { icon: ic }, x, cy - SEG_ICON / 2, SEG_ICON);
-    else text(ctx, it.skip, x, cy + 0.5, sf, C.sub);
-    x += (ic ? SEG_ICON : width(ctx, it.skip, sf)) + 8; // 無法行動: 只有狀態圖 (排軸頁同一套, 不寫「沒動」)
-  } else {
-    const f = font(11.5, it.sync ? 700 : 500);
-    const t = fit(ctx, it.cancel || !it.sync ? it.name : `拍招・${it.name}`, X0 + CW - x - 24 - tailW, f);
-    text(ctx, t, x, cy + 0.5, f, it.cancel ? C.sub : C.foe);
-    x += width(ctx, t, f) + 8;
-  }
-  if (it.edited === "已改") {
+  const order = nFoes === 3 ? SCREEN_ORDER : Array.from({ length: nFoes }, (_, f) => f);
+  const w = order.length * AIM_DOT + (order.length - 1) * AIM_GAP;
+  order.forEach((f, k) => {
     ctx.beginPath();
-    ctx.arc(x + 3, cy, 3, 0, Math.PI * 2);
-    ctx.fillStyle = C.amber;
+    ctx.arc(cx - w / 2 + AIM_DOT / 2 + k * (AIM_DOT + AIM_GAP), cy, AIM_DOT / 2, 0, Math.PI * 2);
+    ctx.fillStyle = "all" in aim || f === aim.foe ? C.foe : C.line;
     ctx.fill();
-    x += 6 + 8;
-  } else if (it.edited) {
-    drawBan(ctx, x, cy, 12, C.warn);
-    x += 12 + 8;
-  }
-  for (const c of it.chances) {
-    drawToggle(ctx, img, c, x, cy);
-    x += chipWidth(ctx, c) + 8;
-  }
-  foeTail(ctx, x, cy);
-  return FOE_H;
-}
-
-/** 連續的敵方行動 = 一條 (排軸頁的 FoeGroup): 「對手 N 動」+ 每一動 ((第幾隻) 名字, 拍招粗體; 沒動 = 狀態圖) + 改過的琥珀點
- *  排軸頁那一條點得開; 圖上點不開, 所以名字不截尾 —— 放不下就換行 */
-function drawFoeGroup(ctx: CanvasRenderingContext2D, m: Model, img: Img, g: FoeGroupItem, y: number): number {
-  const hf = font(11.5, 500);
-  const posF = font(10, 400);
-  const nameF = (sync: boolean) => font(11.5, sync ? 700 : 400);
-  const ICON = 14;
-  const head = `×${g.items.length}`;
-  const x0 = NAME_X + width(ctx, head, hf) + 8;
-  const right = X0 + CW - 14;
-  const parts = g.items.map((x) => {
-    const posW = x.pos ? width(ctx, x.pos, posF) + 2 : 0;
-    const ic = x.skip ? namedIcon(x.skip) : null;
-    const w = posW + (x.skip ? (ic ? ICON : width(ctx, x.skip, nameF(false))) : width(ctx, x.name, nameF(x.sync)));
-    return { x, ic, posW, w };
   });
-  let line = 0;
-  let cx = x0;
-  const at = parts.map((p) => {
-    if (cx > x0 && cx + p.w > right) {
-      line++;
-      cx = x0;
-    }
-    const here = { line, x: cx };
-    cx += p.w + 6;
-    return here;
-  });
-  const cy0 = y + FOE_H / 2;
-  foeHead(ctx, m, g.t, cy0);
-  text(ctx, head, NAME_X, cy0 + 0.5, hf, C.sub);
-  parts.forEach((p, k) => {
-    const cy = cy0 + at[k]!.line * FOE_LINE;
-    let px = at[k]!.x;
-    if (p.x.pos) {
-      text(ctx, p.x.pos, px, cy + 0.5, posF, C.faint);
-      px += p.posW;
-    }
-    if (p.x.skip) {
-      if (p.ic) drawStatus(ctx, img, { icon: p.ic }, px, cy - ICON / 2, ICON);
-      else text(ctx, p.x.skip, px, cy + 0.5, nameF(false), C.sub);
-    } else {
-      ctx.save();
-      if (!p.x.sync) ctx.globalAlpha *= 0.8;
-      text(ctx, p.x.name, px, cy + 0.5, nameF(p.x.sync), C.foe);
-      ctx.restore();
-    }
-  });
-  const cy = cy0 + line * FOE_LINE;
-  let x = cx - 6 + 8;
-  // 琥珀點 = 這幾動裡有改過的 (改了出招, 或改了機率開關; 排軸頁的 FoeGroup —— 開關本身要點開才看得到, 圖上就只留這個點)
-  if (g.items.some((x) => x.edited || x.chanceSet)) {
-    ctx.beginPath();
-    ctx.arc(x + 3, cy, 3, 0, Math.PI * 2);
-    ctx.fillStyle = C.amber;
-    ctx.fill();
-    x += 6 + 8;
-  }
-  foeTail(ctx, x, cy);
-  return FOE_H + line * FOE_LINE;
 }
 
 function drawMoves(ctx: CanvasRenderingContext2D, m: Model, img: Img, y0: number): number {
-  let y = y0 + 16;
-  label(ctx, "出招", y);
-  y += 10;
   const { input } = m;
+  const right = X0 + CW;
   // 傷害一律寫區間 (排軸頁的 Dmg: 「577–640萬」, 兩頭一樣才是單值; 平均不寫) —— 那一欄的寬照最長的那一個
   const df = font(DMG_FONT, 700);
   const dmgText = (r: Row) => wanRange(...rowRange(r));
-  const dmgW = Math.min(DMG_MAX, Math.max(DMG_MIN, ...m.items.flatMap((it) => (it.kind === "me" && it.r && it.r.dmg > 0 ? [width(ctx, dmgText(it.r), df)] : []))));
-  const dmgNameW = X0 + CW - dmgW - 8 - NAME_X;
-  // 開場的機率開關 (新引擎的 openChances, 通常沒有): 最上面一列, 時間那一欄寫「開場」(排軸頁同一列)
+  const dmgW = Math.min(DMG_MAX, Math.max(DMG_MIN, ...m.items.flatMap((it) => (it.r && it.r.dmg > 0 ? [width(ctx, dmgText(it.r), df)] : []))));
+  // 打誰那一欄: 一招都沒有目標可講 (只有一隻對手、也沒有給隊友的招) 就整欄不留
+  const hasAim = m.items.some((it) => it.aim);
+  const aimW = m.items.some((it) => it.aim && "ally" in it.aim) ? ARROW + 2 + ALLY_FACE : AIM_W;
+  const dmgL = right - dmgW;
+  const aimC = dmgL - COL_GAP - aimW / 2;
+  const bcC = (hasAim ? aimC - aimW / 2 : dmgL) - COL_GAP - BC_W / 2;
+  const nameR = bcC - BC_W / 2 - 6;
+
+  // 欄名一行 (淡): 這張圖會被轉貼, 數字是哪一欄要看得出來
+  let y = y0 + 16;
+  label(ctx, "出招", y);
+  const hf = font(9.5, 600);
+  text(ctx, "BC", bcC, y, hf, C.faint, "center");
+  if (hasAim) text(ctx, "打誰", aimC, y, hf, C.faint, "center");
+  text(ctx, "傷害", right, y, hf, C.faint, "right");
+  y += 8;
+
+  // 開場就發生的機率事件 (新引擎的 openChances, 通常沒有): 最上面一列, 時間那一欄寫「開場」
   if (m.open.length) {
-    const ow = X0 + CW - NAME_X;
-    const h = 4 + flow(ctx, img, m.open, NAME_X, 0, ow, false) * SEG_LINE + 4;
-    text(ctx, "開場", X0 + TIME_W, y + h / 2 + 0.5, font(11), C.faint, "right");
-    flow(ctx, img, m.open, NAME_X, y + 4, ow, true);
-    y += h;
+    const cy = y + ROW_H / 2;
+    text(ctx, "開場", X0 + TIME_W, cy + 0.5, font(10.5), C.faint, "right");
+    inlineChips(ctx, img, m.open, NAME_X, cy, right);
+    y += ROW_H;
   }
-  for (const it of m.items) {
-    if (it.kind === "foe") {
-      y += drawFoeLine(ctx, m, img, it, y);
-      continue;
-    }
-    if (it.kind === "foes") {
-      y += drawFoeGroup(ctx, m, img, it, y);
-      continue;
-    }
+  m.items.forEach((it, n) => {
     const { cmd, r } = it;
     const pv = m.pairs[cmd.actor];
     const pair = input.pairs[cmd.actor];
     const name = cmd.sync ? pair?.sync.name || "拍招" : pair?.moves.find((mv) => mv.moveId === cmd.moveId)?.name ?? `招式 ${cmd.moveId ?? "?"}`;
-    const { meta } = it;
-    // 沒有傷害的那一招, 傷害那一欄空著 —— 名字與旁邊那一行用到最右邊 (排軸頁一列一個 grid, 空的那一欄是 0 寬; 「打不出傷害」的原因才寫得完)
-    const nameW = r && r.dmg > 0 ? dmgNameW : X0 + CW - NAME_X;
-    const metaLines = flow(ctx, img, meta, NAME_X, 0, nameW, false);
-    const h = 8 + 19 + (metaLines ? 1 + metaLines * SEG_LINE : 0) + 8;
-    const cy = y + h / 2;
-    // 劃掉 = 引擎說這一招沒出 (排軸頁同一條); 麻痺沒動照常寫名字, 旁邊那顆亮著的麻痺圖已經講了
-    const skipped = !!r?.skip;
+    const cy = y + ROW_H / 2;
     if (cmd.sync) {
-      roundRect(ctx, X0 - 8, y + 1, CW + 16, h - 2, 12);
+      roundRect(ctx, X0 - 8, y + 1, CW + 16, ROW_H - 2, 9);
       ctx.fillStyle = C.syncWash;
       ctx.fill();
+    } else if (n) {
+      // 招與招之間一條很淡的線 (拍招那一列有底色, 不畫)
+      ctx.fillStyle = C.line;
+      ctx.fillRect(NAME_X, y, right - NAME_X, 0.5);
     }
+    // 劃掉 = 引擎說這一招沒出 (排軸頁同一條)
+    const skipped = !!r?.skip;
     ctx.save();
-    if (r?.skip) ctx.globalAlpha = 0.55;
+    if (skipped) ctx.globalAlpha = 0.55;
     text(ctx, clockS(m.limit, r?.t ?? null), X0 + TIME_W, cy + 0.5, font(10.5, 500), C.faint, "right");
-    drawPairFace(ctx, img, pv?.card ?? null, FACE_X, cy, FACE, cmd.sync ? C.sync : null);
-    // 招式名 (拍招 = 金色六角 + 粗一點)
+    drawPairFace(ctx, img, pv?.card ?? null, FACE_X, cy, FACE, null);
+    // 招式名 (拍招 = 金色六角 + 粗一點) + 後面發生的小圖; 放不下先截名字, 小圖留著
     let nx = NAME_X;
-    const ny = y + 8 + 9.5;
     if (cmd.sync) {
-      drawHex(ctx, nx, ny, 14);
-      nx += 19;
+      drawHex(ctx, nx, cy, 13);
+      nx += 17;
     }
-    const nf = font(14, cmd.sync ? 700 : 600);
-    const nt = fit(ctx, name, NAME_X + nameW - nx, nf);
-    text(ctx, nt, nx, ny + 0.5, nf, skipped ? C.sub : C.text);
+    const metaW = it.meta.reduce((s, c) => s + chipWidth(ctx, c) + 5, 0);
+    const nf = font(13, cmd.sync ? 700 : 600);
+    const nt = fit(ctx, name, Math.max(48, nameR - nx - (metaW ? metaW + 2 : 0)), nf);
+    text(ctx, nt, nx, cy + 0.5, nf, skipped ? C.sub : C.text);
+    const nw = width(ctx, nt, nf);
     if (skipped) {
       ctx.fillStyle = C.sub;
-      ctx.fillRect(nx, Math.round(ny) + 0.5, width(ctx, nt, nf), 1);
+      ctx.fillRect(nx, Math.round(cy) + 0.5, nw, 1);
     }
-    if (metaLines) flow(ctx, img, meta, NAME_X, y + 8 + 19 + 1, nameW, true);
-    // 傷害區間 + 比例條 (條照中間值 = 佔這份軸最痛那一招的幾成; 拍招金色)
-    if (r && r.dmg > 0) {
-      const right = X0 + CW;
-      text(ctx, fit(ctx, dmgText(r), dmgW, df), right, cy - 3, df, C.text, "right");
-      const k = m.maxDmg > 0 ? Math.max(0.05, Math.min(1, r.dmg / m.maxDmg)) : 0;
-      const bw = (dmgW - 6) * k;
-      roundRect(ctx, right - bw, cy + 8, bw, 3, 1.5);
-      ctx.fillStyle = cmd.sync ? C.sync : C.bar;
-      ctx.fill();
-    }
+    if (it.meta.length) inlineChips(ctx, img, it.meta, nx + nw + 7, cy, nameR);
+    // BC: 按下去那一刻的拍招倒數 (0 = 拍招好了, 金色)
+    if (it.bc != null) text(ctx, String(it.bc), bcC, cy + 0.5, font(12, 700), it.bc === 0 ? C.syncInk : C.sub, "center");
+    if (it.aim) drawAim(ctx, img, it.aim, m.nFoes, aimC, cy);
+    // 傷害: 區間; 沒出手 / 沒打中 / 有威力還是 0 = 🚫
+    if (r && r.dmg > 0) text(ctx, fit(ctx, dmgText(r), dmgW, df), right, cy + 0.5, df, cmd.sync ? C.syncInk : C.text, "right");
+    else if (it.failed) drawBan(ctx, right - 13, cy, 13, C.bad);
     ctx.restore();
-    y += h;
+    y += ROW_H;
+  });
+  return y + 6;
+}
+/** 一行排得下多少就畫多少 (不換行; 出招那一列只有一行高) */
+function inlineChips(ctx: CanvasRenderingContext2D, img: Img, chips: Chip[], x: number, cy: number, right: number) {
+  let cx = x;
+  for (const c of chips) {
+    const w = chipWidth(ctx, c);
+    if (cx + w > right) break;
+    if (Array.isArray(c)) drawSegs(ctx, img, c, cx, cy, right);
+    else drawToggle(ctx, img, c, cx, cy);
+    cx += w + 5;
   }
-  return y + 8;
 }
 
-/** 最下面: 作者 / 影片 / 網址 / 站名 */
-function drawFooter(ctx: CanvasRenderingContext2D, m: Model, img: Img, y0: number): number {
-  const { author, videoUrl, visibility, axisId } = m.input;
-  let y = y0 + 14;
-  const host = SITE_URL.replace(/^https?:\/\//, "");
-  const lines: { kind: "video" | "link"; s: string }[] = [];
-  if (videoUrl) lines.push({ kind: "video", s: videoUrl.replace(/^https?:\/\/(www\.)?/, "") });
-  if (visibility !== "private") lines.push({ kind: "link", s: `${host}/axes/${axisId}` });
-  for (const ln of lines) {
-    const cy = y + 8;
-    if (ln.kind === "video") {
-      roundRect(ctx, X0, cy - 6.5, 18, 13, 3.5);
-      ctx.fillStyle = C.text;
-      ctx.fill();
-      ctx.beginPath();
-      ctx.moveTo(X0 + 7, cy - 3.6);
-      ctx.lineTo(X0 + 12.6, cy);
-      ctx.lineTo(X0 + 7, cy + 3.6);
-      ctx.closePath();
-      ctx.fillStyle = C.card;
-      ctx.fill();
-    } else {
-      // 連結 (兩個扣在一起的圈)
-      ctx.lineWidth = 1.6;
-      ctx.strokeStyle = C.text;
-      roundRect(ctx, X0 + 1, cy - 3.5, 9, 7, 3.5);
-      ctx.stroke();
-      roundRect(ctx, X0 + 8, cy - 3.5, 9, 7, 3.5);
-      ctx.stroke();
-    }
-    // 網址不截尾 (截掉的網址打不回去): 放不下就在最後一個放得下的「/ ? & =」後面換行
-    const f = font(11.5, 500);
-    const maxW = CW - 26;
-    let head = ln.s;
-    let tail = "";
-    if (width(ctx, ln.s, f) > maxW) {
-      let cut = 0;
-      for (let i = 1; i < ln.s.length; i++) if (/[/?&=]/.test(ln.s[i - 1]!) && width(ctx, ln.s.slice(0, i), f) <= maxW) cut = i;
-      if (!cut) while (cut < ln.s.length && width(ctx, ln.s.slice(0, cut + 1), f) <= maxW) cut++;
-      head = ln.s.slice(0, cut);
-      tail = ln.s.slice(cut);
-    }
-    text(ctx, head, X0 + 26, cy + 0.5, f, C.text);
-    if (tail) {
-      text(ctx, fit(ctx, tail, maxW, f), X0 + 26, cy + 17.5, f, C.text);
+/** 備註 (分享 modal 填的那一段; 12/15 使用者:「重要的用備註」): 照原本的換行, 太長就折行 */
+function drawNote(ctx: CanvasRenderingContext2D, m: Model, y0: number): number {
+  if (!m.note) return y0;
+  let y = y0 + 16;
+  label(ctx, "備註", y);
+  y += 14;
+  const f = font(12, 400);
+  for (const para of m.note.split(/\n+/)) {
+    for (const ln of wrapF(ctx, para, CW, f)) {
+      text(ctx, ln, X0, y + 8, f, C.text);
       y += 17;
     }
-    y += 22;
   }
-  // 作者 (別人的軸) 在左, 站名在右
-  const cy = y + 10;
-  if (author) {
-    const who: MemberCardData = { id: axisId, displayName: author.displayName, lineName: author.lineName, avatarUrl: author.avatarUrl };
-    const lb = memberLabel(who);
-    drawAvatar(ctx, { m: who, label: lb }, img, X0, cy, 20);
-    text(ctx, fit(ctx, lb, CW / 2, font(11.5, 500)), X0 + 26, cy + 0.5, font(11.5, 500), C.text);
-  }
-  // 站名: 上面已經印了這份軸的網址就不再重複網域
-  text(ctx, lines.some((l) => l.kind === "link") ? SITE_NAME : `${SITE_NAME} · ${host}`, X0 + CW, cy + 0.5, font(10.5, 500), C.faint, "right");
-  return cy + 18;
+  return y + 4;
+}
+
+/** 浮水印: 右下角一行「@教練休息室」(12/15 使用者:「加一個 @教練休息室 的浮水印就好 網址也不要」「圖片上放網址是什麼想法 又不能點」)
+ *  —— 影片 / 網址 / 作者那一塊整個拿掉了 */
+const MARK_H = 22;
+function drawWatermark(ctx: CanvasRenderingContext2D, y: number) {
+  text(ctx, `@${SITE_NAME}`, X0 + CW, y + MARK_H / 2 - 2, font(10.5, 600), C.faint, "right");
 }
 
 // ───────────────────────── 組起來 ─────────────────────────
@@ -1506,9 +1184,12 @@ function layout(ctx: CanvasRenderingContext2D, m: Model, img: Img, total: number
   }
   hairline(ctx, y);
   y = drawMoves(ctx, m, img, y);
-  hairline(ctx, y);
-  y = drawFooter(ctx, m, img, y);
-  y += 8; // 卡片下緣
+  if (m.note) {
+    hairline(ctx, y);
+    y = drawNote(ctx, m, y);
+  }
+  drawWatermark(ctx, y);
+  y += MARK_H; // 卡片下緣
   const h = y + M;
   if (total != null) {
     // 底色墊到下面: 標題那一塊 (弱點屬性的淡色) → 卡片 → 紙

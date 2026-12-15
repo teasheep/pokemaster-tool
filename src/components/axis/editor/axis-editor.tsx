@@ -508,6 +508,7 @@ export function AxisEditor({
               visibility={meta.visibility}
               videoUrl={meta.videoUrl}
               author={row.author}
+              note={meta.note}
               catalogById={catalogById}
             />
             {editable ? (

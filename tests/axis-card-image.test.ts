@@ -19,11 +19,10 @@ describe("匯出圖卡: 不確定的東西 = 遊戲的圖 + 機率, 不寫字", 
   it("對手身上的效果 (「中束縛」) 拿掉位置再找圖", () => {
     expect(src).toMatch(/\^\(\[中右左\]\)/);
   });
-  it("有威力的招打中還是 0 = 🚫 + 擋掉它的那一輪規則 (排軸頁的 zeroRules, 同一支)", () => {
-    expect(src).toMatch(/import \{ zeroRules \} from "\.\/axis-list"/);
-    // 找不到那一條規則 = 只有 🚫 (12/15 使用者:「打不出傷害 沒開成 這種 都換掉 我寧願你只用 icon」)
-    expect(src).toMatch(/zeroWhy \? \[\{ glyph: "ban", color: C\.bad \}, \{ text: zeroWhy/);
-    expect(src).not.toMatch(/打不出傷害"/);
+  it("沒出手 / 沒打中 / 有威力打中了還是 0 = 傷害那一欄一個 🚫, 不寫原因 (12/15 使用者:「我寧願你只用 icon」)", () => {
+    expect(src).toMatch(/function failedOf\(/);
+    expect(src).toMatch(/else if \(it\.failed\) drawBan\(/);
+    expect(src).not.toMatch(/zeroRules|打不出傷害"/);
   });
 });
 
@@ -45,9 +44,8 @@ describe("匯出圖卡: 跟排軸頁第三輪同一套", () => {
     expect(src).toMatch(/typeGearIcon\(t, slot\)/);
     expect(src).not.toMatch(/type: t \? typeIconUrl\(t\)/);
   });
-  it("連續的敵方行動收成一條「×N」(「為什麼敵人那麼多動」; 12/15 起不寫「對手 N 動」)", () => {
-    expect(src).toMatch(/`×\$\{g\.items\.length\}`/);
-    expect(src).toMatch(/kind: "foes"/);
+  it("敵方的行動不畫 (12/15 使用者:「圖卡重點還是簡明扼要 不重要的資訊就不要放」)", () => {
+    expect(src).not.toMatch(/function drawFoeLine|function drawFoeGroup|kind: "foes"/);
   });
 });
 
@@ -61,39 +59,39 @@ describe("匯出圖卡: 機率事件一個一顆 (新引擎)", () => {
     // 命中有自己的圖 (stat_acc), 不是一小塊字
     expect(src).toMatch(/name === "命中" \? HIT_ICON/);
   });
-  it("敵方那一格與開場的開關也畫 (收成一條的那幾動只剩琥珀點)", () => {
-    expect(src).toMatch(/chances: chanceChips\(e\.chances \?\? \[\], allyTag, FOE_TOG_ICON\)/);
+  it("只畫這次算發生的 (亮的圖), 不寫機率 (12/15 使用者:「有打中就亮 icon 不需要再寫機率了吧」); 開場的也畫", () => {
+    expect(src).toMatch(/c\.what === "pick" \|\| c\.on/);
     expect(src).toMatch(/chanceChips\(result\?\.openChances \?\? \[\]/);
-    expect(src).toMatch(/x\.edited \|\| x\.chanceSet/);
+    expect(src).not.toMatch(/\bpct\(|Math\.round\(p \* 100\)/);
   });
   // 排軸頁 665bcf3:「開關上看得到的只能是圖 + %, 沒有任何字的退路」(gym 12/12 轉述「加一個icon 讓我點 … 不需要那麼多文字」)
   it("開關一律是圖: 沒有遊戲圖的效果照 effectIconFile 分類 (effect_*), 不退回一小塊字", () => {
     expect(src).toMatch(/battleIconSrc\(effectIconFile\(name\.replace\(\/\^\[中右左\]\(\?=\\S\)\/, ""\)\)\)/);
     expect(src).not.toMatch(/pillW|m\.label/);
   });
-  it("全體招式打誰也是圖: 對手 = 三個點 (實心的是牠), 我方 = 那一對的小卡面", () => {
+  it("同一種事件只有其中幾隻發生才標是哪一隻: 對手 = 三個點 (實心的是牠)", () => {
     expect(src).toMatch(/\[2, 0, 1\]\.indexOf\(tag\.foe\)/);
-    expect(src).toMatch(/\{ card: pv\[t\]\.card \}/);
   });
 });
 
 // 排軸頁 7e7ceec (gym 轉使用者 12/12:「攻擊招式要可以選打對面哪一隻欸」「給山葵能不能是箭頭 然後給那個拍組的圖示」)
-describe("匯出圖卡: 打誰 / 給誰是圖, 排在那一行最前面", () => {
-  it("打誰 = 單體招式 (target.ts 的 aimable) 一律三個點, 照畫面左 中 右; 給誰 = 箭頭 + 那一對的卡面", () => {
+// 12/15 使用者:「是不是只需要 時間 BC 打誰 傷害數 這樣就好」「圖片上放網址是什麼想法 又不能點」「加一個 @教練休息室 的浮水印就好」
+describe("匯出圖卡: 一招一行 = 時間 / 招式 / BC / 打誰 / 傷害", () => {
+  it("打誰 = 單體招式 (target.ts 的 aimable) 三個點照畫面左 中 右 / 全體 = 全亮 / 給誰 = 箭頭 + 那一對的卡面; 不寫「打中」「給山葵」", () => {
     expect(src).toMatch(/import \{ aimable, SCREEN_ORDER \} from "@\/lib\/axis\/target"/);
-    expect(src).toMatch(/if \(mc\.nFoes > 1 && aimable\(cmd, pair\)\)/);
-    expect(src).toMatch(/foe: cmd\.target \?\? 0, order: mc\.nFoes === 3 \? SCREEN_ORDER/);
-    expect(src).toMatch(/\{ glyph: "arrow", color: C\.sub \}, \{ face: ally \}/);
-    // 「打中」「給山葵」這種字不要長回來
+    expect(src).toMatch(/if \(aimable\(cmd, input\.pairs\[cmd\.actor\]\)\) return \{ foe: cmd\.target \?\? 0 \}/);
+    expect(src).toMatch(/function drawAim\(/);
     expect(src).not.toMatch(/`打\$\{|`給\$\{/);
   });
-  it("打誰 / 給誰排在失敗 / 0 傷害的原因 / 場地前面 (接在「換成 X」後面會讀成換給誰)", () => {
-    const body = src.slice(src.indexOf("function metaOf("));
-    const at = (s: string) => body.indexOf(s);
-    expect(at("aimable(cmd, pair)")).toBeGreaterThan(-1);
-    expect(at("aimable(cmd, pair)")).toBeLessThan(at("const bad ="));
-    expect(at('glyph: "arrow"')).toBeLessThan(at("const bad ="));
-    expect(at("const bad =")).toBeLessThan(at("for (const f of r?.fx"));
+  it("BC = 按下去那一刻的拍招倒數 (引擎的 avail.cd); 欄名一行", () => {
+    expect(src).toMatch(/bc: r\?\.avail\?\.cd \?\? null/);
+    expect(src).toMatch(/text\(ctx, "BC", bcC/);
+    expect(src).toMatch(/const ROW_H = 26;/);
+  });
+  it("最下面沒有影片 / 網址 / 作者那一塊, 只有右下角「@教練休息室」; 有備註才畫備註", () => {
+    expect(src).not.toMatch(/function drawFooter|SITE_URL|\/axes\/\$\{axisId\}/);
+    expect(src).toMatch(/`@\$\{SITE_NAME\}`/);
+    expect(src).toMatch(/if \(m\.note\) \{/);
   });
 });
 
@@ -127,7 +125,7 @@ describe("匯出圖卡: 練度疊在卡面上 = 排軸頁的 PairCard (卡牆的
     expect(src).not.toMatch(/dflt/);
   });
   it("出招那一列的卡面是小的 (排軸頁 MoveLine 的 size-6: 只認人, 不疊練度)", () => {
-    expect(src).toMatch(/const FACE = 24;/);
-    expect(src).toMatch(/drawPairFace\(ctx, img, pv\?\.card \?\? null, FACE_X, cy, FACE,/);
+    expect(src).toMatch(/const FACE = 20;/);
+    expect(src).toMatch(/drawPairFace\(ctx, img, pv\?\.card \?\? null, FACE_X, cy, FACE, null\)/);
   });
 });
