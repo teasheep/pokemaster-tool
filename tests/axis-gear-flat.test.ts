@@ -1,5 +1,6 @@
 // 排軸工具 · 裝備直接填數值 (2026-12-15 使用者:「裝備的地方再多一個直接填數值 … 白值 跟 招式加成 拍招加成 三個」「原本的功能還是要在」)
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import { whenText, cleanFlat, defaultGearSet, FLAT_MAX, FLAT_WHEN, flatCells, flatFromPieces, gearSetBody, gearTotals, normalizeGearSet } from "@/lib/axis/gear-set";
@@ -61,17 +62,16 @@ describe("裝備直接填數值", () => {
       expect(cleanFlat({ stat: 80, spa: 80, move: 5, sync: 0, when: [] })).toEqual({ stat: 80, move: 5, sync: 0 });
     });
 
-    it("認不得的 / 重複的條件丟掉, 固定 + 條件 合計 ≤ 45; 認得的狀態跟引擎同一串", () => {
+    it("認不得的 / 重複的條件丟掉, 固定 + 條件 合計 ≤ 45; 認得的條件跟引擎同一串, 每一個都有圖", async () => {
       const bad = { stat: 0, move: 10, sync: 5, when: [{ on: "move", when: "麻痺", pct: 21 }, { on: "move", when: "麻痺", pct: 3 }, { on: "hp", when: "混亂", pct: 3 }, { on: "move", when: "感冒", pct: 3 }, { on: "sync", when: "混亂", pct: 20 }] };
       expect(cleanFlat(bad)!.when).toEqual([{ on: "move", when: "麻痺", pct: 21 }, { on: "sync", when: "混亂", pct: 9 }]);
-      let engine = "";
-      try {
-        engine = readFileSync("C:/code/poma-sim/src/engine/gear.js", "utf8");
-      } catch {
-        return;
-      }
-      const keys = [...engine.match(/FLAT_WHEN = \{(.*)\};/)![1]!.matchAll(/([^\s,{]+): (?:\[|\d)/g)].map((m) => m[1]!);
-      expect([...FLAT_WHEN].sort()).toEqual(keys.sort());
+      // 異常 / 妨害 = 好幾種狀態的總稱, 遊戲沒有圖 (一個字的方塊)
+      for (const w of FLAT_WHEN.filter((x) => x !== "異常" && x !== "妨害")) expect(statusIconOf(w).kind, w).toBe("img");
+      // 引擎那一份 (本機才讀得到)
+      const path = "C:/code/poma-sim/src/engine/gear.js";
+      if (!existsSync(path)) return;
+      const engine = (await import(/* @vite-ignore */ pathToFileURL(path).href)) as { FLAT_WHEN: Record<string, unknown> };
+      expect([...FLAT_WHEN].sort()).toEqual(Object.keys(engine.FLAT_WHEN).sort());
     });
 
     it("畫出來的格子: 白值兩個數字, 固定 0% 而且有條件詞條 = 那一格不畫; 條件 = 狀態圖", () => {
