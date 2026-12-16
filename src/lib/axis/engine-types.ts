@@ -44,8 +44,9 @@ export type FlatGear = {
   /** 條件詞條: 對手有那個狀態 / 要害 / 在那個天氣・場地・領域時 (或只有物理 / 特殊的招式) 才加的 % (也算在合計 45 裡; poma-sim gear.js FLAT_WHEN) —— 反推出來的裝備才有, 畫面上有才畫 */
   when?: FlatWhen[];
 };
-/** who = 只有那一對吃得到 (拍組 id): 反推出來兩對的倍率不一樣 = 有一件的主題只有牠相符, 影片分不出是哪個主題 → 寫「誰」; 有 who 的可以沒有 when (= 一直都加) */
-export type FlatWhen = { on: "move" | "sync"; when?: string; who?: string; pct: number };
+/** who = 只有那一對吃得到 (拍組 id): 反推出來兩對的倍率不一樣 = 有一件的主題只有牠相符, 影片分不出是哪個主題 → 寫「誰」; 有 who 的可以沒有 when (= 一直都加)
+ *  on: "stat" = 只有那一對吃到的白值 (一定有 who、沒有 when; pct = 加多少, 攻擊特攻都加, 跟整隊的合起來 ≤ 100, 不佔 45%) —— 手繩的主題只有牠相符 (2026-12-17 #133) */
+export type FlatWhen = { on: "move" | "sync" | "stat"; when?: string; who?: string; pct: number };
 /** 整隊一套三件 (遊戲規則: 一隊共用; lib/axis/gear-set.ts); 一件 null = 沒穿。
  *  flat 有值 = 改用直接填的數值 (三件照樣留著, 切回「三件」就回來) */
 export type GearSet = Record<GearSlot, GearPiece | null> & { flat?: FlatGear };

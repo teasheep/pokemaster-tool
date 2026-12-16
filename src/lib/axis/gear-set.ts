@@ -64,6 +64,7 @@ export const FLAT_WHEN = ["灼傷", "冰凍", "麻痺", "中毒", "睡眠", "混
   "淨空領域", "冰柱領域", "拳頭領域", "劇毒領域", "大地領域", "藍天領域", "玉蟲領域", "岩石領域", "妖怪領域", "龍之領域", "惡顏領域", "鋼鐵領域", "妖精領域"] as const;
 /** 一條條件詞條的字 (只給 title): 「麻痺時招式 +21%」「物理拍招 +3%」「小陽（冠軍） & 奈克洛茲瑪 招式 +9%」 (nameOf = 拍組 id → 名字) */
 export const whenText = (w: FlatWhen, nameOf?: (id: string) => string | undefined) =>
+  w.on === "stat" ? `${nameOf?.(w.who ?? "") ?? ""} 白值 +${w.pct}`.trim() :
   `${w.who ? `${nameOf?.(w.who) ?? ""} ` : ""}${w.when ? `${w.when}${w.when === "物理" || w.when === "特殊" ? "" : "時"}` : ""}${w.on === "move" ? "招式" : "拍招"} +${w.pct}%`.trim();
 /** 同一條 = 同一類 + 同一個條件 + 同一對 (也是畫面的 key) */
 export const whenKey = (w: Pick<FlatWhen, "on" | "when" | "who">) => [w.on, w.when, w.who].filter(Boolean).join("-");
@@ -79,8 +80,13 @@ export function cleanFlat(x: unknown): FlatGear | undefined {
   let left = FLAT_MAX.pct - move - sync;
   const when: FlatWhen[] = [];
   for (const w of Array.isArray(o.when) ? (o.when as Partial<FlatWhen>[]) : []) {
+    const who = /^\d{8,14}$/.test(String(w?.who ?? "")) ? String(w.who) : undefined;
+    if (w?.on === "stat") {
+      const add = who && !when.some((y) => y.on === "stat" && y.who === who) ? (int(w.pct, 0, FLAT_MAX.stat - Math.max(stat, spa)) ?? 0) : 0;
+      if (who && add > 0) when.push({ on: "stat", who, pct: add });
+      continue;
+    }
     if (!w || (w.on !== "move" && w.on !== "sync")) continue;
-    const who = /^\d{8,14}$/.test(String(w.who ?? "")) ? String(w.who) : undefined;
     if (w.when ? !(FLAT_WHEN as readonly unknown[]).includes(w.when) : !who) continue;
     const one = { on: w.on, ...(w.when ? { when: w.when } : {}), ...(who ? { who } : {}) };
     if (when.some((y) => whenKey(y) === whenKey(one))) continue;
@@ -107,6 +113,7 @@ export function flatCells(f: FlatGear, nameOf?: (id: string) => string | undefin
   };
   return [
     { key: "stat", name: "白值", value: f.spa == null ? String(f.stat) : `${f.stat}/${f.spa}`, unit: "", sync: false, title: f.spa == null ? `白值 +${f.stat}` : `攻擊 +${f.stat} / 特攻 +${f.spa}` },
+    ...when.filter((w) => w.on === "stat").map((w) => ({ key: whenKey(w), name: "白值", value: String(w.pct), unit: "" as const, who: w.who, sync: false, title: whenText(w, nameOf) })),
     ...pct("move"),
     ...pct("sync"),
   ];

@@ -261,16 +261,19 @@ export function GearSetDialog({ open, onOpenChange, set, custom, weak, pairs, me
 function FlatEditor({ flat, pairs, editable, onChange }: { flat: FlatGear; pairs: readonly GearPairInfo[]; editable: boolean; onChange: (f: FlatGear) => void }) {
   const when = flat.when ?? [];
   const nameOf = (id: string) => pairs.find((p) => p.pairId === id)?.name;
-  const used = flat.move + flat.sync + when.reduce((a, w) => a + w.pct, 0);
+  const used = flat.move + flat.sync + sumOn(when, "move") + sumOn(when, "sync");
   /** 改哪一個就夾哪一個 (其他的不動): 全部 % 加起來 ≤ 45 */
   const fit = (cur: number, v: number) => Math.min(v, FLAT_MAX.pct - (used - cur));
   const setWhen = (i: number, w: FlatWhen) => onChange({ ...flat, when: when.map((x, j) => (j === i ? w : x)) });
   const rows = FLAT_ROWS.flatMap(([k, name, unit]) => {
     if (k === "stat") {
-      if (flat.spa == null) return [{ key: k as string, name: name as string, unit: unit as string, value: flat.stat, max: FLAT_MAX.stat as number, sync: false, cond: undefined as FlatWhen | undefined, title: undefined as string | undefined, set: (v: number) => onChange({ ...flat, stat: v }) }];
+      // 只有那一對吃到的白值 (反推出來的才有): 跟整隊的合起來 ≤ 100
+      const own = when.flatMap((w, i) => (w.on === "stat" ? [{ key: whenKey(w), name: name as string, unit: unit as string, value: w.pct, max: FLAT_MAX.stat - Math.max(flat.stat, flat.spa ?? 0), sync: false, cond: w as FlatWhen | undefined, title: whenText(w, nameOf) as string | undefined, set: (v: number) => setWhen(i, { ...w, pct: v }) }] : []));
+      if (flat.spa == null) return [{ key: k as string, name: name as string, unit: unit as string, value: flat.stat, max: FLAT_MAX.stat as number, sync: false, cond: undefined as FlatWhen | undefined, title: undefined as string | undefined, set: (v: number) => onChange({ ...flat, stat: v }) }, ...own];
       return [
         { key: "atk", name: "攻擊", unit: "", value: flat.stat, max: FLAT_MAX.stat as number, sync: false, cond: undefined, title: undefined, set: (v: number) => onChange({ ...flat, stat: v }) },
         { key: "spa", name: "特攻", unit: "", value: flat.spa, max: FLAT_MAX.stat as number, sync: false, cond: undefined, title: undefined, set: (v: number) => onChange({ ...flat, spa: v }) },
+        ...own,
       ];
     }
     return [

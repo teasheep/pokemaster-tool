@@ -95,6 +95,16 @@ describe("裝備直接填數值", () => {
       expect(new Set(flatCells(f).map((c) => c.key)).size).toBe(5);
     });
 
+    // 2026-12-17 影片軸 v8JrrlwQwoE: 莎莉娜的白值 +100、瑪俐 +20 = 手繩的主題只有莎莉娜相符
+    it("只有那一對吃到的白值 (on: stat): 要有 who; 跟整隊的合起來 ≤ 100, 不佔 45%; 白值後面多一格, 畫牠的卡面", () => {
+      const who = "10130410000";
+      const f = cleanFlat({ stat: 20, move: 0, sync: 0, when: [{ on: "stat", who, pct: 90 }, { on: "stat", who, pct: 5 }, { on: "stat", pct: 30 }, { on: "move", when: "惡顏領域", pct: 45 }] })!;
+      expect(f.when).toEqual([{ on: "stat", who, pct: 80 }, { on: "move", when: "惡顏領域", pct: 45 }]);
+      expect(flatCells(f, () => "莎莉娜").map((c) => [c.name, c.value + c.unit, c.who ?? null, c.title])).toEqual([
+        ["白值", "20", null, "白值 +20"], ["白值", "80", who, "莎莉娜 白值 +80"], ["招式", "45%", null, "惡顏領域時招式 +45%"], ["拍招", "0%", null, "拍招 +0%"]]);
+      expect(gearSetBody({ Bracelet: null, Bandana: null, Pin: null, flat: f })).toEqual({ flat: { atk: 20, spa: 20, move: 0, sync: 0, when: f.when } });
+    });
+
     it("物理 / 特殊 = 只有那一類的招式才加 (不是對手的狀態): 有圖, title 不寫「時」", () => {
       const f = cleanFlat({ stat: 100, spa: 0, move: 34, sync: 0, when: [{ on: "sync", when: "物理", pct: 3 }] })!;
       expect(flatCells(f).map((c) => [c.value + c.unit, c.when ?? null, c.title])).toEqual([["100/0", null, "攻擊 +100 / 特攻 +0"], ["34%", null, "招式 +34%"], ["3%", "物理", "物理拍招 +3%"]]);
