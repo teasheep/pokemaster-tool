@@ -6,7 +6,7 @@
 //   這個檔不可以標 "use client" (doc.ts / engine.ts 在 server 端也 import)
 //   直接填數值 (flat, 2026-12-15 使用者:「裝備的地方再多一個直接填數值 … 白值 跟 招式加成 拍招加成 三個」「原本的功能還是要在」):
 //   三對吃一樣的, 不看屬性 / 主題; 三件照樣存著 (切回「三件」就回來)
-import type { FlatGear, GearPiece, GearSet, GearSlot, PairGear, SkillPiece, TeamGear } from "./engine-types";
+import type { FlatGear, FlatWhen, GearPiece, GearSet, GearSlot, PairGear, SkillPiece, TeamGear } from "./engine-types";
 
 export const SET_SLOTS: GearSlot[] = ["Bracelet", "Bandana", "Pin"];
 /** 三件各自一個值 (GearSet 的三個部位) */
@@ -58,12 +58,47 @@ function cleanPiece(x: unknown): GearPiece | null {
   return null;
 }
 
-/** 直接填的數值夾進範圍: 招式先佔, 拍招最多到 45 − 招式 */
+/** 條件詞條認得的對手狀態 (poma-sim gear.js FLAT_WHEN 同一串, tests/axis-gear-flat.test.ts 比對) */
+export const FLAT_WHEN = ["灼傷", "冰凍", "麻痺", "中毒", "睡眠", "混亂", "畏縮", "束縛", "異常", "妨害"] as const;
+
+/** 直接填的數值夾進範圍: 招式先佔, 拍招最多到 45 − 招式, 剩下的才給條件詞條 (引擎 checkFlatGear 同一個順序) */
 export function cleanFlat(x: unknown): FlatGear | undefined {
   if (!x || typeof x !== "object") return undefined;
   const o = x as Record<string, unknown>;
   const move = int(o.move, 0, FLAT_MAX.pct) ?? 0;
-  return { stat: int(o.stat, 0, FLAT_MAX.stat) ?? 0, move, sync: Math.min(int(o.sync, 0, FLAT_MAX.pct) ?? 0, FLAT_MAX.pct - move) };
+  const sync = Math.min(int(o.sync, 0, FLAT_MAX.pct) ?? 0, FLAT_MAX.pct - move);
+  const stat = int(o.stat, 0, FLAT_MAX.stat) ?? 0;
+  const spa = o.spa == null ? stat : (int(o.spa, 0, FLAT_MAX.stat) ?? stat);
+  let left = FLAT_MAX.pct - move - sync;
+  const when: FlatWhen[] = [];
+  for (const w of Array.isArray(o.when) ? (o.when as Partial<FlatWhen>[]) : []) {
+    if (!w || (w.on !== "move" && w.on !== "sync") || !(FLAT_WHEN as readonly unknown[]).includes(w.when) || when.some((y) => y.on === w.on && y.when === w.when)) continue;
+    const pct = Math.min(left, int(w.pct, 0, FLAT_MAX.pct) ?? 0);
+    if (pct <= 0) continue;
+    when.push({ on: w.on, when: w.when!, pct });
+    left -= pct;
+  }
+  return { stat, move, sync, ...(spa !== stat ? { spa } : {}), ...(when.length ? { when } : {}) };
+}
+
+/** 裝備鈕 / 圖卡畫的那幾格: 白值 (攻擊特攻不一樣 = 兩個數字) · 招式 · 條件詞條 (when = 狀態名, 畫圖) · 拍招;
+ *  固定的 % 是 0 而且有同一類的條件詞條 = 那一格不畫 */
+export type FlatCell = { key: string; name: string; value: string; unit: "" | "%"; when?: string; sync: boolean; title: string };
+export function flatCells(f: FlatGear): FlatCell[] {
+  const when = f.when ?? [];
+  const pct = (on: "move" | "sync"): FlatCell[] => {
+    const name = on === "move" ? "招式" : "拍招", sync = on === "sync";
+    const mine = when.filter((w) => w.on === on);
+    return [
+      ...(f[on] > 0 || !mine.length ? [{ key: on, name, value: String(f[on]), unit: "%" as const, sync: sync && f[on] > 0, title: `${name} +${f[on]}%` }] : []),
+      ...mine.map((w) => ({ key: `${on}-${w.when}`, name, value: String(w.pct), unit: "%" as const, when: w.when, sync, title: `${w.when}時${name} +${w.pct}%` })),
+    ];
+  };
+  return [
+    { key: "stat", name: "白值", value: f.spa == null ? String(f.stat) : `${f.stat}/${f.spa}`, unit: "", sync: false, title: f.spa == null ? `白值 +${f.stat}` : `攻擊 +${f.stat} / 特攻 +${f.spa}` },
+    ...pct("move"),
+    ...pct("sync"),
+  ];
 }
 
 /** 讀回來的形狀不保證: 三件各自清一次; 不是物件 = undefined (照預設) */
@@ -130,9 +165,9 @@ export function sameGearSet(a: GearSet | null | undefined, b: GearSet | null | u
   return JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 }
 
-/** 送給引擎 (poma-sim lab/run.mjs checkTeamGear): { Bracelet, Bandana, Pin }, 一件 null = 沒穿; 直接填數值 = { flat: { atk, spa, move, sync } } (白值攻擊特攻都加) */
-export function gearSetBody(set: GearSet): Record<GearSlot, unknown> | { flat: { atk: number; spa: number; move: number; sync: number } } {
-  if (set.flat) return { flat: { atk: set.flat.stat, spa: set.flat.stat, move: set.flat.move, sync: set.flat.sync } };
+/** 送給引擎 (poma-sim lab/run.mjs checkTeamGear): { Bracelet, Bandana, Pin }, 一件 null = 沒穿; 直接填數值 = { flat: { atk, spa, move, sync, when? } } (白值攻擊特攻都加) */
+export function gearSetBody(set: GearSet): Record<GearSlot, unknown> | { flat: { atk: number; spa: number; move: number; sync: number; when?: FlatWhen[] } } {
+  if (set.flat) return { flat: { atk: set.flat.stat, spa: set.flat.spa ?? set.flat.stat, move: set.flat.move, sync: set.flat.sync, ...(set.flat.when?.length ? { when: set.flat.when } : {}) } };
   return Object.fromEntries(
     SET_SLOTS.map((s) => {
       const p = set[s];
@@ -149,9 +184,9 @@ export function gearSetBody(set: GearSet): Record<GearSlot, unknown> | { flat: {
 export function gearTotals(
   set: GearSet | null | undefined,
   skills: readonly { id: number; on: string; pct: number }[] | null | undefined,
-): { stats: Record<string, number>; move: number; sync: number } {
+): { stats: Record<string, number>; move: number; sync: number; when?: FlatWhen[] } {
   if (!set) return { stats: {}, move: 0, sync: 0 };
-  if (set.flat) return { stats: { atk: set.flat.stat, spa: set.flat.stat }, move: set.flat.move, sync: set.flat.sync };
+  if (set.flat) return { stats: { atk: set.flat.stat, spa: set.flat.spa ?? set.flat.stat }, move: set.flat.move, sync: set.flat.sync, ...(set.flat.when?.length ? { when: set.flat.when } : {}) };
   const byId = new Map((skills ?? []).map((s) => [s.id, s]));
   const stats: Record<string, number> = {};
   let move = 0, sync = 0;

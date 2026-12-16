@@ -2,7 +2,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-import { cleanFlat, defaultGearSet, FLAT_MAX, flatFromPieces, gearSetBody, normalizeGearSet } from "@/lib/axis/gear-set";
+import { cleanFlat, defaultGearSet, FLAT_MAX, FLAT_WHEN, flatCells, flatFromPieces, gearSetBody, gearTotals, normalizeGearSet } from "@/lib/axis/gear-set";
+import { statusIconOf } from "@/lib/axis/status-icons";
 
 describe("裝備直接填數值", () => {
   it("上限: 白值 100 (三件加起來), 招式 + 拍招 ≤ 45 —— 跟引擎 checkFlatGear 同一組數字", () => {
@@ -45,5 +46,39 @@ describe("裝備直接填數值", () => {
     expect(ui).toMatch(/function FlatEditor/);
     const card = readFileSync("src/components/axis/editor/axis-card-image.ts", "utf8");
     expect(card).toMatch(/m\.gearFlat/);
+  });
+
+  // 2026-12-16 影片軸 guRIVFTm6I0: 從每一下傷害反推出 攻 90 / 特攻 100 / 對手麻痺時招式 +21% / 混亂時 +12% —— 三個數字寫不出來
+  describe("反推出來的裝備: 攻擊 ≠ 特攻 + 條件詞條", () => {
+    const flat = { stat: 90, spa: 100, move: 0, sync: 0, when: [{ on: "move" as const, when: "麻痺", pct: 21 }, { on: "move" as const, when: "混亂", pct: 12 }] };
+    const set = { Bracelet: null, Bandana: null, Pin: null, flat };
+
+    it("存 → 讀 → 送引擎都帶著; 特攻一樣就不存 spa, 沒有條件就沒有 when", () => {
+      const back = normalizeGearSet(JSON.parse(JSON.stringify(set)))!;
+      expect(back.flat).toEqual(flat);
+      expect(gearSetBody(back)).toEqual({ flat: { atk: 90, spa: 100, move: 0, sync: 0, when: flat.when } });
+      expect(gearTotals(back, null)).toEqual({ stats: { atk: 90, spa: 100 }, move: 0, sync: 0, when: flat.when });
+      expect(cleanFlat({ stat: 80, spa: 80, move: 5, sync: 0, when: [] })).toEqual({ stat: 80, move: 5, sync: 0 });
+    });
+
+    it("認不得的 / 重複的條件丟掉, 固定 + 條件 合計 ≤ 45; 認得的狀態跟引擎同一串", () => {
+      const bad = { stat: 0, move: 10, sync: 5, when: [{ on: "move", when: "麻痺", pct: 21 }, { on: "move", when: "麻痺", pct: 3 }, { on: "hp", when: "混亂", pct: 3 }, { on: "move", when: "感冒", pct: 3 }, { on: "sync", when: "混亂", pct: 20 }] };
+      expect(cleanFlat(bad)!.when).toEqual([{ on: "move", when: "麻痺", pct: 21 }, { on: "sync", when: "混亂", pct: 9 }]);
+      let engine = "";
+      try {
+        engine = readFileSync("C:/code/poma-sim/src/engine/gear.js", "utf8");
+      } catch {
+        return;
+      }
+      const keys = [...engine.match(/FLAT_WHEN = \{(.*)\};/)![1]!.matchAll(/([^\s,{]+): \[/g)].map((m) => m[1]!);
+      expect([...FLAT_WHEN].sort()).toEqual(keys.sort());
+    });
+
+    it("畫出來的格子: 白值兩個數字, 固定 0% 而且有條件詞條 = 那一格不畫; 條件 = 狀態圖", () => {
+      expect(flatCells(flat).map((c) => [c.name, c.value + c.unit, c.when ?? null])).toEqual([["白值", "90/100", null], ["招式", "21%", "麻痺"], ["招式", "12%", "混亂"], ["拍招", "0%", null]]);
+      expect(flatCells({ stat: 80, move: 20, sync: 25 }).map((c) => c.name + c.value + c.unit)).toEqual(["白值80", "招式20%", "拍招25%"]);
+      expect(statusIconOf("麻痺").kind).toBe("img");
+      expect(statusIconOf("混亂").kind).toBe("img");
+    });
   });
 });

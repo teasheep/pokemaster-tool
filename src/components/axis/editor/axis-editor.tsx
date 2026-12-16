@@ -405,7 +405,7 @@ export function AxisEditor({
       const t = gearTotals(doc.gearSet, gearData?.skills);
       const keys = live.gear.stats ?? (["atk", "spa"] as const).filter((k) => (t.stats[k] ?? 0) > 0);
       const statText = keys.map((k) => `${k === "atk" ? "攻擊" : "特攻"} +${t.stats[k] ?? 0}`);
-      gear = { src: live.gear.src, text: [...statText, `招式 +${t.move}%`, `拍招 +${t.sync}%`].join(" · "), title: "" };
+      gear = { src: live.gear.src, text: [...statText, `招式 +${t.move}%`, ...(t.when ?? []).map((w) => `${w.when}時${w.on === "move" ? "招式" : "拍招"} +${w.pct}%`), `拍招 +${t.sync}%`].join(" · "), title: "" };
     }
     const pairs = doc.team.map((p, k) => {
       const rec = catalogById.get(p.id);

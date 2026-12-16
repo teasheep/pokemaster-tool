@@ -14,9 +14,10 @@ import { RotateCcw } from "lucide-react";
 
 import { DialogTitle } from "@/components/ui/dialog";
 import { ALL_TYPES, TYPE_LABELS } from "@/data/sync-pairs";
-import type { FlatGear, GearMeta, GearPiece, GearSet, GearSlot, SkillPiece } from "@/lib/axis/engine-types";
-import { defaultGearSet, FLAT_MAX, flatFromPieces, pieceEffect, SET_SLOTS, sameGearSet, typePieceStats, type PieceEffect } from "@/lib/axis/gear-set";
+import type { FlatGear, FlatWhen, GearMeta, GearPiece, GearSet, GearSlot, SkillPiece } from "@/lib/axis/engine-types";
+import { defaultGearSet, flatCells, FLAT_MAX, flatFromPieces, pieceEffect, SET_SLOTS, sameGearSet, typePieceStats, type PieceEffect } from "@/lib/axis/gear-set";
 import { GEAR_ICON, GEAR_SLOT_ZH, GEAR_STAT_ZH, typeGearIcon } from "@/lib/axis/skill-gear";
+import { statusIconOf } from "@/lib/axis/status-icons";
 import { cn } from "@/lib/utils";
 import { AxisDialog } from "../dialog";
 import { segItem, segTrack } from "../ui";
@@ -58,29 +59,42 @@ function pieceText(slot: GearSlot, p: GearPiece | null): string {
 
 const FLAT_ROWS = [["stat", "白值", ""], ["move", "招式", "%"], ["sync", "拍招", "%"]] as const;
 
-/** 整隊的三件 (排軸頁最上面 / 手機的隊伍 modal): 點了開裝備; 直接填數值 = 三欄 名稱 / 數字 */
+/** 條件詞條的狀態圖 (對手麻痺 / 混亂 …): 遊戲的圖, 沒有的 (異常 / 妨害) 一個字的方塊 */
+function WhenIcon({ name, className }: { name: string; className?: string }) {
+  const ic = statusIconOf(name);
+  return ic.kind === "img" ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={ic.src} alt={name} draggable={false} className={className} />
+  ) : (
+    <span className={cn("grid place-items-center rounded-[3px] bg-slate-500 text-[8px] font-bold leading-none text-white", className)}>{ic.short}</span>
+  );
+}
+
+/** 整隊的三件 (排軸頁最上面 / 手機的隊伍 modal): 點了開裝備; 直接填數值 = 一格一項 名稱 (條件詞條 = 狀態圖) / 數字 */
 export function GearSetButton({ set, onClick, className }: { set: GearSet | null; onClick: () => void; className?: string }) {
   const flat = set?.flat;
-  if (flat)
+  if (flat) {
+    const cells = flatCells(flat);
     return (
       <button
         type="button"
         onClick={onClick}
-        title={["裝備", ...FLAT_ROWS.map(([k, name, unit]) => `${name} +${flat[k]}${unit}`)].join("\n")}
+        title={["裝備", ...cells.map((c) => c.title)].join("\n")}
         aria-label="裝備"
         className={cn("flex items-center gap-0.5 rounded-xl px-1 py-1 transition-colors hover:bg-(--ax-fill-2)", className)}
       >
-        {FLAT_ROWS.map(([k, name, unit]) => (
-          <span key={k} className="flex h-8 min-w-9 flex-col items-center justify-center rounded-lg bg-(--ax-fill-2) px-1 leading-none">
-            <span className="text-[9px] text-(--ax-sub)">{name}</span>
-            <span className={cn("mt-0.5 text-[11px] font-semibold tabular-nums", k === "sync" && flat.sync > 0 && "text-(--ax-sync)")}>
-              {flat[k]}
-              {unit && <span className="text-[9px] font-medium text-(--ax-sub)">{unit}</span>}
+        {cells.map((c) => (
+          <span key={c.key} className="flex h-8 min-w-9 flex-col items-center justify-center rounded-lg bg-(--ax-fill-2) px-1 leading-none">
+            {c.when ? <WhenIcon name={c.when} className="size-3" /> : <span className="text-[9px] text-(--ax-sub)">{c.name}</span>}
+            <span className={cn("mt-0.5 text-[11px] font-semibold tabular-nums", c.sync && "text-(--ax-sync)")}>
+              {c.value}
+              {c.unit && <span className="text-[9px] font-medium text-(--ax-sub)">{c.unit}</span>}
             </span>
           </span>
         ))}
       </button>
     );
+  }
   return (
     <button
       type="button"
@@ -225,41 +239,57 @@ export function GearSetDialog({ open, onOpenChange, set, custom, weak, pairs, me
   );
 }
 
-/** 直接填數值: 白值 / 招式 / 拍招 三列 (拉桿 + 數字), 招式與拍招下面一條九格的細條 (一格 = 一個詞條 5%; 金色 = 拍招) */
+/** 直接填數值: 白值 / 招式 / 拍招 三列 (拉桿 + 數字), 招式與拍招下面一條九格的細條 (一格 = 一個詞條 5%; 金色 = 拍招)
+ *  影片軸反推出來的才有的兩種 (有才畫): 攻擊 ≠ 特攻 = 白值拆成兩列 / 條件詞條 = 多一列, 名稱旁邊是對手的狀態圖 */
 function FlatEditor({ flat, editable, onChange }: { flat: FlatGear; editable: boolean; onChange: (f: FlatGear) => void }) {
-  const set = (k: keyof FlatGear, v: number) => {
-    const next = { ...flat, [k]: v };
-    // 招式 + 拍招 ≤ 45: 改哪一個就夾哪一個 (另一個不動)
-    if (k === "move") next.move = Math.min(v, FLAT_MAX.pct - flat.sync);
-    if (k === "sync") next.sync = Math.min(v, FLAT_MAX.pct - flat.move);
-    onChange(next);
-  };
+  const when = flat.when ?? [];
+  const used = flat.move + flat.sync + when.reduce((a, w) => a + w.pct, 0);
+  /** 改哪一個就夾哪一個 (其他的不動): 全部 % 加起來 ≤ 45 */
+  const fit = (cur: number, v: number) => Math.min(v, FLAT_MAX.pct - (used - cur));
+  const setWhen = (i: number, w: FlatWhen) => onChange({ ...flat, when: when.map((x, j) => (j === i ? w : x)) });
+  const rows = FLAT_ROWS.flatMap(([k, name, unit]) => {
+    if (k === "stat") {
+      if (flat.spa == null) return [{ key: k as string, name: name as string, unit: unit as string, value: flat.stat, max: FLAT_MAX.stat as number, sync: false, icon: undefined as string | undefined, set: (v: number) => onChange({ ...flat, stat: v }) }];
+      return [
+        { key: "atk", name: "攻擊", unit: "", value: flat.stat, max: FLAT_MAX.stat as number, sync: false, icon: undefined, set: (v: number) => onChange({ ...flat, stat: v }) },
+        { key: "spa", name: "特攻", unit: "", value: flat.spa, max: FLAT_MAX.stat as number, sync: false, icon: undefined, set: (v: number) => onChange({ ...flat, spa: v }) },
+      ];
+    }
+    return [
+      { key: k as string, name: name as string, unit: unit as string, value: flat[k], max: FLAT_MAX.pct as number, sync: k === "sync", icon: undefined, set: (v: number) => onChange({ ...flat, [k]: fit(flat[k], v) }) },
+      ...when.flatMap((w, i) => (w.on === k ? [{ key: `${k}-${w.when}`, name: name as string, unit: unit as string, value: w.pct, max: FLAT_MAX.pct as number, sync: k === "sync", icon: w.when, set: (v: number) => setWhen(i, { ...w, pct: fit(w.pct, v) }) }] : [])),
+    ];
+  });
   return (
     <div className="space-y-1 py-2">
-      {FLAT_ROWS.map(([k, name, unit]) => (
-        <div key={k} className="grid grid-cols-[3rem_minmax(0,1fr)_4.5rem] items-center gap-3 py-1.5">
-          <span className="text-sm font-medium" title={k === "stat" ? "攻擊 / 特攻" : undefined}>{name}</span>
+      {rows.map((r) => (
+        <div key={r.key} className="grid grid-cols-[3.5rem_minmax(0,1fr)_4.5rem] items-center gap-3 py-1.5">
+          <span className="flex items-center gap-1 text-sm font-medium" title={r.icon ? `${r.icon}時${r.name}` : r.key === "stat" ? "攻擊 / 特攻" : undefined}>
+            {r.name}
+            {r.icon && <WhenIcon name={r.icon} className="size-4 shrink-0" />}
+          </span>
           <input
             type="range"
             min={0}
-            max={k === "stat" ? FLAT_MAX.stat : FLAT_MAX.pct}
+            max={r.max}
             step={1}
-            value={flat[k]}
+            value={r.value}
             disabled={!editable}
-            aria-label={name}
-            onChange={(e) => set(k, Number(e.target.value))}
-            className={cn("h-6 w-full cursor-pointer accent-foreground disabled:cursor-default", k === "sync" && "accent-(--ax-sync)")}
+            aria-label={r.icon ? `${r.icon}時${r.name}` : r.name}
+            onChange={(e) => r.set(Number(e.target.value))}
+            className={cn("h-6 w-full cursor-pointer accent-foreground disabled:cursor-default", r.sync && "accent-(--ax-sync)")}
           />
-          <NumField value={flat[k]} max={k === "stat" ? FLAT_MAX.stat : FLAT_MAX.pct} unit={unit} label={name} editable={editable} onChange={(v) => set(k, v)} />
+          <NumField value={r.value} max={r.max} unit={r.unit} label={r.icon ? `${r.icon}時${r.name}` : r.name} editable={editable} onChange={r.set} />
         </div>
       ))}
-      <div className="grid grid-cols-[3rem_minmax(0,1fr)_4.5rem] gap-3 pt-1">
+      <div className="grid grid-cols-[3.5rem_minmax(0,1fr)_4.5rem] gap-3 pt-1">
         <span />
-        <SlotMeter move={flat.move} sync={flat.sync} />
+        <SlotMeter move={flat.move + sumOn(when, "move")} sync={flat.sync + sumOn(when, "sync")} />
       </div>
     </div>
   );
 }
+const sumOn = (when: readonly FlatWhen[], on: FlatWhen["on"]) => when.reduce((a, w) => a + (w.on === on ? w.pct : 0), 0);
 
 /** 九格 (招式 + 拍招 ≤ 45%, 一格 5%): 墨色 = 招式, 金色 = 拍招, 空的 = 還沒用的格子 */
 function SlotMeter({ move, sync }: { move: number; sync: number }) {

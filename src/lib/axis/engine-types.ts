@@ -35,7 +35,14 @@ export type PairGear = { kind: "none" } | { kind: "type"; type: number | "own"; 
 /** 整隊一套裡的一件: 一般裝備 (一個屬性, ★3 Lv15) / 技能裝備 (主題 + 白值 + 詞條) */
 export type GearPiece = { kind: "type"; type: number; rarity?: number } | ({ kind: "skill" } & SkillPiece);
 /** 直接填數值 (2026-12-15 使用者): stat = 攻擊與特攻各加多少 (三件白值加起來, 0–100); move / sync = 裝備倍率 % (合計 ≤ 45) */
-export type FlatGear = { stat: number; move: number; sync: number };
+export type FlatGear = {
+  stat: number; move: number; sync: number;
+  /** 特攻跟攻擊不一樣時才有 (影片軸從傷害反推: 攻 90 / 特攻 100); 有它的時候 stat 只算攻擊 */
+  spa?: number;
+  /** 條件詞條: 對手有那個狀態時才加的 % (也算在合計 45 裡; poma-sim gear.js FLAT_WHEN) —— 反推出來的裝備才有, 畫面上有才畫 */
+  when?: FlatWhen[];
+};
+export type FlatWhen = { on: "move" | "sync"; when: string; pct: number };
 /** 整隊一套三件 (遊戲規則: 一隊共用; lib/axis/gear-set.ts); 一件 null = 沒穿。
  *  flat 有值 = 改用直接填的數值 (三件照樣留著, 切回「三件」就回來) */
 export type GearSet = Record<GearSlot, GearPiece | null> & { flat?: FlatGear };

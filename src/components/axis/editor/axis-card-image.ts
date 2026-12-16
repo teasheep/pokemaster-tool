@@ -17,7 +17,7 @@ import { TYPE_LABELS, typeIconUrl } from "@/data/sync-pairs";
 import { chanceName, chanceShown, legacyForced } from "@/lib/axis/chances";
 import type { AxisDoc } from "@/lib/axis/doc";
 import type { Chance, Cmd, EnginePair, EngineResult, EngineStageInfo, FlatGear, GearPiece, PairState, PotentialGroup, Row } from "@/lib/axis/engine-types";
-import { effectiveGearSet, SET_SLOTS, TYPE_GEAR_STATS } from "@/lib/axis/gear-set";
+import { effectiveGearSet, flatCells, SET_SLOTS, TYPE_GEAR_STATS } from "@/lib/axis/gear-set";
 import { procsOf, zeroHit } from "@/lib/axis/row-hints";
 import type { AxisVisibility } from "@/lib/axis/rows";
 import { GEAR_ICON, GEAR_STAT_ZH, loadSkillGear, typeGearIcon, type SkillGearData } from "@/lib/axis/skill-gear";
@@ -306,6 +306,10 @@ function buildModel(input: AxisCardInput, gearData: SkillGearData | null): Model
     if (c && p.rec?.pairKind && p.rec.pairKind !== "none") add(`/reference/ui/${p.rec.pairKind}.webp`);
   }
   for (const g of gear) add(g.icon);
+  for (const w of gearFlat?.when ?? []) {
+    const ic = statusIconOf(w.when);
+    if (ic.kind === "img") add(ic.src);
+  }
   // 開場的機率開關 (新引擎; 沒有 = 空的)
   const open = chanceChips(result?.openChances ?? [], () => null);
   const chipIcons = (cs: Chip[]) => cs.flatMap((c) => (Array.isArray(c) ? c.map((s) => s.icon) : c.marks.map((m) => m.icon)));
@@ -1062,15 +1066,23 @@ function drawGear(ctx: CanvasRenderingContext2D, m: Model, img: Img, y0: number)
   const x0 = BX + width(ctx, "裝備", lf) + 12;
   const w = BX + BW - x0;
   if (m.gearFlat) {
-    // 直接填數值: 名稱 + 數字 (排軸頁的 GearSetButton 同一套; 拍招金色)
-    const f = m.gearFlat;
-    const colW = w / 3;
-    ([["白值", `+${f.stat}`, C.text], ["招式", `+${f.move}%`, C.text], ["拍招", `+${f.sync}%`, f.sync > 0 ? C.syncInk : C.text]] as const).forEach(([name, v, col], k) => {
-      const x = x0 + k * colW;
-      text(ctx, name, x, cy + 0.5, font(11, 500), C.sub);
-      text(ctx, v, x + width(ctx, name, font(11, 500)) + 6, cy + 0.5, font(12.5, 700), col);
+    // 直接填數值: 名稱 + 數字 (排軸頁的 GearSetButton 同一套 flatCells; 拍招金色; 條件詞條 = 名稱後面接對手的狀態圖) —— 一行最多四格
+    const cells = flatCells(m.gearFlat);
+    const cols = Math.min(4, Math.max(3, cells.length));
+    const colW = w / cols;
+    const S = 15;
+    cells.forEach((c, k) => {
+      let x = x0 + (k % cols) * colW;
+      const yy = cy + Math.floor(k / cols) * 22;
+      text(ctx, c.name, x, yy + 0.5, font(11, 500), C.sub);
+      x += width(ctx, c.name, font(11, 500)) + 6;
+      if (c.when) {
+        drawStatus(ctx, img, { icon: statusIconOf(c.when) }, x - 3, yy - S / 2, S);
+        x += S;
+      }
+      text(ctx, `+${c.value}${c.unit}`, x, yy + 0.5, font(12.5, 700), c.sync ? C.syncInk : C.text);
     });
-    return y + 26 + 8;
+    return y + 26 + 8 + (Math.ceil(cells.length / cols) - 1) * 22;
   }
   const colW = w / 3;
   const S = 26;
