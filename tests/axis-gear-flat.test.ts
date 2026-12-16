@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-import { cleanFlat, defaultGearSet, FLAT_MAX, FLAT_WHEN, flatCells, flatFromPieces, gearSetBody, gearTotals, normalizeGearSet } from "@/lib/axis/gear-set";
+import { whenText, cleanFlat, defaultGearSet, FLAT_MAX, FLAT_WHEN, flatCells, flatFromPieces, gearSetBody, gearTotals, normalizeGearSet } from "@/lib/axis/gear-set";
 import { statusIconOf } from "@/lib/axis/status-icons";
 
 describe("裝備直接填數值", () => {
@@ -70,7 +70,7 @@ describe("裝備直接填數值", () => {
       } catch {
         return;
       }
-      const keys = [...engine.match(/FLAT_WHEN = \{(.*)\};/)![1]!.matchAll(/([^\s,{]+): \[/g)].map((m) => m[1]!);
+      const keys = [...engine.match(/FLAT_WHEN = \{(.*)\};/)![1]!.matchAll(/([^\s,{]+): (?:\[|\d)/g)].map((m) => m[1]!);
       expect([...FLAT_WHEN].sort()).toEqual(keys.sort());
     });
 
@@ -79,6 +79,14 @@ describe("裝備直接填數值", () => {
       expect(flatCells({ stat: 80, move: 20, sync: 25 }).map((c) => c.name + c.value + c.unit)).toEqual(["白值80", "招式20%", "拍招25%"]);
       expect(statusIconOf("麻痺").kind).toBe("img");
       expect(statusIconOf("混亂").kind).toBe("img");
+    });
+
+    it("物理 / 特殊 = 只有那一類的招式才加 (不是對手的狀態): 有圖, title 不寫「時」", () => {
+      const f = cleanFlat({ stat: 100, spa: 0, move: 34, sync: 0, when: [{ on: "sync", when: "物理", pct: 3 }] })!;
+      expect(flatCells(f).map((c) => [c.value + c.unit, c.when ?? null, c.title])).toEqual([["100/0", null, "攻擊 +100 / 特攻 +0"], ["34%", null, "招式 +34%"], ["3%", "物理", "物理拍招 +3%"]]);
+      expect(whenText({ on: "move", when: "麻痺", pct: 21 })).toBe("麻痺時招式 +21%");
+      expect(statusIconOf("物理").kind).toBe("img");
+      expect(statusIconOf("特殊").kind).toBe("img");
     });
   });
 });

@@ -58,8 +58,10 @@ function cleanPiece(x: unknown): GearPiece | null {
   return null;
 }
 
-/** 條件詞條認得的對手狀態 (poma-sim gear.js FLAT_WHEN 同一串, tests/axis-gear-flat.test.ts 比對) */
-export const FLAT_WHEN = ["灼傷", "冰凍", "麻痺", "中毒", "睡眠", "混亂", "畏縮", "束縛", "異常", "妨害"] as const;
+/** 條件詞條認得的條件: 對手的狀態, 或「物理 / 特殊」= 只有那一類的招式才加 (poma-sim gear.js FLAT_WHEN 同一串, tests/axis-gear-flat.test.ts 比對) */
+export const FLAT_WHEN = ["灼傷", "冰凍", "麻痺", "中毒", "睡眠", "混亂", "畏縮", "束縛", "異常", "妨害", "物理", "特殊"] as const;
+/** 一條條件詞條的字 (只給 title): 「麻痺時招式 +21%」「物理拍招 +3%」 */
+export const whenText = (w: FlatWhen) => `${w.when}${w.when === "物理" || w.when === "特殊" ? "" : "時"}${w.on === "move" ? "招式" : "拍招"} +${w.pct}%`;
 
 /** 直接填的數值夾進範圍: 招式先佔, 拍招最多到 45 − 招式, 剩下的才給條件詞條 (引擎 checkFlatGear 同一個順序) */
 export function cleanFlat(x: unknown): FlatGear | undefined {
@@ -91,7 +93,7 @@ export function flatCells(f: FlatGear): FlatCell[] {
     const mine = when.filter((w) => w.on === on);
     return [
       ...(f[on] > 0 || !mine.length ? [{ key: on, name, value: String(f[on]), unit: "%" as const, sync: sync && f[on] > 0, title: `${name} +${f[on]}%` }] : []),
-      ...mine.map((w) => ({ key: `${on}-${w.when}`, name, value: String(w.pct), unit: "%" as const, when: w.when, sync, title: `${w.when}時${name} +${w.pct}%` })),
+      ...mine.map((w) => ({ key: `${on}-${w.when}`, name, value: String(w.pct), unit: "%" as const, when: w.when, sync, title: whenText(w) })),
     ];
   };
   return [

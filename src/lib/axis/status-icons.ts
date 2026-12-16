@@ -26,6 +26,8 @@ export const ICON_OF: Record<string, string> = {
   物理招式爆擊狀態: "break_physical", 特殊招式爆擊狀態: "break_special", 拍組招式爆擊狀態: "break_sync",
   // 「>」下次招式威力增強 (遊戲裡是「>」+ 圖案, 層數寫在右上方)
   下次物理招式威力增強: "boost_physical", 下次特殊招式威力增強: "boost_special", 下次拍組招式威力增強: "boost_sync",
+  // 裝備的條件詞條「物理 / 特殊拍組招式威力提升N%」(gear-set.ts FLAT_WHEN): 攻擊 / 特攻的圖
+  物理: "stat_atk", 特殊: "stat_spa",
   // 特殊狀態
   下次效果絕佳威力提升: "special_super_effective_up_next",
   下次必中要害: "special_sure_crit_next", 下次必定擊中要害: "special_sure_crit_next", 下次必中: "special_sure_hit_next",

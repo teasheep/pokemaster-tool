@@ -39,7 +39,7 @@ export type FlatGear = {
   stat: number; move: number; sync: number;
   /** 特攻跟攻擊不一樣時才有 (影片軸從傷害反推: 攻 90 / 特攻 100); 有它的時候 stat 只算攻擊 */
   spa?: number;
-  /** 條件詞條: 對手有那個狀態時才加的 % (也算在合計 45 裡; poma-sim gear.js FLAT_WHEN) —— 反推出來的裝備才有, 畫面上有才畫 */
+  /** 條件詞條: 對手有那個狀態時 (或只有物理 / 特殊的招式) 才加的 % (也算在合計 45 裡; poma-sim gear.js FLAT_WHEN) —— 反推出來的裝備才有, 畫面上有才畫 */
   when?: FlatWhen[];
 };
 export type FlatWhen = { on: "move" | "sync"; when: string; pct: number };

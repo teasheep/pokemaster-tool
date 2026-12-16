@@ -15,7 +15,7 @@ import { RotateCcw } from "lucide-react";
 import { DialogTitle } from "@/components/ui/dialog";
 import { ALL_TYPES, TYPE_LABELS } from "@/data/sync-pairs";
 import type { FlatGear, FlatWhen, GearMeta, GearPiece, GearSet, GearSlot, SkillPiece } from "@/lib/axis/engine-types";
-import { defaultGearSet, flatCells, FLAT_MAX, flatFromPieces, pieceEffect, SET_SLOTS, sameGearSet, typePieceStats, type PieceEffect } from "@/lib/axis/gear-set";
+import { defaultGearSet, flatCells, FLAT_MAX, flatFromPieces, pieceEffect, SET_SLOTS, sameGearSet, typePieceStats, whenText, type PieceEffect } from "@/lib/axis/gear-set";
 import { GEAR_ICON, GEAR_SLOT_ZH, GEAR_STAT_ZH, typeGearIcon } from "@/lib/axis/skill-gear";
 import { statusIconOf } from "@/lib/axis/status-icons";
 import { cn } from "@/lib/utils";
@@ -249,22 +249,22 @@ function FlatEditor({ flat, editable, onChange }: { flat: FlatGear; editable: bo
   const setWhen = (i: number, w: FlatWhen) => onChange({ ...flat, when: when.map((x, j) => (j === i ? w : x)) });
   const rows = FLAT_ROWS.flatMap(([k, name, unit]) => {
     if (k === "stat") {
-      if (flat.spa == null) return [{ key: k as string, name: name as string, unit: unit as string, value: flat.stat, max: FLAT_MAX.stat as number, sync: false, icon: undefined as string | undefined, set: (v: number) => onChange({ ...flat, stat: v }) }];
+      if (flat.spa == null) return [{ key: k as string, name: name as string, unit: unit as string, value: flat.stat, max: FLAT_MAX.stat as number, sync: false, icon: undefined as string | undefined, title: undefined as string | undefined, set: (v: number) => onChange({ ...flat, stat: v }) }];
       return [
-        { key: "atk", name: "攻擊", unit: "", value: flat.stat, max: FLAT_MAX.stat as number, sync: false, icon: undefined, set: (v: number) => onChange({ ...flat, stat: v }) },
-        { key: "spa", name: "特攻", unit: "", value: flat.spa, max: FLAT_MAX.stat as number, sync: false, icon: undefined, set: (v: number) => onChange({ ...flat, spa: v }) },
+        { key: "atk", name: "攻擊", unit: "", value: flat.stat, max: FLAT_MAX.stat as number, sync: false, icon: undefined, title: undefined, set: (v: number) => onChange({ ...flat, stat: v }) },
+        { key: "spa", name: "特攻", unit: "", value: flat.spa, max: FLAT_MAX.stat as number, sync: false, icon: undefined, title: undefined, set: (v: number) => onChange({ ...flat, spa: v }) },
       ];
     }
     return [
-      { key: k as string, name: name as string, unit: unit as string, value: flat[k], max: FLAT_MAX.pct as number, sync: k === "sync", icon: undefined, set: (v: number) => onChange({ ...flat, [k]: fit(flat[k], v) }) },
-      ...when.flatMap((w, i) => (w.on === k ? [{ key: `${k}-${w.when}`, name: name as string, unit: unit as string, value: w.pct, max: FLAT_MAX.pct as number, sync: k === "sync", icon: w.when, set: (v: number) => setWhen(i, { ...w, pct: fit(w.pct, v) }) }] : [])),
+      { key: k as string, name: name as string, unit: unit as string, value: flat[k], max: FLAT_MAX.pct as number, sync: k === "sync", icon: undefined, title: undefined, set: (v: number) => onChange({ ...flat, [k]: fit(flat[k], v) }) },
+      ...when.flatMap((w, i) => (w.on === k ? [{ key: `${k}-${w.when}`, name: name as string, unit: unit as string, value: w.pct, max: FLAT_MAX.pct as number, sync: k === "sync", icon: w.when, title: whenText(w), set: (v: number) => setWhen(i, { ...w, pct: fit(w.pct, v) }) }] : [])),
     ];
   });
   return (
     <div className="space-y-1 py-2">
       {rows.map((r) => (
         <div key={r.key} className="grid grid-cols-[3.5rem_minmax(0,1fr)_4.5rem] items-center gap-3 py-1.5">
-          <span className="flex items-center gap-1 text-sm font-medium" title={r.icon ? `${r.icon}時${r.name}` : r.key === "stat" ? "攻擊 / 特攻" : undefined}>
+          <span className="flex items-center gap-1 text-sm font-medium" title={r.title ?? (r.key === "stat" ? "攻擊 / 特攻" : undefined)}>
             {r.name}
             {r.icon && <WhenIcon name={r.icon} className="size-4 shrink-0" />}
           </span>
