@@ -118,6 +118,8 @@ export type EnemyCmd = {
   added?: true;
   /** 單體攻擊打中我方第幾對 (隊伍的順序; 選填, sim 直接寫進 doc; 引擎 474a392e) */
   target?: number;
+  /** 我方第 after 招是兩段式 (飛翔 / 彈跳 …), 這一動在起跳與落下之間; 沒寫 = 落下之後 (引擎 fafb49db) */
+  air?: true;
 };
 /** 有時間長度的效果「蓋到第幾招」(script 序號, 頭尾都含) —— 使用者微調的單位; value false = 這個效果整個拿掉 */
 export type Span = { effect: string; value: string | number | boolean; ex?: boolean; label?: string; from: number; to: number };
