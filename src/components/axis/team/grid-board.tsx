@@ -42,15 +42,19 @@ const MAX_SCALE = 1.35;
 /** 清單前面那個小六角 */
 const HEX_CLIP = "polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)";
 
-export function GridBoardView({ cells, picked, bonusLevel, cap, editable, onChange, sticky = "sheet", academy, aside }: {
+const NONE: string[] = [];
+
+export function GridBoardView({ cells, picked, off = NONE, bonusLevel, cap, editable, onChange, sticky = "sheet", academy, aside }: {
   cells: GridCell[];
   /** 手動點的格子 (不含自動格) */
   picked: string[];
+  /** 關掉的自動格 (PairState.unlit) */
+  off?: string[];
   bonusLevel: number;
   /** 能量上限 (石盤段數的那一格) */
   cap: number;
   editable: boolean;
-  onChange: (picked: string[]) => void;
+  onChange: (picked: string[], off: string[]) => void;
   sticky?: keyof typeof GRID_STICKY;
   /** 學院拍組 (花寶珠不花能量) */
   academy?: boolean;
@@ -60,9 +64,9 @@ export function GridBoardView({ cells, picked, bonusLevel, cap, editable, onChan
   const [pick, setPick] = useState<string | null>(null);
   const [why, setWhy] = useState<string | null>(null);
   const lv = Math.min(5, Math.max(1, bonusLevel));
-  const lit = litOf(cells, picked);
+  const lit = litOf(cells, picked, off);
   const used = usedEnergy(cells, lit);
-  const probs = gridProblems(cells, picked, { bonusLevel, cap });
+  const probs = gridProblems(cells, picked, { bonusLevel, cap, off });
   const bad = new Set([...probs.locked, ...probs.cut]);
   const cur = pick ? cells.find((c) => c.cellId === pick) : null;
   const atBottom = sticky === "dialog";
@@ -97,9 +101,9 @@ export function GridBoardView({ cells, picked, bonusLevel, cap, editable, onChan
     setPick(c.cellId);
     setWhy(null);
     if (!editable) return;
-    const r = toggleCell(cells, picked, c.cellId, { bonusLevel, cap });
-    if (r.ok) onChange(r.picked);
-    else if (!c.free) setWhy(r.why);
+    const r = toggleCell(cells, picked, c.cellId, { bonusLevel, cap, off });
+    if (r.ok) onChange(r.picked, r.off);
+    else setWhy(r.why);
   }
 
   const info = (
@@ -112,7 +116,7 @@ export function GridBoardView({ cells, picked, bonusLevel, cap, editable, onChan
             {cur.name}
             <span className="ml-1.5 text-xs text-(--ax-sub)">
               {kindOf(cur).label}
-              {cur.free ? " · 自動點亮" : cur.energy ? ` · 能量 ${cur.energy}` : ""}
+              {cur.free ? " · 能量 0" : cur.energy ? ` · 能量 ${cur.energy}` : ""}
               {cur.level > lv ? ` · 寶${cur.level} 才能點` : cur.level > 1 ? ` · 寶${cur.level}` : ""}
             </span>
           </p>
@@ -137,8 +141,8 @@ export function GridBoardView({ cells, picked, bonusLevel, cap, editable, onChan
             </span>
           )}
           {aside}
-          {editable && picked.length ? (
-            <button type="button" onClick={() => { onChange([]); setWhy(null); }}
+          {editable && (picked.length || off.length) ? (
+            <button type="button" onClick={() => { onChange([], []); setWhy(null); }}
               className="rounded-md px-2 py-1 hover:bg-(--ax-fill-3) hover:text-foreground pointer-coarse:min-h-11">
               清空
             </button>
@@ -147,7 +151,7 @@ export function GridBoardView({ cells, picked, bonusLevel, cap, editable, onChan
         {/* 點到的那一格 (手機沒有 hover, 名稱與說明寫在這裡) */}
         {!atBottom && <div className={cn("min-h-[3.25rem] rounded-md px-2.5 py-1.5 text-xs", (why || cur) && "border")}>{info}</div>}
         {editable && bad.size ? (
-          <Button variant="outline" size="sm" className="w-full text-destructive pointer-coarse:min-h-11" onClick={() => onChange(fixGrid(cells, picked, { bonusLevel, cap }))}>
+          <Button variant="outline" size="sm" className="w-full text-destructive pointer-coarse:min-h-11" onClick={() => onChange(fixGrid(cells, picked, { bonusLevel, cap, off }), off)}>
             拿掉點不到的 {bad.size} 格
           </Button>
         ) : null}
@@ -182,7 +186,7 @@ export function GridBoardView({ cells, picked, bonusLevel, cap, editable, onChan
           const k = kindOf(c);
           return (
             <g key={c.cellId} transform={`translate(${px.toFixed(2)},${py.toFixed(2)})`} onClick={() => tap(c)}
-              className={cn(editable && !c.free && "cursor-pointer")} aria-label={c.name}>
+              className={cn(editable && "cursor-pointer")} aria-label={c.name}>
               {on ? (
                 <>
                   <polygon points={HEX_GLOW} fill={k.fill} fillOpacity={0.28} />

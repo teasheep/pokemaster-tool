@@ -36,8 +36,8 @@ describe("亮著的格子 / 能量", () => {
 
 describe("點一格", () => {
   it("相鄰才能點 (中心 / 自動格 / 已點的格子旁邊)", () => {
-    expect(toggleCell(cells, [], "B", opt)).toEqual({ ok: true, picked: ["B"] });
-    expect(toggleCell(cells, [], "D", opt)).toEqual({ ok: true, picked: ["D"] });
+    expect(toggleCell(cells, [], "B", opt)).toEqual({ ok: true, picked: ["B"], off: [] });
+    expect(toggleCell(cells, [], "D", opt)).toEqual({ ok: true, picked: ["D"], off: [] });
     expect(toggleCell(cells, [], "C", opt)).toMatchObject({ ok: false, why: "要先點旁邊的格子" });
     expect(toggleCell(cells, [], "F", opt)).toMatchObject({ ok: false });
   });
@@ -53,7 +53,7 @@ describe("點一格", () => {
   });
   it("拿掉會讓後面斷開的不能拿; 末端的可以拿", () => {
     expect(toggleCell(cells, ["B", "C"], "B", opt)).toMatchObject({ ok: false });
-    expect(toggleCell(cells, ["B", "C"], "C", opt)).toEqual({ ok: true, picked: ["B"] });
+    expect(toggleCell(cells, ["B", "C"], "C", opt)).toEqual({ ok: true, picked: ["B"], off: [] });
   });
   it("引擎標 selectable=false 的格子點不了", () => {
     const X = cell("X", 1, 0, 0, 1, { selectable: false });
@@ -63,11 +63,15 @@ describe("點一格", () => {
     const L = (id: string, x: number) => ({ ...cell(id, x, 0, 0, 1), kind: "learn" as const });
     const ls = [L("L1", 1), L("L2", 2), L("L3", 3), L("L4", 4)];
     expect(toggleCell(ls, ["L1", "L2", "L3"], "L4", opt)).toMatchObject({ ok: false, why: "學招格最多 3 格" });
-    expect(toggleCell(ls, ["L1", "L2", "L3"], "L3", opt)).toEqual({ ok: true, picked: ["L1", "L2"] });
-    expect(toggleCell(ls, ["L1", "L2"], "L3", opt)).toEqual({ ok: true, picked: ["L1", "L2", "L3"] });
+    expect(toggleCell(ls, ["L1", "L2", "L3"], "L3", opt)).toEqual({ ok: true, picked: ["L1", "L2"], off: [] });
+    expect(toggleCell(ls, ["L1", "L2"], "L3", opt)).toEqual({ ok: true, picked: ["L1", "L2", "L3"], off: [] });
   });
-  it("自動格不能動", () => {
-    expect(toggleCell(cells, [], "A", opt).ok).toBe(false);
+  it("自動格可以關掉 / 再點回來 (影片 B78asj_KJ-c: 0 能量格玩家沒點); 後面還接著別格時不能關", () => {
+    expect(toggleCell(cells, [], "A", opt)).toEqual({ ok: true, picked: [], off: ["A"] });
+    expect([...litOf(cells, [], ["A"])]).toEqual([]);
+    expect(toggleCell(cells, [], "A", { ...opt, off: ["A"] })).toEqual({ ok: true, picked: [], off: [] });
+    expect(toggleCell(cells, ["B"], "A", opt)).toMatchObject({ ok: false });
+    expect(toggleCell(cells, [], "B", { ...opt, off: ["A"] })).toMatchObject({ ok: false, why: "要先點旁邊的格子" });
   });
 });
 

@@ -16,7 +16,9 @@ export type EngineMove = {
   max?: boolean;
 };
 /** 練度。syncGrid = 石盤力量上限的段數 (0..5 → 60..70; 沒給 = 寶數允許的上限) */
-export type PairState = { level: number; bonusLevel: number; currentRarity: number; exRoleEnabled: boolean; syncGrid?: number };
+export type PairState = { level: number; bonusLevel: number; currentRarity: number; exRoleEnabled: boolean; syncGrid?: number;
+  /** 寶數夠、引擎會自動點亮, 但玩家沒點的 0 能量格 (cellId) —— 例: 「首次拍組招式後變成劇毒領域」場上已經是 EX 領域時只會多演一段 */
+  unlit?: string[] };
 export type PotentialOpt = { id: number; name: string; desc: string };
 export type SpecialPotentials = { kind: "exclusive" | "tower1" | "tower2" | "gym" | "other"; label: string; options: PotentialOpt[] }[];
 export type PotentialGroup = { key: string; label: string; cookie: string; options: PotentialOpt[] };

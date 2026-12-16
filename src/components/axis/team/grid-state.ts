@@ -3,7 +3,8 @@
 //     - 新點的格子要跟中心 (0,0) 或已點的格子相鄰 (座標是六角格的 axial 座標, 中心六格 = (0,0) 的六個鄰居)
 //     - 用掉的能量不能超過上限 (石盤段數 60/62/…/70, 段數 ≤ 寶數)
 //     - 寶數不夠的格子點不了
-//     - 自動格 (free) 引擎本來就點亮, 不花能量, 也拿不掉
+//     - 自動格 (free) = 寶數夠就能點的 0 能量格, 預設都點亮; 玩家可以不點 (影片 B78asj_KJ-c 丹瑜的「變成劇毒領域」就沒點: 多演一段慢 4.5 秒)
+//       不點的那幾格記在 AxisPair.state.unlit (引擎 normState 認), 這裡叫 off
 //     - 拿掉會讓別的格子跟中心斷開的不能拿 (一條路長出去的)
 //     - 學院拍組: 整盤花寶珠不花能量, 學招格 (learn) 最多 3 格 (招式欄 4 格, sim-apfr: 確定的); 各色寶珠的上限是推測, 不擋
 //   AxisPair.grid 存「手動點的格子」(不含自動格: 自動格跟著寶數變, 引擎自己會點)
@@ -56,10 +57,10 @@ export function manualOf(cells: GridCell[], lit: Iterable<string>): string[] {
   return cells.filter((c) => !c.free && s.has(c.cellId)).map((c) => c.cellId);
 }
 
-/** 畫面上亮著的 = 自動格 + 手動點的 */
-export function litOf(cells: GridCell[], picked: readonly string[]): Set<string> {
-  const s = new Set(picked);
-  return new Set(cells.filter((c) => c.free || s.has(c.cellId)).map((c) => c.cellId));
+/** 畫面上亮著的 = 自動格 (沒關掉的) + 手動點的 */
+export function litOf(cells: GridCell[], picked: readonly string[], off: readonly string[] = []): Set<string> {
+  const s = new Set(picked), x = new Set(off);
+  return new Set(cells.filter((c) => (c.free ? !x.has(c.cellId) : s.has(c.cellId))).map((c) => c.cellId));
 }
 
 export function usedEnergy(cells: GridCell[], lit: ReadonlySet<string>): number {
@@ -69,8 +70,9 @@ export function usedEnergy(cells: GridCell[], lit: ReadonlySet<string>): number 
 /** 從中心 + 自動格出發, 只走亮著的格子, 走得到的那些 (少數拍組的自動格不跟中心相連, 所以自動格也當起點) */
 export function reachable(cells: GridCell[], lit: ReadonlySet<string>): Set<string> {
   const byPos = new Map(cells.filter((c) => lit.has(c.cellId)).map((c) => [key(c.x, c.y), c]));
-  const seen = new Set(cells.filter((c) => c.free).map((c) => c.cellId));
-  const q: [number, number][] = [[0, 0], ...cells.filter((c) => c.free).map((c) => [c.x, c.y] as [number, number])];
+  const free = cells.filter((c) => c.free && lit.has(c.cellId));
+  const seen = new Set(free.map((c) => c.cellId));
+  const q: [number, number][] = [[0, 0], ...free.map((c) => [c.x, c.y] as [number, number])];
   while (q.length) {
     const [x, y] = q.pop()!;
     for (const [dx, dy] of NB) {
@@ -92,44 +94,44 @@ function touches(cells: GridCell[], lit: ReadonlySet<string>, c: GridCell): bool
   });
 }
 
-export type ToggleResult = { ok: true; picked: string[] } | { ok: false; why: string };
+export type ToggleResult = { ok: true; picked: string[]; off: string[] } | { ok: false; why: string };
 
 /** 學院拍組的學招格最多幾格 */
 export const MAX_LEARN_CELLS = 3;
 
 /** 點一格: 亮的 → 拿掉 (會斷開別格就不行); 暗的 → 點亮 (寶數 / 引擎的 selectable / 相鄰 / 學招格數 / 能量都要過) */
-export function toggleCell(cells: GridCell[], picked: readonly string[], cellId: string, opt: { bonusLevel: number; cap: number }): ToggleResult {
+export function toggleCell(cells: GridCell[], picked: readonly string[], cellId: string, opt: { bonusLevel: number; cap: number; off?: readonly string[] }): ToggleResult {
   const c = cells.find((x) => x.cellId === cellId);
   if (!c) return { ok: false, why: "沒有這一格" };
-  if (c.free) return { ok: false, why: "自動點亮的格子" };
-  const lit = litOf(cells, picked);
+  const off = [...(opt.off ?? [])];
+  const lit = litOf(cells, picked, off);
   if (lit.has(cellId)) {
     lit.delete(cellId);
     const reach = reachable(cells, lit);
     if ([...lit].some((id) => !reach.has(id))) return { ok: false, why: "拿掉這一格, 後面點的會跟中心斷開" };
-    return { ok: true, picked: manualOf(cells, lit) };
+    return { ok: true, picked: manualOf(cells, lit), off: c.free ? [...off, cellId] : off };
   }
   const lv = Math.min(5, Math.max(1, opt.bonusLevel));
   if (c.level > lv) return { ok: false, why: `寶${c.level} 才能點` };
-  if (c.selectable === false) return { ok: false, why: "這一格不能點" };
+  if (c.selectable === false && !c.free) return { ok: false, why: "這一格不能點" };
   if (!touches(cells, lit, c)) return { ok: false, why: "要先點旁邊的格子" };
   if (c.kind === "learn" && cells.filter((o) => o.kind === "learn" && lit.has(o.cellId)).length >= MAX_LEARN_CELLS)
     return { ok: false, why: `學招格最多 ${MAX_LEARN_CELLS} 格` };
   const used = usedEnergy(cells, lit);
   if (used + c.energy > opt.cap) return { ok: false, why: `能量不夠 (剩 ${opt.cap - used}, 這一格要 ${c.energy})` };
   lit.add(cellId);
-  return { ok: true, picked: manualOf(cells, lit) };
+  return { ok: true, picked: manualOf(cells, lit), off: off.filter((x) => x !== cellId) };
 }
 
 /**
  * 存著的格子現在還成不成立 (改了寶數 / 石盤段數之後): 寶數不夠的、跟中心斷開的、能量超過的。
  * 不自己幫使用者拿掉 —— 拿掉哪幾格是他的決定; 畫面標出來, 按一下才拿掉 (fixGrid)
  */
-export function gridProblems(cells: GridCell[], picked: readonly string[], opt: { bonusLevel: number; cap: number }) {
+export function gridProblems(cells: GridCell[], picked: readonly string[], opt: { bonusLevel: number; cap: number; off?: readonly string[] }) {
   const lv = Math.min(5, Math.max(1, opt.bonusLevel));
   const byId = new Map(cells.map((c) => [c.cellId, c]));
   const locked = picked.filter((id) => (byId.get(id)?.level ?? 1) > lv);
-  const lit = litOf(cells, picked.filter((id) => !locked.includes(id)));
+  const lit = litOf(cells, picked.filter((id) => !locked.includes(id)), opt.off);
   const reach = reachable(cells, lit);
   const cut = manualOf(cells, lit).filter((id) => !reach.has(id));
   const used = usedEnergy(cells, lit);
@@ -137,7 +139,7 @@ export function gridProblems(cells: GridCell[], picked: readonly string[], opt: 
 }
 
 /** 拿掉寶數不夠與斷開的格子 (能量超過的那部分要使用者自己挑) */
-export function fixGrid(cells: GridCell[], picked: readonly string[], opt: { bonusLevel: number; cap: number }): string[] {
+export function fixGrid(cells: GridCell[], picked: readonly string[], opt: { bonusLevel: number; cap: number; off?: readonly string[] }): string[] {
   const { locked, cut } = gridProblems(cells, picked, opt);
   const drop = new Set([...locked, ...cut]);
   return manualOf(cells, picked.filter((id) => !drop.has(id)));

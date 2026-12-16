@@ -1499,7 +1499,7 @@ async function loadGrids(input: AxisCardInput): Promise<(MiniGrid | null)[]> {
         if (!r.ok) return null;
         const board = (await r.json().catch(() => null)) as GridBoard | null;
         if (!board || !Array.isArray(board.cells) || !board.cells.length) return null;
-        const lit = litOf(board.cells, p.grid ?? eng?.grid ?? []);
+        const lit = litOf(board.cells, p.grid ?? eng?.grid ?? [], p.state?.unlit);
         return {
           cells: board.cells.map((c) => {
             const at = hexPos(c, 1);

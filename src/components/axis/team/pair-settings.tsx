@@ -196,7 +196,12 @@ function GridPanel({ rec, axis, engine, editable, onPair, state }: PairSettingsP
       {state && grid.board ? (
         <GridBoardView cells={grid.board.cells} bonusLevel={state.bonusLevel} cap={gridCap(gridOf(state))} editable={editable} sticky="dialog" academy={grid.board.academy}
           picked={manualOf(grid.board.cells, axis.grid ?? engine?.grid ?? [])}
-          onChange={(g) => onPair({ grid: g })} />
+          off={state.unlit}
+          onChange={(g, off) => {
+            const { unlit: old, ...rest } = state;
+            // 關掉的自動格跟練度存在一起 (引擎 state.unlit); 沒動到就只存格子
+            onPair((old ?? []).join() === off.join() ? { grid: g } : { grid: g, state: off.length ? { ...rest, unlit: off } : rest });
+          }} />
       ) : grid.error ? (
         <p className="py-6 text-center text-sm text-(--ax-sub)">{grid.error}</p>
       ) : (
