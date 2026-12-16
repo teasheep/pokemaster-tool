@@ -1161,20 +1161,29 @@ function Dmg({ r, sync, max, pending, vd, zero }: { r: Row | null; sync: boolean
     );
   if (!r || !(r.dmg > 0)) return <span />;
   const k = max > 0 ? Math.max(0.04, Math.min(1, r.dmg / max)) : 0;
+  // 骰子浮動 (要害 / 降對手能力 / 隨機挑能力 全好時, 2026-12-16 使用者「在UI裡面標註顯示」): 細條後面淡淡一段畫到最高那一頭; 數字在 title 與點開那一招的「隨機」
+  const dk = r.dice && max > 0 ? Math.min(1, r.dice[1] / max) : 0;
   const [lo, hi] = rowRange(r);
   // 影片軸: 影片上的數字有一隻落在引擎區間外 = 數字前面一個琥珀點 (12/14 使用者:「這種跑完有落差的 要做出提示」); 數字進 title
   const off = pending ? [] : rowVideoOff(vd, r);
   const offTitle = off.map((o) => `\n影片 ${VD_POS[o.pos]} ${o.video.toLocaleString("en-US")} / ${o.lo === o.hi ? o.lo.toLocaleString("en-US") : `${o.lo.toLocaleString("en-US")}–${o.hi.toLocaleString("en-US")}`}`).join("");
   return (
     // 算的期間不淡 (2026-12-12 使用者:「畫面閃一下」—— 原本每一列淡到 40% 再亮回來); 數字照舊, 新的一來直接換
-    <span className="ax-num-in flex w-[5.25rem] flex-col items-end self-center tabular-nums lg:w-28" key={`${r.lo}-${r.hi}`} title={`平均 ${wan(r.dmg)}${offTitle}`}>
+    <span className="ax-num-in flex w-[5.25rem] flex-col items-end self-center tabular-nums lg:w-28" key={`${r.lo}-${r.hi}`} title={`平均 ${wan(r.dmg)}${r.dice ? `\n骰子 ${wanRange(r.dice[0], r.dice[1])}` : ""}${offTitle}`}>
       <span className="flex items-center gap-1 whitespace-nowrap text-[13px] font-semibold leading-5 lg:text-sm">
         {off.length > 0 && <span aria-label="跟影片不同" className="size-[5px] shrink-0 rounded-full bg-amber-500" />}
         {wanRange(lo, hi)}
       </span>
-      <span className="mt-[3px] block h-[3px] w-full">
+      <span className="relative mt-[3px] block h-[3px] w-full">
+        {dk > k && (
+          <span
+            aria-hidden
+            className={cn("absolute inset-0 origin-right rounded-full transition-transform duration-500 ease-(--ax-ease) motion-reduce:transition-none", sync ? "bg-(--ax-sync)/30" : "bg-foreground/15")}
+            style={{ transform: `scaleX(${dk})` }}
+          />
+        )}
         <span
-          className={cn("block h-full origin-right rounded-full transition-transform duration-500 ease-(--ax-ease) motion-reduce:transition-none", sync ? "bg-(--ax-sync)" : "bg-foreground/45")}
+          className={cn("relative block h-full origin-right rounded-full transition-transform duration-500 ease-(--ax-ease) motion-reduce:transition-none", sync ? "bg-(--ax-sync)" : "bg-foreground/45")}
           style={{ transform: `scaleX(${k})` }}
         />
       </span>
@@ -1567,7 +1576,7 @@ function RowDetail({
     <div className={cn("border-t border-(--ax-line) pt-3", sheet ? "pb-0" : "animate-fade-in mx-2 pb-1.5")}>
       <div className={cn(GRID, "gap-y-2.5")}>
         {effects.length > 0 && <Section label="效果">{effects}</Section>}
-        {(showCrit || random.length > 0) && (
+        {(showCrit || random.length > 0 || r?.dice) && (
           <Section label={<><Dices className="size-3.5" aria-hidden />隨機</>}>
             {showCrit && (
               <Tri
@@ -1578,6 +1587,8 @@ function RowDetail({
               />
             )}
             {random}
+            {/* 骰子全好 ~ 全壞時這一招的傷害 (引擎 diceRange) */}
+            {r?.dice && <span className="text-xs font-semibold tabular-nums">{wanRange(r.dice[0], r.dice[1])}</span>}
           </Section>
         )}
         {single && targets.length > 1 && (

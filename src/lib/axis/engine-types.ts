@@ -122,6 +122,8 @@ export type Mult = { crit: number; isCrit: boolean; base: { power: number; atk: 
 export type Row = {
   i: number; actor: number; sync: boolean; moveId: number | null; t: number | null; wall: number | null;
   dmg: number; lo: number | null; hi: number | null; crit: number | null; miss: boolean; late: boolean; lock: number | null;
+  /** 骰子 (要害 / 降對手能力 / 隨機挑能力) 全好 ~ 全壞時這一招的傷害 [低, 高] —— 只有會浮動的那幾列有 (diceRange, 2026-12-16 使用者「不影響軸 但會讓傷害浮動的 … 在UI裡面標註顯示」) */
+  dice?: [number, number];
   gauge: number | null; cd: number | null; skip: string | null; passives: string[];
   charge?: true; release?: number; capped?: true;
   /** 按下去的時間 / 打中的時間 (ms) */
@@ -238,6 +240,8 @@ export type EngineResult = {
   range: { n: number; p10: number; median: number; p90: number; clearRate?: number; koRate?: number[] } | null;
   /** 總分區間 = 每一列 lo / hi 的加總 (照目前的機率開關; chance: "majority" 才有) */
   lo?: number; hi?: number;
+  /** 骰子浮動: 只讓傷害浮動、不改出招的機率事件全好 ~ 全壞時的總分 (diceRange; 道館戰沒有) */
+  dice?: { lo: number; hi: number };
   /** 第一招之前的機率事件 (開場被動之類, 通常是空的) */
   openChances?: Chance[];
   gym?: GymRun;

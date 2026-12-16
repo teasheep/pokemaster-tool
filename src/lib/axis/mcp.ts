@@ -44,7 +44,7 @@ export const MCP_INSTRUCTIONS = `寶可夢大師 EX 的排軸工具 (道館戰 /
 這裡只算你給的隊伍與出招, 不提供推薦隊伍或算好的打法; 要比較就自己多跑幾種。
 沒給練度 = 引擎的預設練度 (寶5、可以超覺醒的是超覺醒5、有 6★EX 的 6★EX、Lv200); 要照玩家自己的練度就在 team[].state 給 bonusLevel (1–5 = 寶1–5, 6–10 = 超覺醒1–5) / currentRarity / level。
 裝備一律是這一關弱點屬性的 ★3 屬性裝備三件 (跟排軸工具的預設一樣)。
-機率事件 (命中 / 要害 / 追加效果) 一律「機率過半的算發生」; 分數給區間 (score_range), 回答時請講區間。時間一律是戰鬥秒 (遊戲計時器)。
+機率事件 (命中 / 要害 / 追加效果) 一律「機率過半的算發生」; 分數給區間 (score_range), 回答時請講區間; dice_range = 要害 / 降對手能力 / 隨機挑能力這些骰子全好 ~ 全壞時的分數 (不改出招, 只讓傷害浮動)。時間一律是戰鬥秒 (遊戲計時器)。
 simulate 與 get_stage 回傳的 open_url 是「在排軸工具打開」的連結: 給使用者點, 他在網站上按建立就會存成自己的軸, 可以接著一招一招微調。`;
 
 const S = { type: "string" } as const, I = { type: "integer" } as const, B = { type: "boolean" } as const;
@@ -224,6 +224,7 @@ function runSummary(res: EngineResult, info: EnginePair[], script: Cmd[]) {
   return {
     score: res.score,
     ...(res.lo != null && res.hi != null ? { score_range: [res.lo, res.hi] } : {}),
+    ...(res.dice ? { dice_range: [res.dice.lo, res.dice.hi] } : {}),
     per_pair: info.map((p, a) => ({ pair: p.name, damage: res.perActor[a] ?? 0 })),
     time_limit_sec: sec(res.limit),
     end_sec: sec(res.end?.t),
@@ -232,6 +233,7 @@ function runSummary(res: EngineResult, info: EnginePair[], script: Cmd[]) {
       ...(r.t != null ? { t: sec(r.t) } : {}),
       damage: r.dmg,
       ...(r.lo != null && r.hi != null && r.hi > r.lo ? { range: [r.lo, r.hi] } : {}),
+      ...(r.dice ? { dice_range: r.dice } : {}),
       ...(r.miss ? { miss: true } : {}),
       ...(r.late ? { after_time_up: true } : {}),
       ...(r.skip ? { not_used: r.skip } : {}),

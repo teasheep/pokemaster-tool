@@ -13,7 +13,7 @@
 //   2026-12-13 重排: 三對搬到出招鍵上面 (站在自己的招式上, 照遊戲), 提醒 (石盤不合練度 / 敵方照影片) 搬進最下面的資訊卡 (axis-info.tsx)
 //     → 這一條只剩 關卡 | 分數 | 圖卡 / 分享 (使用者:「QA 排軸 / 看影片 傷害照影片 … 都可以藏進某個需要展開的資訊卡內 放最下面」)
 import { useEffect, useRef, useState } from "react";
-import { Loader2, TriangleAlert } from "lucide-react";
+import { Dices, Loader2, TriangleAlert } from "lucide-react";
 
 import { typeIconUrl, TYPE_LABELS } from "@/data/sync-pairs";
 import { modeOf, type AxisDoc } from "@/lib/axis/doc";
@@ -125,6 +125,14 @@ export function StageHero({
                 <Tween values={range!} />
               </div>
               <div className="mt-1 flex items-center justify-end gap-2.5 whitespace-nowrap text-[11px] tabular-nums leading-tight text-(--ax-sub)">
+                {/* 骰子浮動 (2026-12-16 使用者:「骰子骰到降防的這種運氣事件 就是不影響軸 但會讓傷害浮動的 可以嘗試在UI裡面標註顯示」):
+                    要害 / 降對手能力 / 隨機挑能力 全好 ~ 全壞時的總分 (引擎 diceRange); 改過的開關照使用者的 */}
+                {result.dice && (
+                  <span className="inline-flex items-center gap-0.5">
+                    <Dices aria-label="骰子" className="size-3 shrink-0" />
+                    <span className="font-semibold text-foreground">{wanRange(result.dice.lo, result.dice.hi)}</span>
+                  </span>
+                )}
                 {/* 影片軸: 影片上的分數並排 (12/12 sim / gym: 標題寫 87.8M、這裡寫 4,359–4,843萬, 看不出差多少) */}
                 {/* 道館戰的影片分數是「分」(100,000 = 三隻打光, 跟「打倒 X 分」同一個單位; sim 7elx), 傷害挑戰 / 激鬥是傷害 */}
                 {doc.videoScore ? (

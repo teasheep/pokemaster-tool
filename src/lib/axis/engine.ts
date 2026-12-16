@@ -33,6 +33,8 @@ export type EngineRunBody = {
   script: AxisDoc["script"]; carry?: AxisDoc["carry"]; cheer?: boolean; enemy?: AxisDoc["enemy"]; enemyEdit?: EnemyEditBody[]; spans?: AxisDoc["spans"]; mult?: boolean; range?: boolean;
   /** 機率事件: "majority" = 機率大的那一邊當預設 + 逐項開關 (sim c42a7589); 沒帶 = 舊的累加器 */
   chance?: "majority"; foeChances?: AxisDoc["foeChances"]; openChances?: AxisDoc["openChances"];
+  /** 骰子浮動 (要害 / 降對手能力 / 隨機挑能力 全好 ~ 全壞) 另外算 → result.dice + rows[i].dice; 舊引擎不認 = 沒有這兩欄 */
+  diceRange?: boolean;
 };
 
 // 本機開發才會看到的兩種錯誤 (線上照原文): 引擎沒開 / 引擎重開過 (next dev 手上的連線是舊的, 要重開 next dev)
@@ -111,6 +113,8 @@ export function toRunBody(doc: AxisDoc, pairs: EnginePair[], weak: number | null
     mult: true,
     // 機率一律「過半預設發生 + 逐項開關」(2026-12-12 使用者:「不要幫使用者判斷機率的東西 超過50%就預設中 低於50%就預設不中 但都要有開關讓使用者開」)
     chance: "majority",
+    // 骰子浮動 (2026-12-16 使用者:「骰子骰到降防的這種運氣事件 … 不影響軸 但會讓傷害浮動的 可以嘗試在UI裡面標註顯示」): 道館戰的分數是扣血封頂的點數, 不算
+    ...(doc.dcId.startsWith("gvg-") ? {} : { diceRange: true }),
     ...(doc.foeChances ? { foeChances: doc.foeChances } : {}),
     ...(doc.openChances ? { openChances: doc.openChances } : {}),
   };
