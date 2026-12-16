@@ -95,6 +95,8 @@ export type Cmd = {
    *  true = 當作有出手 / false = 照引擎 (影片軸的招明確關掉); 沒有 = 預設 —— 有 vt 的 (影片上就是放出去了) 當作有出手, 其他照引擎 (`forceOf`)
    *  送引擎只送 true (toRunBody) */
   force?: boolean;
+  /** 這一招之後自己倒下 (反衝把自己打倒; 傷害挑戰沒有我方真血量, 影片軸照實標) —— 「陷入瀕死狀態前」的被動會發動 (阿球「好~啊球~!」拍招倒數 −9) */
+  faint?: true;
 };
 /** 機率事件「過半預設 + 逐項開關」(sim c42a7589, run 的 chance: "majority"; 2026-12-12 使用者:「超過50%就預設中 低於50%就預設不中 但都要有開關」)
  *  what: hit 命中 / crit 要害 / effect 追加效果 / para 麻痺不動 / confuse 混亂自傷 / pick 多選一
