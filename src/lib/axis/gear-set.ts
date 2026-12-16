@@ -62,8 +62,11 @@ function cleanPiece(x: unknown): GearPiece | null {
 export const FLAT_WHEN = ["灼傷", "冰凍", "麻痺", "中毒", "睡眠", "混亂", "畏縮", "束縛", "異常", "妨害", "物理", "特殊",
   "要害", "晴天", "下雨", "冰雹", "沙暴", "電氣場地", "青草場地", "精神場地",
   "淨空領域", "冰柱領域", "拳頭領域", "劇毒領域", "大地領域", "藍天領域", "玉蟲領域", "岩石領域", "妖怪領域", "龍之領域", "惡顏領域", "鋼鐵領域", "妖精領域"] as const;
-/** 一條條件詞條的字 (只給 title): 「麻痺時招式 +21%」「物理拍招 +3%」 */
-export const whenText = (w: FlatWhen) => `${w.when}${w.when === "物理" || w.when === "特殊" ? "" : "時"}${w.on === "move" ? "招式" : "拍招"} +${w.pct}%`;
+/** 一條條件詞條的字 (只給 title): 「麻痺時招式 +21%」「物理拍招 +3%」「小陽（冠軍） & 奈克洛茲瑪 招式 +9%」 (nameOf = 拍組 id → 名字) */
+export const whenText = (w: FlatWhen, nameOf?: (id: string) => string | undefined) =>
+  `${w.who ? `${nameOf?.(w.who) ?? ""} ` : ""}${w.when ? `${w.when}${w.when === "物理" || w.when === "特殊" ? "" : "時"}` : ""}${w.on === "move" ? "招式" : "拍招"} +${w.pct}%`.trim();
+/** 同一條 = 同一類 + 同一個條件 + 同一對 (也是畫面的 key) */
+export const whenKey = (w: Pick<FlatWhen, "on" | "when" | "who">) => [w.on, w.when, w.who].filter(Boolean).join("-");
 
 /** 直接填的數值夾進範圍: 招式先佔, 拍招最多到 45 − 招式, 剩下的才給條件詞條 (引擎 checkFlatGear 同一個順序) */
 export function cleanFlat(x: unknown): FlatGear | undefined {
@@ -76,26 +79,30 @@ export function cleanFlat(x: unknown): FlatGear | undefined {
   let left = FLAT_MAX.pct - move - sync;
   const when: FlatWhen[] = [];
   for (const w of Array.isArray(o.when) ? (o.when as Partial<FlatWhen>[]) : []) {
-    if (!w || (w.on !== "move" && w.on !== "sync") || !(FLAT_WHEN as readonly unknown[]).includes(w.when) || when.some((y) => y.on === w.on && y.when === w.when)) continue;
+    if (!w || (w.on !== "move" && w.on !== "sync")) continue;
+    const who = /^\d{8,14}$/.test(String(w.who ?? "")) ? String(w.who) : undefined;
+    if (w.when ? !(FLAT_WHEN as readonly unknown[]).includes(w.when) : !who) continue;
+    const one = { on: w.on, ...(w.when ? { when: w.when } : {}), ...(who ? { who } : {}) };
+    if (when.some((y) => whenKey(y) === whenKey(one))) continue;
     const pct = Math.min(left, int(w.pct, 0, FLAT_MAX.pct) ?? 0);
     if (pct <= 0) continue;
-    when.push({ on: w.on, when: w.when!, pct });
+    when.push({ ...one, pct });
     left -= pct;
   }
   return { stat, move, sync, ...(spa !== stat ? { spa } : {}), ...(when.length ? { when } : {}) };
 }
 
-/** 裝備鈕 / 圖卡畫的那幾格: 白值 (攻擊特攻不一樣 = 兩個數字) · 招式 · 條件詞條 (when = 狀態名, 畫圖) · 拍招;
+/** 裝備鈕 / 圖卡畫的那幾格: 白值 (攻擊特攻不一樣 = 兩個數字) · 招式 · 條件詞條 (when = 狀態名, 畫圖; who = 只有那一對, 畫牠的卡面) · 拍招;
  *  固定的 % 是 0 而且有同一類的條件詞條 = 那一格不畫 */
-export type FlatCell = { key: string; name: string; value: string; unit: "" | "%"; when?: string; sync: boolean; title: string };
-export function flatCells(f: FlatGear): FlatCell[] {
+export type FlatCell = { key: string; name: string; value: string; unit: "" | "%"; when?: string; who?: string; sync: boolean; title: string };
+export function flatCells(f: FlatGear, nameOf?: (id: string) => string | undefined): FlatCell[] {
   const when = f.when ?? [];
   const pct = (on: "move" | "sync"): FlatCell[] => {
     const name = on === "move" ? "招式" : "拍招", sync = on === "sync";
     const mine = when.filter((w) => w.on === on);
     return [
       ...(f[on] > 0 || !mine.length ? [{ key: on, name, value: String(f[on]), unit: "%" as const, sync: sync && f[on] > 0, title: `${name} +${f[on]}%` }] : []),
-      ...mine.map((w) => ({ key: `${on}-${w.when}`, name, value: String(w.pct), unit: "%" as const, when: w.when, sync, title: whenText(w) })),
+      ...mine.map((w) => ({ key: whenKey(w), name, value: String(w.pct), unit: "%" as const, when: w.when, who: w.who, sync, title: whenText(w, nameOf) })),
     ];
   };
   return [

@@ -307,6 +307,7 @@ function buildModel(input: AxisCardInput, gearData: SkillGearData | null): Model
   }
   for (const g of gear) add(g.icon);
   for (const w of gearFlat?.when ?? []) {
+    if (!w.when) continue;
     const ic = statusIconOf(w.when);
     if (ic.kind === "img") add(ic.src);
   }
@@ -1066,7 +1067,7 @@ function drawGear(ctx: CanvasRenderingContext2D, m: Model, img: Img, y0: number)
   const x0 = BX + width(ctx, "裝備", lf) + 12;
   const w = BX + BW - x0;
   if (m.gearFlat) {
-    // 直接填數值: 名稱 + 數字 (排軸頁的 GearSetButton 同一套 flatCells; 拍招金色; 條件詞條 = 名稱後面接對手的狀態圖) —— 一行最多四格
+    // 直接填數值: 名稱 + 數字 (排軸頁的 GearSetButton 同一套 flatCells; 拍招金色; 條件詞條 = 名稱後面接對手的狀態圖, 只有那一對吃得到的 = 牠的卡面) —— 一行最多四格
     const cells = flatCells(m.gearFlat);
     const cols = Math.min(4, Math.max(3, cells.length));
     const colW = w / cols;
@@ -1076,6 +1077,16 @@ function drawGear(ctx: CanvasRenderingContext2D, m: Model, img: Img, y0: number)
       const yy = cy + Math.floor(k / cols) * 22;
       text(ctx, c.name, x, yy + 0.5, font(11, 500), C.sub);
       x += width(ctx, c.name, font(11, 500)) + 6;
+      if (c.who) {
+        const D = 18;
+        const card = m.pairs.find((p) => p.rec?.pairId === c.who)?.card;
+        if (!drawImg(ctx, img, card, x - 3, yy - D / 2, D, D)) {
+          roundRect(ctx, x - 3, yy - D / 2, D, D, D * 0.18);
+          ctx.fillStyle = C.fill2;
+          ctx.fill();
+        }
+        x += D;
+      }
       if (c.when) {
         drawStatus(ctx, img, { icon: statusIconOf(c.when) }, x - 3, yy - S / 2, S);
         x += S;

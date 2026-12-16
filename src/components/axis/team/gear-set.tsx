@@ -15,7 +15,7 @@ import { RotateCcw } from "lucide-react";
 import { DialogTitle } from "@/components/ui/dialog";
 import { ALL_TYPES, TYPE_LABELS } from "@/data/sync-pairs";
 import type { FlatGear, FlatWhen, GearMeta, GearPiece, GearSet, GearSlot, SkillPiece } from "@/lib/axis/engine-types";
-import { defaultGearSet, flatCells, FLAT_MAX, flatFromPieces, pieceEffect, SET_SLOTS, sameGearSet, typePieceStats, whenText, type PieceEffect } from "@/lib/axis/gear-set";
+import { defaultGearSet, flatCells, FLAT_MAX, flatFromPieces, pieceEffect, SET_SLOTS, sameGearSet, typePieceStats, whenKey, whenText, type PieceEffect } from "@/lib/axis/gear-set";
 import { GEAR_ICON, GEAR_SLOT_ZH, GEAR_STAT_ZH, typeGearIcon } from "@/lib/axis/skill-gear";
 import { statusIconOf } from "@/lib/axis/status-icons";
 import { cn } from "@/lib/utils";
@@ -70,11 +70,28 @@ function WhenIcon({ name, className }: { name: string; className?: string }) {
   );
 }
 
+/** 條件詞條的記號: 只有那一對吃得到 = 牠的卡面, 對手的狀態 / 場地 = 狀態圖 (兩個都有就並排) */
+function CondMarks({ when, who, pairs, className }: { when?: string; who?: string; pairs: readonly GearPairInfo[]; className?: string }) {
+  const p = who ? pairs.find((x) => x.pairId === who) : undefined;
+  return (
+    <span className="flex items-center gap-px">
+      {who &&
+        (p?.face ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={p.face} alt={p.name} draggable={false} className={cn("rounded-[18%] object-contain", className)} />
+        ) : (
+          <span className={cn("rounded-[18%] bg-(--ax-fill-3)", className)} />
+        ))}
+      {when && <WhenIcon name={when} className={className} />}
+    </span>
+  );
+}
+
 /** 整隊的三件 (排軸頁最上面 / 手機的隊伍 modal): 點了開裝備; 直接填數值 = 一格一項 名稱 (條件詞條 = 狀態圖) / 數字 */
-export function GearSetButton({ set, onClick, className }: { set: GearSet | null; onClick: () => void; className?: string }) {
+export function GearSetButton({ set, pairs, onClick, className }: { set: GearSet | null; pairs: readonly GearPairInfo[]; onClick: () => void; className?: string }) {
   const flat = set?.flat;
   if (flat) {
-    const cells = flatCells(flat);
+    const cells = flatCells(flat, (id) => pairs.find((p) => p.pairId === id)?.name);
     return (
       <button
         type="button"
@@ -85,7 +102,7 @@ export function GearSetButton({ set, onClick, className }: { set: GearSet | null
       >
         {cells.map((c) => (
           <span key={c.key} className="flex h-8 min-w-9 flex-col items-center justify-center rounded-lg bg-(--ax-fill-2) px-1 leading-none">
-            {c.when ? <WhenIcon name={c.when} className="size-3" /> : <span className="text-[9px] text-(--ax-sub)">{c.name}</span>}
+            {c.when || c.who ? <CondMarks when={c.when} who={c.who} pairs={pairs} className={c.who ? "size-3.5" : "size-3"} /> : <span className="text-[9px] text-(--ax-sub)">{c.name}</span>}
             <span className={cn("mt-0.5 text-[11px] font-semibold tabular-nums", c.sync && "text-(--ax-sync)")}>
               {c.value}
               {c.unit && <span className="text-[9px] font-medium text-(--ax-sub)">{c.unit}</span>}
@@ -210,7 +227,7 @@ export function GearSetDialog({ open, onOpenChange, set, custom, weak, pairs, me
         ))}
       </div>
       {flat ? (
-        <FlatEditor flat={flat} editable={editable} onChange={(f) => commit({ ...base, flat: f })} />
+        <FlatEditor pairs={pairs} flat={flat} editable={editable} onChange={(f) => commit({ ...base, flat: f })} />
       ) : (
       <div className="divide-y">
         {SET_SLOTS.map((slot) => (
@@ -240,24 +257,25 @@ export function GearSetDialog({ open, onOpenChange, set, custom, weak, pairs, me
 }
 
 /** 直接填數值: 白值 / 招式 / 拍招 三列 (拉桿 + 數字), 招式與拍招下面一條九格的細條 (一格 = 一個詞條 5%; 金色 = 拍招)
- *  影片軸反推出來的才有的兩種 (有才畫): 攻擊 ≠ 特攻 = 白值拆成兩列 / 條件詞條 = 多一列, 名稱旁邊是對手的狀態圖 */
-function FlatEditor({ flat, editable, onChange }: { flat: FlatGear; editable: boolean; onChange: (f: FlatGear) => void }) {
+ *  影片軸反推出來的才有的兩種 (有才畫): 攻擊 ≠ 特攻 = 白值拆成兩列 / 條件詞條 = 多一列, 名稱旁邊是對手的狀態圖 / 只有那一對吃得到 = 牠的卡面 */
+function FlatEditor({ flat, pairs, editable, onChange }: { flat: FlatGear; pairs: readonly GearPairInfo[]; editable: boolean; onChange: (f: FlatGear) => void }) {
   const when = flat.when ?? [];
+  const nameOf = (id: string) => pairs.find((p) => p.pairId === id)?.name;
   const used = flat.move + flat.sync + when.reduce((a, w) => a + w.pct, 0);
   /** 改哪一個就夾哪一個 (其他的不動): 全部 % 加起來 ≤ 45 */
   const fit = (cur: number, v: number) => Math.min(v, FLAT_MAX.pct - (used - cur));
   const setWhen = (i: number, w: FlatWhen) => onChange({ ...flat, when: when.map((x, j) => (j === i ? w : x)) });
   const rows = FLAT_ROWS.flatMap(([k, name, unit]) => {
     if (k === "stat") {
-      if (flat.spa == null) return [{ key: k as string, name: name as string, unit: unit as string, value: flat.stat, max: FLAT_MAX.stat as number, sync: false, icon: undefined as string | undefined, title: undefined as string | undefined, set: (v: number) => onChange({ ...flat, stat: v }) }];
+      if (flat.spa == null) return [{ key: k as string, name: name as string, unit: unit as string, value: flat.stat, max: FLAT_MAX.stat as number, sync: false, cond: undefined as FlatWhen | undefined, title: undefined as string | undefined, set: (v: number) => onChange({ ...flat, stat: v }) }];
       return [
-        { key: "atk", name: "攻擊", unit: "", value: flat.stat, max: FLAT_MAX.stat as number, sync: false, icon: undefined, title: undefined, set: (v: number) => onChange({ ...flat, stat: v }) },
-        { key: "spa", name: "特攻", unit: "", value: flat.spa, max: FLAT_MAX.stat as number, sync: false, icon: undefined, title: undefined, set: (v: number) => onChange({ ...flat, spa: v }) },
+        { key: "atk", name: "攻擊", unit: "", value: flat.stat, max: FLAT_MAX.stat as number, sync: false, cond: undefined, title: undefined, set: (v: number) => onChange({ ...flat, stat: v }) },
+        { key: "spa", name: "特攻", unit: "", value: flat.spa, max: FLAT_MAX.stat as number, sync: false, cond: undefined, title: undefined, set: (v: number) => onChange({ ...flat, spa: v }) },
       ];
     }
     return [
-      { key: k as string, name: name as string, unit: unit as string, value: flat[k], max: FLAT_MAX.pct as number, sync: k === "sync", icon: undefined, title: undefined, set: (v: number) => onChange({ ...flat, [k]: fit(flat[k], v) }) },
-      ...when.flatMap((w, i) => (w.on === k ? [{ key: `${k}-${w.when}`, name: name as string, unit: unit as string, value: w.pct, max: FLAT_MAX.pct as number, sync: k === "sync", icon: w.when, title: whenText(w), set: (v: number) => setWhen(i, { ...w, pct: fit(w.pct, v) }) }] : [])),
+      { key: k as string, name: name as string, unit: unit as string, value: flat[k], max: FLAT_MAX.pct as number, sync: k === "sync", cond: undefined, title: undefined, set: (v: number) => onChange({ ...flat, [k]: fit(flat[k], v) }) },
+      ...when.flatMap((w, i) => (w.on === k ? [{ key: whenKey(w), name: name as string, unit: unit as string, value: w.pct, max: FLAT_MAX.pct as number, sync: k === "sync", cond: w, title: whenText(w, nameOf), set: (v: number) => setWhen(i, { ...w, pct: fit(w.pct, v) }) }] : [])),
     ];
   });
   return (
@@ -266,7 +284,7 @@ function FlatEditor({ flat, editable, onChange }: { flat: FlatGear; editable: bo
         <div key={r.key} className="grid grid-cols-[3.5rem_minmax(0,1fr)_4.5rem] items-center gap-3 py-1.5">
           <span className="flex items-center gap-1 text-sm font-medium" title={r.title ?? (r.key === "stat" ? "攻擊 / 特攻" : undefined)}>
             {r.name}
-            {r.icon && <WhenIcon name={r.icon} className="size-4 shrink-0" />}
+            {r.cond && <CondMarks when={r.cond.when} who={r.cond.who} pairs={pairs} className={r.cond.who ? "size-5 shrink-0" : "size-4 shrink-0"} />}
           </span>
           <input
             type="range"
@@ -275,11 +293,11 @@ function FlatEditor({ flat, editable, onChange }: { flat: FlatGear; editable: bo
             step={1}
             value={r.value}
             disabled={!editable}
-            aria-label={r.icon ? `${r.icon}時${r.name}` : r.name}
+            aria-label={r.title ?? r.name}
             onChange={(e) => r.set(Number(e.target.value))}
             className={cn("h-6 w-full cursor-pointer accent-foreground disabled:cursor-default", r.sync && "accent-(--ax-sync)")}
           />
-          <NumField value={r.value} max={r.max} unit={r.unit} label={r.icon ? `${r.icon}時${r.name}` : r.name} editable={editable} onChange={r.set} />
+          <NumField value={r.value} max={r.max} unit={r.unit} label={r.title ?? r.name} editable={editable} onChange={r.set} />
         </div>
       ))}
       <div className="grid grid-cols-[3.5rem_minmax(0,1fr)_4.5rem] gap-3 pt-1">

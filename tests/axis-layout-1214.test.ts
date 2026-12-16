@@ -101,7 +101,7 @@ describe("排軸頁 12/14", () => {
   it("桌機: 出招鍵上面那一條不佔一列 (截圖打 X 的空白), 裝備搬到最上面那一條", () => {
     expect(pad).toContain('"flex h-10 items-center gap-0.5 text-xs text-(--ax-sub) lg:h-0"');
     expect(editor).not.toContain('onGear={gearProps.onGear} className="max-lg:hidden"');
-    expect(editor).toContain("<TeamTools team={doc.team} gearSet={gearProps.gearSet} onGear={gearProps.onGear} />");
+    expect(editor).toContain("<TeamTools team={doc.team} gearSet={gearProps.gearSet} onGear={gearProps.onGear} gearPairs={gearPairs} />");
   });
 });
 

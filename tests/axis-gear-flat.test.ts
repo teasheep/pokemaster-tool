@@ -81,6 +81,20 @@ describe("裝備直接填數值", () => {
       expect(statusIconOf("混亂").kind).toBe("img");
     });
 
+    // 2026-12-16 影片軸 zahuuj9t5N8: 小陽的招式比波琵多 9%、拍招多 4% = 有一件的主題只有小陽相符, 影片分不出是哪個主題 → 寫「誰」
+    it("只有那一對吃得到 (who): when 可以不寫, 同一類不同對各一條; 沒有 when 也沒有 who 的丟掉; 畫牠的卡面", () => {
+      const who = "10122900000";
+      const raw = { stat: 90, spa: 0, move: 3, sync: 0, when: [{ on: "move", when: "鋼鐵領域", pct: 4 }, { on: "move", who, pct: 9 }, { on: "sync", who, pct: 4 }, { on: "move", who, pct: 1 }, { on: "move", pct: 5 }, { on: "sync", who: "小陽", pct: 5 }] };
+      const f = cleanFlat(JSON.parse(JSON.stringify(raw)))!;
+      expect(f.when).toEqual([{ on: "move", when: "鋼鐵領域", pct: 4 }, { on: "move", who, pct: 9 }, { on: "sync", who, pct: 4 }]);
+      expect(gearSetBody({ Bracelet: null, Bandana: null, Pin: null, flat: f })).toEqual({ flat: { atk: 90, spa: 0, move: 3, sync: 0, when: f.when } });
+      const name = (id: string) => (id === who ? "小陽（冠軍） & 奈克洛茲瑪" : undefined);
+      expect(flatCells(f, name).map((c) => [c.value + c.unit, c.when ?? null, c.who ?? null, c.title])).toEqual([
+        ["90/0", null, null, "攻擊 +90 / 特攻 +0"], ["3%", null, null, "招式 +3%"], ["4%", "鋼鐵領域", null, "鋼鐵領域時招式 +4%"],
+        ["9%", null, who, "小陽（冠軍） & 奈克洛茲瑪 招式 +9%"], ["4%", null, who, "小陽（冠軍） & 奈克洛茲瑪 拍招 +4%"]]);
+      expect(new Set(flatCells(f).map((c) => c.key)).size).toBe(5);
+    });
+
     it("物理 / 特殊 = 只有那一類的招式才加 (不是對手的狀態): 有圖, title 不寫「時」", () => {
       const f = cleanFlat({ stat: 100, spa: 0, move: 34, sync: 0, when: [{ on: "sync", when: "物理", pct: 3 }] })!;
       expect(flatCells(f).map((c) => [c.value + c.unit, c.when ?? null, c.title])).toEqual([["100/0", null, "攻擊 +100 / 特攻 +0"], ["34%", null, "招式 +34%"], ["3%", "物理", "物理拍招 +3%"]]);

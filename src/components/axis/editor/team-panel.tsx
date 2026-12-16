@@ -43,7 +43,7 @@ type Props = {
 };
 
 export function TeamPanel({ team, catalogById, enginePairs, editable, onOpenPair, onEmpty, className, ...rest }: Props) {
-  const gearBtn = team.length > 0 && <GearSetButton set={rest.gearSet} onClick={rest.onGear} className="-ml-1.5" />;
+  const gearBtn = team.length > 0 && <GearSetButton set={rest.gearSet} pairs={rest.gearPairs} onClick={rest.onGear} className="-ml-1.5" />;
   return (
     <section aria-label="隊伍" className={className}>
       {gearBtn && <div className="flex items-center gap-2 pb-2 text-xs text-(--ax-sub)">{gearBtn}裝備</div>}
@@ -128,11 +128,11 @@ export function PairHead({ k, team, catalogById, enginePairs, editable, onOpenPa
 }
 
 /** 桌機: 出招鍵上面那一條的右邊 —— 整隊裝備 (三件的圖)。「帶入我的練度」12/14 拿掉 (使用者:「不要做成下載的icon 再想想 或先不要這個按鈕」; useImportMine 留著) */
-export function TeamTools({ team, gearSet, onGear, className }: Pick<Props, "team" | "gearSet" | "onGear" | "className">) {
+export function TeamTools({ team, gearSet, gearPairs, onGear, className }: Pick<Props, "team" | "gearSet" | "gearPairs" | "onGear" | "className">) {
   if (!team.length) return null;
   return (
     <span className={cn("flex items-center gap-0.5", className)}>
-      <GearSetButton set={gearSet} onClick={onGear} />
+      <GearSetButton set={gearSet} pairs={gearPairs} onClick={onGear} />
     </span>
   );
 }

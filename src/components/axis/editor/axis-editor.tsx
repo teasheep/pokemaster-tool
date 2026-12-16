@@ -405,14 +405,14 @@ export function AxisEditor({
       const t = gearTotals(doc.gearSet, gearData?.skills);
       const keys = live.gear.stats ?? (["atk", "spa"] as const).filter((k) => (t.stats[k] ?? 0) > 0);
       const statText = keys.map((k) => `${k === "atk" ? "攻擊" : "特攻"} +${t.stats[k] ?? 0}`);
-      gear = { src: live.gear.src, text: [...statText, `招式 +${t.move}%`, ...(t.when ?? []).map((w) => whenText(w)), `拍招 +${t.sync}%`].join(" · "), title: "" };
+      gear = { src: live.gear.src, text: [...statText, `招式 +${t.move}%`, ...(t.when ?? []).map((w) => whenText(w, (id) => gearPairs.find((p) => p.pairId === id)?.name)), `拍招 +${t.sync}%`].join(" · "), title: "" };
     }
     const pairs = doc.team.map((p, k) => {
       const rec = catalogById.get(p.id);
       return { key: String(k), face: rec ? cardImageUrl(rec) : null, name: pairFullName(rec, calc.pairs[k]?.name, k), grid: live?.pairs[k]?.grid ?? null, potential: live?.pairs[k]?.potential ?? null };
     });
     return { hits, gear, pairs };
-  }, [doc.derived, doc.gearSet, doc.team, doc.script, calc.result, behind, calc.pairs, gearData, catalogById]);
+  }, [doc.derived, doc.gearSet, doc.team, doc.script, calc.result, behind, calc.pairs, gearData, catalogById, gearPairs]);
   const axisInfo: AxisInfoData = {
     author: editable ? null : row.author,
     authorKey: row.id,
@@ -517,7 +517,7 @@ export function AxisEditor({
             {/* 整隊裝備 (桌機): 原本在出招鍵上面那一條, 那一條只剩它 = 對手與三對中間一大塊空白 (12/14 使用者截圖打 X) → 搬上來 */}
             {doc.team.length > 0 && (
               <span className="mr-1.5 flex items-center border-r border-(--ax-line) pr-1.5 max-lg:hidden">
-                <TeamTools team={doc.team} gearSet={gearProps.gearSet} onGear={gearProps.onGear} />
+                <TeamTools team={doc.team} gearSet={gearProps.gearSet} onGear={gearProps.onGear} gearPairs={gearPairs} />
               </span>
             )}
             {/* 復原 / 重做 / 存檔 = 這個系統的東西, 桌機放最上面 (12/14 使用者:「上下一步是這個系統的東西 應該要放到最上面」); 手機照舊在出招鍵上面那一條 */}
