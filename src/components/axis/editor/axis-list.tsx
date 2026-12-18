@@ -35,7 +35,7 @@ import { ArrowRight, ChevronDown, Clapperboard, Dices, Hourglass, Plus, RotateCc
 import { followsVideoEnemy, forceOf, noShow, setForce, type AxisDoc } from "@/lib/axis/doc";
 import { addAiFoe, addVideoFoe, editsMove, moveAiFoeAdd, moveVideoFoe, removeAiFoe, removeAiFoeAdd, removeVideoFoe, resetVideoFoe, setFoeAfter, videoFoeIndex } from "@/lib/axis/foe-order";
 import type { CancelRow, Chance, Cmd, EffectWindow, EnemyEdit, EnemyRow, EnginePair, EngineResult, EngineStageInfo, FoeMoves, FoeRow, Row, Span } from "@/lib/axis/engine-types";
-import { chanceName, chanceShown, chanceSource, groupAllTargets, legacyForced, pickCounts, pickRunKey, pickRuns, screenOrder, setChances, setCmdChances, setFoeChances, setOpenChances, type ChanceGroup, type PickChance } from "@/lib/axis/chances";
+import { chanceName, chanceShown, chanceSource, critRunKey, critRuns, groupAllTargets, legacyForced, pickCounts, pickRunKey, pickRuns, screenOrder, setChances, setCmdChances, setFoeChances, setOpenChances, type ChanceGroup, type CritChance, type PickChance } from "@/lib/axis/chances";
 import { colId, columnsOf, covers, effectiveSpans, isPinned, moveCmd, paint, patchCmd, removeCmd, resetEffect, type SpanCol } from "@/lib/axis/spans";
 import { fxText, fxWhy, paraHint, procsOf, skipView, usesEffect, zeroHit, type ParaHint, type Proc } from "@/lib/axis/row-hints";
 import { battleIconSrc, effectIconFile, iconFileOf } from "@/lib/axis/status-icons";
@@ -840,10 +840,19 @@ function chanceToggles({ list, tagOf, allyTagOf, editable, size, group = false, 
   for (const c of shown) count.set(`${c.what}|${chanceName(c)}`, (count.get(`${c.what}|${chanceName(c)}`) ?? 0) + 1);
   // 同一隻連抽好幾次的多選一收成一格 (排在第一次的位置)
   const runs = pickRuns(shown);
+  // 連續攻擊的要害: 同一招打同一隻的那幾段收成一格 (排在第一段的位置; 打好幾隻才標是哪一隻)
+  const cruns = critRuns(shown);
+  const crunFoes = new Set([...cruns.values()].map((g) => g.foe));
   // 全體招式: 一樣的那幾隻收成一顆 (排在第一隻的位置; 2026-12-14 使用者:「三個都寫 看起來很冗」)
   const grouped = new Map<Chance, ChanceGroup>();
   if (group) for (const g of groupAllTargets(shown)) if (g.members.length > 1) for (const m of g.members) grouped.set(m, g);
   return shown.flatMap((c) => {
+    const ck = critRunKey(c);
+    const crun = ck ? cruns.get(ck) : undefined;
+    if (crun) {
+      if (crun.hits[0] !== c) return [];
+      return [<CritCell key={ck} hits={crun.hits} tag={crunFoes.size > 1 ? tagOf(crun.foe) : null} editable={editable} size={size} onSet={onSet} />];
+    }
     const rk = pickRunKey(c);
     const run = rk ? runs.get(rk) : undefined;
     if (run) {
@@ -1006,6 +1015,103 @@ function PickCell({ picks, tag, editable, size = 17, onSet }: {
                   ))}
                 </div>
               </div>
+            ))}
+          </div>
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
+  );
+}
+
+/** 連續攻擊的要害 = 一格 (2026-12-18 gym: 飛水手裡劍 5 段只有第 1 段要害 —— 引擎每一段一個事件, sim)
+ *  格子 = 對象 (打好幾隻才有) + 要害圖 (一段都沒有 = 灰) + 幾段有要害 (1/5); 改過的一個琥珀點
+ *  點格子 = 跟多選一同一個選單: 一段一顆開關 (要害圖 + 機率, 照第幾段排); 改過才有 ↺ = 整格改回預設
+ *  一次送那一格的每一段 (沒點的那幾段照現在的值): 舊的整招開關 (crit|…#0) 在 setChances 一起拿掉, 每一段才都寫得到自己的值 */
+function CritCell({ hits, tag, editable, size = 17, onSet }: {
+  hits: CritChance[]; tag: Tag | null; editable: boolean; size?: number; onSet: (xs: ChanceEdit[]) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [box, setBox] = useState<HTMLElement | null>(null);
+  const on = hits.filter((c) => c.on).length;
+  const changed = hits.some((c) => c.set);
+  const name = chanceName(hits[0]!);
+  const title = `${name}${tag ? ` ${tag.name}` : ""}: ${on}/${hits.length} ${pct(hits[0]!.p)}`;
+  const stop = (e: React.SyntheticEvent) => e.stopPropagation();
+  const send = (pick: (c: CritChance, k: number) => boolean) => onSet(hits.map((c, k): ChanceEdit => [c, pick(c, k)]));
+  return (
+    <Popover.Root
+      open={open}
+      onOpenChange={(o) => {
+        if (o) setBox(trigger.current?.closest<HTMLElement>("[role=dialog]") ?? null);
+        setOpen(o);
+      }}
+    >
+      <Popover.Trigger asChild>
+        <button
+          ref={trigger}
+          type="button"
+          title={title}
+          aria-label={title}
+          onClick={stop}
+          onKeyDown={stop}
+          className={cn(
+            "relative inline-flex max-w-full items-center gap-x-1.5 rounded-md leading-none outline-none transition-colors duration-150",
+            "after:absolute after:-inset-x-1 after:-inset-y-1.5 after:content-[''] pointer-coarse:after:-inset-2",
+            "hover:bg-(--ax-fill-2) focus-visible:ring-2 focus-visible:ring-foreground/30 data-[state=open]:bg-(--ax-fill-2)",
+          )}
+        >
+          {tag?.node}
+          <span className="inline-flex items-center gap-[3px]">
+            <span className={cn("flex transition-[opacity,filter] duration-200", !on && "opacity-40 grayscale")}>
+              <StatusBadge it={{ ...toggleItem(name), name }} size={size} plain />
+            </span>
+            <span className={cn("text-[10.5px] font-medium tabular-nums", on ? "text-foreground" : "text-(--ax-sub)")}>{on}/{hits.length}</span>
+          </span>
+          {changed && <span aria-hidden className="absolute -right-1 -top-1 size-[5px] rounded-full bg-amber-500 ring-[1.5px] ring-background" />}
+        </button>
+      </Popover.Trigger>
+      <Popover.Portal container={box ?? undefined}>
+        <Popover.Content
+          side="bottom"
+          align="start"
+          sideOffset={6}
+          collisionPadding={8}
+          collisionBoundary={box ?? undefined}
+          onClick={stop}
+          onKeyDown={stop}
+          className={cn(
+            "z-50 w-max max-w-[calc(100vw-16px)]",
+            "animate-fade-in rounded-xl bg-popover p-1.5 text-popover-foreground shadow-[0_8px_30px_-8px_rgb(0_0_0/0.3)] ring-1 ring-(--ax-line)",
+          )}
+        >
+          <div className="flex min-h-8 items-center gap-2 pl-1.5">
+            {tag?.node}
+            <span className="min-w-0 flex-1 truncate text-xs font-medium">{name}</span>
+            {editable && changed && (
+              <button
+                type="button"
+                className={cn(iconBtn, "size-8 shrink-0 pointer-coarse:size-11")}
+                title="改回預設"
+                aria-label="改回預設"
+                onClick={() => send((c) => c.def)}
+              >
+                <RotateCcw className="size-3.5" />
+              </button>
+            )}
+          </div>
+          <div className="flex max-w-[22rem] flex-wrap gap-2.5 px-1.5 pb-1 pt-0.5 pointer-coarse:gap-3.5">
+            {hits.map((c, j) => (
+              <IconToggle
+                key={c.id}
+                size={20}
+                marks={[{ name, p: c.p }]}
+                on={c.on}
+                changed={c.set}
+                disabled={!editable}
+                title={`${j + 1}/${hits.length} ${name} ${pct(c.p)}`}
+                onToggle={() => send((x, k) => (k === j ? !x.on : x.on))}
+              />
             ))}
           </div>
         </Popover.Content>

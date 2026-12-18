@@ -295,7 +295,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   全體招式打好幾隻才在圖前標是哪一隻 / 哪一對 —— 也是圖: 對手 = 三個點 (左 中 右, 實心的是牠, `FoePosDots`)、我方 = 那一對的小卡面 (`allyTag`))。
   **對手讓我方中的** (`kind: "foe"`: 中毒 / 劇毒 / 灼傷, sim 0fa73d26, 掛在我方那一招底下) **一律**標那一對的小卡面 —— 不標的話看起來像我方讓對手中毒。
   **同一隻連抽好幾次的多選一收成一格** (12/13 sim fyxi: 娜姿拍招後「隨機降 10 次能力」× 三隻 = 30 顆擠在一列): id `rank|2|<能力>|-1|<第幾隻>#<第幾次>` 去掉「#第幾次」同一組 (`pickRuns`),
-  一格 = 對手的點 + 抽到的能力圖 ×次數 (`PickRun`, 1 次不寫 ×1; 改過琥珀點), 點了展開才一次一次選。不寫字。改過的存 `script[i].chances` / `doc.foeChances["隻:次"]` / `doc.openChances` (key = 引擎給的 id 原封不動), **改回預設 = 把那一鍵拿掉** (`lib/axis/chances.ts`, 不可以標 use client)。
+  一格 = 對手的點 + 抽到的能力圖 ×次數 (`PickRun`, 1 次不寫 ×1; 改過琥珀點), 點了展開才一次一次選。不寫字。
+  **連續攻擊的要害每一段一個事件** (12/18 sim dcdd6721; #353 ykyzwHD7ouk 飛水手裡劍 5 段只有第 1 段要害, 使用者選「引擎改成每段各自算」): id `crit|<actor>|<招>|<敵人>|hit#<第幾段>` (`Chance.hit`),
+  同一招打同一隻的那幾段收成一格 (`critRuns` / `CritCell`, 跟 `PickRun` 同一個樣子) = 要害圖 + 幾段有要害 (1/5), 點開一段一顆開關; 不寫字。
+  寫逐段的值時 `setChances` 拿掉舊的整招開關 (`crit|…|<敵人>#0`, 引擎沒有逐段覆寫時照它套到每一段 —— 不拿掉的話改回預設改不回來); 圖卡 = 每一段都有一顆圖 / 只有幾段 圖 + 1/5。舊引擎 (沒有 hit) 照舊一顆開關。
+  改過的存 `script[i].chances` / `doc.foeChances["隻:次"]` / `doc.openChances` (key = 引擎給的 id 原封不動), **改回預設 = 把那一鍵拿掉** (`lib/axis/chances.ts`, 不可以標 use client)。
   改機率走 `setCmdChances` 不走 `patchCmd` —— 後者會拿掉影片的敵方出招 (那是給改出招用的)。舊的 `crit` / `procs` / `paraSkip` 引擎照舊當「強制」, 畫成一顆琥珀點的開關, 點了 = 拿掉旗標回到照機率。
   敵方那一格有麻痺的開關時, 選單不再給一次「麻痺沒動」(一件事一條路)。總分區間用引擎的 `result.lo` / `hi`。
   「傷害怎麼算的」收在 `<details>` 裡, 不要攤開。

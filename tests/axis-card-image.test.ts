@@ -59,9 +59,9 @@ describe("匯出圖卡: 跟排軸頁第三輪同一套", () => {
 // 2026-12-12 使用者:「不要幫使用者判斷機率的東西 超過50%就預設中 低於50%就預設不中 但都要有開關讓使用者開」
 describe("匯出圖卡: 機率事件一個一顆 (新引擎)", () => {
   it("名字 / 畫不畫 / 舊的強制旗標都用 lib/axis/chances.ts 那一份 (排軸頁的 chanceToggles / legacyToggles)", () => {
-    expect(src).toMatch(/import \{ chanceName, chanceShown, legacyForced \} from "@\/lib\/axis\/chances"/);
+    expect(src).toMatch(/import \{ chanceName, chanceShown, [^}]*legacyForced \} from "@\/lib\/axis\/chances"/); // 12/18 多了 critRunKey / critRuns (連續攻擊逐段要害收成一顆)
     expect(src).toMatch(/if \(r\?\.chances\) \{/);
-    expect(src).toMatch(/const shown = list\.filter\(chanceShown\)/);
+    expect(src).toMatch(/= list\.filter\(chanceShown\)/);
     // 命中有自己的圖 (stat_acc), 不是一小塊字
     expect(src).toMatch(/name === "命中" \? HIT_ICON/);
   });

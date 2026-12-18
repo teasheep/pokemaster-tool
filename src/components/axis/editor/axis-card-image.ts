@@ -14,7 +14,7 @@
 import { cardImageUrl } from "@/components/sync-pair-card";
 import { FONT, INK, TYPE_HEX, ellipsis, loadImages, makeCanvas, roundRect, tint, wrap } from "@/components/gym/export-image";
 import { TYPE_LABELS, typeIconUrl } from "@/data/sync-pairs";
-import { chanceName, chanceShown, legacyForced } from "@/lib/axis/chances";
+import { chanceName, chanceShown, critRunKey, critRuns, legacyForced } from "@/lib/axis/chances";
 import type { AxisDoc } from "@/lib/axis/doc";
 import type { Chance, Cmd, EnginePair, EngineResult, EngineStageInfo, FlatGear, GearPiece, PairState, PotentialGroup, Row } from "@/lib/axis/engine-types";
 import { effectiveGearSet, flatCells, SET_SLOTS, TYPE_GEAR_STATS } from "@/lib/axis/gear-set";
@@ -409,7 +409,7 @@ type Seg = {
 type Tag = { foe: number } | { card: string | null };
 type Mark = { icon: StatusIcon; tag?: Tag | null };
 /** size = 圖的大小 (預設 TOG_ICON; 敵方那一列小一號, 排軸頁的 size 15) */
-type Toggle = { marks: Mark[]; on: boolean; struck?: boolean; changed?: boolean; size?: number };
+type Toggle = { marks: Mark[]; on: boolean; struck?: boolean; changed?: boolean; size?: number; /** 圖後面的一小段字: 連續攻擊的要害 = 幾段有要害 (1/5; 排軸頁 CritCell 同一個寫法) */ count?: string };
 type Chip = Seg[] | Toggle;
 /** 能力的名字 → 圖檔的 key (「特防↓」這種機率效果畫能力圖) */
 const STAT_KEY: Record<string, string> = { 攻擊: "atk", 防禦: "def", 特攻: "spa", 特防: "spd", 速度: "spe", 命中: "acc", 閃避: "eva", 要害: "crit" };
@@ -437,7 +437,17 @@ const markOf = (name: string, tag: Tag | null = null): Mark => ({ icon: toggleIc
  *  圖 = chanceName (要害 / 命中 / 麻痺 / 混亂 / 效果名); 命中本身不畫 (打中是常態, 沒打中才是要講的 —— 那一列傷害欄是 🚫);
  *  同一種事件打好幾個對象 (全體招式) 只有其中幾個發生時, 圖前面標是哪一隻 / 哪一對; 多選一 = 選中的那一個 */
 function chanceChips(list: Chance[], tagOf: (t: number | undefined) => Tag | null): Toggle[] {
-  const shown = list.filter(chanceShown);
+  const all0 = list.filter(chanceShown);
+  // 連續攻擊的要害 (每一段一個事件, sim 2026-12-18): 同一招同一隻收成一顆 —— 每一段都有 = 一顆圖 (跟整招要害一樣); 只有幾段 = 圖 + 1/5; 一段都沒有 = 不畫
+  const runs = critRuns(all0);
+  const runOut: Toggle[] = [];
+  const runFoes = new Set([...runs.values()].map((g) => g.foe));
+  for (const g of runs.values()) {
+    const n = g.hits.filter((c) => c.on).length;
+    if (!n) continue;
+    runOut.push({ marks: [markOf("要害", runFoes.size > 1 ? tagOf(g.foe) : null)], on: true, changed: g.hits.some((c) => c.set), ...(n < g.hits.length ? { count: `${n}/${g.hits.length}` } : {}) });
+  }
+  const shown = all0.filter((c) => { const k = critRunKey(c); return !(k && runs.has(k)); });
   const key = (c: Chance) => `${c.what}|${chanceName(c)}`;
   const all = new Map<string, number>();
   for (const c of shown) all.set(key(c), (all.get(key(c)) ?? 0) + 1);
@@ -457,7 +467,7 @@ function chanceChips(list: Chance[], tagOf: (t: number | undefined) => Tag | nul
     const tag = !every && (all.get(k) ?? 0) > 1 ? tagOf(c.target) : null;
     out.push({ marks: [markOf(chanceName(c), tag)], on: true, changed: c.set });
   }
-  return out;
+  return [...runOut, ...out];
 }
 
 /** 出招那一行要的: 機率事件的對象 (對手第幾隻) */
@@ -717,6 +727,7 @@ function chipWidth(ctx: CanvasRenderingContext2D, chip: Chip) {
     if (m.tag) w += tagW(m.tag) + 3;
     w += chip.size ?? TOG_ICON;
   });
+  if (chip.count) w += 3 + width(ctx, chip.count, font(SEG_FONT, 500));
   return w;
 }
 function drawSegs(ctx: CanvasRenderingContext2D, img: Img, segs: Seg[], x: number, cy: number, right: number) {
@@ -798,6 +809,12 @@ function drawToggle(ctx: CanvasRenderingContext2D, img: Img, t: Toggle, x: numbe
     ctx.restore();
     sx += gw;
   });
+  if (t.count) {
+    const f = font(SEG_FONT, 500);
+    sx += 3;
+    text(ctx, t.count, sx, cy + 0.5, f, C.text);
+    sx += width(ctx, t.count, f);
+  }
   if (t.changed) {
     const top = cy - S / 2;
     for (const [r, c] of [[4, C.card], [2.5, C.amber]] as const) {

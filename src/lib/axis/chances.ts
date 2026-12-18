@@ -47,6 +47,37 @@ export const pickRunKey = (c: Chance): string | null => {
   return m ? runKey(m) : null;
 };
 
+/** 連續攻擊的要害每一段一個事件 (sim 2026-12-18, #353 飛水手裡劍 5 段只有第 1 段要害): id = `crit|<actor>|<招>|<敵人>|hit#<第幾段>`
+ *  同一招打同一隻的那幾段收成一格 —— key = id 去掉「#第幾段」; foe = 敵人 (target); hits 照第幾段排
+ *  只有一段的不算 (照舊一顆開關); 舊引擎 (整招一個要害事件, 沒有 hit) 不會進來 */
+const CRIT_RUN = /^(crit\|.+\|hit)#(\d+)$/;
+export function critRunKey(c: Chance): string | null {
+  if (c.what !== "crit" || c.hit == null) return null;
+  const m = CRIT_RUN.exec(c.id);
+  return m ? m[1]! : null;
+}
+export type CritChance = Exclude<Chance, { what: "pick" }>;
+export function critRuns(list: Chance[]): Map<string, { foe: number | undefined; hits: CritChance[] }> {
+  const all = new Map<string, { foe: number | undefined; hits: CritChance[] }>();
+  for (const c of list) {
+    const key = critRunKey(c);
+    if (!key || c.what === "pick") continue;
+    const g = all.get(key) ?? { foe: c.target, hits: [] };
+    g.hits.push(c);
+    all.set(key, g);
+  }
+  for (const [k, g] of all) {
+    if (g.hits.length < 2) all.delete(k);
+    else g.hits.sort((a, b) => (a.hit ?? 0) - (b.hit ?? 0));
+  }
+  return all;
+}
+/** 逐段要害的舊開關: 2026-12-18 以前整招一個 (`crit|<actor>|<招>|<敵人>#0`), 引擎在沒有逐段覆寫時照它套到每一段 —— 寫逐段的值時要一起拿掉 (不然改回預設改不回來) */
+export const legacyCritId = (id: string): string | null => {
+  const m = CRIT_RUN.exec(id);
+  return m ? `${m[1]!.slice(0, -"|hit".length)}#0` : null;
+};
+
 /** 這個事件落在誰身上: 對手第幾隻 (0 中 / 1 右 / 2 左) 或我方第幾對 (ally); 不知道 = null
  *  有 target 以 target 為準; 多選一沒給 target 的照 id 最後那一段 (<第幾隻> / a<第幾對>, 可以帶 #第幾次) */
 export function chanceTarget(c: Chance): { at: number; ally: boolean } | null {
@@ -146,6 +177,9 @@ export function setChances(set: ChanceSet | undefined, picks: [Chance, boolean |
   for (const [c, v] of picks) {
     if (v === c.def) delete next[c.id];
     else next[c.id] = v;
+    // 逐段要害: 舊的整招開關一起拿掉 (呼叫端一次送那一格的每一段, 沒動的那幾段照現在的值寫)
+    const old = c.what === "crit" && c.hit != null ? legacyCritId(c.id) : null;
+    if (old) delete next[old];
   }
   return Object.keys(next).length ? next : undefined;
 }

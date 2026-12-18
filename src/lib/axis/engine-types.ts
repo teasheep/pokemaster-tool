@@ -107,7 +107,9 @@ export type Chance =
       /** 被動的機率事件: 被動名 (label 是效果名; sim d718e6fe) */
       source?: string;
       /** 事件的種類 (proc / crit / acc / rank / status …); "foe" = 對手讓我方中的 (中毒 / 劇毒 / 灼傷, sim 0fa73d26) —— 那時 target = 我方第幾對 */
-      kind?: string }
+      kind?: string;
+      /** 連續攻擊的要害每一段一個事件 (sim 2026-12-18): 第幾段 (0 起算); id = crit|<actor>|<招>|<敵人>|hit#<第幾段> —— 舊引擎沒有 = 整招一個開關 */
+      hit?: number }
   | { id: string; what: "pick"; label?: string; target?: number; options: string[]; probs: number[]; def: number; pick: number; set: boolean; kind?: string;
       /** "ally" = 抽的是我方 (target = 隊伍第幾對; id 的那一段是 a<第幾對>) —— 畫那一對的卡面, 不是對手的三個點 */
       side?: "ally" | "foe" };
