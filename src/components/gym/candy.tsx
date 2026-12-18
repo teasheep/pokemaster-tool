@@ -40,7 +40,9 @@ export type CandyType =
   | "proof_perfection"
   | "ever_pin"
   | "cake_voucher"
-  | "daily_ticket";
+  | "daily_ticket"
+  // 道館對戰兌換券 (0093)
+  | "gym_voucher";
 
 /**
  * 背包的分組 —— 照 pomasters 背包分頁的分類 (2026-09-09 使用者指定抄那個版面)。
@@ -71,7 +73,7 @@ export const CANDY_GROUPS: { key: string; label: string; types: CandyType[] }[] 
     // 剩下的共通點只有「不是練度素材」, 所以就叫其他
     key: "misc",
     label: "其他",
-    types: ["power_up", "ever_pin", "daily_ticket"],
+    types: ["power_up", "ever_pin", "daily_ticket", "gym_voucher"],
   },
 ];
 
@@ -105,6 +107,9 @@ export const CANDY_LABELS: Record<CandyType, string> = {
   ever_pin: "不變別針",
   cake_voucher: "體系蛋糕捲獎牌兌換券",
   daily_ticket: "每日券",
+  // 0093 (2026-12-18 使用者:「這個道具加進教練休息室」): 名稱照遊戲解包 (OtherItem 19280100001,
+  //   ジムバトル引換券 / Gym Battle Voucher), 訓練家道館的交換處用。不是打道館戰的「道館對戰挑戰券」。
+  gym_voucher: "道館對戰兌換券",
 };
 
 /**
@@ -178,6 +183,7 @@ const PLATE: Partial<Record<CandyType, "red" | "teal" | "rainbow">> = {
   proof_perfection: "red",
   cake_voucher: "teal",
   daily_ticket: "teal",
+  gym_voucher: "teal", // 解包 OtherItem.rarity 0
   superawakening: "rainbow",
 };
 

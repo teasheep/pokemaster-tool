@@ -18,7 +18,7 @@ import { CANDY_GROUPS, CANDY_LABELS, CANDY_TYPES } from "@/components/gym/candy"
 const root = process.cwd();
 /**
  * **最後一次**定義 member_candies 的 candy_type check 的那一份 migration。
- * 不要寫死檔名 —— 值域每加一次道具就換一份 (0015 → 0036 → 0064 → 0074),
+ * 不要寫死檔名 —— 值域每加一次道具就換一份 (0015 → 0036 → 0064 → 0074 → 0093),
  * 釘死檔名的話下次加道具時這支測試會對著一份過期的清單說「通過」。
  */
 const sql = (() => {
@@ -41,8 +41,8 @@ describe("背包道具", () => {
     expect(i).toBeGreaterThan(-1);
     const body = bare.slice(i + head.length, bare.indexOf(")", i));
     const allowed = body.split("'").filter((_, k) => k % 2 === 1);
-    // check 是「值域的全集」不是選單: 0015 的 7 + 0036 的 5 + 0064 的 6 + 0074 的 5
-    expect(allowed).toHaveLength(23);
+    // check 是「值域的全集」不是選單: 0015 的 7 + 0036 的 5 + 0064 的 6 + 0074 的 5 + 0093 的 1
+    expect(allowed).toHaveLength(24);
     for (const t of CANDY_TYPES) expect(allowed).toContain(t);
     // 0036 那 5 種照舊在值域裡但**沒有圖**, 所以刻意不在 UI 上 —— 哪天補了圖再接
     for (const t of ["potential_cookie", "potential_scroll", "champion_spirit", "legendary_spirit", "skill_feather"]) {

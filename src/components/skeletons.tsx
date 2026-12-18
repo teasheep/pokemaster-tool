@@ -494,7 +494,7 @@ export function ActivityListSkeleton({ rows = 16 }: { rows?: number }) {
 export function CandyBarSkeleton() {
   return (
     <div className="space-y-3">
-      {[7, 6, 2, 3].map((n, gi) => (
+      {[7, 6, 2, 4].map((n, gi) => (
         <div key={gi} className="space-y-1.5">
           {/* 組名 (text-xs = 16px 行高) */}
           <Sk className="h-4 w-14" delay={wave(gi)} />
