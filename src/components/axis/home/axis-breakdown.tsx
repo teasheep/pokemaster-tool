@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 import { wanRange } from "../editor/format";
 import { PairFace } from "../face";
 import type { AxisCardData } from "./card-data";
+import { DamageClassIcon } from "./damage-class-icon";
 
 /** 現算過的 (這個分頁裡收起來再展開不重算) */
 const fetched = new Map<string, AxisStats | null>();
@@ -107,8 +108,10 @@ export function AxisBreakdown({ card, byId, load }: { card: AxisCardData; byId: 
       tot: sum(p),
     });
   }
-  for (const [key, label] of [["p", "物理"], ["s", "特殊"]] as const) {
-    lines.push({ key, head: <span className="text-[11px] font-medium text-(--ax-sub)">{label}</span>, title: label, cells: foes.map((i) => stats.foes[i]?.[key] ?? [0, 0, 0]), tot: stats.all[key], sep: key === "p" });
+  // 物理 / 特殊 = 跟那一列展開鈕前面同一組圖 (damage-class-icon.tsx), 名字在 title
+  for (const [key, c] of [["p", "physical"], ["s", "special"]] as const) {
+    const label = DAMAGE_CLASS_LABELS[c];
+    lines.push({ key, head: <DamageClassIcon cls={c} className="mx-auto" />, title: label, cells: foes.map((i) => stats.foes[i]?.[key] ?? [0, 0, 0]), tot: stats.all[key], sep: key === "p" });
   }
 
   return (

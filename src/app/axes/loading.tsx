@@ -61,7 +61,7 @@ export default function Loading() {
 /** 一份軸一列 (AxisRow 的格線照抄; 手機: 三對在字的底下, 分數在右上) */
 function RowSkeleton({ who, delay }: { who: boolean; delay: number }) {
   return (
-    <li className="grid grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-x-3 py-2.5 sm:grid-cols-[2rem_auto_minmax(0,1fr)_minmax(0,11rem)_8rem_auto] sm:gap-x-5">
+    <li className="grid grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-x-3 py-2.5 sm:grid-cols-[2rem_auto_minmax(0,1fr)_minmax(0,11rem)_9.5rem_auto] sm:gap-x-5">
       <Sk className="size-8 rounded-full" delay={delay} />
       <span className="flex shrink-0 items-center gap-1 max-sm:hidden">
         {[0, 1, 2].map((p) => (

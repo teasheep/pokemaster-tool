@@ -15,6 +15,7 @@ import { MemberAvatar, memberLabel } from "@/components/gym/member-card";
 import { TypeIcon } from "@/components/sync-pair-badges";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { GRADE_LABELS } from "@/lib/gym/types";
+import { damageClass } from "@/lib/axis/damage-split";
 import { VISIBILITY_LABELS, type AxisVisibility } from "@/lib/axis/rows";
 import { pairName } from "@/lib/pairs/name";
 import type { ClientPairRecord } from "@/lib/pairs/types";
@@ -22,6 +23,7 @@ import { cn } from "@/lib/utils";
 
 import { PairCard } from "../face";
 import { AxisBreakdown, useAxisStats } from "./axis-breakdown";
+import { DamageClassIcon } from "./damage-class-icon";
 import { typeOfId } from "../team/team-state";
 import type { AxisCardData } from "./card-data";
 import { gapText } from "@/lib/axis/video-gap";
@@ -77,6 +79,8 @@ export function AxisRow({
 }) {
   const { label } = card;
   const load = useAxisStats(card, open);
+  // 物攻 / 特攻 / 混合 (展開鈕前面的圖); 還沒有明細 (自己的軸沒存過、沒展開過) = 不畫
+  const cls = damageClass(load.stats);
   const ty = typeOfId(label.weakId);
   const Vis = card.visibility ? VIS_ICON[card.visibility] : null;
   const [editing, setEditing] = useState(false);
@@ -98,7 +102,7 @@ export function AxisRow({
       className={cn(
         "group relative isolate grid grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-x-3 py-2.5 transition-opacity duration-150",
         "before:absolute before:-inset-x-2 before:inset-y-0.5 before:-z-10 before:rounded-lg before:transition-colors before:duration-150 before:content-[''] hover:before:bg-(--ax-fill) has-[a.stretch:active,button.stretch:active]:before:bg-(--ax-fill-2)",
-        "sm:grid-cols-[2rem_auto_minmax(0,1fr)_minmax(0,11rem)_8rem_auto] sm:gap-x-5",
+        "sm:grid-cols-[2rem_auto_minmax(0,1fr)_minmax(0,11rem)_9.5rem_auto] sm:gap-x-5",
         locked && !forking && "opacity-60",
       )}
     >
@@ -163,16 +167,20 @@ export function AxisRow({
           aria-expanded={open}
           aria-label={open ? "收起傷害明細" : "展開傷害明細"}
           onClick={() => onToggle(card)}
-          className="relative z-10 col-start-3 row-start-1 -mr-1 flex items-start justify-end gap-0.5 self-start rounded-md py-0.5 pl-1.5 pr-0.5 text-right transition-colors hover:bg-(--ax-fill-2) sm:col-start-auto sm:row-start-auto sm:self-center"
+          className="relative z-10 col-start-3 row-start-1 -mr-1 flex items-start justify-end gap-0.5 self-start rounded-md py-0.5 pl-1.5 pr-0.5 text-right transition-colors hover:bg-(--ax-fill-2) sm:col-start-auto sm:row-start-auto sm:w-full sm:self-center"
         >
+          {cls ? <DamageClassIcon cls={cls} className="mr-1.5 mt-px sm:mr-auto" /> : null}
           <span>
             <Score card={card} />
           </span>
           <ChevronDown className={cn("mt-0.5 size-4 shrink-0 text-(--ax-sub) transition-transform duration-200 ease-(--ax-ease)", open && "rotate-180")} />
         </button>
       ) : (
-        <span className="col-start-3 row-start-1 self-start text-right sm:col-start-auto sm:row-start-auto sm:self-center">
-          <Score card={card} />
+        <span className="col-start-3 row-start-1 flex items-start justify-end self-start text-right sm:col-start-auto sm:row-start-auto sm:self-center">
+          {cls ? <DamageClassIcon cls={cls} className="mr-1.5 mt-px" /> : null}
+          <span>
+            <Score card={card} />
+          </span>
         </span>
       )}
 

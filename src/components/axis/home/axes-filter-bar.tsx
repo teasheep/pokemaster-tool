@@ -20,6 +20,7 @@ import { scrollPressedIntoView, SearchBox, TypeCountRow } from "../filters";
 import { chip, segItem, segTrack } from "../ui";
 import { DAMAGE_CLASS_LABELS, DAMAGE_CLASSES } from "@/lib/axis/damage-split";
 
+import { DamageClassIcon } from "./damage-class-icon";
 import { AXES_SORTS, EMPTY_AXES_FILTER, hasAxesFilter, MAX_FILTER_PAIRS, type AxesFacets, type AxesFilter, type AxesSort } from "./filter";
 import { MODE_LABEL, PICK_MODES, type PickMode } from "./stage-text";
 
@@ -107,7 +108,8 @@ export function AxesFilterBar({
           {DAMAGE_CLASSES.map((k) => {
             const on = filter.dmg === k;
             return (
-              <button key={k} type="button" aria-pressed={on} onClick={() => set({ dmg: on ? null : k })} className={filterChip(on, !on && !facets.dmg[k])}>
+              <button key={k} type="button" aria-pressed={on} onClick={() => set({ dmg: on ? null : k })} className={cn(filterChip(on, !on && !facets.dmg[k]), "gap-1.5")}>
+                <DamageClassIcon cls={k} className="[&>img]:size-4" />
                 {DAMAGE_CLASS_LABELS[k]}
                 <span className={count(on)}>{facets.dmg[k]}</span>
               </button>

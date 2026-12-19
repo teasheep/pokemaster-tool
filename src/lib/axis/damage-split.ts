@@ -23,8 +23,10 @@ export type AxisStats = {
 export type DamageClass = "physical" | "special" | "mixed";
 export const DAMAGE_CLASSES: readonly DamageClass[] = ["physical", "special", "mixed"];
 
-/** 少的那一邊 < 這個比例 = 「純」物理 / 特殊 (輔助順手打的一點點不算混合; 12/19 屬性軸: 地面 9.8% 特殊 = 物理) */
-export const MINOR_SHARE = 0.1;
+/** 少的那一邊 < 這個比例 = 算多的那一邊 (物理 / 特殊); 兩邊差不多才是混合
+ *  12/19 使用者:「要兩邊差不多才能算混合 如果只有一點點就沒關係」(第一版是 10%: 草 15.5% 特殊 / 幽靈 16.4% 物理 都被算成混合)。
+ *  線畫在 1/3: 現有的軸少的那一邊不是 0–16% 就是 37–44% (飛行 44%), 中間本來就空著 */
+export const MINOR_SHARE = 1 / 3;
 
 const zero = (): Dmg3 => [0, 0, 0];
 const split0 = (): Split => ({ p: zero(), s: zero() });

@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import { damageClass, damageSplit, MINOR_SHARE, readStats, sum, type AxisStats } from "@/lib/axis/damage-split";
 import type { EngineResult, Row } from "@/lib/axis/engine-types";
+import { ICON_OF } from "@/lib/axis/status-icons";
 import type { AxisCardData } from "@/components/axis/home/card-data";
 import {
   clampPage, EMPTY_AXES_FILTER, filterAxes, openToken, PAGE_SIZE, parseAxesFilter, parseOpen, parsePages, serializeAxesFilter, serializeOpen, serializePages, sortAxes, sortValue,
@@ -61,12 +62,30 @@ describe("damageSplit", () => {
 
 describe("damageClass / readStats", () => {
   const mk = (p: number, s: number): AxisStats => ({ v: 1, all: { p: [p, p, p], s: [s, s, s] }, foes: [], pairs: [], pf: [] });
-  it(`少的那一邊 < ${MINOR_SHARE * 100}% = 純的 (12/19 地面 9.8% 特殊 = 物理)`, () => {
+  it("少的那一邊 < 1/3 = 算多的那一邊, 兩邊差不多才是混合 (12/19 使用者:「如果只有一點點就沒關係」)", () => {
+    expect(MINOR_SHARE).toBeCloseTo(1 / 3);
+    // 12/19 屬性軸的實際比例: 地面 9.8% 特殊 / 草 15.5% 特殊 = 物理; 幽靈 16.4% 物理 / 惡（特殊）11.6% 物理 = 特殊; 飛行 44% 特殊 = 混合
     expect(damageClass(mk(902, 98))).toBe("physical");
-    expect(damageClass(mk(98, 902))).toBe("special");
-    expect(damageClass(mk(850, 150))).toBe("mixed");
+    expect(damageClass(mk(845, 155))).toBe("physical");
+    expect(damageClass(mk(164, 836))).toBe("special");
+    expect(damageClass(mk(116, 884))).toBe("special");
+    expect(damageClass(mk(560, 440))).toBe("mixed");
+    expect(damageClass(mk(630, 370))).toBe("mixed");
+    // 線上: 33% 還算多的那一邊, 34% 就是混合
+    expect(damageClass(mk(670, 330))).toBe("physical");
+    expect(damageClass(mk(340, 660))).toBe("mixed");
     expect(damageClass(mk(0, 0))).toBeNull();
     expect(damageClass(null)).toBeNull();
+  });
+  it("清單那一列 (展開鈕前面) / 篩選 / 明細的 物攻 / 特攻 / 混合 圖 = 遊戲的攻擊 / 特攻圖, 跟 ICON_OF 的物理 / 特殊同一組", () => {
+    const icon = fs.readFileSync("src/components/axis/home/damage-class-icon.tsx", "utf8");
+    expect(icon).toMatch(new RegExp(`physical: \\["${ICON_OF["物理"]}"\\]`));
+    expect(icon).toMatch(new RegExp(`special: \\["${ICON_OF["特殊"]}"\\]`));
+    expect(icon).toMatch(/mixed: \["stat_atk", "stat_spa"\]/);
+    const row = fs.readFileSync("src/components/axis/home/axis-card.tsx", "utf8");
+    expect(row).toMatch(/const cls = damageClass\(load\.stats\)/);
+    expect(row.indexOf("<DamageClassIcon")).toBeLessThan(row.indexOf("<ChevronDown"));
+    for (const f of ["axes-filter-bar.tsx", "axis-breakdown.tsx"]) expect(fs.readFileSync(`src/components/axis/home/${f}`, "utf8")).toMatch(/<DamageClassIcon/);
   });
   it("讀回來的形狀不保證: 讀不懂 = null, 不丟例外", () => {
     expect(readStats(null)).toBeNull();
