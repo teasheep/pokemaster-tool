@@ -2,6 +2,7 @@
 //   我的軸 / 道館成員分享的軸 (axes 表, 讀寫一律 lib/axis/rows.ts) 與影片軸 (引擎的軸庫) 長相一樣,
 //   都先轉成 AxisCardData 再畫 —— 只送卡片用得到的, 整份 doc (出招最多 400 招) 不進 client
 //   ⚠ 這個檔不可以標 "use client": server 的 load-home.ts 用它組卡片
+import type { AxisStats } from "@/lib/axis/damage-split";
 import type { AxisDoc } from "@/lib/axis/doc";
 import type { PairState, VideoAxis } from "@/lib/axis/engine-types";
 import type { AxisRow, AxisVisibility } from "@/lib/axis/rows";
@@ -22,6 +23,8 @@ export type AxisCardData = {
   label: StageText;
   title: string;
   score: number | null;
+  /** 傷害明細 (物理 / 特殊 × 每一隻 / 每一對; 展開那一列 + 物理 / 特殊篩選): 我的 / 道館的 = axes.stats (0094), 影片軸 = data/video-axis-stats.json; 還沒算過 = null (展開時才現算) */
+  stats: AxisStats | null;
   /** 排「最新」用: 我的軸 / 道館的軸 = 最後改的時間; 影片軸 = 影片日期 (軸庫有寫才有) */
   date: string | null;
   /** 影片軸: 存檔時的引擎分數跟影片差超過 2% (lib/axis/video-gap.ts 的 listGap; 正 = 引擎多) */

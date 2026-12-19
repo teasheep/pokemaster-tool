@@ -165,6 +165,7 @@ function card(key: string, kind: AxisCardData["kind"], dcId: string, stage: numb
     label: stageText(dcId, stage, SF),
     title: key,
     score: null,
+    stats: null,
     date: null,
     faces: pairs.map((pairId) => ({ pairId, grade: null, star: null })),
     author: null,
@@ -215,12 +216,12 @@ describe("首頁篩選: 網址", () => {
     expect(parseAxesFilter({ mode: "gvg", stage: "123" }).stage).toBeNull();
   });
   it("寫回網址: 沒選的不寫; 搜尋去頭尾空白; 期別 / 第幾關沒有種類不寫; 讀回來一樣", () => {
-    expect(serializeAxesFilter(EMPTY_AXES_FILTER)).toEqual({ mode: null, type: null, period: null, stage: null, q: null, round: null, tix: null, pairs: null, own: null, sort: null });
+    expect(serializeAxesFilter(EMPTY_AXES_FILTER)).toEqual({ mode: null, type: null, period: null, stage: null, q: null, round: null, tix: null, pairs: null, own: null, dmg: null, sort: null });
     expect(serializeAxesFilter(F({ q: "  小剛 " })).q).toBe("小剛");
     expect(serializeAxesFilter(F({ period: "8110", stage: 3 }))).toMatchObject({ period: null, stage: null });
-    const full = { mode: "strong", type: "ghost", period: "8110", stage: "0", q: "N", round: null, tix: null, pairs: "p1,p3", own: "1", sort: "score" } as const;
+    const full = { mode: "strong", type: "ghost", period: "8110", stage: "0", q: "N", round: null, tix: null, pairs: "p1,p3", own: "1", dmg: "physical", sort: "score" } as const;
     expect(serializeAxesFilter(parseAxesFilter(sp(full)))).toEqual(full);
-    const g = { mode: "gvg", type: null, period: null, stage: null, q: null, round: "15", tix: "2", pairs: null, own: null, sort: null } as const;
+    const g = { mode: "gvg", type: null, period: null, stage: null, q: null, round: "15", tix: "2", pairs: null, own: null, dmg: null, sort: null } as const;
     expect(serializeAxesFilter(parseAxesFilter(sp(g)))).toEqual(g);
   });
   it("清除鈕只在真的有篩的時候出現", () => {

@@ -1,5 +1,7 @@
 // 排軸頁不畫「每一對打了全隊幾成」(12/13 使用者:「不需要顯示傷害占比吧 沒什麼意義」)
 //   原本有四個地方: 桌機右邊中間 (TeamShare) / 手機隊伍 modal 每一對底下 (PairBar) / 匯出圖卡的隊伍那一塊 / 骨架 —— 全部拿掉, 不要再長回來
+//   例外 (12/19 使用者:「還有我方的三隻分別出了多少傷害跟比例」「把軸展開 然後跟點進去 有一點分別」):
+//     排軸首頁清單展開那一列的傷害明細 (home/axis-breakdown.tsx) 有每一對的比例 —— 只在那裡, 排軸頁 / 圖卡照舊沒有
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -24,6 +26,13 @@ describe("排軸頁沒有傷害占比", () => {
     const panel = readFileSync("src/components/axis/editor/team-panel.tsx", "utf8");
     expect(bar).not.toMatch(/\bshare\??:/);
     expect(panel).not.toMatch(/\bshare\??:|share=\{/);
+  });
+  it("每一對的比例只在清單展開那一份 (axis-breakdown.tsx), 排軸頁 / 圖卡沒有人用它", () => {
+    for (const [f, s] of src) {
+      if (/home[\\/]/.test(f)) continue;
+      // 排軸頁可以 import damage-split (存檔時算明細), 但不畫它
+      expect(s, f).not.toMatch(/axis-breakdown|AxisBreakdown/);
+    }
   });
   it("畫面上不寫「打了全隊 / 佔總分」", () => {
     for (const [f, s] of src) {

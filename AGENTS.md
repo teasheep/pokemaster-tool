@@ -190,6 +190,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   那一列本身就是標題 (時間 / 誰 / 招式 / 傷害); 底下一項一列 (效果 / 隨機 / 時機 (含碼錶) / 打 / 給 / 已關), 標籤對齊時間欄、開關對齊招式名; 最下面 = 詳細 (收著) · 往前 / 往後 / 刪。**不設高度、不在裡面捲**。
   ⚠ **不要搬回桌機右邊中間** (12/12 那一版的 inspector portal: 1440×900 只有 150px 高, 在裡面捲、跟對手那一排黏在一起) —— 那裡 12/13 起空著 (使用者還在想要不要那一塊)。
   **全站沒有「每一對打了全隊幾成」** (12/13 使用者:「不需要顯示傷害占比吧 沒什麼意義」—— 不要再長回來): 桌機右邊中間 (`TeamShare`)、手機隊伍 modal 的 `PairBar`、匯出圖卡的隊伍那一塊、骨架一起拿掉, `tests/axis-no-share.test.ts` 擋。
+  **唯一的例外 = 首頁清單展開那一列** (12/19 使用者:「還有我方的三隻分別出了多少傷害跟比例」, 見 4b 的「展開」那一條): 只在 `home/axis-breakdown.tsx`, 排軸頁 / 圖卡照舊沒有 (測試擋)。
   **手機 (< sm) = 底部抽屜** (`AxisDialog`, 標題 = `DetailHead`, 跟那一列同一個格線): 手機的出招列表只有 100-150px 高, 攤在那一列底下就是小框捲動。
   點一列 = 選著 (插入線) + 打開抽屜; 關掉照舊選著, 再點一下那一列 = 再打開; 刪掉那一招 = 抽屜一起關。出招鍵上面那一條多一顆「收起」(只看軸的時候整塊收掉)。動效只有幾個、都在 globals.css (`ax-row-in` 新的一招滑進來亮一下 / `ax-swap-in` / `ax-grow` 插入線 / `ax-pop` 挑拍組放進格子 / `ax-sync-ready` 拍招剛好亮一下, 只播那一次), 全部有 reduced-motion 版本;
   不要再加 hover 浮起、每個區塊滑入那種到處都在動的東西。
@@ -402,6 +403,18 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
      「只看我有的」(三對我都有, load-home 讀我的收藏) / 道館戰的輪 → 券 / 排序 最新 · 分數 (清除不動排序) / 搜尋也比對弱點屬性名、不打空白也找得到 (「2張」「第3關」);
      網址再加 `round` / `tix` / `pairs` / `own` / `sort`。一段太長只先畫 30 份 (「再顯示」)。
      **道館戰的分數不跟傷害排在一起** (同日:「道館賽分數不要跟傷害戰分數混在一起」): 每一塊照種類分段 (`groupByMode`, 只有一種就不寫段頭), 排序只在同一段裡。
+     **展開 = 傷害明細** (12/19 使用者:「分出哪些是物理傷害 哪些是特殊傷害 然後分別對三隻造成了多少傷害」「還有我方的三隻分別出了多少傷害跟比例」
+     「把軸展開 然後跟點進去 有一點分別」→ 選「排軸首頁清單那一列展開」): 分數那一格是展開鈕 (分數 + ⌄), 點標題 / 整列照舊進排軸頁。
+     展開 = 一張小表 (`home/axis-breakdown.tsx`): 列 = 三對 (小卡面) + 物理 + 特殊, 欄 = 對手 (三個點 = 左 中 右; 單體關不畫) + 合計 + 比例; 數字一律區間 (`wanRange`)。
+     資料 = `axes.stats` (0094, `lib/axis/damage-split.ts` 的 `damageSplit`, **不可以有 runtime import / use client**): 排軸頁存檔時跟分數一起存, 沒動過也補一次 (`saveAxisStats`);
+     **只動 stats / score / engine 時 updated_at 不變** (0094 的 trigger) —— 不然打開自己的軸就把清單的「最新」洗掉。軸庫影片軸 = `src/data/video-axis-stats.json`
+     (`node scripts/dev/video-axis-stats.node.mjs <qa.json>`, 引擎改版 / 軸庫變了重跑)。都沒有的第一次展開才叫 `/api/axis/stats?id= | ?video=` 現算 (自己的軸算完順手存)。
+     每一列的物理 / 特殊 = 引擎的 `rows[i].cat` (poma-sim 17a03ce4; 拍招看那一對的拍招, 蓄力 / 極巨看實際那一招)。
+     **篩選多一排「傷害」物理 / 特殊 / 混合** (網址 `dmg`; 少的那一邊 < 10% = 純的, `MINOR_SHARE`; 還沒有明細的不算進任何一類),
+     **排序看當下篩選什麼** (同日使用者): 選了物理 / 特殊, 「分數」排序換成那一類的傷害 (鈕上寫「物理傷害」)。
+     **「再顯示」換成頁碼** (同日:「之後軸也會越來越多 可能要考慮分頁問題」): 一段 30 份 (`PAGE_SIZE`), 第幾頁進網址 `pg` (`<塊>.<種類>.<頁>`), 換篩選回到第 1 頁; 展開的列也進網址 `open`。
+     ⚠ **部署順序: 先套 0094 再上前端** —— 清單讀 axes 改成 `select("*")` 所以沒套也讀得動, 但排軸頁存檔會先帶 stats 失敗再重送一次 (`updateAxis` 的退路)。
+     補資料: `node scripts/dev/axis-stats-backfill.node.mjs <qa.json> [--apply]` (只補本人 + QA 帳號)。`tests/axis-damage-split.test.ts`; 乾跑 `scripts/dev/dryrun-0094.node.mjs`。
   5. **公開的只有 `/axes/<id>`** (proxy.ts 的 `PUBLIC_CHILDREN`), `/axes` 首頁要登入 —— 公開的話訪客會先串流骨架再被導走。
      middleware 排除 `catalog/` (整本圖鑑的靜態資產; 線上本來就不經過 middleware, 本機不排除的話訪客畫不出卡片)。
   6. 別人的軸只能看 + 「存到我的軸」(= 複製一份, `forked_from`; 12/15 使用者:「複製一份 這四個字也不太直觀」); 影片軸複製帶著 `video_url`。本機引擎重開過 (8796) 要重開 next dev。

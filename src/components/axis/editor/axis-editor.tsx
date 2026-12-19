@@ -27,7 +27,8 @@ import { idOfType, ordersOf, typeOfId } from "@/components/axis/team/team-state"
 import { Button } from "@/components/ui/button";
 import { defaultOrders, followsVideoEnemy, modeOf, type AxisDoc, type AxisPair } from "@/lib/axis/doc";
 import type { Cmd, EnginePair, EngineResult, EngineStageInfo } from "@/lib/axis/engine-types";
-import { createAxis, deleteAxis, setAxisShares, updateAxis, VISIBILITY_LABELS, type AxisRow } from "@/lib/axis/rows";
+import { createAxis, deleteAxis, saveAxisStats, setAxisShares, updateAxis, VISIBILITY_LABELS, type AxisRow } from "@/lib/axis/rows";
+import { damageSplit } from "@/lib/axis/damage-split";
 import { insertCmd, removePair, replacePair } from "@/lib/axis/spans";
 import { alignResult, alignScript, optimisticAvail, pendingBefore } from "@/lib/axis/stale";
 import { aimAt, liveAim, withAim } from "@/lib/axis/target";
@@ -202,13 +203,15 @@ export function AxisEditor({
   const savedShares = useRef(JSON.stringify(row.shares));
   const score = calc.result?.score ?? null;
   const fp = calc.result?.engine ?? null;
+  // 傷害明細 (0094, 排軸清單展開那一列 + 物理 / 特殊篩選): 跟分數一起存; 用字串當依賴, 不然每算一次就多存一次
+  const statsJson = useMemo(() => JSON.stringify(damageSplit(calc.result, calc.pairs.length || doc.team.length)), [calc.result, calc.pairs.length, doc.team.length]);
   useEffect(() => {
     if (!editable || !touched.current) return;
     const run = async () => {
       pending.current = null;
       setSave("saving");
       try {
-        await updateAxis(sb, row.id, { doc, title: meta.title, visibility: meta.visibility, note: meta.note, videoUrl: meta.videoUrl, score, engine: fp });
+        await updateAxis(sb, row.id, { doc, title: meta.title, visibility: meta.visibility, note: meta.note, videoUrl: meta.videoUrl, score, engine: fp, stats: JSON.parse(statsJson) });
         // 分享到哪幾館另外一張表 (0092), 有改才送
         const k = JSON.stringify(meta.shares);
         if (k !== savedShares.current) {
@@ -225,7 +228,15 @@ export function AxisEditor({
     setSave("saving");
     const t = setTimeout(run, 700);
     return () => clearTimeout(t);
-  }, [doc, meta, score, fp, editable, sb, row.id]);
+  }, [doc, meta, score, fp, statsJson, editable, sb, row.id]);
+  // 沒動過也補一次明細: 這份軸還沒有 (0094 之前存的) 或引擎改版過 —— 只寫 stats / score / engine, updated_at 不動 (rows.ts saveAxisStats)
+  const statsSaved = useRef(false);
+  useEffect(() => {
+    if (!editable || touched.current || statsSaved.current || !calc.result || statsJson === "null") return;
+    if (row.stats && row.engine === fp && row.score === score) return;
+    statsSaved.current = true;
+    void saveAxisStats(sb, row.id, { stats: JSON.parse(statsJson), score, engine: fp });
+  }, [editable, calc.result, statsJson, score, fp, row.stats, row.engine, row.score, sb, row.id]);
   useEffect(() => {
     const flush = () => void pending.current?.();
     const onHide = () => document.visibilityState === "hidden" && flush();

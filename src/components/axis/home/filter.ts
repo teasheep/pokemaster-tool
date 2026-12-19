@@ -5,10 +5,15 @@
 //   2026-12-14 使用者:「排軸首頁的篩選要做得好一點 要可以搜尋 做更多類型的篩選等等 因為之後會有很~多的軸」→ 加:
 //     拍組 (隊伍裡要有這幾對, 一排卡面 + 幾份) / 只看我有的 (三對我都有) / 道館戰的輪與券 / 排序 (最新 · 分數)
 //   同一天:「道館賽分數不要跟傷害戰分數混在一起」→ 清單照種類分段 (groupByMode), 分數只在同一個種類裡比
+//   2026-12-19 使用者:「讓物理特殊也變成可以篩選的狀態」「要可以按照傷害排序」「排序就看當下篩選什麼」→
+//     傷害 (dmg) = 物理 / 特殊 / 混合 (axes.stats, lib/axis/damage-split.ts 的 damageClass); 選了物理 / 特殊時「分數」排序照那一類的傷害排
+//     還沒算過明細的軸 (stats = null) 選了傷害就不列 (展開它一次就算好了)
 //   ⚠ 這個檔不可以標 "use client": server 的 app/axes/page.tsx 用 parseAxesFilter 讀網址的初始值
 import { ALL_TYPES, TYPE_LABELS } from "@/data/sync-pairs";
+import { damageClass, DAMAGE_CLASSES, type DamageClass } from "@/lib/axis/damage-split";
 import type { AxisMode } from "@/lib/axis/doc";
 import { roundLabel } from "@/lib/gym/types";
+import { shortId } from "@/lib/url-params";
 import type { SyncPairType } from "@/lib/supabase/types";
 
 import { typeOfId } from "../team/team-state";
@@ -35,13 +40,15 @@ export type AxesFilter = {
   pairs: string[];
   /** 只看我有的: 三對我都有 */
   own: boolean;
-  /** 最新 (預設) / 分數高的在前 —— 都只在同一個種類裡排 */
+  /** 傷害: 物理 / 特殊 / 混合 (少的那一邊 < 10% 算純的) */
+  dmg: DamageClass | null;
+  /** 最新 (預設) / 分數高的在前 —— 都只在同一個種類裡排; 選了物理 / 特殊 = 照那一類的傷害 */
   sort: AxesSort;
 };
 
-export const EMPTY_AXES_FILTER: AxesFilter = { mode: null, type: null, period: null, stage: null, q: "", round: null, tix: null, pairs: [], own: false, sort: "new" };
+export const EMPTY_AXES_FILTER: AxesFilter = { mode: null, type: null, period: null, stage: null, q: "", round: null, tix: null, pairs: [], own: false, dmg: null, sort: "new" };
 /** 網址上的參數名 (tests/url-state.test.ts 釘住 page.tsx 有讀) */
-export const AXES_FILTER_KEYS = ["mode", "type", "period", "stage", "q", "round", "tix", "pairs", "own", "sort"] as const;
+export const AXES_FILTER_KEYS = ["mode", "type", "period", "stage", "q", "round", "tix", "pairs", "own", "dmg", "sort"] as const;
 export type AxesFilterKey = (typeof AXES_FILTER_KEYS)[number];
 const Q_MAX = 40;
 export const MAX_FILTER_PAIRS = 3;
@@ -69,6 +76,7 @@ export function parseAxesFilter(sp: Partial<Record<AxesFilterKey, Raw>>): AxesFi
     tix: gvg && x && /^[123]$/.test(x) ? Number(x) : null,
     pairs,
     own: first(sp.own) === "1",
+    dmg: DAMAGE_CLASSES.find((k) => k === first(sp.dmg)) ?? null,
     sort: AXES_SORTS.find((k) => k === first(sp.sort)) ?? "new",
   };
 }
@@ -86,12 +94,13 @@ export function serializeAxesFilter(f: AxesFilter): Record<AxesFilterKey, string
     tix: gvg && f.tix != null ? String(f.tix) : null,
     pairs: f.pairs.length ? f.pairs.slice(0, MAX_FILTER_PAIRS).join(",") : null,
     own: f.own ? "1" : null,
+    dmg: f.dmg,
     sort: f.sort === "new" ? null : f.sort,
   };
 }
 
 /** 有沒有在篩 (排序不算: 清除之後排序照舊) */
-export const hasAxesFilter = (f: AxesFilter) => !!(f.mode || f.type || f.q.trim() || f.pairs.length || f.own);
+export const hasAxesFilter = (f: AxesFilter) => !!(f.mode || f.type || f.q.trim() || f.pairs.length || f.own || f.dmg);
 
 /** 全形半形 / 大小寫都算同一個字 (拍組名早就統一半形, 打字的人不一定) */
 export const normText = (s: string) => s.normalize("NFKC").toLowerCase();
@@ -110,7 +119,7 @@ export function cardText(c: AxisCardData, nameOf: (pairId: string) => string | n
   return `${t}\n${t.replace(/[ \t]+/g, "")}`;
 }
 
-type Facet = "mode" | "type" | "period" | "stage" | "q" | "round" | "tix" | "pairs" | "own";
+type Facet = "mode" | "type" | "period" | "stage" | "q" | "round" | "tix" | "pairs" | "own" | "dmg";
 /** 每一份軸的搜尋字 (key → cardText), 呼叫端算一次留著 */
 export type TextOf = ReadonlyMap<string, string>;
 /** 我有的拍組 (pairId; 寶1 以上) */
@@ -131,6 +140,7 @@ function passes(c: AxisCardData, { f, words, text, owned }: Ctx, skip: ReadonlyS
   if (!skip.has("pairs") && f.pairs.length && !f.pairs.every((id) => c.faces.some((x) => x.pairId === id))) return false;
   // 我的收藏還沒到 (owned = null) 就先不篩 —— 不會整份清單先空掉再長回來
   if (!skip.has("own") && f.own && owned && !ownsAll(c, owned)) return false;
+  if (!skip.has("dmg") && f.dmg && damageClass(c.stats) !== f.dmg) return false;
   if (!skip.has("q") && words.length) {
     const t = text.get(c.key) ?? "";
     if (!words.every((w) => t.includes(w))) return false;
@@ -146,9 +156,19 @@ export function filterAxes<T extends AxisCardData>(cards: readonly T[], f: AxesF
   return cards.filter((c) => passes(c, ctx, NONE));
 }
 
-/** 最新 = 日期新的在前 (沒有日期的放後面, 再照分數); 分數 = 分數高的在前 (沒有分數的放後面) —— 穩定排序, 同分照原本的順序 */
-export function sortAxes<T extends AxisCardData>(cards: readonly T[], sort: AxesSort): T[] {
-  const score = (c: T) => c.score ?? -Infinity;
+/** 「分數」排序看哪一個數字: 選了物理 / 特殊 = 那一類的傷害 (期望值; 「排序就看當下篩選什麼」), 其他 = 分數 */
+export function sortValue(c: AxisCardData, dmg: DamageClass | null = null): number | null {
+  if (dmg === "physical" || dmg === "special") {
+    const v = c.stats?.all[dmg === "physical" ? "p" : "s"][2];
+    return v == null ? null : v;
+  }
+  return c.score;
+}
+
+/** 最新 = 日期新的在前 (沒有日期的放後面, 再照分數); 分數 = 分數高的在前 (沒有分數的放後面) —— 穩定排序, 同分照原本的順序
+ *  dmg = 篩選選了物理 / 特殊: 分數換成那一類的傷害 */
+export function sortAxes<T extends AxisCardData>(cards: readonly T[], sort: AxesSort, dmg: DamageClass | null = null): T[] {
+  const score = (c: T) => sortValue(c, dmg) ?? -Infinity;
   const date = (c: T) => c.date ?? "";
   return cards
     .map((c, i) => ({ c, i }))
@@ -182,6 +202,8 @@ export type AxesFacets = {
   pairs: PairOption[];
   /** 只看我有的: 打開它會剩幾份 (收藏還沒到 = null) */
   own: number | null;
+  /** 傷害: 物理 / 特殊 / 混合各剩幾份 (還沒算過明細的不算在任何一類) */
+  dmg: Record<DamageClass, number>;
 };
 
 const SKIP_MODE: ReadonlySet<Facet> = new Set(["mode", "period", "stage", "round", "tix"]);
@@ -191,6 +213,7 @@ const SKIP_STAGE: ReadonlySet<Facet> = new Set(["stage"]);
 const SKIP_ROUND: ReadonlySet<Facet> = new Set(["round", "tix"]);
 const SKIP_TIX: ReadonlySet<Facet> = new Set(["tix"]);
 const SKIP_OWN: ReadonlySet<Facet> = new Set(["own"]);
+const SKIP_DMG: ReadonlySet<Facet> = new Set(["dmg"]);
 /** 拍組那一排最多幾對 (選了的另外算) */
 export const PAIR_OPTIONS_MAX = 40;
 
@@ -209,6 +232,7 @@ export function axesFacets(cards: readonly AxisCardData[], f: AxesFilter, text: 
   const tix = new Map<number, number>();
   const pairN = new Map<string, number>();
   let own = 0;
+  const dmg: Record<DamageClass, number> = { physical: 0, special: 0, mixed: 0 };
   const no = (k: number) => (f.mode === "gvg" ? k : k + 1);
   const gvg = f.mode === "gvg";
 
@@ -224,6 +248,8 @@ export function axesFacets(cards: readonly AxisCardData[], f: AxesFilter, text: 
       if (t) types.set(t, types.get(t)! + 1);
     }
     if (owned && ownsAll(c, owned) && passes(c, ctx, SKIP_OWN)) own++;
+    const k = damageClass(c.stats);
+    if (k && passes(c, ctx, SKIP_DMG)) dmg[k]++;
     if (passes(c, ctx, NONE)) for (const x of new Set(c.faces.map((y) => y.pairId))) pairN.set(x, (pairN.get(x) ?? 0) + 1);
     if (!f.mode || l.mode !== f.mode) continue;
     const p = periods.get(l.periodKey) ?? { label: l.period || l.periodKey, start: l.periodStart, n: 0 };
@@ -276,5 +302,38 @@ export function axesFacets(cards: readonly AxisCardData[], f: AxesFilter, text: 
     tix: [...tix.entries()].sort(([a], [b]) => a - b).map(([key, n]) => ({ key, label: `${key} 張`, n })),
     pairs: [...picked, ...rest],
     own: owned ? own : null,
+    dmg,
   };
 }
+
+// ── 展開的那幾列 / 第幾頁 (2026-12-19; 也進網址: AGENTS「決定畫面長什麼樣的 client 狀態一律同步進網址」) ──
+//   open = 展開的列 (軸 = id 前 8 碼, 影片軸 = v.<影片軸 id>), 逗號分隔
+//   pg   = 每一塊每一段在第幾頁 (<塊>.<種類>.<頁>, 第 1 頁不寫; 換篩選就回到第 1 頁)
+export const PAGE_SIZE = 30;
+const OPEN_MAX = 20;
+export const openToken = (c: Pick<AxisCardData, "id" | "videoId">) => (c.id ? shortId(c.id) : `v.${c.videoId}`);
+export function parseOpen(raw: Raw): string[] {
+  return [...new Set((first(raw) ?? "").split(",").filter((x) => /^[\w.:-]{1,90}$/.test(x)))].slice(0, OPEN_MAX);
+}
+export const serializeOpen = (xs: readonly string[]) => (xs.length ? xs.slice(0, OPEN_MAX).join(",") : null);
+
+export type HomeSection = "mine" | "shared" | "videos";
+const SECTIONS: readonly HomeSection[] = ["mine", "shared", "videos"];
+/** 「哪一塊.哪一種」→ 第幾頁 (1 起算; 1 不存) */
+export type Pages = Readonly<Record<string, number>>;
+export const pageKeyOf = (section: HomeSection, mode: AxisMode) => `${section}.${mode}`;
+export function parsePages(raw: Raw): Pages {
+  const out: Record<string, number> = {};
+  for (const x of (first(raw) ?? "").split(",")) {
+    const m = /^(\w+)\.(\w+)\.(\d{1,3})$/.exec(x);
+    if (!m || !SECTIONS.includes(m[1] as HomeSection) || !MODE_ORDER.includes(m[2] as AxisMode) || +m[3] < 2) continue;
+    out[`${m[1]}.${m[2]}`] = +m[3];
+  }
+  return out;
+}
+export function serializePages(p: Pages): string | null {
+  const xs = Object.entries(p).filter(([, n]) => n > 1).map(([k, n]) => `${k}.${n}`);
+  return xs.length ? xs.join(",") : null;
+}
+/** 第幾頁 (超過最後一頁 = 最後一頁; 篩選變少時不會停在空白頁) */
+export const clampPage = (n: number | undefined, total: number) => Math.min(Math.max(1, n ?? 1), Math.max(1, Math.ceil(total / PAGE_SIZE)));

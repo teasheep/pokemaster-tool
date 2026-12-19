@@ -796,6 +796,7 @@ export type Database = {
           forked_from: string | null;
           score: number | null;
           engine: string | null;
+          stats: Json | null;
           created_at: string;
           updated_at: string;
         };
@@ -812,6 +813,7 @@ export type Database = {
           forked_from?: string | null;
           score?: number | null;
           engine?: string | null;
+          stats?: Json | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -828,6 +830,7 @@ export type Database = {
           forked_from?: string | null;
           score?: number | null;
           engine?: string | null;
+          stats?: Json | null;
           created_at?: string;
           updated_at?: string;
         };

@@ -9,10 +9,12 @@
 //   2026-12-13 使用者:「排軸工具進去的地方要做篩選」→ 最上面一條篩選 (axes-filter-bar.tsx / filter.ts), 三塊吃同一組; 篩選進網址
 //   2026-12-14 使用者:「篩選要做得好一點 … 之後會有很~多的軸」→ 拍組 / 只看我有的 / 輪 / 券 / 排序; 一塊太長只先畫 PAGE 份 (「再顯示」)
 //   同一天「道館賽分數不要跟傷害戰分數混在一起」→ 每一塊照種類分段 (只有一種就不分), 排序只在同一段裡
+//   2026-12-19 使用者:「把軸展開 然後跟點進去 有一點分別」→ 分數那一格展開傷害明細 (axis-breakdown.tsx; 展開的列進網址 open=);
+//     「之後軸也會越來越多 可能要考慮分頁問題」→「再顯示」換成分頁 (一段 30 份, 第幾頁進網址 pg=; 換篩選回到第 1 頁)
 //   ?import=<…> (MCP 給 AI 的「在排軸工具打開」, lib/axis/import-link.ts): 跳一個「建立」→ createAxis (只有自己看得到) → /axes/<id>; 取消 = 只拿掉網址那一段
 import { startTransition, useDeferredValue, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Plus } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { toast } from "sonner";
 
 import { docFromVideo, emptyDoc, type AxisDoc } from "@/lib/axis/doc";
@@ -28,7 +30,11 @@ import { StagePickerPanel, type PickedStage } from "../stage-picker";
 import { AxisRow } from "./axis-card";
 import { AxesFilterBar } from "./axes-filter-bar";
 import type { AxisCardData } from "./card-data";
-import { axesFacets, cardText, EMPTY_AXES_FILTER, filterAxes, groupByMode, hasAxesFilter, serializeAxesFilter, sortAxes, type AxesFilter } from "./filter";
+import {
+  axesFacets, cardText, clampPage, EMPTY_AXES_FILTER, filterAxes, groupByMode, hasAxesFilter, openToken, PAGE_SIZE, pageKeyOf, serializeAxesFilter, serializeOpen, serializePages, sortAxes,
+  type AxesFilter, type HomeSection, type Pages,
+} from "./filter";
+import { cn } from "@/lib/utils";
 import { defaultTitle, MODE_LABEL, type TrainerNames } from "./stage-text";
 
 export type AxesHomeProps = {
@@ -44,6 +50,10 @@ export type AxesHomeProps = {
   initialNew: boolean;
   /** 網址帶的篩選 (?mode= &type= &period= &stage= &q=; page.tsx 用 parseAxesFilter 讀) */
   initialFilter?: AxesFilter;
+  /** 網址帶的展開列 (?open=, parseOpen) */
+  initialOpen?: string[];
+  /** 網址帶的第幾頁 (?pg=, parsePages) */
+  initialPages?: Pages;
   /** 本機看版面用的假資料: 新增 / 複製 / 改名 / 刪除都不寫資料庫 */
   demo?: boolean;
   /** 網址帶進來的一份軸 (?import=, load-home.ts 解好、照我的軸那一列畫) */
@@ -55,7 +65,7 @@ const errText = (err: unknown) => String((err as Error)?.message ?? err);
 /** 這個分頁看過的清單 (bfcacheId): 再看到同一個 = 按上一頁 / 下一頁回來的 */
 const seenLists = new Set<string>();
 
-export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: ownedIds = [], trainerNames, hasGym, initialNew, initialFilter = EMPTY_AXES_FILTER, demo, imported = null }: AxesHomeProps) {
+export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: ownedIds = [], trainerNames, hasGym, initialNew, initialFilter = EMPTY_AXES_FILTER, initialOpen = [], initialPages = {}, demo, imported = null }: AxesHomeProps) {
   const [pickerOpen, setPickerOpen] = useState(initialNew);
   const [importOpen, setImportOpen] = useState(!!imported);
   const [importing, startImport] = useTransition();
@@ -66,7 +76,17 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: own
     const t = setTimeout(() => setUrlQ(filter.q), 300);
     return () => clearTimeout(t);
   }, [filter.q]);
-  useUrlState({ new: pickerOpen ? "1" : null, ...serializeAxesFilter({ ...filter, q: urlQ }) });
+  // 展開的列 (token = openToken) / 第幾頁 (換篩選 = 回到第 1 頁: 記著是哪一組篩選的頁數, 不一樣就不算)
+  const [openRows, setOpenRows] = useState<readonly string[]>(initialOpen);
+  const toggle = (c: AxisCardData) => {
+    const t = openToken(c);
+    setOpenRows((xs) => (xs.includes(t) ? xs.filter((x) => x !== t) : [...xs, t]));
+  };
+  const filterKey = JSON.stringify(serializeAxesFilter(filter));
+  const [pg, setPg] = useState<{ key: string; pages: Pages }>({ key: filterKey, pages: initialPages });
+  const pages = pg.key === filterKey ? pg.pages : {};
+  const setPage = (k: string, n: number) => setPg({ key: filterKey, pages: { ...pages, [k]: n } });
+  useUrlState({ new: pickerOpen ? "1" : null, ...serializeAxesFilter({ ...filter, q: urlQ }), open: serializeOpen(openRows), pg: serializePages(pages) });
   const byId = useMemo(() => new Map(catalog.map((p) => [p.pairId, p])), [catalog]);
   const owned = useMemo(() => new Set(ownedIds), [ownedIds]);
   const supabase = useMemo(() => createClient(), []);
@@ -103,11 +123,15 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: own
   const shown = useDeferredValue(filter);
   const facets = useMemo(() => axesFacets(all, shown, text, owned), [all, shown, text, owned]);
   const filtering = hasAxesFilter(shown);
-  const mineShown = useMemo(() => sortAxes(filterAxes(mine, shown, text, owned), shown.sort), [mine, shown, text, owned]);
-  const sharedShown = useMemo(() => sortAxes(filterAxes(shared, shown, text, owned), shown.sort), [shared, shown, text, owned]);
-  const videosShown = useMemo(() => sortAxes(filterAxes(videos, shown, text, owned), shown.sort), [videos, shown, text, owned]);
-  // 篩選一換, 每一塊回到只畫第一頁
-  const pageKey = JSON.stringify(serializeAxesFilter(shown));
+  // 排序看當下篩選什麼 (12/19): 選了物理 / 特殊 = 「分數」照那一類的傷害
+  const mineShown = useMemo(() => sortAxes(filterAxes(mine, shown, text, owned), shown.sort, shown.dmg), [mine, shown, text, owned]);
+  const sharedShown = useMemo(() => sortAxes(filterAxes(shared, shown, text, owned), shown.sort, shown.dmg), [shared, shown, text, owned]);
+  const videosShown = useMemo(() => sortAxes(filterAxes(videos, shown, text, owned), shown.sort, shown.dmg), [videos, shown, text, owned]);
+  const openSet = useMemo(() => new Set(openRows), [openRows]);
+  const groups = (section: HomeSection, cards: AxisCardData[], row: (c: AxisCardData) => React.ReactNode) => (
+    <Groups section={section} cards={cards} pages={pages} onPage={setPage} row={row} />
+  );
+  const rowProps = (c: AxisCardData) => ({ open: openSet.has(openToken(c)), onToggle: toggle });
   const emptyText = (total: number) => (total && filtering ? "無符合項目" : "尚無");
 
   /** 建好了 → 進排軸頁。在 transition 裡跳 = 按鈕一路轉圈到新頁面畫出來 (中間不能再按, 不會建兩份);
@@ -235,7 +259,7 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: own
         }
       >
         {mineShown.length ? (
-          <Groups key={pageKey} cards={mineShown} row={(c) => <AxisRow key={c.key} card={c} byId={byId} onRename={rename} onDelete={remove} />} />
+          groups("mine", mineShown, (c) => <AxisRow key={c.key} card={c} byId={byId} onRename={rename} onDelete={remove} {...rowProps(c)} />)
         ) : (
           <Empty>{emptyText(mine.length)}</Empty>
         )}
@@ -244,7 +268,7 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: own
       {hasGym ? (
         <Section title="道館成員分享的軸" count={sharedShown.length}>
           {sharedShown.length ? (
-            <Groups key={pageKey} cards={sharedShown} row={(c) => <AxisRow key={c.key} card={c} byId={byId} />} />
+            groups("shared", sharedShown, (c) => <AxisRow key={c.key} card={c} byId={byId} {...rowProps(c)} />)
           ) : (
             <Empty>{emptyText(shared.length)}</Empty>
           )}
@@ -253,7 +277,7 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: own
 
       <Section title="影片軸" count={videosShown.length}>
         {videosShown.length ? (
-          <Groups key={pageKey} cards={videosShown} row={(c) => <AxisRow key={c.key} card={c} byId={byId} onFork={onFork} forking={forking && forkKey === c.key} locked={forking} />} />
+          groups("videos", videosShown, (c) => <AxisRow key={c.key} card={c} byId={byId} onFork={onFork} forking={forking && forkKey === c.key} locked={forking} {...rowProps(c)} />)
         ) : (
           <Empty>{emptyText(videos.length)}</Empty>
         )}
@@ -299,40 +323,76 @@ function Section({ title, count, action, children }: { title: string; count: num
   );
 }
 
-/** 一塊太長只先畫這麼多份 (一列三張卡面; 影片軸會有好幾百份) */
-const PAGE = 30;
-
-/** 一塊裡照種類分段 (道館戰 / 傷害挑戰 / 激鬥訓練; 只有一種就不寫段頭): 道館戰的分數是打倒分數、其他是傷害, 不排在一起 */
-function Groups({ cards, row }: { cards: AxisCardData[]; row: (c: AxisCardData) => React.ReactNode }) {
+/** 一塊裡照種類分段 (道館戰 / 傷害挑戰 / 激鬥訓練; 只有一種就不寫段頭): 道館戰的分數是打倒分數、其他是傷害, 不排在一起
+ *  一段超過 PAGE_SIZE 份 = 分頁 (12/19 使用者:「之後軸也會越來越多 可能要考慮分頁問題」; 第幾頁進網址) */
+function Groups({ section, cards, pages, onPage, row }: { section: HomeSection; cards: AxisCardData[]; pages: Pages; onPage: (key: string, n: number) => void; row: (c: AxisCardData) => React.ReactNode }) {
   const groups = groupByMode(cards);
-  const [limit, setLimit] = useState<Record<string, number>>({});
   return (
     <div className="space-y-3">
       {groups.map((g) => {
-        const n = limit[g.mode] ?? PAGE;
-        const more = g.cards.length - n;
+        const k = pageKeyOf(section, g.mode);
+        const n = clampPage(pages[k], g.cards.length);
         return (
-          <div key={g.mode}>
-            {groups.length > 1 && (
-              <h3 className="flex h-8 items-end gap-1.5 pb-1 text-xs font-medium text-(--ax-sub)">
-                {MODE_LABEL[g.mode]}
-                <span className="tabular-nums text-(--ax-faint)">{g.cards.length}</span>
-              </h3>
-            )}
-            <List>{g.cards.slice(0, n).map(row)}</List>
-            {more > 0 && (
-              <button
-                type="button"
-                onClick={() => setLimit((m) => ({ ...m, [g.mode]: n + PAGE * 2 }))}
-                className="mt-1 flex h-9 w-full items-center justify-center rounded-lg text-xs text-(--ax-sub) transition-colors hover:bg-(--ax-fill) hover:text-foreground pointer-coarse:h-11"
-              >
-                再顯示 {Math.min(more, PAGE * 2)} 份<span className="ml-1 tabular-nums text-(--ax-faint)">/ {more}</span>
-              </button>
-            )}
-          </div>
+          <GroupBlock key={g.mode} title={groups.length > 1 ? MODE_LABEL[g.mode] : null} total={g.cards.length} page={n} onPage={(p) => onPage(k, p)}>
+            {g.cards.slice((n - 1) * PAGE_SIZE, n * PAGE_SIZE).map(row)}
+          </GroupBlock>
         );
       })}
     </div>
+  );
+}
+
+function GroupBlock({ title, total, page, onPage, children }: { title: string | null; total: number; page: number; onPage: (n: number) => void; children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const go = (n: number) => {
+    onPage(n);
+    // 換頁時這一段的開頭捲進畫面 (在下面那一排按的, 不然新的一頁從中間開始看)
+    const el = ref.current;
+    if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: "start" });
+  };
+  return (
+    <div ref={ref} className="scroll-mt-20">
+      {title && (
+        <h3 className="flex h-8 items-end gap-1.5 pb-1 text-xs font-medium text-(--ax-sub)">
+          {title}
+          <span className="tabular-nums text-(--ax-faint)">{total}</span>
+        </h3>
+      )}
+      <List>{children}</List>
+      <Pager total={total} page={page} onPage={go} />
+    </div>
+  );
+}
+
+/** 頁碼: ‹ 1 … 4 5 6 … 12 › (目前那一頁墨色; 只有一頁不畫) */
+function Pager({ total, page, onPage }: { total: number; page: number; onPage: (n: number) => void }) {
+  const last = Math.ceil(total / PAGE_SIZE);
+  if (last <= 1) return null;
+  const nums = [...new Set([1, page - 1, page, page + 1, last].filter((n) => n >= 1 && n <= last))].sort((a, b) => a - b);
+  const btn = "grid h-8 min-w-8 place-items-center rounded-lg px-1.5 text-xs tabular-nums transition-colors duration-150 pointer-coarse:h-11 pointer-coarse:min-w-11";
+  return (
+    <nav aria-label="頁碼" className="mt-1 flex items-center justify-center gap-0.5">
+      <button type="button" aria-label="上一頁" disabled={page <= 1} onClick={() => onPage(page - 1)} className={cn(btn, "text-(--ax-sub) hover:bg-(--ax-fill) disabled:opacity-30 disabled:hover:bg-transparent")}>
+        <ChevronLeft className="size-4" />
+      </button>
+      {nums.map((n, i) => (
+        <span key={n} className="contents">
+          {i > 0 && n - nums[i - 1] > 1 && <span className="px-0.5 text-xs text-(--ax-faint)">…</span>}
+          <button
+            type="button"
+            aria-current={n === page ? "page" : undefined}
+            onClick={() => n !== page && onPage(n)}
+            className={cn(btn, n === page ? "bg-foreground font-medium text-background" : "text-(--ax-sub) hover:bg-(--ax-fill) hover:text-foreground")}
+          >
+            {n}
+          </button>
+        </span>
+      ))}
+      <button type="button" aria-label="下一頁" disabled={page >= last} onClick={() => onPage(page + 1)} className={cn(btn, "text-(--ax-sub) hover:bg-(--ax-fill) disabled:opacity-30 disabled:hover:bg-transparent")}>
+        <ChevronRight className="size-4" />
+      </button>
+      <span className="ml-2 text-[11px] tabular-nums text-(--ax-faint)">{total}</span>
+    </nav>
   );
 }
 

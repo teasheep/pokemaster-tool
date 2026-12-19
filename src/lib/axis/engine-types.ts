@@ -25,7 +25,7 @@ export type PotentialGroup = { key: string; label: string; cookie: string; optio
 /** 引擎看到的一對拍組: 招式 + 預設練度 / 潛能 / 石盤 (使用者沒改過的就用這份) */
 export type EnginePair = {
   id: string; name: string; role: number; attacker: boolean; state: PairState; potential: number | null;
-  grid: string[]; gridFrom: string; sync: { name: string; typeId: number | null; desc: string; target?: string }; moves: EngineMove[];
+  grid: string[]; gridFrom: string; sync: { name: string; typeId: number | null; desc: string; target?: string; category?: EngineMove["category"] }; moves: EngineMove[];
   /** 引擎還沒模擬的句子 */
   gaps?: { kind: string; name: string; text: string }[];
   special?: SpecialPotentials;
@@ -138,6 +138,8 @@ export type Mult = { crit: number; isCrit: boolean; base: { power: number; atk: 
 /** 算完的一招 */
 export type Row = {
   i: number; actor: number; sync: boolean; moveId: number | null; t: number | null; wall: number | null;
+  /** 這一招是物理還是特殊 (蓄力放出 / 極巨招看實際那一招, 拍招看這一對的拍招; poma-sim 12/19) —— 變化招 / 舊引擎沒有 */
+  cat?: "physical" | "special";
   dmg: number; lo: number | null; hi: number | null; crit: number | null; miss: boolean; late: boolean; lock: number | null;
   /** 骰子 (要害 / 降對手能力 / 隨機挑能力) 全好 ~ 全壞時這一招的傷害 [低, 高] —— 只有會浮動的那幾列有 (diceRange, 2026-12-16 使用者「不影響軸 但會讓傷害浮動的 … 在UI裡面標註顯示」) */
   dice?: [number, number];

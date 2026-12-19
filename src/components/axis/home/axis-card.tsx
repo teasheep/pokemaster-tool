@@ -5,9 +5,11 @@
 //   一列 = 弱點屬性 | 三對 (官方卡面 + 練度疊在卡上 = PairCard) | 標題 / 關卡 (種類 · 期別 · 第幾關 · 輪與券) | 誰的 (道館成員 / 頻道) | 分數 (完整數字) | 權限 · 影片 · 選單
 //   手機: 屬性 | 標題 / 關卡 / 三對 + 誰的 | 分數 —— 三對換到字的底下
 //   整列可點 (標題那一個連結撐滿整列); 列上其他按鈕疊在它上面 (z-10), 不要把按鈕塞進 <a> 裡
+//   2026-12-19 使用者:「把軸展開 然後跟點進去 有一點分別」→ 分數那一格是展開鈕 (分數 + ⌄): 展開 = 這一列底下一張傷害明細 (axis-breakdown.tsx),
+//     點標題 / 整列照舊是進排軸頁; 展開的那一塊疊在整列連結上面 (z-10), 點表格不會跳頁
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { Copy, Link2, Loader2, Lock, MoreHorizontal, Play, Users } from "lucide-react";
+import { ChevronDown, Copy, Link2, Loader2, Lock, MoreHorizontal, Play, Users } from "lucide-react";
 
 import { MemberAvatar, memberLabel } from "@/components/gym/member-card";
 import { TypeIcon } from "@/components/sync-pair-badges";
@@ -19,6 +21,7 @@ import type { ClientPairRecord } from "@/lib/pairs/types";
 import { cn } from "@/lib/utils";
 
 import { PairCard } from "../face";
+import { AxisBreakdown, useAxisStats } from "./axis-breakdown";
 import { typeOfId } from "../team/team-state";
 import type { AxisCardData } from "./card-data";
 import { gapText } from "@/lib/axis/video-gap";
@@ -54,6 +57,8 @@ export function AxisRow({
   locked = false,
   onRename,
   onDelete,
+  open = false,
+  onToggle,
 }: {
   card: AxisCardData;
   byId: Map<string, ClientPairRecord>;
@@ -66,8 +71,12 @@ export function AxisRow({
   /** 我的軸才有 */
   onRename?: (card: AxisCardData, title: string) => void;
   onDelete?: (card: AxisCardData) => void;
+  /** 展開了 (傷害明細); 沒給 onToggle = 不能展開 (建立這份軸的對話框裡那一列) */
+  open?: boolean;
+  onToggle?: (card: AxisCardData) => void;
 }) {
   const { label } = card;
+  const load = useAxisStats(card, open);
   const ty = typeOfId(label.weakId);
   const Vis = card.visibility ? VIS_ICON[card.visibility] : null;
   const [editing, setEditing] = useState(false);
@@ -147,11 +156,25 @@ export function AxisRow({
 
       <span className="min-w-0 text-xs text-(--ax-sub) max-sm:hidden">{who}</span>
 
-      {/* 分數 (完整數字) */}
-      <span className="col-start-3 row-start-1 self-start text-right text-[15px] font-semibold leading-5 tabular-nums sm:col-start-auto sm:row-start-auto sm:self-center">
-        {card.score != null ? card.score.toLocaleString("en-US") : <span className="text-sm font-normal text-(--ax-faint)">—</span>}
-        {card.gap != null && <span className="block text-[11px] font-medium leading-tight text-amber-800 dark:text-amber-300">{gapText(card.gap)}</span>}
-      </span>
+      {/* 分數 (完整數字); 可以展開的 = 分數 + ⌄ 是一顆鈕 (展開傷害明細) */}
+      {onToggle ? (
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-label={open ? "收起傷害明細" : "展開傷害明細"}
+          onClick={() => onToggle(card)}
+          className="relative z-10 col-start-3 row-start-1 -mr-1 flex items-start justify-end gap-0.5 self-start rounded-md py-0.5 pl-1.5 pr-0.5 text-right transition-colors hover:bg-(--ax-fill-2) sm:col-start-auto sm:row-start-auto sm:self-center"
+        >
+          <span>
+            <Score card={card} />
+          </span>
+          <ChevronDown className={cn("mt-0.5 size-4 shrink-0 text-(--ax-sub) transition-transform duration-200 ease-(--ax-ease)", open && "rotate-180")} />
+        </button>
+      ) : (
+        <span className="col-start-3 row-start-1 self-start text-right sm:col-start-auto sm:row-start-auto sm:self-center">
+          <Score card={card} />
+        </span>
+      )}
 
       <span className="col-start-3 row-start-1 flex items-center justify-end gap-0.5 self-end text-(--ax-sub) empty:hidden sm:col-start-auto sm:row-start-auto sm:w-[4.5rem] sm:self-center">
         {Vis && card.visibility ? (
@@ -182,7 +205,24 @@ export function AxisRow({
         ) : null}
         {onRename || onDelete ? <CardMenu card={card} onRename={() => setEditing(true)} onDelete={onDelete} /> : null}
       </span>
+
+      {open && (
+        <div className="ax-expand-in relative z-10 col-span-full mt-2 rounded-lg bg-(--ax-fill) px-2 py-1.5 sm:ml-[calc(2rem+1.25rem)]">
+          <AxisBreakdown card={card} byId={byId} load={load} />
+        </div>
+      )}
     </li>
+  );
+}
+
+function Score({ card }: { card: AxisCardData }) {
+  return (
+    <>
+      <span className="block text-[15px] font-semibold leading-5 tabular-nums">
+        {card.score != null ? card.score.toLocaleString("en-US") : <span className="text-sm font-normal text-(--ax-faint)">—</span>}
+      </span>
+      {card.gap != null && <span className="block text-[11px] font-medium leading-tight text-amber-800 dark:text-amber-300">{gapText(card.gap)}</span>}
+    </>
   );
 }
 

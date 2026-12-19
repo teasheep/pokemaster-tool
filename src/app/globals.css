@@ -338,6 +338,13 @@
     animation: fade-in 0.2s ease both;
   }
 }
+/* 排軸清單展開那一列 (傷害明細, 2026-12-19): 從上面 4px 淡入, 不亮底色 (那是新的一招才有的) */
+@utility ax-expand-in {
+  animation: ax-row-in 0.22s var(--ax-ease) both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: fade-in 0.15s ease both;
+  }
+}
 @utility ax-swap-in {
   animation: ax-swap-in 0.26s var(--ax-ease) both;
   @media (prefers-reduced-motion: reduce) {

@@ -16,6 +16,9 @@ import { createClient } from "@/lib/supabase/server";
 import { docFaces, videoFaces, type AxisCardData } from "./card-data";
 import { stageText, type TrainerNames } from "./stage-text";
 import { listGap } from "@/lib/axis/video-gap";
+import { readStats } from "@/lib/axis/damage-split";
+// 軸庫影片軸的傷害明細 (scripts/dev/video-axis-stats.node.mjs 產生; 影片軸沒有 axes 那一列可以存)
+import videoStats from "@/data/video-axis-stats.json";
 
 export type AxesHomeData = {
   mine: AxisCardData[];
@@ -78,6 +81,7 @@ export async function loadAxesHome(userId: string, { demo = false, importDoc = n
     label: stageText(r.dcId, r.stage, sf, trainerNames, videoDcs),
     title: r.title,
     score: r.score,
+    stats: r.stats,
     date: r.updatedAt,
     gap: listGap(r.doc.videoScore, r.score),
     faces: docFaces(r.doc),
@@ -101,6 +105,7 @@ export async function loadAxesHome(userId: string, { demo = false, importDoc = n
     label: stageText(v.site!.dcId, v.site!.stage, sf, trainerNames, videoDcs),
     title: v.title,
     score: v.score,
+    stats: readStats((videoStats as Record<string, { stats?: unknown }>)[v.id]?.stats),
     date: v.source.date ?? null,
     faces: videoFaces(v),
     author: null,
@@ -115,7 +120,7 @@ export async function loadAxesHome(userId: string, { demo = false, importDoc = n
         doc: importDoc,
         card: {
           key: "import", kind: "mine", id: null, videoId: null, dcId: importDoc.dcId, stage: importDoc.stage,
-          label: stageText(importDoc.dcId, importDoc.stage, sf, trainerNames, videoDcs), title: "", score: null, date: null,
+          label: stageText(importDoc.dcId, importDoc.stage, sf, trainerNames, videoDcs), title: "", score: null, stats: null, date: null,
           faces: docFaces(importDoc), author: null, channel: null, visibility: "private", gymName: null, videoUrl: null,
         },
       }

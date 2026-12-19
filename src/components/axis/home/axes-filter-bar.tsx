@@ -6,6 +6,7 @@
 //   2. 弱點屬性 = 挑拍組那一排 (圖 + 幾份, 0 的淡掉)
 //   3. 拍組 = 「只看我有的」+ 一排卡面 (這幾份軸裡有誰, 底下幾份; 點了 = 隊伍裡要有牠, 最多三對) —— 12/14 使用者「做更多類型的篩選」
 //   4. 選了種類才有: 期別 (只有一期就不畫) → 第幾關 → 道館戰的輪 → 券, 都是 chip + 幾份
+//   5. 傷害 = 物理 / 特殊 / 混合 (12/19 使用者:「讓物理特殊也變成可以篩選的狀態」; 還沒有明細的軸不算進任何一類, 三類都是 0 就不畫); 選了物理 / 特殊, 排序的「分數」換成那一類的傷害
 //   手機: 分段整條、搜尋整條, 其他各一排橫捲 (撐到螢幕邊, PageShell 手機留白 px-3; 網址帶進來選好的那一顆捲進畫面)
 import { useEffect, useRef } from "react";
 import { X } from "lucide-react";
@@ -17,6 +18,8 @@ import { cn } from "@/lib/utils";
 import { PairFace } from "../face";
 import { scrollPressedIntoView, SearchBox, TypeCountRow } from "../filters";
 import { chip, segItem, segTrack } from "../ui";
+import { DAMAGE_CLASS_LABELS, DAMAGE_CLASSES } from "@/lib/axis/damage-split";
+
 import { AXES_SORTS, EMPTY_AXES_FILTER, hasAxesFilter, MAX_FILTER_PAIRS, type AxesFacets, type AxesFilter, type AxesSort } from "./filter";
 import { MODE_LABEL, PICK_MODES, type PickMode } from "./stage-text";
 
@@ -24,6 +27,8 @@ const count = (on: boolean) => cn("text-[11px] tabular-nums", on ? "opacity-70" 
 /** 期別 / 關 / 清除: 排軸頁的 chip; 觸控 44px 時字跟著放大 (跟站上 PairFilterBar 的 chip 一樣), 不然是一顆胖膠囊裝小字 */
 const filterChip = (on: boolean, dim = false) => cn(chip(on), "shrink-0 pointer-coarse:h-11 pointer-coarse:px-3 pointer-coarse:text-sm", dim && "opacity-35");
 const SORT_LABEL: Record<AxesSort, string> = { new: "最新", score: "分數" };
+/** 選了物理 / 特殊時「分數」排的是那一類的傷害 (filter.ts 的 sortValue) */
+const sortLabel = (k: AxesSort, f: AxesFilter) => (k === "score" && (f.dmg === "physical" || f.dmg === "special") ? `${DAMAGE_CLASS_LABELS[f.dmg]}傷害` : SORT_LABEL[k]);
 
 export function AxesFilterBar({
   filter,
@@ -82,7 +87,7 @@ export function AxesFilterBar({
         <div role="radiogroup" aria-label="排序" className={cn(segTrack, "ml-auto")}>
           {AXES_SORTS.map((k) => (
             <button key={k} type="button" role="radio" aria-checked={filter.sort === k} onClick={() => set({ sort: k })} className={cn(segItem(filter.sort === k), "flex-none px-2.5 text-xs")}>
-              {SORT_LABEL[k]}
+              {sortLabel(k, filter)}
             </button>
           ))}
         </div>
@@ -96,6 +101,20 @@ export function AxesFilterBar({
         unit="份"
         className="-mx-3 px-3 sm:mx-0 sm:px-0"
       />
+
+      {(filter.dmg || DAMAGE_CLASSES.some((k) => facets.dmg[k] > 0)) && (
+        <ChipRow label="傷害" active={filter.dmg}>
+          {DAMAGE_CLASSES.map((k) => {
+            const on = filter.dmg === k;
+            return (
+              <button key={k} type="button" aria-pressed={on} onClick={() => set({ dmg: on ? null : k })} className={filterChip(on, !on && !facets.dmg[k])}>
+                {DAMAGE_CLASS_LABELS[k]}
+                <span className={count(on)}>{facets.dmg[k]}</span>
+              </button>
+            );
+          })}
+        </ChipRow>
+      )}
 
       {(facets.pairs.length > 0 || facets.own != null) && (
         <ChipRow label="拍組" active={filter.pairs.join(",") + (filter.own ? "+own" : "")} scroll>

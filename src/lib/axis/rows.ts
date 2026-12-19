@@ -6,6 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database, Json } from "@/lib/supabase/types";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
+import { readStats, type AxisStats } from "./damage-split";
 import { emptyDoc, normalizeDoc, type AxisDoc } from "./doc";
 
 type Db = SupabaseClient<Database>;
@@ -30,6 +31,8 @@ export type AxisRow = {
   /** 存檔時算的分數 (engine 指紋不同 = 引擎改版過, 畫面要重算) */
   score: number | null;
   engine: string | null;
+  /** 存檔時算的傷害明細 (0094; 物理 / 特殊 × 每一隻 / 每一對) —— 清單展開與物理 / 特殊篩選用; 還沒算過 = null */
+  stats: AxisStats | null;
   createdAt: string;
   updatedAt: string;
   /** 是不是我建的 (= 我改得動) */
@@ -38,7 +41,9 @@ export type AxisRow = {
   author: { displayName: string; lineName: string | null; avatarUrl: string | null } | null;
 };
 
-const COLS = "id, user_id, title, dc_id, stage, doc, visibility, note, video_url, forked_from, score, engine, created_at, updated_at";
+// "*" = id, user_id, title, dc_id, stage, doc, visibility, note, video_url, forked_from, score, engine, created_at, updated_at, stats (0094)
+//   ⚠ 不明列欄位名: 前端與 migration 不會同時落地, 明列 stats 的話 0094 還沒套之前整份清單 400 (gym_members 那條同一個道理)
+const COLS = "*";
 type Raw = Database["public"]["Tables"]["axes"]["Row"];
 const SHARE_COLS = "axis_id, gym_id, advisors";
 type ShareRaw = Pick<Database["public"]["Tables"]["axis_shares"]["Row"], "axis_id" | "gym_id" | "advisors">;
@@ -50,7 +55,7 @@ const groupShares = (xs: ShareRaw[]) => {
 const toRow = (r: Raw, me: string | null, author: AxisRow["author"] = null, shares: AxisShare[] = []): AxisRow => ({
   id: r.id, title: r.title, dcId: r.dc_id, stage: r.stage, doc: normalizeDoc(r.doc) ?? emptyDoc(r.dc_id, r.stage),
   visibility: r.visibility, shares, note: r.note, videoUrl: r.video_url, forkedFrom: r.forked_from,
-  score: r.score, engine: r.engine, createdAt: r.created_at, updatedAt: r.updated_at, mine: !!me && r.user_id === me, author,
+  score: r.score, engine: r.engine, stats: readStats((r as Partial<Raw>).stats), createdAt: r.created_at, updatedAt: r.updated_at, mine: !!me && r.user_id === me, author,
 });
 
 /** 我看得到的全部軸 (自己的 + 分享到我道館的), 新的在前; mine 分兩塊由畫面決定 */
@@ -106,7 +111,7 @@ export async function createAxis(sb: Db, doc: AxisDoc, opts: { title?: string; f
 }
 
 /** 改自己的軸 (只送改到的欄位) */
-export async function updateAxis(sb: Db, id: string, patch: Partial<{ title: string; doc: AxisDoc; visibility: AxisVisibility; note: string; videoUrl: string | null; score: number | null; engine: string | null }>) {
+export async function updateAxis(sb: Db, id: string, patch: Partial<{ title: string; doc: AxisDoc; visibility: AxisVisibility; note: string; videoUrl: string | null; score: number | null; engine: string | null; stats: AxisStats | null }>) {
   const row: Database["public"]["Tables"]["axes"]["Update"] = {};
   if (patch.title !== undefined) row.title = patch.title.slice(0, 60);
   if (patch.doc !== undefined) { row.doc = patch.doc as unknown as Json; row.dc_id = patch.doc.dcId; row.stage = patch.doc.stage; }
@@ -115,8 +120,24 @@ export async function updateAxis(sb: Db, id: string, patch: Partial<{ title: str
   if (patch.videoUrl !== undefined) row.video_url = patch.videoUrl;
   if (patch.score !== undefined) row.score = patch.score == null ? null : Math.round(patch.score);
   if (patch.engine !== undefined) row.engine = patch.engine;
-  const { error } = await sb.from("axes").update(row).eq("id", id);
+  if (patch.stats !== undefined) row.stats = patch.stats as unknown as Json;
+  let { error } = await sb.from("axes").update(row).eq("id", id);
+  // 0094 還沒套 (stats 這一欄不存在): 不帶 stats 再送一次 —— 傷害明細只是清單用的, 存檔本身不能因為它失敗
+  if (error && row.stats !== undefined && /stats/.test(error.message) && /column|schema cache/i.test(error.message)) {
+    delete row.stats;
+    ({ error } = Object.keys(row).length ? await sb.from("axes").update(row).eq("id", id) : { error: null });
+  }
   if (error) throw new Error(error.message);
+}
+
+/** 補傷害明細 (打開自己的軸 / 清單展開時現算): 只寫 stats / score / engine —— 0094 的 trigger 讓 updated_at 不動 (清單的「最新」不被洗掉)
+ *  0094 還沒套 = 什麼都不寫 (不退回只寫分數: 舊的 trigger 會把 updated_at 改成現在); 失敗不丟例外, 這只是快取 */
+export async function saveAxisStats(sb: Db, id: string, v: { stats: AxisStats | null; score: number | null; engine: string | null }): Promise<boolean> {
+  const { error } = await sb
+    .from("axes")
+    .update({ stats: v.stats as unknown as Json, score: v.score == null ? null : Math.round(v.score), engine: v.engine })
+    .eq("id", id);
+  return !error;
 }
 
 /** 分享到哪幾館 = 整份換掉: 先 upsert 這幾館, **成功了才**刪掉不在清單裡的
