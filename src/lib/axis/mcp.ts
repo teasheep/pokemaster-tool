@@ -12,12 +12,12 @@ import { pairName } from "@/lib/pairs/name";
 import type { ClientPairRecord } from "@/lib/pairs/types";
 
 import { emptyDoc, normalizeDoc, type AxisDoc, type AxisPair } from "./doc";
-import type { EngineRpc } from "./engine";
+import type { AxisEngine } from "./engine";
 import type { Cmd, EnginePair, EngineResult, EngineStage, PairState } from "./engine-types";
 import { encodeImport } from "./import-link";
 
 export type McpDeps = {
-  engine: () => Promise<Pick<EngineRpc, "stages" | "stage" | "team" | "potentials">>;
+  engine: () => Promise<Pick<AxisEngine, "stages" | "stage" | "team" | "potentials" | "notSimulated">>;
   /** 跟排軸頁同一支 (engine.ts runDoc) */
   runDoc: (doc: AxisDoc) => Promise<{ pairs: EnginePair[]; result: EngineResult | null }>;
   /** 對外的圖鑑 (loadPairsForClient: 未上市的已經濾掉) */
@@ -295,6 +295,7 @@ export async function callTool(name: string, a: Args, deps: McpDeps): Promise<un
   if (name === "get_stage") {
     const info = await e.stage(w.dcId, w.engineStage);
     const g = info.gym;
+    const gaps = g ? await e.notSimulated(w.dcId, w.engineStage) : [];
     return {
       ...whereOut(w),
       foes: w.st.foes.map((f, k) => ({ pokemon: f.name, position: FOE_POS[k] ?? String(k), ...(f.weakId ? { weak: TYPE_ZH[f.weakId] } : {}) })),
@@ -304,7 +305,7 @@ export async function callTool(name: string, a: Args, deps: McpDeps): Promise<un
         gym: {
           leader: g.leader, round: g.roundLabel, tickets: g.tickets, time_limit_sec: g.timeLimitSec, opening_sync_buff: g.syncBuffInit,
           hp: g.foes.map((f) => ({ pokemon: f.pokemon, hp: f.hp })), base_score: g.score ?? null, ...(g.scoreGuess ? { base_score_guess: true } : {}),
-          rules: g.rules, ...(g.warnings.length ? { not_simulated: g.warnings } : {}),
+          rules: g.rules, ...(gaps.length ? { not_simulated: gaps } : {}),
         },
       } : {}),
       open_url: await openUrl(deps, emptyDoc(w.dcId, w.engineStage)),

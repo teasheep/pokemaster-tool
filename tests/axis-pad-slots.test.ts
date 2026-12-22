@@ -7,8 +7,8 @@ import type { EngineMove, EnginePair } from "@/lib/axis/engine-types";
 import { slotsOf } from "@/lib/axis/pad-slots";
 
 const mv = (moveId: number, name: string, x: Partial<EngineMove> = {}): EngineMove => ({
-  moveId, name, typeId: 11, power: 0, gauge: 2, uses: null, trainer: false, category: "status", target: 0, ally: false, role: "status",
-  scoring: null, charge: false, unlock: null, chips: [], desc: "", ...x,
+  moveId, name, typeId: 11, power: 0, gauge: 2, uses: null, trainer: false, category: "status", target: "0", ally: false,
+  charge: false, unlock: null, desc: "", ...x,
 });
 const pair = (moves: EngineMove[]) => ({ moves }) as unknown as EnginePair;
 const FORM = "目前的形態沒有這一招 (選形態之後招式欄整組換掉)";

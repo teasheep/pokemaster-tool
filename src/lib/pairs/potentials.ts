@@ -4,6 +4,8 @@
 // ⚠ 資料檔約 140KB (gzip 14KB), **不要在模組頂層 import** —— 那會把它塞進每一頁的 bundle。
 //   一律走 loadPotentials() 的 dynamic import: 只有打開側板、或卡牆勾了「潛能」才載入。
 
+import type { PotentialGroup, PotentialOpt, SpecialPotentials } from "@/lib/axis/engine-types";
+
 /** 一個拍組最多幾個潛能 (遊戲規則, 2026-09-29 使用者); DB 也夾同一個數字 (0076 的 check) */
 export const MAX_LUCKY_SKILLS = 5;
 /** 備註上限 (字); DB 也夾同一個數字 (0076 的 check) */
@@ -121,4 +123,35 @@ export function serializeCardInfo(keys: readonly CardInfoKey[]): string | null {
   const sorted = CARD_INFO_KEYS.filter((k) => keys.includes(k));
   if (sorted.join(",") === DEFAULT_CARD_INFO.join(",")) return null;
   return sorted.length ? sorted.join(",") : "none";
+}
+
+// ── 排軸工具要的形狀 (潛能 id 是數字; 說明去掉換行) ──
+const isOpt = (o: PotentialOpt | null): o is PotentialOpt => o != null;
+const optionOf = (d: PotentialData, id: string): PotentialOpt | null => (d.skills[id] ? { id: Number(id), name: d.skills[id][0], desc: d.skills[id][1].replace(/\s+/g, "") } : null);
+/** 排軸最常用的幾個 (選單排最前面): 擊中要害2 / 上場計數 −1 / 拍招後計數 −1 / 上場絕佳 / 招式後計量槽 / 被攻擊計量槽 / 上場速度 / 出招後速度 */
+const COMMON = ["13010602", "15010101", "15010301", "17043701", "12020102", "12020404", "18041802", "18040502"];
+export const commonPotentials = (d: PotentialData): PotentialOpt[] => COMMON.map((id) => optionOf(d, id)).filter(isOpt);
+/** 一般潛能, 照餅乾分組; 同一系列只留最高等級, 重複的歸前面那一組 */
+export function generalPotentials(d: PotentialData): PotentialGroup[] {
+  const family = (id: string) => Math.floor(Number(id) / 100);
+  const seen = new Set<number>();
+  return d.general
+    .map((g) => {
+      const top = new Map<number, string>();
+      for (const id of g.skills) if (Number(id) > Number(top.get(family(id)) ?? 0)) top.set(family(id), id);
+      const fresh = [...top].filter(([f]) => !seen.has(f));
+      for (const [f] of fresh) seen.add(f);
+      return { key: g.key, label: g.label, cookie: g.key, options: fresh.map(([, id]) => optionOf(d, id)).filter(isOpt) };
+    })
+    .filter((g) => g.options.length);
+}
+/** 主角的拍組: 遊戲裡的編號 → 站上圖鑑的 id */
+const PLAYER: Record<string, string> = { "18000000000": "player-pikachu", "18000020000": "player-torchic", "18000120000": "player-solgaleo" };
+const KIND_ORDER: PotentialCookieKind[] = ["exclusive", "tower1", "tower2", "gym"];
+/** 這一對的專屬潛能 (常用的那幾個不重複列) */
+export function specialPotentials(d: PotentialData, pairId: string): SpecialPotentials {
+  return (d.pairs[PLAYER[pairId] ?? pairId] ?? [])
+    .map((c) => ({ kind: c.kind, label: c.label, options: c.skills.filter((id) => !COMMON.includes(id)).map((id) => optionOf(d, id)).filter(isOpt) }))
+    .filter((c) => c.options.length)
+    .sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) || a.label.localeCompare(b.label));
 }

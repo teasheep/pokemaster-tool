@@ -1,12 +1,12 @@
 "use client";
 
-// 排軸工具 · 隊伍要的資料: 整本圖鑑 (挑拍組) / 一般潛能 (引擎的清單) / 自己的收藏 (帶入我的練度)
+// 排軸工具 · 隊伍要的資料: 整本圖鑑 (挑拍組) / 一般潛能 / 自己的收藏 (帶入我的練度)
 import { useEffect, useState } from "react";
 
 import { useCatalogWithFullFallback } from "@/components/gym/pair-picker";
 import { CATALOG_VERSION } from "@/data/catalog-version";
 import type { PotentialGroup } from "@/lib/axis/engine-types";
-import { loadPotentials } from "@/lib/pairs/potentials";
+import { generalPotentials, loadPotentials } from "@/lib/pairs/potentials";
 import { createClient } from "@/lib/supabase/client";
 import type { ClientPairRecord } from "@/lib/pairs/types";
 import type { GridBoard } from "./grid-state";
@@ -23,31 +23,17 @@ export function useFullCatalog(): ClientPairRecord[] {
   return useCatalogWithFullFallback(NO_SUBSET, NEED_ALL);
 }
 
-/**
- * 訪客 (沒登入, /api/axis 叫不到) 的退路: 站上自己的潛能資料 (src/data/pair-potentials.json, 跟引擎同一套潛能 id, 官方繁中名)。
- * 只用來「認得名字」(看別人的軸時卡片寫得出他帶了什麼潛能); 挑潛能本來就要登入。走 loadPotentials 的 dynamic import, 登入的人不會載
- */
-async function sitePotentials(): Promise<PotentialGroup[]> {
-  const d = await loadPotentials();
-  return d.general.map((g) => ({
-    key: g.key, label: g.label, cookie: g.key,
-    options: g.skills.flatMap((id) => (d.skills[id] ? [{ id: Number(id), name: d.skills[id][0], desc: d.skills[id][1] }] : [])),
-  }));
-}
-
 let potCache: Promise<PotentialGroup[]> | null = null;
-/** 一般潛能 (引擎認得的; GET /api/axis/potentials) —— 同分頁只抓一次, 失敗下次再試; 沒登入 (訪客) = 站上自己的那一份 */
+/** 一般潛能 (站上自己的 pair-potentials.json, dynamic import) —— 同分頁只載一次, 失敗下次再試; 不用登入 */
 export function useGeneralPotentials(enabled = true): PotentialGroup[] | null {
   const [data, setData] = useState<PotentialGroup[] | null>(null);
   useEffect(() => {
     if (!enabled) return;
     let alive = true;
-    potCache ??= fetch("/api/axis/potentials", { redirect: "manual" })
-      .then((r) => (r.type === "opaqueredirect" || r.status === 401 ? sitePotentials() : r.ok ? (r.json() as Promise<PotentialGroup[]>) : Promise.reject(new Error(String(r.status)))))
-      .catch((e: unknown) => {
-        potCache = null;
-        throw e;
-      });
+    potCache ??= loadPotentials().then(generalPotentials).catch((e: unknown) => {
+      potCache = null;
+      throw e;
+    });
     potCache.then((d) => alive && setData(Array.isArray(d) ? d : []), () => alive && setData([]));
     return () => {
       alive = false;

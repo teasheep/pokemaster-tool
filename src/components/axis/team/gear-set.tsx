@@ -14,7 +14,7 @@ import { RotateCcw } from "lucide-react";
 
 import { DialogTitle } from "@/components/ui/dialog";
 import { ALL_TYPES, TYPE_LABELS } from "@/data/sync-pairs";
-import type { FlatGear, FlatWhen, GearMeta, GearPiece, GearSet, GearSlot, SkillPiece } from "@/lib/axis/engine-types";
+import type { FlatGear, FlatWhen, GearPiece, GearSet, GearSlot, SkillPiece } from "@/lib/axis/engine-types";
 import { defaultGearSet, flatCells, FLAT_MAX, flatFromPieces, pieceEffect, SET_SLOTS, sameGearSet, typePieceStats, whenKey, whenText, type PieceEffect } from "@/lib/axis/gear-set";
 import { GEAR_ICON, GEAR_SLOT_ZH, GEAR_STAT_ZH, typeGearIcon } from "@/lib/axis/skill-gear";
 import { statusIconOf } from "@/lib/axis/status-icons";
@@ -160,7 +160,7 @@ function EffectFaces({ piece, pairs, themesReady }: { piece: GearPiece | null; p
 type Kind = "type" | "skill" | "none";
 
 /** 整隊的裝備 modal */
-export function GearSetDialog({ open, onOpenChange, set, custom, weak, pairs, meta, editable, onChange }: {
+export function GearSetDialog({ open, onOpenChange, set, custom, weak, pairs, editable, onChange }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
   /** 實際穿的那一套 (沒改過 = 預設那一套) */
@@ -169,7 +169,6 @@ export function GearSetDialog({ open, onOpenChange, set, custom, weak, pairs, me
   custom: boolean;
   weak: number | null;
   pairs: GearPairInfo[];
-  meta?: GearMeta;
   editable: boolean;
   /** undefined = 回到預設 */
   onChange: (set: GearSet | undefined) => void;
@@ -198,7 +197,7 @@ export function GearSetDialog({ open, onOpenChange, set, custom, weak, pairs, me
     if (k === "none") return setPiece(slot, null);
     if (k === "type") return setPiece(slot, { kind: "type", type: fallbackType });
     // 技能裝備的起點: 這個部位「一定會有」的那一項抽到上限, 沒有主題 (= 當作相符) 也沒有詞條
-    const stats = Object.fromEntries((meta?.slots[slot] ?? []).filter((r) => r.guaranteed).map((r) => [r.stat, r.max]));
+    const stats = Object.fromEntries((data?.stats[slot] ?? []).filter((r) => r.guaranteed).map((r) => [r.stat, r.max]));
     setPiece(slot, { kind: "skill", stats, tags: [], skills: [] });
   };
   return (

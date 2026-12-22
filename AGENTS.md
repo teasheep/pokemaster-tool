@@ -114,6 +114,12 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   ⚠ **引擎不在這個 repo** (這是公開 repo; 引擎在 poma-sim, 不開源): 一律經過 `lib/axis/engine.ts` ——
   線上走同帳號 Worker 的 service binding `ENGINE`, 本機開發打 sim 的本機 wrangler (`ENGINE_DEV_URL`, 預設 8795)。
   前端只打 `/api/axis/<op>`, 不要直接打引擎; 白名單外的東西 (推薦 / 計算佇列 / 機率樹…) 不接。
+  **寫軸會用到的遊戲知識在這個 repo, 不問引擎** (2026-12-22 使用者:「寫軸會用到的所有遊戲知識都是想要開源放在專案的 但像引擎 讀影片這類的 我希望是 private」):
+  資料 `src/data/game/*.json` (招式說明與次數 / 石盤 / 激鬥與每週關卡 / 道館戰對手與基本分數, `npm run data:game` 從 pomatools + brybry 產生, **不要手改**),
+  讀法 `src/lib/game/` (關卡 `stages.ts` / 一對拍組 `pairs.ts` / 石盤 `grid.ts`); 潛能 = `pair-potentials.json`、裝備 = `skill-gear.json`、道館每輪規則與 HP = `gvg-stage-rules.json` —— **一種資料只有一份**, 不要再抄一份到別處。
+  還要問引擎的只有四件: 算一份軸 (run) / 預設石盤 (team 的 grid) / 影片軸 (videos) / 哪些沒模擬 (gaps, warnings)。
+  ⚠ `lib/game` 只給 server 端用 (石盤 1.8 MB), 標 use client 的檔案不可以 import (`tests/game-data.test.ts` 擋)。
+  ⚠ 改版時 `data:game` 要跟 `data:gvg` / `data:potentials` 一起跑; `tests/game-data-engine.test.ts` 在旁邊有引擎的電腦上全拍組、全關卡逐欄比對, 只更新一邊會變紅。
   **給 AI 用的 MCP = `/api/mcp`** (2026-12-14 sim 網站要停, MCP 從 sim 搬進來; 使用者:「線上的人不行 除非線上的人用 mcp 然後用他們自己的 AI 去跑排軸」「不想要多開一個 UI 類似的 sim」):
   工具與協定在 `lib/axis/mcp.ts` (不可以標 use client), **只有五支、全部唯讀**: list_events / get_stage / search_pairs / get_pair_moves / simulate。
   **sim 的 get_plan (推薦隊伍的打法) 不搬, get_stage 不帶推薦隊伍** —— 同一條「我們算好的不准出現」(測試擋)。simulate 走排軸頁同一支 `runDoc` (裝備 = 弱點屬性 ★3 三件、機率過半), AI 算出來的分數 = 排軸頁打開看到的。

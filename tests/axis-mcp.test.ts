@@ -20,9 +20,9 @@ const STAGES: EngineStages = {
   gvg: [{ id: "5", nth: 5, title: "第五次道館戰", start: "2026/12/20", end: "2026/12/28", provisional: false, stages: Array.from({ length: 8 }, (_, i) => ({ i, weak: "岩石", weakId: 13, npcs: 3, theme: "", enemy: "大岩蛇", foes: [{ monster: "r", name: "大岩蛇" }], leader: "小剛", rounds: 18 })) }],
 };
 const PAIR = (id: string, name: string): EnginePair => ({
-  id, name, role: 0, attacker: true, state: { level: 200, bonusLevel: 5, currentRarity: 6, exRoleEnabled: true }, potential: null, grid: ["1000001"], gridFrom: "預設",
+  id, name, role: 0, state: { level: 200, bonusLevel: 5, currentRarity: 6, exRoleEnabled: true }, potential: null, grid: ["1000001"], gridFrom: "預設",
   sync: { name: "拍招", typeId: 3, desc: "" },
-  moves: [{ moveId: 55, name: "水槍", typeId: 3, power: 40, gauge: 1, uses: null, trainer: false, category: "special", target: 2, ally: false, role: "主力", scoring: true, charge: false, unlock: null, chips: [], desc: "" }],
+  moves: [{ moveId: 55, name: "水槍", typeId: 3, power: 40, gauge: 1, uses: null, trainer: false, category: "special", target: "2", ally: false, charge: false, unlock: null, desc: "" }],
 });
 const CATALOG = [
   { pairId: "p1", trainerNameZh: "小光", pokemonNameZh: "草苗龜", trainerName: "Dawn", pokemonName: "Turtwig", type: "grass", roleAsset: "ROLE_002", basePotential: 5 },

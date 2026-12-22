@@ -3,27 +3,37 @@
 //   本機開發: 一樣走 binding —— next dev 底下 getCloudflareContext({ async: true }) 會用 wrangler 的 getPlatformProxy,
 //     經 dev registry 叫本機的 poma-engine (port 8796; 12/14 起引擎由 gym 顧, 只有 C:\code\poma-sim 一棵 —— 重開用 C:/code/team/axis-tool/restart-engine.ps1, 細節 poma-sim/HANDOFF.md)。
 //     ⚠ 不要退回打 sim 網站的 /api/lab (8795): 那邊的預設石盤帶「排行」資料 (我們算好的東西), 本機會跟線上不一樣 (sim 12/10)
-//   只開白名單: 關卡清單 / 一關的資訊 / 三對的招式 / 算一份軸 / 影片軸 / 一般潛能 —— 推薦、計算佇列、機率樹那些一律不經過這裡
+//   只問引擎: 算一份軸 / 預設石盤 / 影片軸 / 哪些沒模擬 —— 關卡、招式、石盤、潛能是公開的遊戲資料 (lib/game); 推薦、計算佇列、機率樹那些一律不經過這裡
 //   ⚠ 呼叫前登入與「這份軸你看得到嗎」由呼叫端 (route handler) 自己擋; 引擎不知道使用者是誰
 import type { AxisDoc } from "./doc";
 import { defaultOrders, enemyForRun, followsVideoEnemy, forceOf } from "./doc";
 import { effectiveGearSet, gearSetBody } from "./gear-set";
-import type { EnemyEdit, EngineEventIndex, EnginePair, FlatWhen, GearSlot, EngineResult, EngineStageInfo, EngineStages, PotentialGroup, VideoAxis } from "./engine-types";
+import { gridBoard } from "@/lib/game/grid";
+import { gamePair, type TeamAsk } from "@/lib/game/pairs";
+import { gameStageInfo, gameStages, stageWeak } from "@/lib/game/stages";
+import { generalPotentials, loadPotentials } from "@/lib/pairs/potentials";
+import type { EnemyEdit, EnginePair, FlatWhen, GearSlot, EngineResult, EngineStageInfo, EngineStages, PotentialGroup, VideoAxis } from "./engine-types";
 import type { GridBoard } from "@/components/axis/team/grid-state";
 
-/** sim 的 poma-engine RPC 入口 (WorkerEntrypoint) 的方法 —— 跟 sim 約好的名字, 改要兩邊一起改 */
-export type EngineRpc = {
-  stages(): Promise<EngineStages>;
-  index(): Promise<EngineEventIndex>;
-  /** dcs = 影片軸用到、但不在 stages() 裡的傷害挑戰 (sim b05803fa; 形狀跟 stages().dcs 一樣) */
+/** 計算引擎 (poma-engine, WorkerEntrypoint) 的方法 —— 改要兩邊一起改。
+ *  只有這四件事要問它: 算一份軸 / 我們推的預設石盤 / 影片軸 / 哪些東西沒模擬。其他都是遊戲資料, 在 lib/game */
+type EngineRpc = {
+  run(body: EngineRunBody): Promise<EngineResult>;
+  /** 只拿 grid (預設石盤) / gridFrom / gaps 與學院拍組會哪幾招 (moves 的 id); 招式與練度用 lib/game 的。state = 使用者改過的寶數 / 段數 → 石盤照這個練度配 */
+  team(dcId: string, stage: number, team: TeamAsk[]): Promise<Pick<EnginePair, "grid" | "gridFrom" | "gaps" | "moves">[]>;
   videos(): Promise<{ axes: VideoAxis[]; dcs?: EngineStages["dcs"] }>;
+  /** 只拿道館戰的 warnings (沒模擬的館主被動 / 規則) */
+  stage(dcId: string, stage: number): Promise<{ gym?: { warnings?: string[] } }>;
+};
+/** 排軸的資料入口: 遊戲資料 (本地) + 計算引擎 */
+export type AxisEngine = Pick<EngineRpc, "run" | "videos"> & {
+  stages(): Promise<EngineStages>;
   stage(dcId: string, stage: number): Promise<EngineStageInfo>;
   potentials(): Promise<PotentialGroup[]>;
-  /** state = 使用者改過的寶數 / 段數 (sim d43573ec / sim-e5dk): 預設石盤照這個練度配 (寶數不夠的不點、能量不超過上限); 沒給 = 引擎的預設練度 */
-  team(dcId: string, stage: number, team: { id: string; potential?: number | null; grid?: string[]; state?: { bonusLevel?: number; syncGrid?: number } }[]): Promise<EnginePair[]>;
-  run(body: EngineRunBody): Promise<EngineResult>;
-  /** 一對的整張石盤 (隊伍側板自己點格子; sim 2ac6ce9c / sim-fwyc): bonusLevel 1..10, syncGrid 0..5 (null = 寶數允許的最高段); 不帶高手石盤 */
   grid(pairId: string, bonusLevel: number, syncGrid?: number | null): Promise<GridBoard>;
+  team(dcId: string, stage: number, team: TeamAsk[]): Promise<EnginePair[]>;
+  /** 這一關引擎沒模擬的館主被動 / 規則 (問不到 = 空的) */
+  notSimulated(dcId: string, stage: number): Promise<string[]>;
 };
 export type EngineRunBody = {
   dcId: string; stage: number;
@@ -44,7 +54,7 @@ const UNREACHABLE = /Network connection lost|Worker "[^"]*" not found|local dev 
 const DEV_STALE = "本機引擎重開過, 這邊的連線還是舊的: 重開 next dev (npm run dev)";
 /** 線上與本機都是 binding (wrangler.jsonc 的 services); 本機叫不到 = sim 的 poma-engine 沒開, 換成看得懂的錯誤
  *  ⚠ RPC 回來的東西不是普通物件 (傳給 Client Component 會整頁掛掉: "Only plain objects…"), 一律過一次 JSON 變成普通物件 */
-export async function engine(): Promise<EngineRpc> {
+async function remote(): Promise<EngineRpc> {
   const { getCloudflareContext } = await import("@opennextjs/cloudflare");
   const env = (await getCloudflareContext({ async: true })).env as unknown as { ENGINE?: EngineRpc };
   if (!env.ENGINE) throw new Error("ENGINE binding 沒有設定");
@@ -78,7 +88,24 @@ export async function engine(): Promise<EngineRpc> {
         throw new Error(msg);
       }
     }) as EngineRpc[K];
-  return { stages: wrap("stages"), index: wrap("index"), videos: wrap("videos"), stage: wrap("stage"), potentials: wrap("potentials"), team: wrap("team"), run: wrap("run"), grid: wrap("grid") };
+  return { run: wrap("run"), team: wrap("team"), videos: wrap("videos"), stage: wrap("stage") };
+}
+
+/** 關卡 / 潛能 / 石盤 / 招式從公開的遊戲資料回答 (lib/game), 真的要算的才叫引擎 —— 引擎停著時, 看關卡與石盤照樣可以 */
+export async function engine(): Promise<AxisEngine> {
+  return {
+    stages: () => gameStages(),
+    stage: gameStageInfo,
+    potentials: async () => generalPotentials(await loadPotentials()),
+    grid: gridBoard,
+    team: async (dcId, stage, team) => {
+      const guess = await (await remote()).team(dcId, stage, team);
+      return Promise.all(team.map(async (t, k) => ({ ...(await gamePair(t, guess[k].grid, guess[k].moves.map((m) => m.moveId))), gridFrom: guess[k].gridFrom, gaps: guess[k].gaps })));
+    },
+    notSimulated: async (dcId, stage) => (await (await remote()).stage(dcId, stage).catch(() => null))?.gym?.warnings ?? [],
+    run: async (body) => (await remote()).run(body),
+    videos: async () => (await remote()).videos(),
+  };
 }
 
 /** 一份軸 → 引擎要的格式 (沒改過的練度 / 潛能 / 石盤用引擎的預設)
@@ -136,7 +163,7 @@ export async function runDoc(doc: AxisDoc, timing?: Record<string, number>): Pro
       id: p.id, ...(p.potential !== undefined ? { potential: p.potential } : {}), ...(p.grid ? { grid: p.grid } : {}),
       ...(p.state ? { state: { bonusLevel: p.state.bonusLevel, ...(p.state.syncGrid != null ? { syncGrid: p.state.syncGrid } : {}) } } : {}),
     }))),
-    doc.gearSet ? Promise.resolve(null) : e.stage(doc.dcId, doc.stage).then((s) => s.weak ?? null, () => null),
+    doc.gearSet ? Promise.resolve(null) : stageWeak(doc.dcId, doc.stage).catch(() => null),
   ]);
   lap("team");
   const body = toRunBody(doc, pairs, weak);

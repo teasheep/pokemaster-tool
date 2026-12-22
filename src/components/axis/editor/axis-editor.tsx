@@ -762,7 +762,6 @@ export function AxisEditor({
         custom={doc.gearSet !== undefined}
         weak={weak}
         pairs={gearPairs}
-        meta={info?.gear}
         editable={editable}
         onChange={(set) =>
           edit((d) => {

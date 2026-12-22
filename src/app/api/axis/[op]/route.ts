@@ -1,5 +1,5 @@
-// 排軸工具: 前端拿引擎資料的唯一入口 (/api/axis/<op>) —— 引擎本身在 sim 那邊 (lib/axis/engine.ts)
-//   GET  stages / index / videos / potentials / stage?dc=&s= / grid?id=&b=&s= (一對的整張石盤, s = 石盤段數 0..5 可省)
+// 排軸工具: 前端拿排軸資料的唯一入口 (/api/axis/<op>) —— 遊戲資料在 lib/game, 要算的才叫計算引擎 (lib/axis/engine.ts)
+//   GET  stages / videos / stage?dc=&s= / grid?id=&b=&s= (一對的整張石盤, s = 石盤段數 0..5 可省)
 //        stats?id=<軸> | stats?video=<影片軸> → { stats, score, engine } (排軸清單展開那一列的傷害明細; 還沒存過明細的才叫:
 //        軸照 RLS 讀 (看得到才算), 自己的軸算完順手存回去 (saveAxisStats, 不動 updated_at))
 //   POST team { dcId, stage, team: [{ id, potential?, grid? }] } → 三對的招式與預設練度
@@ -27,9 +27,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ op: string }> }
   try {
     const e = await engine();
     if (op === "stages") return ok(await e.stages(), "private, max-age=300");
-    if (op === "index") return ok(await e.index(), "private, max-age=300");
     if (op === "videos") return ok(await e.videos(), "private, max-age=300");
-    if (op === "potentials") return ok(await e.potentials(), "private, max-age=3600");
     if (op === "stage") {
       const dc = url.searchParams.get("dc"), s = Number(url.searchParams.get("s") ?? 0);
       if (!dc || !Number.isInteger(s) || s < 0 || s > 20) return bad("關卡不對");

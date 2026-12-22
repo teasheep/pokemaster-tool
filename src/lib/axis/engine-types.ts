@@ -1,15 +1,12 @@
-// 排軸工具 (2026-12-10): 引擎回來的資料形狀 —— 照 poma-sim 的 site/web/src/lib/lab.ts 抄過來 (只有型別, 引擎本身不在這個 repo)
+// 排軸工具 (2026-12-10): 排軸用的資料形狀 —— 關卡 / 招式 / 潛能 / 石盤由 lib/game 給 (公開的遊戲資料), 算完的結果由計算引擎給 (引擎本身不在這個 repo)
 //   ⚠ 這份是「引擎那一邊」的形狀, 改的時候對照 sim 交的版本 (C:\code\team\axis-tool\SPEC.md); 推薦 / 計算佇列那些欄位刻意不抄 (排軸工具不出現我們算好的東西)
 //   這個檔不可以標 "use client" (server 的 route handler 與 page.tsx 都會 import)
 
-export type ChipKind = "boost" | "stat" | "field" | "cd" | "gauge" | "uses" | "hex" | "none" | "other" | "opens" | "break";
-export type Chip = { k: ChipKind; s: string; note: string | null };
 export type EngineMove = {
   moveId: number; name: string; typeId: number; power: number; gauge: number; uses: number | null; trainer: boolean;
   category: "physical" | "special" | "status";
-  /** 引擎的目標代號: 2 = 對手單體 / 3 = 對手全體 / 0 = 自己 (ally = 給隊友) … */
-  target: number; ally: boolean; role: "主力" | "大招" | "trainer" | "status";
-  scoring: boolean | null; charge: boolean; unlock: string | null; chips: Chip[]; desc: string;
+  /** 遊戲的目標代號: 0 = 我方一位 (ally) / 1 = 自己 / 2 = 對手單體 / 3 = 對手全體 / 4 = 我方全體 … */
+  target: string; ally: boolean; charge: boolean; unlock: string | null; desc: string;
   /** 招式欄以外的招 (太晶招式 / 極巨化 / 超級進化之後換上來的招) */
   extra?: boolean;
   /** 極巨化: 倒數歸零時取代拍招, 一場一次 */
@@ -24,7 +21,7 @@ export type SpecialPotentials = { kind: "exclusive" | "tower1" | "tower2" | "gym
 export type PotentialGroup = { key: string; label: string; cookie: string; options: PotentialOpt[] };
 /** 引擎看到的一對拍組: 招式 + 預設練度 / 潛能 / 石盤 (使用者沒改過的就用這份) */
 export type EnginePair = {
-  id: string; name: string; role: number; attacker: boolean; state: PairState; potential: number | null;
+  id: string; name: string; role: number; state: PairState; potential: number | null;
   grid: string[]; gridFrom: string; sync: { name: string; typeId: number | null; desc: string; target?: string; category?: EngineMove["category"] }; moves: EngineMove[];
   /** 引擎還沒模擬的句子 */
   gaps?: { kind: string; name: string; text: string }[];
@@ -52,20 +49,18 @@ export type FlatWhen = { on: "move" | "sync" | "stat"; when?: string; who?: stri
 export type GearSet = Record<GearSlot, GearPiece | null> & { flat?: FlatGear };
 /** (舊) 整隊的裝備字串: none = 沒穿 / type = 每一對自己屬性 ★3 / type:<屬性> —— 只剩讀舊的軸時轉成 GearSet */
 export type TeamGear = "none" | "type" | `type:${number}`;
-export type GearMeta = { slots: Record<GearSlot, { stat: string; max: number; guaranteed: boolean }[]>; skills: { id: number; name: string }[] };
 
 /** 道館戰這一輪: 規則 / 券 / 三隻 HP */
 export type GymStageInfo = {
   edition: { id: string; nth: number; title: string[]; provisional: boolean }; stage: number; weak: string; leader: string;
   round: number; roundLabel: string; rounds: number; tickets: number; timeLimitSec: number; syncBuffInit: number;
-  rules: string[]; warnings: string[]; foes: { trainer: string; pokemon: string; weak: string; hp: number }[];
+  rules: string[]; foes: { trainer: string; pokemon: string; weak: string; hp: number }[];
   score?: number | null; scoreGuess?: boolean;
 };
 /** 一關的資訊 (引擎 stage(); 推薦清單不會出現在這裡) */
 export type EngineStageInfo = {
-  dcId: string; stage: number; weak: number; nFoes: number; nonWeak: boolean;
+  dcId: string; stage: number; weak: number; nFoes: number;
   potentials: PotentialOpt[];
-  gear?: GearMeta;
   gym?: GymStageInfo;
   /** 每一隻敵人 (引擎的順序: 中 / 右 / 左) 在這一關會用的招 (sim-e72l; 舊版引擎沒有) */
   foeMoves?: FoeMoves[];
@@ -281,7 +276,6 @@ export type EngineStages = {
   dcs: { id: string; title: string; start: string; end: string; stages: EngineStage[] }[];
   gvg?: { id: string; nth: number; title: string; start: string; end: string; provisional: boolean; stages: (EngineStage & { leader: string; rounds: number; dataRounds?: number })[] }[];
 };
-export type EngineEventIndex = { events: { dcId: string; title: string; start: string; end: string }[] };
 
 /** 公開影片的軸 (軸庫; 只收有影片連結的) —— hits = 影片上每一發的數字對引擎區間 */
 export type AxisHit = { row: number; seen: number; lo: number; hi: number; ok: boolean };

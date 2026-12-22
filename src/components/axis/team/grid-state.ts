@@ -24,7 +24,7 @@ export type GridCell = {
   name: string;
   /** 被動格才有 */
   desc?: string;
-  moveId?: string;
+  moveId?: number;
   /** 這個寶數下引擎自動點亮 */
   free?: boolean;
   /** 這個寶數下可以手動點 */
@@ -43,7 +43,7 @@ export const GRID_KIND: Record<GridKind, { fill: string; label: string }> = {
   other: { fill: "#B8C0CC", label: "其他" },
 };
 /** 引擎 grid() 的回傳 (sim-fwyc): energy = 這個寶數 / 段數的能量上限; academy = 學院拍組 (整盤 0 能量, 改花寶珠, 上限是推測 → 不擋) */
-export type GridBoard = { id: string; bonusLevel: number; syncGrid: number; energy: number; caps: number[]; academy: boolean; cells: GridCell[] };
+export type GridBoard = { id: string; bonusLevel: number; syncGrid: number | null; energy: number; caps: number[]; academy: boolean; cells: GridCell[] };
 
 const NB = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, -1], [-1, 1]] as const;
 const key = (x: number, y: number) => `${x},${y}`;
