@@ -197,7 +197,7 @@ describe("別人的軸右上角那一顆 (12/15 使用者:「複製一份的按�
   it("叫「存到我的軸」; 只有最右邊是分享圖示時才往外推 (有框的鈕推出去會被切掉右邊框)", () => {
     expect(editor).toMatch(/存到我的軸\n\s*<\/Button>/);
     expect(editor).not.toMatch(/>\s*複製一份\s*</);
-    expect(editor).toMatch(/cn\("flex items-center gap-0\.5", editable && "-mr-1\.5"\)/);
+    expect(editor).toMatch(/cn\("flex items-center gap-0\.5", row\.mine && "-mr-1\.5"\)/);
     expect(hero).toMatch(/\{action && <div className="shrink-0">\{action\}<\/div>\}/);
   });
 });

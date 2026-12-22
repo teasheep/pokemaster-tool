@@ -13,7 +13,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, CopyPlus, Redo2, Undo2, Users } from "lucide-react";
+import { ChevronLeft, ChevronRight, CopyPlus, History, Redo2, Undo2, Users } from "lucide-react";
 import { toast } from "sonner";
 
 import { AxisDialog } from "@/components/axis/dialog";
@@ -29,6 +29,7 @@ import { defaultOrders, followsVideoEnemy, modeOf, type AxisDoc, type AxisPair }
 import type { Cmd, EnginePair, EngineResult, EngineStageInfo } from "@/lib/axis/engine-types";
 import { createAxis, deleteAxis, saveAxisStats, setAxisShares, updateAxis, VISIBILITY_LABELS, type AxisRow } from "@/lib/axis/rows";
 import { damageSplit } from "@/lib/axis/damage-split";
+import { listVersions, snapshotAxis, type AxisVersion } from "@/lib/axis/history";
 import { insertCmd, removePair, replacePair } from "@/lib/axis/spans";
 import { alignResult, alignScript, optimisticAvail, pendingBefore } from "@/lib/axis/stale";
 import { aimAt, liveAim, withAim } from "@/lib/axis/target";
@@ -46,7 +47,9 @@ import { BattlePad, pairFullName, SaveMark, type PadState } from "./battle-pad";
 import { AllyHp, AllyStatus, FieldPills, FoeRow, liveStateAt } from "./live-state";
 import { AxisCardButton } from "./axis-card-button";
 import { AxisInfoButton, type AxisBuildInfo, type AxisInfoData } from "./axis-info";
+import { EditGateDialog, EditToggle, RecalcButton, type ScoreDrift } from "./edit-gate";
 import { playFx } from "./fx-play";
+import { HistoryDialog } from "./history-dialog";
 import { CarrySummary, OpeningDialog } from "./opening-dialog";
 import { PairHead, TeamPanel, TeamTools } from "./team-panel";
 import { ShareDialog, VISIBILITY_ICON, type AxisMeta } from "./share-dialog";
@@ -73,7 +76,11 @@ export function AxisEditor({
 }) {
   const router = useRouter();
   const sb = useMemo(() => createClient(), []);
-  const editable = row.mine;
+  // 編輯鎖 (edit-gate.tsx): 自己的軸打開先鎖著, 確認一次之後隨便改; 還沒有出招的 (剛新增) 直接可以改
+  const [editing, setEditing] = useState(row.mine && row.doc.script.length === 0);
+  const editable = row.mine && editing;
+  const [gateOpen, setGateOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [doc, setDoc] = useState<AxisDoc>(row.doc);
   const [sel, setSel] = useState<number | null>(null);
   /** 出招鍵現在展開哪一對 (手機只攤開這一對) */
@@ -90,10 +97,13 @@ export function AxisEditor({
   const docRef = useRef(row.doc);
   const hist = useRef<{ past: AxisDoc[]; future: AxisDoc[]; batching: boolean }>({ past: [], future: [], batching: false });
   const touched = useRef(false);
+  /** 隊伍 / 出招真的改過 (只改名稱 / 分享時不送 doc 與分數 —— 不然改個標題就把分數換成新引擎的) */
+  const docTouched = useRef(false);
   const [steps, setSteps] = useState({ undo: 0, redo: 0 });
   const apply = useCallback((n: AxisDoc) => {
     docRef.current = n;
     touched.current = true;
+    docTouched.current = true;
     setDoc(n);
     setSteps({ undo: hist.current.past.length, redo: hist.current.future.length });
   }, []);
@@ -128,7 +138,7 @@ export function AxisEditor({
     [apply],
   );
   useEffect(() => {
-    if (!row.mine) return;
+    if (!editable) return;
     const onKey = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
       if ((e.target as HTMLElement | null)?.closest("input, textarea, select, [contenteditable=true]")) return;
@@ -140,7 +150,7 @@ export function AxisEditor({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [row.mine, travel]);
+  }, [editable, travel]);
   const [meta, setMeta] = useState<Meta>({ title: row.title, visibility: row.visibility, shares: row.shares, note: row.note, videoUrl: row.videoUrl });
   const [calc, setCalc] = useState<Computed>(initial);
   /** 這份結果是哪一份軸算出來的 (引擎還在算時, 舊結果照「哪一招還是同一招」對到現在的軸上: lib/axis/stale.ts) */
@@ -158,7 +168,7 @@ export function AxisEditor({
   // ── 重算 ──
   const seq = useRef(0);
   useEffect(() => {
-    if (!touched.current || !loggedIn) return;
+    if (!docTouched.current || !loggedIn) return;
     const my = ++seq.current;
     setComputing(true);
     // 合併 80ms (原本 300ms: 點一招到看到結果的 1.2 秒裡有 0.3 秒是白等) —— 連點時新的一次出去, 舊的那一趟直接取消
@@ -206,12 +216,12 @@ export function AxisEditor({
   // 傷害明細 (0094, 排軸清單展開那一列 + 物理 / 特殊篩選): 跟分數一起存; 用字串當依賴, 不然每算一次就多存一次
   const statsJson = useMemo(() => JSON.stringify(damageSplit(calc.result, calc.pairs.length || doc.team.length)), [calc.result, calc.pairs.length, doc.team.length]);
   useEffect(() => {
-    if (!editable || !touched.current) return;
+    if (!row.mine || !touched.current) return;
     const run = async () => {
       pending.current = null;
       setSave("saving");
       try {
-        await updateAxis(sb, row.id, { doc, title: meta.title, visibility: meta.visibility, note: meta.note, videoUrl: meta.videoUrl, score, engine: fp, stats: JSON.parse(statsJson) });
+        await updateAxis(sb, row.id, { title: meta.title, visibility: meta.visibility, note: meta.note, videoUrl: meta.videoUrl, ...(docTouched.current ? { doc, score, engine: fp, stats: JSON.parse(statsJson) } : {}) });
         // 分享到哪幾館另外一張表 (0092), 有改才送
         const k = JSON.stringify(meta.shares);
         if (k !== savedShares.current) {
@@ -228,15 +238,25 @@ export function AxisEditor({
     setSave("saving");
     const t = setTimeout(run, 700);
     return () => clearTimeout(t);
-  }, [doc, meta, score, fp, statsJson, editable, sb, row.id]);
-  // 沒動過也補一次明細: 這份軸還沒有 (0094 之前存的) 或引擎改版過 —— 只寫 stats / score / engine, updated_at 不動 (rows.ts saveAxisStats)
+  }, [doc, meta, score, fp, statsJson, row.mine, sb, row.id]);
+  // 引擎更新過, 重算出來跟存的分數不一樣: 存的不自動換掉 (12/22 使用者: 確認過的軸分數不要自己變), 標題列一顆「重算」按了才換
+  const [accepted, setAccepted] = useState<number | null>(row.score);
+  const [firstScore] = useState(() => (initial.result?.score == null ? null : Math.round(initial.result.score)));
+  const drift: ScoreDrift | null = row.mine && !editing && doc === row.doc && accepted != null && firstScore != null && accepted !== firstScore ? { from: accepted, to: firstScore } : null;
+  // 沒動過也補一次明細: 這份軸還沒有 (0094 之前存的) —— 只寫 stats / score / engine, updated_at 不動 (rows.ts saveAxisStats); 分數不一樣的等使用者按重算
   const statsSaved = useRef(false);
   useEffect(() => {
-    if (!editable || touched.current || statsSaved.current || !calc.result || statsJson === "null") return;
+    if (!row.mine || touched.current || statsSaved.current || !calc.result || statsJson === "null") return;
     if (row.stats && row.engine === fp && row.score === score) return;
+    if (row.score != null && score != null && row.score !== Math.round(score)) return;
     statsSaved.current = true;
     void saveAxisStats(sb, row.id, { stats: JSON.parse(statsJson), score, engine: fp });
-  }, [editable, calc.result, statsJson, score, fp, row.stats, row.engine, row.score, sb, row.id]);
+  }, [row.mine, calc.result, statsJson, score, fp, row.stats, row.engine, row.score, sb, row.id]);
+  const recalc = async () => {
+    await snapshotAxis(sb, row.id);
+    if (await saveAxisStats(sb, row.id, { stats: JSON.parse(statsJson), score, engine: fp })) setAccepted(firstScore);
+    else toast.error("存檔失敗");
+  };
   useEffect(() => {
     const flush = () => void pending.current?.();
     const onHide = () => document.visibilityState === "hidden" && flush();
@@ -293,6 +313,23 @@ export function AxisEditor({
     }
   };
 
+
+  // 開始編輯: 現在這一版先留進歷史紀錄 (留不成也照樣可以改, 但要講)
+  const startEdit = async () => {
+    setGateOpen(false);
+    setEditing(true);
+    if (!(await snapshotAxis(sb, row.id))) toast.error("這一版沒有留進歷史紀錄");
+  };
+  const loadVersions = useCallback(() => listVersions(sb, row.id), [sb, row.id]);
+  const restore = async (v: AxisVersion) => {
+    await pending.current?.(); // 還沒存的先存, 才留得到最後那幾下
+    if (!(await snapshotAxis(sb, row.id))) return void toast.error("現在這一版留不進歷史紀錄, 沒有還原");
+    setHistoryOpen(false);
+    setSel(null);
+    setEditing(true);
+    edit(() => v.doc);
+    toast.success("已還原");
+  };
 
   const customTitle = meta.title.trim() && meta.title.trim() !== stageLabel ? meta.title.trim() : "";
 
@@ -525,7 +562,7 @@ export function AxisEditor({
           // 右上角: 匯出圖卡 (mango) + 分享 / 存到我的軸
           //   最右邊是分享 (只有圖示) 才往外推 6px 對齊邊緣; 「存到我的軸」有框, 推出去會被外面那一塊 overflow 切掉右邊框 (12/15 使用者:「複製一份的按鈕會被右邊裁切到」)
           action={
-            <span className={cn("flex items-center gap-0.5", editable && "-mr-1.5")}>
+            <span className={cn("flex items-center gap-0.5", row.mine && "-mr-1.5")}>
             {/* 整隊裝備 (桌機): 原本在出招鍵上面那一條, 那一條只剩它 = 對手與三對中間一大塊空白 (12/14 使用者截圖打 X) → 搬上來 */}
             {doc.team.length > 0 && (
               <span className="mr-1.5 flex items-center border-r border-(--ax-line) pr-1.5 max-lg:hidden">
@@ -544,6 +581,23 @@ export function AxisEditor({
                 <SaveMark save={save} />
               </span>
             )}
+            {drift && <RecalcButton drift={drift} onApply={() => void recalc()} />}
+            {row.mine && (
+              <EditToggle
+                editing={editing}
+                onEdit={() => setGateOpen(true)}
+                onDone={() => {
+                  void pending.current?.();
+                  setSel(null);
+                  setEditing(false);
+                }}
+              />
+            )}
+            {row.mine && (
+              <button type="button" className={cn(iconBtn, "max-lg:hidden")} title="歷史紀錄" aria-label="歷史紀錄" onClick={() => setHistoryOpen(true)}>
+                <History className="size-4" />
+              </button>
+            )}
             <AxisCardButton
               doc={doc}
               pairs={pairsOk ? calc.pairs : []}
@@ -558,7 +612,7 @@ export function AxisEditor({
               author={row.author}
               catalogById={catalogById}
             />
-            {editable ? (
+            {row.mine ? (
               <button
                 type="button"
                 data-axis="share"
@@ -686,6 +740,11 @@ export function AxisEditor({
             )}
             tools={
               <>
+              {row.mine && (
+                <button type="button" className={cn(iconBtn, "lg:hidden")} title="歷史紀錄" aria-label="歷史紀錄" onClick={() => setHistoryOpen(true)}>
+                  <History className="size-4" />
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setToolsOpen(true)}
@@ -771,7 +830,21 @@ export function AxisEditor({
           })
         }
       />
-      {editable && (
+      {row.mine && (
+        <EditGateDialog
+          open={gateOpen}
+          onOpenChange={setGateOpen}
+          doc={doc}
+          drift={drift}
+          onConfirm={() => void startEdit()}
+          onCopy={() => {
+            setGateOpen(false);
+            void fork();
+          }}
+        />
+      )}
+      {row.mine && <HistoryDialog open={historyOpen} onOpenChange={setHistoryOpen} doc={doc} score={doc === row.doc ? accepted : score} load={loadVersions} onRestore={(v) => void restore(v)} />}
+      {row.mine && (
         <ShareDialog
           open={shareOpen}
           onOpenChange={setShareOpen}

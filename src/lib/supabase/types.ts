@@ -843,6 +843,13 @@ export type Database = {
         Update: { axis_id?: string; gym_id?: string; advisors?: boolean; created_at?: string };
         Relationships: [];
       };
+      // 0095 排軸的歷史紀錄: 只有作者讀得到; 寫入只走 snapshot_axis 與 axes 的 trigger
+      axis_versions: {
+        Row: { id: string; axis_id: string; doc: Json; score: number | null; engine: string | null; created_at: string };
+        Insert: { id?: string; axis_id: string; doc: Json; score?: number | null; engine?: string | null; created_at?: string };
+        Update: { score?: number | null };
+        Relationships: [];
+      };
       // 0087 試排: 一份一列, 整份內容 (PlanDoc) 存在 plan; 只有建立的人讀寫得到
       battle_plan_drafts: {
         Row: {
@@ -961,6 +968,10 @@ export type Database = {
         }[];
       };
       /** 0091 有連結就能看的軸 (免登入; 不含 user_id) —— visibility 不是 link 回 null */
+      snapshot_axis: {
+        Args: { p_id: string };
+        Returns: boolean;
+      };
       get_link_axis: {
         Args: { p_id: string };
         Returns: Json | null;
