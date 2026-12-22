@@ -199,7 +199,7 @@ function Stepper({ stat, label, value, onChange }: { stat: CarryStat; label: str
   );
 }
 
-/** 排軸頁最上面那一行: 聲援 + 每一隻 (位置 · HP · 一排狀態圖); 倒下的 = 位置劃掉 + 「倒」—— 全名在 title */
+/** 排軸頁最上面那一行: 聲援 + 每一隻 (位置 · HP · 一排狀態圖); 倒下的 = 位置劃掉 + 紅色的 ✕ —— 全名在 title */
 export function CarrySummary({ carry, cheer, foes, className }: { carry: GymCarry[] | null | undefined; cheer: boolean; foes: OpeningFoe[]; className?: string }) {
   const list = foes.map((x, i) => ({ x, i, c: cleanFoeCarry(carry?.[i]) })).filter(({ c }) => Object.keys(c).length > 0);
   return (

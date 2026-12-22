@@ -124,6 +124,7 @@ describe("機率開關一律是圖", () => {
       屬性抵抗降低: "effect_rebuff_down",
       攻擊時HP回復: "effect_heal", // 看「時」後面那一段, 不是攻擊提升
       拍招倒數縮短1: "effect_sync_countdown",
+      倒下: "effect_ko", // 這一下打倒了 / 沒打倒 (影片軸 chances["ko|…"])
       反衝傷害無效: "effect_other",
       追加效果: "effect_other",
     };

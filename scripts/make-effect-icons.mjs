@@ -56,6 +56,11 @@ const ICONS = {
     <path d="M32 36V24.5M32 36l8 5" stroke="#1f3550" stroke-width="4.5" stroke-linecap="round"/>
     <circle cx="32" cy="36" r="2.6" fill="#1f3550"/>
     <path d="M17 25a18 18 0 0 1 8-7" stroke="#ffffff" stroke-opacity=".55" stroke-width="3" stroke-linecap="round" fill="none"/>`),
+  // 倒下 (這一下打倒了對手 / 開場就倒下的那一隻): 遊戲裡被打倒那一刻頭上的大紅 ✕
+  effect_ko: svg(`
+    <path d="M14 14L50 50M50 14L14 50" stroke="#8c1d14" stroke-width="20" stroke-linecap="round"/>
+    <path d="M14 14L50 50M50 14L14 50" stroke="#ea4634" stroke-width="12" stroke-linecap="round"/>
+    <path d="M13 14.5L23 24.5M51 14.5L44.5 21" stroke="#ffffff" stroke-opacity=".6" stroke-width="3" stroke-linecap="round"/>`),
   // 其他追加效果 (認不出是哪一種): 灰藍圓章 + 白色四角星 —— 只在分類不到的時候出現, 名字一律在 title
   effect_other: svg(`
     <circle cx="32" cy="32" r="27" fill="#8fa3bd" stroke="#4a5d78" stroke-width="4"/>

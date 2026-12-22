@@ -32,6 +32,8 @@ export const ICON_OF: Record<string, string> = {
   要害: "stat_crit",
   // 「無傷時招式威力提升N%」= 自己 HP 全滿 (遊戲沒有圖, make-effect-icons.mjs 補的滿滿的愛心)
   無傷: "effect_hp_full",
+  // 這一下打倒了對手 (影片軸的 chances["ko|…"], 2026-12-22 mango) / 開場就倒下的那一隻: 遊戲裡被打倒那一刻頭上的大紅 ✕ (make-effect-icons.mjs 補的)
+  倒下: "effect_ko",
   // 特殊狀態
   下次效果絕佳威力提升: "special_super_effective_up_next",
   下次必中要害: "special_sure_crit_next", 下次必定擊中要害: "special_sure_crit_next", 下次必中: "special_sure_hit_next",
@@ -52,7 +54,7 @@ const REGION: Record<string, string> = {
 };
 const CIRCLE_KIND: Record<string, string> = { 物理: "physical", 特殊: "special", 防禦: "defensive" };
 /** 還沒有遊戲圖的: 方塊上的一個字; 沒列到的取第一個字 */
-export const SHORT_OF: Record<string, string> = { 薄霧場地: "霧", 下雪: "雪", 傷害場地: "傷", 倒下: "倒" };
+export const SHORT_OF: Record<string, string> = { 薄霧場地: "霧", 下雪: "雪", 傷害場地: "傷" };
 /** 1 層也寫數字的 (「>」那一類); 數字跟其他狀態一樣在右下角 (12/13 使用者:「狀態有些數字在右下有些在右上 統一一下」) */
 export const LAYER_NUM = new Set(["boost_physical", "boost_special", "boost_sync"]);
 
