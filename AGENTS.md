@@ -437,7 +437,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
      補資料: `node scripts/dev/axis-stats-backfill.node.mjs <qa.json> [--apply]` (只補本人 + QA 帳號)。`tests/axis-damage-split.test.ts`; 乾跑 `scripts/dev/dryrun-0094.node.mjs`。
   5. **公開的只有 `/axes/<id>`** (proxy.ts 的 `PUBLIC_CHILDREN`), `/axes` 首頁要登入 —— 公開的話訪客會先串流骨架再被導走。
      middleware 排除 `catalog/` (整本圖鑑的靜態資產; 線上本來就不經過 middleware, 本機不排除的話訪客畫不出卡片)。
-  6. 別人的軸只能看 + 「存到我的軸」(= 複製一份, `forked_from`; 12/15 使用者:「複製一份 這四個字也不太直觀」); 影片軸複製帶著 `video_url`。本機引擎重開過 (8796) 要重開 next dev。
+  6. 別人的軸只能看 + 「存到我的軸」(= 複製一份, `forked_from`; 12/15 使用者:「複製一份 這四個字也不太直觀」); 影片軸複製帶著 `video_url`。本機引擎重開過 (8400) 要重開 next dev。
   7. **能不能按一律照引擎** (`avail`, sim-ntd7): 每一列的 `avail` = 輪到它那一刻、`result.end.avail` = 接在最後、`result.start` = 還沒出招
      (所以空的軸也要叫一次 run)。不能按的鍵**點了要說為什麼** (toast 引擎的 why), 不要自己猜規則; 計量槽不夠**不擋** (遊戲裡就是等槽滿再按)。
   8. **敵方的行動可以改, 但只給那一刻真的可能的** (`enemyRows[].avail`, sim-e72l): 那一關牠會的招 / 麻痺沒動 / 畏縮沒動 / 照 AI。
