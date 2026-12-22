@@ -48,6 +48,43 @@ describe("複製影片軸時留著影片的秒數與分數", () => {
   });
 });
 
+describe("軸庫那一條帶著整份軸 (doc) = 照用整份 (2026-12-23)", () => {
+  const gearSet = { flat: { stat: 85, move: 3, sync: 0, when: [{ on: "move", when: "灼傷", pct: 34 }] } };
+  const whole = {
+    ...emptyDoc("lab-8100-26", 0),
+    team: ["1", "2", "3"].map((id) => ({ id, state: { level: 199, bonusLevel: 5, currentRarity: 6, exRoleEnabled: false }, potential: 7, grid: ["11", "12"] })),
+    script: [{ actor: 0, moveId: 249, vt: 14.4, vd: { C: 123 } }, { actor: 1, moveId: 7056, vt: 20.1 }],
+    enemy: [{ foe: 0, t: 18, after: 1, moveId: 5, pinned: true }],
+    foeChances: { "0:0": { "crit|x": true } },
+    gearSet,
+  };
+  it("直接填數值的裝備 / 對手移過的順序 / 機率開關都在 (走舊的那幾欄會靜靜變回預設裝備)", () => {
+    const doc = docFromVideo({ ...video, doc: whole } as unknown as VideoAxis)!;
+    expect(doc.gearSet?.flat).toEqual(gearSet.flat);
+    expect(doc.team[0]).toMatchObject({ state: { level: 199 }, potential: 7, grid: ["11", "12"] });
+    expect(doc.enemy).toEqual(whole.enemy);
+    expect(enemyForRun(doc)!.map((e) => e.after)).toEqual([1]);
+    expect(doc.foeChances).toEqual(whole.foeChances);
+    expect(doc.script[0]).toMatchObject({ vt: 14.4, vd: { C: 123 } });
+    expect(doc.videoScore).toBe(87_818_318); // 整份裡沒寫 = 拿那一條的影片分數
+    expect(docFromVideo({ ...video, doc: { ...whole, videoScore: 5 } } as unknown as VideoAxis)!.videoScore).toBe(5);
+  });
+  it("整份的招式沒有影片秒數 = 照 script 的 t 補 (不然時鐘底下的影片時間會消失)", () => {
+    const script = [{ actor: 0, moveId: 249 }, { actor: 1, moveId: 7056 }, { actor: 0, sync: true, wait: true }];
+    expect(docFromVideo({ ...video, doc: { ...whole, script } } as unknown as VideoAxis)!.script.map((c) => c.vt)).toEqual([14.4, 20.1, 40.4]);
+  });
+  it("整份讀不懂 = 打不開, 不退回舊的那幾欄 (那樣裝備會靜靜變回預設); 沒有關卡的也打不開", () => {
+    expect(docFromVideo({ ...video, doc: { dcId: 1 } } as unknown as VideoAxis)).toBeNull();
+    expect(docFromVideo({ ...video, site: null, doc: whole } as unknown as VideoAxis)).toBeNull();
+  });
+  it("沒有整份的舊條目照舊: 每一對自己的裝備轉成整隊那一套", () => {
+    const gear = { kind: "type", type: 11, rarity: 3, level: 15 };
+    const old = docFromVideo({ ...video, team: video.team.map((p) => ({ ...p, gear })) } as unknown as VideoAxis)!;
+    expect(old.gearSet).toEqual({ Bracelet: { kind: "type", type: 11 }, Bandana: { kind: "type", type: 11 }, Pin: { kind: "type", type: 11 } });
+    expect(docFromVideo(video)!.gearSet).toBeUndefined();
+  });
+});
+
 describe("12/12 以前複製的影片軸: 照同一對的同一招對齊補回秒數", () => {
   const base = { ...emptyDoc("lab-8100-26", 0) };
   it("中間插了一招 / 刪了一招, 其他招照樣對得上", () => {

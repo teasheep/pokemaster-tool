@@ -214,6 +214,12 @@ export const noShow = (r: { t: number | null; skip: string | null } | null | und
 /** 影片軸 → 一份自己的軸 (複製; 敵方出招照影片; 每一招影片上的秒數留在 vt、影片分數留在 videoScore) */
 export function docFromVideo(v: VideoAxis): AxisDoc | null {
   if (!v.site) return null;
+  // 軸庫那一條自己帶著整份軸 = 只認整份: 直接填數值的裝備 / 對手移過的順序 / 機率開關 / 練度來源, 下面那幾欄裝不下 (裝備會靜靜變回預設; 2026-12-23)
+  //   整份讀不懂 = 打不開 (複製失敗 / 404), 不退回下面那幾欄; 招式沒有影片秒數的照 script 的 t 補
+  if (v.doc) {
+    const doc = normalizeDoc({ ...v.doc, ...(v.doc.videoScore == null && v.score ? { videoScore: v.score } : {}) });
+    return doc && withVideoTimes(doc, v);
+  }
   return normalizeDoc({
     v: 1, dcId: v.site.dcId, stage: v.site.stage,
     team: v.team.map((p) => ({ id: p.id, state: p.state, potential: p.potential, grid: p.grid, gear: p.gear })),

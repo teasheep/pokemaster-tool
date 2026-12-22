@@ -287,4 +287,6 @@ export type VideoAxis = {
   /** 迎擊順位 (照 team 順序; 沒有 = 遊戲預設) */
   orders?: number[];
   gym?: { carry: GymCarry[] | null; cheer: boolean; enemy?: EnemyCmd[] };
+  /** 整份軸 (排軸頁存的那個格式) —— 有就照這一份 (docFromVideo), 上面那幾欄給清單畫卡片用 */
+  doc?: Record<string, unknown>;
 };
