@@ -31,7 +31,7 @@ const catalogIds = new Set(
 describe("潛能資料 (src/data/pair-potentials.json)", () => {
   it("每一個有特殊潛能的拍組都對得到圖鑑 (對不到 = 那張卡的側板永遠沒有特殊潛能)", () => {
     const missing = Object.keys(data.pairs).filter((id) => !catalogIds.has(id));
-    expect(missing, "主角拍組 18xxx 要對回 player-*, 見 scripts/fetch-potentials.mjs").toEqual([]);
+    expect(missing, "主角拍組 18xxx 要對回 player-*, 見 scripts/build-potentials.mjs").toEqual([]);
     expect(Object.keys(data.pairs).length).toBeGreaterThan(400);
   });
 
@@ -66,7 +66,7 @@ describe("潛能資料 (src/data/pair-potentials.json)", () => {
     expect(all.length).toBeGreaterThan(200);
     for (const k of [...data.general.map((g) => g.key), "exclusive", "tower1", "tower2", "gym"] as const) {
       const icon = cookieIcon(k);
-      expect(fs.existsSync(path.join(process.cwd(), "public", icon)), `${icon} 不存在 (跑 npm run data:potentials)`).toBe(true);
+      expect(fs.existsSync(path.join(process.cwd(), "public", icon)), `${icon} 不存在 (跑 npm run data:build)`).toBe(true);
     }
   });
 

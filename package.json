@@ -21,9 +21,9 @@
     "data:debut": "node scripts/apply-debut-dates.mjs",
     "data:facets": "node scripts/patch-upstream-facets.mjs",
     "data:names": "node scripts/normalize-pair-names.mjs",
-    "data:gvg": "node scripts/fetch-gvg-templates.mjs",
-    "data:game": "node scripts/fetch-game-data.mjs",
-    "data:potentials": "node scripts/fetch-potentials.mjs",
+    "data:refresh": "node scripts/refresh-game-data.mjs",
+    "data:fetch": "node scripts/fetch-game-source.mjs",
+    "data:build": "node scripts/refresh-game-data.mjs --no-fetch",
     "deploy:cf": "node scripts/deploy-cloudflare.mjs",
     "preview:cf": "node scripts/deploy-cloudflare.mjs --preview",
     "art:preview": "node scripts/preview-trainer-art.mjs",
@@ -38,8 +38,7 @@
     "qa:plan": "node scripts/battle-plan-test.node.mjs",
     "qa:axes": "node scripts/axes-permission-test.node.mjs",
     "logo:font": "node scripts/fetch-logo-font.node.mjs",
-    "logo:build": "node scripts/build-logo.node.mjs",
-    "data:gear": "node scripts/fetch-skill-gear.mjs"
+    "logo:build": "node scripts/build-logo.node.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.4.1",

@@ -7,7 +7,9 @@ import { pathToFileURL } from "node:url";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { gridBoard } from "@/lib/game/grid";
+import { loadGamePairs } from "@/lib/game/data";
 import { gamePair } from "@/lib/game/pairs";
+import { pairStats } from "@/lib/game/stats";
 import { gameStageInfo, gameStages } from "@/lib/game/stages";
 import { generalPotentials, loadPotentials } from "@/lib/pairs/potentials";
 
@@ -41,6 +43,8 @@ describe.skipIf(!here)("公開的遊戲資料 = 引擎看到的", () => {
     ids = api.pairIds().map(String);
   }, 60_000);
 
+  // 名稱不比: 引擎用上游的短名 (「赤紅」), 站上用全名 (「美極套裝赤紅」); 命中率引擎沒有給出來
+  const mine = (e: Any) => ({ ...e, name: undefined, moves: (e.moves as Any[]).map((m) => ({ ...m, acc: undefined })) });
   // 引擎把這兩招 (解除我方的異常狀態) 當成不用選人; 遊戲裡要選一位隊友 (目標代號 0)
   const CURE = new Set([18501, 19090]);
   it("每一對的招式 / 拍招 / 練度 / 潛能", async () => {
@@ -49,10 +53,25 @@ describe.skipIf(!here)("公開的遊戲資料 = 引擎看到的", () => {
       const [theirs] = lab.labTeam("8110", 0, [{ id }]);
       const ours = await gamePair({ id }, theirs.grid as string[], (theirs.moves as Any[]).map((m) => Number(m.moveId)));
       const clean = (e: Any) => sorted({ ...pick(e, ours), moves: (e.moves as Any[]).map((m, k) => ({ ...pick(m, ours.moves[k] ?? m), ...(CURE.has(Number(m.moveId)) ? { ally: true } : {}) })), sync: pick(e.sync as Any, ours.sync) });
-      out.push([id, sorted(ours), clean(theirs)]);
+      out.push([id, sorted(mine(ours as unknown as Any)), sorted(mine(clean(theirs) as Any))]);
     }
     expect(diffs(out)).toEqual([]);
   }, 120_000);
+
+  it("每一對的能力值 (各等級 / 寶數 / 星數 / EX 體系)", async () => {
+    const V = (await load("src/engine/vendor/pomatools-core.js")) as { getFinalStatValue(raw: unknown, st: unknown, k: string, i: number, o: object): number };
+    const pairs = await loadGamePairs(), out: [string, unknown, unknown][] = [];
+    const KEYS = ["hp", "atk", "def", "spa", "spd", "spe"];
+    for (const id of ids) {
+      const raw = JSON.parse(fs.readFileSync(path.join(ROOT, `data/raw/pomatools/pairs/${id}.json`), "utf8")), p = pairs[id];
+      for (const [level, bonusLevel, up, ex] of [[1, 1, 0, 0], [37, 3, 0, 0], [140, 5, 1, 0], [150, 7, 0, 1], [200, 8, 1, 1], [200, 9, 9, 1], [200, 10, 9, 0]]) {
+        if (bonusLevel > 5 && !p.awakening) continue;
+        const st = { level, bonusLevel, currentRarity: Math.min(p.sixEx ? 6 : 5, p.rarity + up), exRoleEnabled: !!ex };
+        out.push([`${id} ${JSON.stringify(st)}`, pairStats(p, st), KEYS.map((k) => V.getFinalStatValue(raw, { ...st, potential: 0, gridData: [] }, k, 0, {}))]);
+      }
+    }
+    expect(diffs(out)).toEqual([]);
+  });
 
   it("每一對的石盤 (寶1–5)", async () => {
     const out: [string, unknown, unknown][] = [];
@@ -85,7 +104,7 @@ describe.skipIf(!here)("公開的遊戲資料 = 引擎看到的", () => {
 
   it("一般潛能", async () => {
     const { generalPotentials: theirs } = (await load("lab/contrib.mjs")) as { generalPotentials(): unknown };
-    // 圖示不比: 引擎把 酥脆 / 香脆 兩種餅乾的顏色寫反了, 站上這一份跟上游核對過 (scripts/fetch-potentials.mjs)
+    // 圖示不比: 引擎把 酥脆 / 香脆 兩種餅乾的顏色寫反了, 站上這一份跟上游核對過 (scripts/build-potentials.mjs)
     const bare = (g: unknown) => (g as Any[]).map(({ cookie: _c, ...x }) => (void _c, sorted(x)));
     expect(bare(generalPotentials(await loadPotentials()))).toEqual(bare(theirs()));
   });

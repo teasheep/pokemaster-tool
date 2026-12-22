@@ -10,7 +10,7 @@
 // 資料來源: 前三回是這個道館實際打過的三場 (2026-02 / 2026-04 / 2026-08) 的 battle_stages;
 // 第四回 (2026-10) 起取自 pomatools 的道館戰資料 —— 前三回拿來對過, 24 關全部吻合。
 // **之後遊戲開新的一回就在這裡加一筆** —— 順序 = 陣列順序 = 第 1..8 關,
-// 再到 scripts/fetch-gvg-templates.mjs 的 EDITIONS 加上 pomatools 的 id, 跑 `npm run data:gvg`。
+// 再到 scripts/build-gvg-rules.mjs 的 EDITIONS 加上 pomatools 的 id, 跑 `npm run data:build`。
 //
 // 每關每輪的規則 (2026-09-28 使用者:「詞條限制那些的也要」) 在 src/data/gvg-stage-rules.json,
 // 由上面那支腳本產生, 文字是 pomatools 語系檔裡的**官方繁中** —— 不要手改 JSON, 改腳本重跑。
@@ -37,7 +37,7 @@ export type BattleTemplate = {
   types: SyncPairType[];
   /**
    * 官方已公告屬性、但 pomatools 還沒有這一回的資料 (館主 / 每輪規則 / HP) —— 先只套屬性。
-   * 資料出來之後: fetch-gvg-templates.mjs 的 EDITIONS 加 id、跑 `npm run data:gvg`、**拿掉這個旗標**
+   * 資料出來之後: fetch-gvg-templates.mjs 的 EDITIONS 加 id、跑 `npm run data:build`、**拿掉這個旗標**
    * (測試只放過最新的那一回掛著它, 掛太久會變紅提醒)。
    */
   rulesPending?: true;

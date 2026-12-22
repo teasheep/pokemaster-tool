@@ -1,4 +1,4 @@
-// 排軸工具的 MCP (/api/mcp, 2026-12-14 從 sim 搬進來): 五支唯讀工具 + 「在排軸工具打開」的連結
+// 排軸工具的 MCP (/api/mcp, 2026-12-14 從 sim 搬進來): 七支唯讀工具 + 「在排軸工具打開」的連結
 //   釘住: 不給推薦 (使用者:「我們算好的隊伍、排行、推薦出招都不准出現」) / 金鑰自己擋 / 連結整份軸來回一樣 / 跟排軸頁同一條 runDoc
 import fs from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -7,6 +7,8 @@ import { normalizeDoc, type AxisDoc } from "@/lib/axis/doc";
 import type { EnginePair, EngineResult, EngineStages } from "@/lib/axis/engine-types";
 import { decodeImport, encodeImport, IMPORT_MAX } from "@/lib/axis/import-link";
 import { callTool, handleRpc, MCP_TOOLS, type McpDeps } from "@/lib/axis/mcp";
+import { gameStageInfo, gameStages } from "@/lib/game/stages";
+import catalogJson from "@/data/pomatools-pairs.json";
 import type { ClientPairRecord } from "@/lib/pairs/types";
 
 const read = (p: string) => fs.readFileSync(p, "utf8");
@@ -25,8 +27,8 @@ const PAIR = (id: string, name: string): EnginePair => ({
   moves: [{ moveId: 55, name: "水槍", typeId: 3, power: 40, gauge: 1, uses: null, trainer: false, category: "special", target: "2", ally: false, charge: false, unlock: null, desc: "" }],
 });
 const CATALOG = [
-  { pairId: "p1", trainerNameZh: "小光", pokemonNameZh: "草苗龜", trainerName: "Dawn", pokemonName: "Turtwig", type: "grass", roleAsset: "ROLE_002", basePotential: 5 },
-  { pairId: "p2", trainerNameZh: "琴音", pokemonNameZh: "水伊布", trainerName: "Lyra", pokemonName: "Vaporeon", type: "water", roleAsset: "ROLE_001S", basePotential: 5, hasSixEx: true },
+  { pairId: "10000000000", trainerNameZh: "小光", pokemonNameZh: "草苗龜", trainerName: "Dawn", pokemonName: "Turtwig", type: "grass", roleAsset: "ROLE_002", basePotential: 5 },
+  { pairId: "10110100000", trainerNameZh: "琴音", pokemonNameZh: "水伊布", trainerName: "Lyra", pokemonName: "Vaporeon", type: "water", roleAsset: "ROLE_001S", basePotential: 5, hasSixEx: true },
 ] as unknown as ClientPairRecord[];
 
 function fakeDeps(seen: { docs: AxisDoc[]; teams: unknown[] } = { docs: [], teams: [] }): McpDeps {
@@ -35,7 +37,7 @@ function fakeDeps(seen: { docs: AxisDoc[]; teams: unknown[] } = { docs: [], team
     stage: async (dcId: string, stage: number) => ({ dcId, stage, weak: 3, nFoes: 3, nonWeak: false, potentials: [{ id: 7, name: "擊中要害2", desc: "" }] }),
     team: async (_dc: string, _s: number, team: { id: string }[]) => {
       seen.teams.push(team);
-      return team.map((t) => PAIR(t.id, t.id === "p1" ? "小光 & 草苗龜" : "琴音 & 水伊布"));
+      return team.map((t) => PAIR(t.id, t.id === "10000000000" ? "小光 & 草苗龜" : "琴音 & 水伊布"));
     },
     potentials: async () => [],
   };
@@ -54,9 +56,9 @@ function fakeDeps(seen: { docs: AxisDoc[]; teams: unknown[] } = { docs: [], team
   };
 }
 
-describe("只有五支唯讀工具, 沒有推薦", () => {
+describe("只有七支唯讀工具, 沒有推薦", () => {
   it("工具清單", () => {
-    expect(MCP_TOOLS.map((t) => t.name)).toEqual(["list_events", "get_stage", "search_pairs", "get_pair_moves", "simulate"]);
+    expect(MCP_TOOLS.map((t) => t.name)).toEqual(["list_events", "get_stage", "search_pairs", "get_pair", "get_pair_moves", "get_gear", "simulate"]);
     for (const t of MCP_TOOLS) expect(t.annotations.readOnlyHint).toBe(true);
   });
   it("sim 的 get_plan / recommended / strong_solo 不搬過來", () => {
@@ -88,13 +90,13 @@ describe("關卡代號跟排軸工具同一套", () => {
   it("道館戰 R1–R3 券固定 3 張; Ex 照給的券", async () => {
     const seen = { docs: [] as AxisDoc[], teams: [] };
     const d = fakeDeps(seen);
-    await callTool("simulate", { event_id: "gvg:5", stage: 2, round: 4, tickets: 2, team: [{ id: "p2" }], script: [{ actor: 0, moveId: 55 }] }, d);
-    await callTool("simulate", { event_id: "gvg:5", stage: 2, round: 2, tickets: 1, team: [{ id: "p2" }], script: [{ actor: 0, moveId: 55 }] }, d);
+    await callTool("simulate", { event_id: "gvg:5", stage: 2, round: 4, tickets: 2, team: [{ id: "10110100000" }], script: [{ actor: 0, moveId: 55 }] }, d);
+    await callTool("simulate", { event_id: "gvg:5", stage: 2, round: 2, tickets: 1, team: [{ id: "10110100000" }], script: [{ actor: 0, moveId: 55 }] }, d);
     expect(seen.docs.map((x) => [x.dcId, x.stage])).toEqual([["gvg-5-2-4-2", 0], ["gvg-5-2-2-3", 0]]);
   });
   it("激鬥 stage 1 起算 → 引擎 0 起算", async () => {
     const seen = { docs: [] as AxisDoc[], teams: [] };
-    await callTool("simulate", { event_id: "8110", stage: 3, team: [{ id: "p2" }], script: [{ actor: 0, moveId: 55 }] }, fakeDeps(seen));
+    await callTool("simulate", { event_id: "8110", stage: 3, team: [{ id: "10110100000" }], script: [{ actor: 0, moveId: 55 }] }, fakeDeps(seen));
     expect(seen.docs[0].stage).toBe(2);
   });
 });
@@ -102,24 +104,24 @@ describe("關卡代號跟排軸工具同一套", () => {
 describe("simulate", () => {
   it("只給部分練度 = 蓋在引擎的預設上; 沒給 = null (照預設)", async () => {
     const seen = { docs: [] as AxisDoc[], teams: [] as unknown[] };
-    await callTool("simulate", { event_id: "cyc-1", team: [{ id: "p2", state: { bonusLevel: 1 } }, { id: "p1" }], script: [{ actor: 0, moveId: 55 }, { actor: 1, sync: true, wait: true }] }, fakeDeps(seen));
+    await callTool("simulate", { event_id: "cyc-1", team: [{ id: "10110100000", state: { bonusLevel: 1 } }, { id: "10000000000" }], script: [{ actor: 0, moveId: 55 }, { actor: 1, sync: true, wait: true }] }, fakeDeps(seen));
     const doc = seen.docs[0];
     expect(doc.team[0].state).toEqual({ level: 200, bonusLevel: 1, currentRarity: 6, exRoleEnabled: true });
     expect(doc.team[1].state).toBeNull();
     expect(doc.script).toEqual([{ actor: 0, moveId: 55 }, { actor: 1, sync: true, wait: true }]);
     // 寶數改了 → 問預設時也帶寶數 (預設石盤照這個練度配)
-    expect(seen.teams[0]).toEqual([{ id: "p2", state: { bonusLevel: 1 } }, { id: "p1" }]);
+    expect(seen.teams[0]).toEqual([{ id: "10110100000", state: { bonusLevel: 1 } }, { id: "10000000000" }]);
   });
   it("不認得的拍組 / 不對的出招 → 錯誤講清楚", async () => {
     await expect(callTool("simulate", { event_id: "cyc-1", team: [{ id: "zz" }], script: [{ actor: 0, moveId: 1 }] }, fakeDeps())).rejects.toThrow(/不認得的拍組/);
-    await expect(callTool("simulate", { event_id: "cyc-1", team: [{ id: "p2" }], script: [{ actor: 1, moveId: 1 }] }, fakeDeps())).rejects.toThrow(/第 1 招不對/);
-    await expect(callTool("simulate", { event_id: "cyc-1", team: [{ id: "p2" }], script: [{ actor: 0 }] }, fakeDeps())).rejects.toThrow(/moveId 或 sync/);
+    await expect(callTool("simulate", { event_id: "cyc-1", team: [{ id: "10110100000" }], script: [{ actor: 1, moveId: 1 }] }, fakeDeps())).rejects.toThrow(/第 1 招不對/);
+    await expect(callTool("simulate", { event_id: "cyc-1", team: [{ id: "10110100000" }], script: [{ actor: 0 }] }, fakeDeps())).rejects.toThrow(/moveId 或 sync/);
   });
   it("跑 = 額度先算; open_url 解回來就是送引擎的那一份軸", async () => {
     const seen = { docs: [] as AxisDoc[], teams: [] };
     const kinds: string[] = [];
     const d = { ...fakeDeps(seen), limit: (k: "call" | "run") => void kinds.push(k) };
-    const out = (await callTool("simulate", { event_id: "cyc-1", team: [{ id: "p2" }], script: [{ actor: 0, moveId: 55, target: 2 }] }, d)) as { open_url: string; score_range: number[]; steps: { t: number }[] };
+    const out = (await callTool("simulate", { event_id: "cyc-1", team: [{ id: "10110100000" }], script: [{ actor: 0, moveId: 55, target: 2 }] }, d)) as { open_url: string; score_range: number[]; steps: { t: number }[] };
     expect(kinds).toEqual(["run"]);
     expect(out.score_range).toEqual([900, 1100]);
     expect(out.steps[0].t).toBe(5);
@@ -129,8 +131,62 @@ describe("simulate", () => {
   });
 });
 
+// 遊戲資料的部分用真的圖鑑 + 真的關卡 (不經引擎)
+describe("遊戲資料", () => {
+  type Any = Record<string, unknown>;
+  const real: McpDeps = {
+    ...fakeDeps(), pairs: async () => catalogJson.records as unknown as ClientPairRecord[],
+    engine: async () => ({ stages: async () => gameStages(), stage: async (d: string, i: number) => gameStageInfo(d, i), notSimulated: async () => [] }) as unknown as Awaited<ReturnType<McpDeps["engine"]>>,
+  };
+  const ask = async (name: string, args: Any) => (await callTool(name, args, real)) as Any;
+
+  it("get_pair: 變體用全名, 能力值照練度, 招式 / 被動 / 主題 / 專屬潛能都有", async () => {
+    const { pairs: [p] } = (await ask("get_pair", { ids: ["10000000000"], grid: true })) as { pairs: Any[] };
+    expect(p).toMatchObject({ name: "美極套裝赤紅 & 噴火龍", type: "火", weak: "岩石", role: "特殊攻擊" });
+    expect((p.moves as Any[])[0]).toMatchObject({ moveId: 257, name: "熱風", accuracy: 90 });
+    for (const x of [...(p.passives as Any[]), p.super_awakening_passive as Any]) expect(x.name && x.desc).toBeTruthy();
+    expect((p.themes as Any[])[0]).toMatchObject({ name: "火", bonus: ["我方全體使出火屬性攻擊時 攻擊・特攻 +30"] });
+    expect((p.special_potentials as Any[]).length).toBeGreaterThan(0);
+    expect((p.grid as { cells: Any[] }).cells.length).toBeGreaterThan(30);
+    const low = (await ask("get_pair", { ids: ["10000000000"], state: { level: 1, bonusLevel: 1, currentRarity: 5, exRoleEnabled: false } })) as { pairs: Any[] };
+    expect((low.pairs[0].stats as Any).HP).toBe(90);
+    await expect(ask("get_pair", { ids: ["10000000000"], state: { level: 500 } })).rejects.toThrow(/level/);
+  });
+  it("站上看得到的每一對都查得到 (含主角的拍組), 沒有的講清楚", async () => {
+    const none: string[] = [];
+    for (const r of catalogJson.records) await ask("get_pair", { ids: [r.pairId] }).catch((e: Error) => { if (!/還沒有遊戲資料/.test(e.message)) throw e; none.push(r.pairId); });
+    // 只剩上游只有名字的那幾筆 (不會出現在站上) 與七雄
+    expect(none.filter((id) => !id.startsWith("19999"))).toEqual(["10074000000"]);
+  }, 30_000);
+  it("search_pairs 用效果找, 會講在哪裡", async () => {
+    const out = (await ask("search_pairs", { effect: "水屬性抵抗 降低", type: "水" })) as { pairs: { id: string; found_in: string[] }[] };
+    expect(out.pairs.length).toBeGreaterThan(0);
+    for (const p of out.pairs) expect(p.found_in.length).toBeGreaterThan(0);
+  });
+  it("get_stage: 道館戰每一輪都列, 對手有招式說明與被動", async () => {
+    const id = (await gameStages()).gvg![0].id;
+    const out = (await ask("get_stage", { event_id: `gvg:${id}`, stage: 1, round: 4, all_rounds: true })) as { foes: Any[]; foe_moves: Any[]; gym: { all_rounds: Any[] } };
+    expect(out.gym.all_rounds.length).toBeGreaterThanOrEqual(15);
+    expect(out.gym.all_rounds.some((r) => (r.new_passives as Any[]).length)).toBe(true);
+    for (const f of out.foes) { expect((f.passives as Any[]).length).toBeGreaterThan(0); }
+    for (const f of out.foe_moves) expect((f.moves as Any[])[0].desc).toBeTruthy();
+  });
+  it("裝備: get_gear 的 id 拿去 simulate 就是那一套; 超過範圍的擋下來", async () => {
+    const g = (await ask("get_gear", { on: "招式" })) as { skill_gear: { themes: { id: number }[]; skills: { id: number }[]; stats: { bracelet: { stat: string; max: number }[] } } };
+    const seen = { docs: [] as AxisDoc[], teams: [] }, d = fakeDeps(seen);
+    const base = { event_id: "cyc-1", team: [{ id: "10110100000" }], script: [{ actor: 0, moveId: 55 }] };
+    const { stat, max } = g.skill_gear.stats.bracelet[0], t = g.skill_gear.themes[0].id, k = g.skill_gear.skills[0].id;
+    await callTool("simulate", { ...base, gear: { bracelet: { themes: [t], stats: { [stat]: max }, skills: [k] }, pin: { type: "水" } } }, d);
+    expect(seen.docs[0].gearSet).toMatchObject({ Bracelet: { kind: "skill", tags: [t], skills: [k], stats: { [stat]: max } }, Bandana: null, Pin: { kind: "type", type: 3 } });
+    await callTool("simulate", base, d);
+    expect(seen.docs[1].gearSet).toBeUndefined();
+    await expect(callTool("simulate", { ...base, gear: { bracelet: { stats: { [stat]: max + 1 } } } }, d)).rejects.toThrow(/最高/);
+    await expect(callTool("simulate", { ...base, gear: { pin: { skills: [1] } } }, d)).rejects.toThrow(/詞條/);
+  });
+});
+
 describe("在排軸工具打開的連結 (import-link)", () => {
-  const doc = normalizeDoc({ v: 1, dcId: "cyc-1", stage: 0, team: [{ id: "p2", state: null, grid: null }], orders: [], script: Array.from({ length: 60 }, (_, i) => ({ actor: 0, moveId: 55 + (i % 3) })), spans: [] })!;
+  const doc = normalizeDoc({ v: 1, dcId: "cyc-1", stage: 0, team: [{ id: "10110100000", state: null, grid: null }], orders: [], script: Array.from({ length: 60 }, (_, i) => ({ actor: 0, moveId: 55 + (i % 3) })), spans: [] })!;
   it("來回一樣、網址安全", async () => {
     const s = (await encodeImport(doc))!;
     expect(s).toMatch(/^[A-Za-z0-9_-]+$/);

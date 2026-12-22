@@ -1,4 +1,4 @@
-// 排軸工具 · 技能裝備 (src/data/skill-gear.json 由 npm run data:gear 產生; 編輯器在 components/axis/team/skill-gear.tsx)
+// 排軸工具 · 技能裝備 (src/data/skill-gear.json 由 npm run data:build 產生; 編輯器在 components/axis/team/skill-gear.tsx)
 //   壞掉沒有徵兆的三件: 資料檔被頂層 import (每個人多載 118KB) / 主題判斷跟引擎不一致 / 部位與白值的上限跟遊戲對不起來
 import fs from "node:fs";
 import path from "node:path";

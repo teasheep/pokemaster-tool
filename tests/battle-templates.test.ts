@@ -49,7 +49,7 @@ describe("道館戰模板", () => {
   });
 
   describe("每關每輪的規則 (src/data/gvg-stage-rules.json, 2026-09-28)", () => {
-    it("每個模板都有規則資料 —— 新的一回只加屬性、忘了跑 npm run data:gvg 會在這裡變紅", () => {
+    it("每個模板都有規則資料 —— 新的一回只加屬性、忘了跑 npm run data:build 會在這裡變紅", () => {
       for (const t of BATTLE_TEMPLATES) {
         if (t.rulesPending) continue;
         expect(templateStageRules(t), t.name).not.toBe(null);

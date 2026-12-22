@@ -20,7 +20,7 @@
  *   的 11 碼 id (例 10000000000), 圖檔也用 brybry actor id (ch0000_00_red_128.png)。
  *   App 的 user_collection 存的就是這套 pairId。改用 pomatools (另一套 12 碼 id) 會讓
  *   所有人的收藏 + 既有 embedding + 圖檔命名全部對不上。pomatools 只當「驗證來源」。
- *   brybry 核心 datamine 可線上抓 (見 fetch-brybry-proto.mjs), 所以仍能自動拿到新拍組。
+ *   brybry 核心 datamine 可線上抓 (見 fetch-game-source.mjs), 所以仍能自動拿到新拍組。
  *
  * 用法:
  *   node scripts/update-catalog.mjs                # 互動式 (抓完問你是否同意)
@@ -111,7 +111,7 @@ function diffCatalog(before) {
 // ── 編排階段 ──
 // soft=true: 失敗只警告繼續 (例如 wiki 暫時掛掉, 可沿用既有 json)
 const META_STAGES = [
-  { name: "0. 抓 brybry datamine (新拍組源頭)", script: "fetch-brybry-proto.mjs", extra: [], soft: true },
+  { name: "0. 抓遊戲原始檔 (新拍組源頭; 跟 data:refresh 同一支)", script: "fetch-game-source.mjs", extra: [], soft: true },
   { name: "1. brybry → catalog + 圖", script: "scrape-brybry.mjs", extra: [], soft: false },
   { name: "2. Wiki EX/role/roster", script: "scrape-wiki-exstyle.mjs", extra: [], soft: true, skip: skipWiki },
   { name: "3. Wiki EX 立繪", script: "scrape-wiki-ex-portraits.mjs", extra: [], soft: true, skip: skipWiki },

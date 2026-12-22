@@ -1,11 +1,11 @@
 // 道館戰模板的「每關每輪規則」— 從 pomatools 抓官方資料轉成 src/data/gvg-stage-rules.json
 //
-//   node scripts/fetch-gvg-templates.mjs          (npm run data:gvg)
+//   node scripts/build-gvg-rules.mjs          (npm run data:build)
 //
 // 來源: www.pomatools.site 的道館戰頁 (#/gvg?id=8090) 背後那幾份 JSON
 //   /data/gvg/<id>.json   8 位館主 × 15 輪 (R1-R3 + Ex1-Ex12), 數值與規則都是代號
 //   /locales/modules/zh/{base,passives,events}.json  官方繁中文字 (館主 trainer_name_* / 被動 passive_name_* / 規則 gvg_theme_*)
-// ⚠ 路徑是 /data/... 不是 bundle 裡寫的 /public/data/... —— 後者是 SPA 的 fallback, 一律回 200 的首頁 HTML。
+// 讀 .game-source/ (npm run data:fetch 下載的那一份), 自己不連網。
 //
 // 每一回有兩種東西, 不要混 (docs/strategy-videos 那邊被使用者抓過一次):
 //   關卡特性 = 館主的被動, R1/R2/R3 各多一個 (addedPassives 逐輪累加)
@@ -19,6 +19,7 @@
 // 2026-09-28 用前三回對過我們手上的模板 (這個道館實際打過的 battle_stages), 24 關全部吻合。
 import fs from "node:fs";
 import path from "node:path";
+import { ids, poma } from "./lib-game-source.mjs";
 
 const BASE = "https://www.pomatools.site";
 /** pomatools 的道館戰 id → 我們的模板 id (lib/gym/battle-templates.ts) */
@@ -29,18 +30,7 @@ const TYPES = [
 ];
 const OUT = path.join(process.cwd(), "src/data/gvg-stage-rules.json");
 
-async function getJson(url) {
-  const res = await fetch(url);
-  const text = await res.text();
-  // SPA 的 fallback 會把任何不存在的路徑回成 200 的首頁 —— 看內容不看狀態碼
-  if (!res.ok || text.trimStart().startsWith("<")) throw new Error(`${url} 不是 JSON (HTTP ${res.status})`);
-  return JSON.parse(text);
-}
-
-// 2026-10 pomatools 改版: 語系檔拆成模組 /locales/modules/zh/<模組>.json (舊的 /locales/zh.json 變成 SPA 首頁)。
-// 我們要的三種鍵分在三個模組: trainer_name_* 在 base、passive_name_* 在 passives、gvg_theme_* 與 event_title_* 在 events。
-const zh = {};
-for (const mod of ["base", "passives", "events"]) Object.assign(zh, await getJson(`${BASE}/locales/modules/zh/${mod}.json`));
+const zh = poma("locales/zh");
 const text = (key) => {
   const v = zh[key];
   if (typeof v !== "string" || !v.trim()) throw new Error(`語系檔沒有 ${key} —— pomatools 改版了? 先看一下再重跑`);
@@ -62,9 +52,11 @@ const pokemon = (actor) => {
   return text(alt);
 };
 
-const out = { source: `${BASE}/#/gvg`, fetchedAt: new Date().toISOString().slice(0, 10), editions: {} };
+const unknown = ids("gvg").filter((id) => !EDITIONS[id]);
+if (unknown.length) throw new Error(`新的一回道館戰 ${unknown.join(", ")}: 先在 lib/gym/battle-templates.ts 加模板, 再補這裡的 EDITIONS`);
+const out = { source: `${BASE}/#/gvg`, editions: {} };
 for (const [gvgId, templateId] of Object.entries(EDITIONS)) {
-  const g = (await getJson(`${BASE}/data/gvg/${gvgId}.json`)).gvg;
+  const g = poma(`gvg/${gvgId}`).gvg;
   // 8 位館主都有的被動 = 這一回的通用設定 (抗性、HP 回復 0…), 不是這一關的特色 → 不列
   const common = g.bossList
     .map((b) => new Set(b.base.npc1.passives))

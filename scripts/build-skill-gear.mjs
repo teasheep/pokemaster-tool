@@ -1,13 +1,13 @@
 // 技能裝備 (手環 / 頭巾 / 胸針) 的全部可能值 → src/data/skill-gear.json (排軸工具的裝備編輯器)
 //
-//   node scripts/fetch-skill-gear.mjs          (npm run data:gear)
+//   node scripts/build-skill-gear.mjs          (npm run data:build)
 //
 // 2026-12-11 使用者:「裝備我要做詳細一點的版本 把效果詞條白質那些都做進去 篩選也是 然後UI也是去靠近遊戲」
 //   遊戲的技能裝備一件 = 主題 (最多 3 個) + 能力值 (白值, 最多 3 項) + 詞條 (最多 3 個; 最高階的那一階遊戲寫紅字)
 //   主題有一個跟穿的那一對相符, 能力值與詞條才生效 —— 判斷在引擎 (poma-sim gear.js resolveGear: tags ∩ 拍組的 themes);
 //   這份資料只是給畫面: 列得出全部選項、標得出「這一對相不相符」
 //
-// 來源:
+// 讀 .game-source/ (npm run data:fetch 下載的那一份)。來源:
 //   結構  brybry datamine  SkillDeckItemConditionTeamSkillTagLot (抽得到的主題) / TeamSkillTag (主題的種類)
 //                          SkillDeckItemEffectLot (抽得到的詞條) / SkillDeckItemEffect (isBest = 紅字那一階)
 //                          SkillDeckItemParamLot × SkillDeckItemLotParamCoefficient (能力值範圍, 101 = Lv.MAX 那一套)
@@ -15,33 +15,18 @@
 //   拍組的主題  www.pomatools.site /data/sync_meta_list.json 的 meta.themes (引擎吃的是同一份: pairs/<id>.json 的 themes[].tag)
 import fs from "node:fs";
 import path from "node:path";
+import { bryRows, poma } from "./lib-game-source.mjs";
 
-const BRYBRY = "https://pokemon.brybry.ch/masters/data/proto";
-const POMA = "https://www.pomatools.site";
 const OUT = path.join(process.cwd(), "src/data/skill-gear.json");
 
-async function getJson(url) {
-  const res = await fetch(url);
-  const text = await res.text();
-  // pomatools 是 SPA, 不存在的路徑一律回 200 的首頁 —— 看內容不看狀態碼
-  if (!res.ok || text.trimStart().startsWith("<")) throw new Error(`${url} 不是 JSON (HTTP ${res.status})`);
-  return JSON.parse(text);
-}
-const rowsOf = (j) => (Array.isArray(j) ? j : Object.values(j).find(Array.isArray));
 
-const [tagLot, tagDefs, effLot, effDefs, paramLot, coef, zh, meta] = await Promise.all([
-  getJson(`${BRYBRY}/SkillDeckItemConditionTeamSkillTagLot.json`).then(rowsOf),
-  getJson(`${BRYBRY}/TeamSkillTag.json`).then(rowsOf),
-  getJson(`${BRYBRY}/SkillDeckItemEffectLot.json`).then(rowsOf),
-  getJson(`${BRYBRY}/SkillDeckItemEffect.json`).then(rowsOf),
-  getJson(`${BRYBRY}/SkillDeckItemParamLot.json`).then(rowsOf),
-  getJson(`${BRYBRY}/SkillDeckItemLotParamCoefficient.json`).then(rowsOf),
-  Promise.all(["base", "passives"].map((m) => getJson(`${POMA}/locales/modules/zh/${m}.json`))).then((parts) => Object.assign({}, ...parts)),
-  getJson(`${POMA}/data/sync_meta_list.json`),
-]);
+const tagLot = bryRows("SkillDeckItemConditionTeamSkillTagLot"), tagDefs = bryRows("TeamSkillTag");
+const effLot = bryRows("SkillDeckItemEffectLot"), effDefs = bryRows("SkillDeckItemEffect");
+const paramLot = bryRows("SkillDeckItemParamLot"), coef = bryRows("SkillDeckItemLotParamCoefficient");
+const zh = poma("locales/zh"), meta = poma("core/sync_meta_list");
 
 // ── 主題: 只收技能裝備抽得到的 (屬性 18 / 地區 / 身分) ──
-const KIND = { 1: "type", 2: "region", 3: "class" };
+const KIND = { Type: "type", Region: "region", TrainerGroup: "class" };
 const pool = new Set(tagLot.map((x) => +x.teamSkillTagId));
 const tags = tagDefs
   .filter((t) => pool.has(+t.teamSkillTagId))
@@ -49,9 +34,9 @@ const tags = tagDefs
     const id = +t.teamSkillTagId;
     const name = zh[`theme_tag_${id}`];
     if (!name) throw new Error(`主題 ${id} 沒有繁中名`);
-    const kind = KIND[t.u3];
-    if (!kind) throw new Error(`主題 ${id} (${name}) 的種類 ${t.u3} 不認得`);
-    return { id, name, kind, ...(kind === "type" ? { type: +t.teamSkillTagType } : {}), order: +t.u4 };
+    const kind = KIND[t.category];
+    if (!kind) throw new Error(`主題 ${id} (${name}) 的種類 ${t.category} 不認得`);
+    return { id, name, kind, ...(kind === "type" ? { type: +t.teamSkillTagType } : {}), order: +t.sortOrder };
   })
   .sort((a, b) => ["type", "region", "class"].indexOf(a.kind) - ["type", "region", "class"].indexOf(b.kind) || a.order - b.order)
   .map(({ order: _order, ...t }) => t); // eslint-disable-line @typescript-eslint/no-unused-vars
@@ -115,6 +100,7 @@ const ICONS = [
   const dir = path.join(process.cwd(), "public/reference/ui/gear");
   fs.mkdirSync(dir, { recursive: true });
   for (const [slot, url] of ICONS) {
+    if (fs.existsSync(path.join(dir, `skill_${slot.toLowerCase()}.webp`))) continue; // 圖抓過就不再抓
     const res = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0", Referer: "https://wiki.52poke.com/" } });
     if (!res.ok || !String(res.headers.get("content-type")).startsWith("image/")) throw new Error(`${slot} 的圖抓不到 (HTTP ${res.status})`);
     // 最大顯示約 40px × DPR3 → 128px

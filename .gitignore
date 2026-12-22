@@ -104,3 +104,6 @@ pomatools 截圖參考.png
 
 # 官方卡面的 PNG 快取 (scripts/fetch-official-cards.mjs) — 線上只吃 public/reference/card/*.webp
 .cache/
+
+# 遊戲原始資料 (npm run data:fetch 下載; 全部資料腳本與計算引擎讀同一份, scripts/lib-game-source.mjs)
+.game-source/

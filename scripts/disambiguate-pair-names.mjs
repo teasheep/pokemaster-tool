@@ -10,18 +10,17 @@
  * 只在真的撞名、且形態名分得開時才加, 不然會長出「胡帕（懲戒胡帕）」這種蠢名字。
  * 冪等: 已經帶括號的不會再加一層。
  */
-import { readFileSync, writeFileSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { bry } from "./lib-game-source.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(__dirname, "..");
-const brybryDir = join(repoRoot, "src", "data", "brybry");
 const catalogPath = join(repoRoot, "src", "data", "pomatools-pairs.json");
 
-const readJson = (p, fallback) => (existsSync(p) ? JSON.parse(readFileSync(p, "utf8")) : fallback);
-const fzh = readJson(join(brybryDir, "monster_form_zh-TW.json"), {});
-const fen = readJson(join(brybryDir, "monster_form_en.json"), {});
+const fzh = bry("lsd/monster_form_zh-TW");
+const fen = bry("lsd/monster_form_en");
 
 const file = JSON.parse(readFileSync(catalogPath, "utf8"));
 const records = file.records;

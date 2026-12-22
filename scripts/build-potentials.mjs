@@ -1,10 +1,11 @@
 // 潛能 (lucky skill) 對照 → src/data/pair-potentials.json
 //
-//   node scripts/fetch-potentials.mjs          (npm run data:potentials)
+//   node scripts/build-potentials.mjs          (npm run data:build)
 //
 // 2026-09-29 使用者:「找到每個拍組對應可以使用的所有特殊潛能, 然後分類讓使用者可以選擇」、
 // 「(特殊與一般) 都要, UI 上要分開, 一個拍組至多五個潛能, 要可以多選」。
 //
+// 讀 .game-source/ (npm run data:fetch 下載的那一份)。
 // 來源 (交叉驗證過, 505 個有特殊潛能的拍組**逐筆一致**, 0 筆歧異):
 //   結構  brybry datamine  PotentialItem.json (餅乾 → 專屬哪個拍組 / 抽獎表)
 //                          PotentialLot.json  (抽獎表 → 潛能 id + 機率)
@@ -19,26 +20,13 @@
 //             (與 pomatools /data/potential/cookies.json 逐種比對)
 import fs from "node:fs";
 import path from "node:path";
+import { bryRows, poma } from "./lib-game-source.mjs";
 
-const BRYBRY = "https://pokemon.brybry.ch/masters/data/proto";
 const POMA = "https://www.pomatools.site";
 const OUT = path.join(process.cwd(), "src/data/pair-potentials.json");
 
-async function getJson(url) {
-  const res = await fetch(url);
-  const text = await res.text();
-  // pomatools 是 SPA, 不存在的路徑一律回 200 的首頁 —— 看內容不看狀態碼
-  if (!res.ok || text.trimStart().startsWith("<")) throw new Error(`${url} 不是 JSON (HTTP ${res.status})`);
-  return JSON.parse(text);
-}
-const rowsOf = (j) => (Array.isArray(j) ? j : Object.values(j).find(Array.isArray));
 
-const [items, lots, zh] = await Promise.all([
-  getJson(`${BRYBRY}/PotentialItem.json`).then(rowsOf),
-  getJson(`${BRYBRY}/PotentialLot.json`).then(rowsOf),
-  // 2026-10 pomatools 改版: 語系檔拆成模組 (舊的 /locales/zh.json 變成 SPA 首頁); lucky_* 在 base, passive_* 在 passives
-  Promise.all(["base", "passives"].map((m) => getJson(`${POMA}/locales/modules/zh/${m}.json`))).then((parts) => Object.assign({}, ...parts)),
-]);
+const items = bryRows("PotentialItem"), lots = bryRows("PotentialLot"), zh = poma("locales/zh");
 
 const lotSkills = new Map();
 for (const l of lots) {
@@ -82,8 +70,7 @@ for (const it of items) {
 // pokemonId (`pmp<三位數圖鑑號>_…`)。對不到或不唯一就吵。
 // (第一版用「屬性 + 稀有度」對: 鋼屬 5★ 有索爾迦雷歐與雷吉斯奇魯兩隻, 對不出來。)
 {
-  const read = (f) => rowsOf(JSON.parse(fs.readFileSync(`src/data/brybry/${f}.json`, "utf8")));
-  const [trainerRows, monsterRows, baseRows] = [read("Trainer"), read("Monster"), read("MonsterBase")];
+  const [trainerRows, monsterRows, baseRows] = ["Trainer", "Monster", "MonsterBase"].map(bryRows);
   const catalog = JSON.parse(fs.readFileSync("src/data/pomatools-pairs.json", "utf8")).records;
   const players = catalog.filter((r) => r.pairId.startsWith("player-"));
   for (const id of Object.keys(pairs)) {
@@ -131,9 +118,9 @@ const general = GENERAL_KINDS.map(({ key, label }) => {
 });
 // 交叉驗證: 每一種餅乾的潛能要與 pomatools 的 /data/potential/cookies.json 一模一樣
 {
-  const poma = await getJson(`${POMA}/data/potential/cookies.json`);
+  const cookies = poma("cookies");
   for (const g of general) {
-    const theirs = (poma.colors?.[g.key]?.passiveIds ?? []).map(String).sort();
+    const theirs = (cookies.colors?.[g.key]?.passiveIds ?? []).map(String).sort();
     if (theirs.join() !== g.skills.join())
       throw new Error(`${g.label} 與 pomatools 不一致 (我方 ${g.skills.length} / 對方 ${theirs.length}) —— 先看一下再重跑`);
   }
@@ -158,6 +145,7 @@ const ICONS = [
   const dir = path.join(process.cwd(), "public/reference/ui/potential");
   fs.mkdirSync(dir, { recursive: true });
   for (const { key, url } of ICONS) {
+    if (fs.existsSync(path.join(dir, `cookie_${key}.webp`))) continue; // 圖抓過就不再抓
     const res = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0", Referer: "https://wiki.52poke.com/" } });
     if (!res.ok || !String(res.headers.get("content-type")).startsWith("image/"))
       throw new Error(`餅乾圖示 ${key} 抓不到 (HTTP ${res.status})`);
@@ -172,8 +160,7 @@ const ICONS = [
 }
 
 const out = {
-  _note: "由 scripts/fetch-potentials.mjs 產生, 不要手改。來源與交叉驗證見腳本檔頭。",
-  fetchedAt: new Date().toISOString().slice(0, 10),
+  _note: "由 scripts/build-potentials.mjs 產生, 不要手改。來源與交叉驗證見腳本檔頭。",
   skills: Object.fromEntries(Object.entries(skills).sort(([a], [b]) => a.localeCompare(b))),
   general,
   pairs: Object.fromEntries(Object.entries(pairs).sort(([a], [b]) => a.localeCompare(b))),
@@ -182,7 +169,7 @@ const out = {
 const lines = (obj) => Object.entries(obj).map(([k, v]) => `  ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(",\n");
 fs.writeFileSync(
   OUT,
-  `{\n "_note": ${JSON.stringify(out._note)},\n "fetchedAt": ${JSON.stringify(out.fetchedAt)},\n` +
+  `{\n "_note": ${JSON.stringify(out._note)},\n` +
     ` "general": [\n${out.general.map((g) => `  ${JSON.stringify(g)}`).join(",\n")}\n ],\n "skills": {\n${lines(out.skills)}\n },\n "pairs": {\n${lines(out.pairs)}\n }\n}\n`
 );
 const kinds = {};

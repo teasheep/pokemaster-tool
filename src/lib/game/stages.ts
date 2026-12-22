@@ -3,7 +3,7 @@ import type { EngineStage, EngineStageInfo, EngineStages, FoeMoves, GymStageInfo
 import rulesFile from "@/data/gvg-stage-rules.json";
 import { loadPotentials, commonPotentials } from "@/lib/pairs/potentials";
 import { roundLabel } from "@/lib/gym/types";
-import { loadChallenges, loadGymFoes, loadMoves, TYPE_ZH, type GameChallenge, type GameFoe, type GymFoes } from "./data";
+import { loadChallenges, loadGymFoes, loadMoves, loadPassives, TARGET_ZH, TYPE_ZH, type GameChallenge, type GameFoe, type GymFoes } from "./data";
 
 type Rules = { gvgId: number; title: string[]; stages: { leader: string; rounds: { round: number; rules: string[]; hp: number[] }[] }[] };
 const RULES = new Map((Object.values(rulesFile.editions) as unknown as Rules[]).map((e) => [String(e.gvgId), e]));
@@ -59,11 +59,10 @@ function scoreOf(all: GymFoes[], e: GymFoes, stage: number, round: number): { sc
 async function gymInfo(m: RegExpExecArray): Promise<Omit<GymStageInfo, "warnings">> {
   const all = await loadGymFoes(), e = all.find((x) => x.id === m[1])!, stage = +m[2], round = +m[3], tickets = +m[4];
   const rules = RULES.get(m[1]);
-  if (!rules) throw new Error("這一回道館戰的規則還沒收進來 (npm run data:gvg)");
+  if (!rules) throw new Error("這一回道館戰的規則還沒收進來 (npm run data:refresh)");
   const { leader, rounds } = rules.stages[stage - 1], foes = e.stages[stage - 1].foes;
-  // 資料最後一輪之後: HP 沿用最後一輪, 規則三輪一循環, 取同一個位置的那一輪
-  const last = rounds.length, over = round > last;
-  const ruleRound = over ? round - 3 * Math.ceil((round - last) / 3) : round;
+  // 資料最後一輪之後: HP 沿用最後一輪
+  const last = rounds.length, ruleRound = ruleRoundOf(round, last);
   const { score, guess } = scoreOf(all, e, stage - 1, round);
   return {
     edition: { id: e.id, nth: e.nth, title: rules.title, provisional: false }, stage, weak: TYPE_ZH[foes[0].weak], leader, round, roundLabel: roundLabel(round), rounds: Math.max(last, MAX_ROUND),
@@ -71,6 +70,32 @@ async function gymInfo(m: RegExpExecArray): Promise<Omit<GymStageInfo, "warnings
     foes: foes.map((f, k) => ({ trainer: f.trainerName, pokemon: f.pokemon, weak: TYPE_ZH[f.weak], hp: rounds[Math.min(round, last) - 1].hp[k] })),
     score, ...(guess ? { scoreGuess: true } : {}),
   };
+}
+
+/** 資料最後一輪之後: 規則三輪一循環, 取同一個位置的那一輪 */
+const ruleRoundOf = (round: number, last: number) => (round > last ? round - 3 * Math.ceil((round - last) / 3) : round);
+
+/** 對手的被動 (0 中 / 1 右 / 2 左; 道館戰 = 到這一輪生效的全部) 與每一招的屬性 / 威力 / 說明 */
+export async function stagePassives(dcId: string, stage: number) {
+  const [foes, moves, passives] = await Promise.all([foesOf(dcId, stage), loadMoves(), loadPassives()]);
+  const g = GVG_ID.exec(dcId), added = g && (await loadGymFoes()).find((e) => e.id === g[1])!.stages[+g[2] - 1].added;
+  const now = added?.[Math.min(+g![3], added.length) - 1];
+  return {
+    passives: foes.map((f, k) => [...new Set([...f.passives, ...(now?.[k] ?? [])])].map((id) => ({ name: passives[id][0], desc: passives[id][1] }))),
+    move: (id: number | null) => { const m = id == null ? null : moves[id]; return m ? { type: TYPE_ZH[m.type] || null, power: m.power || null, target: TARGET_ZH[m.target], desc: m.desc } : {}; },
+  };
+}
+
+/** 道館戰一關的每一輪: 規則 / 三隻 HP / 這一輪新加的被動 / 基本分數 */
+export async function gymRounds(dcId: string) {
+  const m = GVG_ID.exec(dcId), rules = m && RULES.get(m[1]);
+  if (!m || !rules) throw new Error("只有道館戰有輪次");
+  const [all, passives] = await Promise.all([loadGymFoes(), loadPassives()]);
+  const e = all.find((x) => x.id === m[1])!, k = +m[2] - 1, { added } = e.stages[k];
+  return rules.stages[k].rounds.map((r, i) => ({
+    round: roundLabel(r.round), hp: r.hp, rules: r.rules, base_score: scoreOf(all, e, k, r.round).score,
+    new_passives: [...new Set(added[i].flat())].filter((x) => !added[i - 1]?.flat().includes(x)).map((x) => ({ name: passives[x][0], desc: passives[x][1] })),
+  }));
 }
 
 /** 一關的資訊: 弱點 / 對手會的招 / 常用潛能 / 道館戰的規則、HP、券 */

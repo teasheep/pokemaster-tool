@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { loadGamePairs, loadGrids, loadGymFoes, loadMoves } from "@/lib/game/data";
+import { loadGamePairs, loadGrids, loadGymFoes, loadMoves, TARGET_ZH } from "@/lib/game/data";
 import { gridBoard } from "@/lib/game/grid";
 import { gameStageInfo, gameStages } from "@/lib/game/stages";
 import rules from "@/data/gvg-stage-rules.json";
@@ -14,11 +14,18 @@ const files = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: tr
 describe("公開的遊戲資料", () => {
   it("每一對的招式都查得到名字與說明", async () => {
     const [pairs, moves, grids] = await Promise.all([loadGamePairs(), loadMoves(), loadGrids()]);
-    const missing = Object.entries(pairs).flatMap(([id, p]) => [...p.moves.map((m) => m.id), ...(p.max ?? []), p.sync, ...(grids.pairs[id] ?? []).map((c) => c[8]).filter(Boolean)].filter((m) => !moves[m]?.name));
+    const missing = Object.entries(pairs).flatMap(([id, p]) => [...p.moves.map((m) => m.id), ...(p.max ?? []), p.sync, ...(grids[id] ?? []).map((c) => c[8]).filter(Boolean)].filter((m) => !moves[m]?.name));
     expect(missing).toEqual([]);
     expect(Object.keys(pairs).length).toBeGreaterThan(650);
   });
-  it("道館戰每一回都有規則 (npm run data:gvg 跟 data:game 要一起更新)", async () => {
+  it("招式的目標代號都認得, 而且跟說明對得上 (自己 / 我方全體)", async () => {
+    const all = Object.values(await loadMoves());
+    expect([...new Set(all.map((m) => m.target))].filter((t) => !TARGET_ZH[t])).toEqual([]);
+    const say = (t: string, re: RegExp) => { const l = all.filter((m) => TARGET_ZH[m.target] === t); return l.filter((m) => re.test(m.desc)).length / l.length; };
+    expect(say("自己", /自己/)).toBeGreaterThan(0.95);
+    expect(say("我方全體", /我方全體/)).toBe(1);
+  });
+  it("道館戰每一回都有規則 (npm run data:refresh)", async () => {
     const have = new Set(Object.values(rules.editions).map((e) => String(e.gvgId)));
     expect((await loadGymFoes()).map((e) => e.id).filter((id) => !have.has(id))).toEqual([]);
   });

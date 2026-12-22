@@ -10,29 +10,27 @@
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
+import { bry } from "./lib-game-source.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(__dirname, "..");
-const brybryDir = join(repoRoot, "src", "data", "brybry");
 
 // ====== 載入 brybry 資料 ======
-const trainerData = JSON.parse(readFileSync(join(brybryDir, "Trainer.json"), "utf-8"));
-const trainerBase = JSON.parse(readFileSync(join(brybryDir, "TrainerBase.json"), "utf-8"));
-const trainerExRole = JSON.parse(readFileSync(join(brybryDir, "TrainerExRole.json"), "utf-8"));
-const monsterData = JSON.parse(readFileSync(join(brybryDir, "Monster.json"), "utf-8"));
-const monsterBase = JSON.parse(readFileSync(join(brybryDir, "MonsterBase.json"), "utf-8"));
-const moveData = JSON.parse(readFileSync(join(brybryDir, "Move.json"), "utf-8"));
+const trainerData = bry("Trainer");
+const trainerBase = bry("TrainerBase");
+const trainerExRole = bry("TrainerExRole");
+const monsterData = bry("Monster");
+const monsterBase = bry("MonsterBase");
+const moveData = bry("Move");
 // 超覺醒名單 (誰能超覺醒) — datamine 是唯一權威, pomatools 的 dateAwakening 會落後
-const specialAwaking = existsSync(join(brybryDir, "TrainerSpecialAwaking.json"))
-  ? JSON.parse(readFileSync(join(brybryDir, "TrainerSpecialAwaking.json"), "utf-8"))
-  : { entries: [] };
+const specialAwaking = bry("TrainerSpecialAwaking");
 
-const tzh = JSON.parse(readFileSync(join(brybryDir, "trainer_name_zh-TW.json"), "utf-8"));
-const ten = JSON.parse(readFileSync(join(brybryDir, "trainer_name_en.json"), "utf-8"));
-const vzh = JSON.parse(readFileSync(join(brybryDir, "trainer_verbose_name_zh-TW.json"), "utf-8"));
-const ven = JSON.parse(readFileSync(join(brybryDir, "trainer_verbose_name_en.json"), "utf-8"));
-const mzh = JSON.parse(readFileSync(join(brybryDir, "monster_name_zh-TW.json"), "utf-8"));
-const men = JSON.parse(readFileSync(join(brybryDir, "monster_name_en.json"), "utf-8"));
+const tzh = bry("lsd/trainer_name_zh-TW");
+const ten = bry("lsd/trainer_name_en");
+const vzh = bry("lsd/trainer_verbose_name_zh-TW");
+const ven = bry("lsd/trainer_verbose_name_en");
+const mzh = bry("lsd/monster_name_zh-TW");
+const men = bry("lsd/monster_name_en");
 // (形態名在管線最後一步才用 — disambiguate-pair-names.mjs)
 
 // ====== 索引 ======

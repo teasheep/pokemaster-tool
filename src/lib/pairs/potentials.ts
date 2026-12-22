@@ -1,5 +1,5 @@
 // 潛能 (lucky skill) 資料 —— 名稱、分類、每個拍組能用的特殊潛能餅乾。
-// 資料檔由 scripts/fetch-potentials.mjs 產生 (brybry datamine × pomatools 交叉驗證, 505/505 一致)。
+// 資料檔由 scripts/build-potentials.mjs 產生 (brybry datamine × pomatools 交叉驗證, 505/505 一致)。
 //
 // ⚠ 資料檔約 140KB (gzip 14KB), **不要在模組頂層 import** —— 那會把它塞進每一頁的 bundle。
 //   一律走 loadPotentials() 的 dynamic import: 只有打開側板、或卡牆勾了「潛能」才載入。
@@ -68,7 +68,7 @@ export function cookieHeading(c: PotentialCookie): string {
 }
 
 /**
- * 餅乾圖示 (遊戲素材, scripts/fetch-potentials.mjs 一併抓下來轉 webp)。
+ * 餅乾圖示 (遊戲素材, scripts/build-potentials.mjs 一併抓下來轉 webp)。
  * 特殊餅乾四種**各有各的圖** (專用 = 咖啡色滿滿星星、塔2 = 星形吊牌、道館對戰 = 藍色), 不要合成一張。
  */
 export function cookieIcon(key: GeneralCookieKey | PotentialCookieKind): string {

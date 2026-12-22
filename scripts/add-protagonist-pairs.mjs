@@ -19,6 +19,7 @@ import sharp from "sharp";
 // 要重調請用那頁或 `npm run art:trainer`, 不是這裡。
 // ⚠ 2026-09-08 lib 重做時把 toTrainer128 拿掉了, 這裡沒跟著改 → 這支一跑就 import 失敗,
 //   而它在管線裡是 soft 階段, 主角拍組 11 筆就默默從 catalog 消失 (2026-09-28 更新時抓到)。
+import { bryRows } from "./lib-game-source.mjs";
 import { alignToNative } from "./lib-trainer-image.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -72,13 +73,12 @@ const PAIRS = [
  */
 function warnIfProtagonistPairsMissing() {
   try {
-    const raw = JSON.parse(readFileSync(join(repoRoot, "src", "data", "brybry", "Trainer.json"), "utf8"));
-    const rows = Array.isArray(raw) ? raw : Object.values(raw)[0];
+    const rows = bryRows("Trainer");
     const heroes = rows.filter((t) => String(t.trainerId).startsWith("18") && t.rarity === 5);
     if (heroes.length > PAIRS.length) {
       console.warn(
         `⚠ datamine 有 ${heroes.length} 筆 rarity=5 的主角拍組, 但這支腳本只寫了 ${PAIRS.length} 筆 —` +
-          ` 可能又有新的沒補 (對照 src/data/brybry/Trainer.json 的 18xxx 列)。`
+          ` 可能又有新的沒補 (對照 .game-source/brybry/Trainer.json 的 18xxx 列)。`
       );
     }
   } catch {

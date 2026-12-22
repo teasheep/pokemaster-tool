@@ -1,4 +1,4 @@
-// 技能裝備的全部可能值 (src/data/skill-gear.json, npm run data:gear 產生) —— 排軸工具的裝備編輯器用
+// 技能裝備的全部可能值 (src/data/skill-gear.json, npm run data:build 產生) —— 排軸工具的裝備編輯器用
 //   這個檔不可以標 "use client" (純資料與型別); 資料 118KB, 一律走 loadSkillGear() 的 dynamic import (只有打開技能裝備的人才載)
 //   「生效」的判斷在引擎 (poma-sim gear.js resolveGear: 有設主題時, 主題跟拍組的主題有一個相符才生效); 這裡只是讓畫面標得出來
 import type { GearSlot, SkillPiece } from "./engine-types";

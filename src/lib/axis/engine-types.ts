@@ -3,9 +3,9 @@
 //   這個檔不可以標 "use client" (server 的 route handler 與 page.tsx 都會 import)
 
 export type EngineMove = {
-  moveId: number; name: string; typeId: number; power: number; gauge: number; uses: number | null; trainer: boolean;
+  moveId: number; name: string; typeId: number; power: number; /** 命中率 (null = 必中 / 不判定) */ acc?: number | null; gauge: number; uses: number | null; trainer: boolean;
   category: "physical" | "special" | "status";
-  /** 遊戲的目標代號: 0 = 我方一位 (ally) / 1 = 自己 / 2 = 對手單體 / 3 = 對手全體 / 4 = 我方全體 … */
+  /** 遊戲的目標代號: 0 我方一位 / 1 我方全體 / 2 對手單體 / 3 對手全體 / 4 自己 / 7 我方場地 / 8 對手場地 / 9 整個場地 */
   target: string; ally: boolean; charge: boolean; unlock: string | null; desc: string;
   /** 招式欄以外的招 (太晶招式 / 極巨化 / 超級進化之後換上來的招) */
   extra?: boolean;

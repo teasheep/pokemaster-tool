@@ -115,14 +115,20 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   線上走同帳號 Worker 的 service binding `ENGINE`, 本機開發打 sim 的本機 wrangler (`ENGINE_DEV_URL`, 預設 8795)。
   前端只打 `/api/axis/<op>`, 不要直接打引擎; 白名單外的東西 (推薦 / 計算佇列 / 機率樹…) 不接。
   **寫軸會用到的遊戲知識在這個 repo, 不問引擎** (2026-12-22 使用者:「寫軸會用到的所有遊戲知識都是想要開源放在專案的 但像引擎 讀影片這類的 我希望是 private」):
-  資料 `src/data/game/*.json` (招式說明與次數 / 石盤 / 激鬥與每週關卡 / 道館戰對手與基本分數, `npm run data:game` 從 pomatools + brybry 產生, **不要手改**),
-  讀法 `src/lib/game/` (關卡 `stages.ts` / 一對拍組 `pairs.ts` / 石盤 `grid.ts`); 潛能 = `pair-potentials.json`、裝備 = `skill-gear.json`、道館每輪規則與 HP = `gvg-stage-rules.json` —— **一種資料只有一份**, 不要再抄一份到別處。
+  資料 `src/data/game/*.json` (招式 / 拍組的能力值・被動・主題・形態 / 被動與主題的文字 / 石盤 / 激鬥與每週關卡 / 道館戰對手與每輪加的被動・基本分數, **不要手改**),
+  **更新 = `npm run data:refresh` 一個指令** (2026-12-22 使用者:「遊戲資料只剩一份要做 整個流程要讓它順起來」): 抓原始檔 → 產生 (game / gvg-stage-rules / pair-potentials / skill-gear 四份) →
+  旁邊有引擎就重產它的關卡檔 + 影片軸回歸 + 引擎測試 → 兩邊逐欄比對; 任何一步不對就停。不抓只重產 = `npm run data:build`。**沒有只更新其中一份的指令**, 不要加回來。
+  **原始檔只有一份**: `.game-source/` (不進 git; 引擎的 `data/raw/{brybry,pomatools}` 是指過來的 junction, ⚠ 只能 rmdir), 會上網抓它的只有 `scripts/fetch-game-source.mjs`, 讀一律走 `scripts/lib-game-source.mjs`。
+  上游欄位改名 / 列數大減會停下來不換 (讀那一欄的程式會靜靜拿到空值) → 先改程式再 `npm run data:refresh -- --accept`。
+  讀法 `src/lib/game/` (關卡 `stages.ts` / 一對拍組 `pairs.ts` / 全部資料 `detail.ts` / 能力值 `stats.ts` / 石盤 `grid.ts`); 潛能 = `pair-potentials.json`、裝備 = `skill-gear.json`、道館每輪規則與 HP = `gvg-stage-rules.json` —— **一種資料只有一份**, 不要再抄一份到別處。
   還要問引擎的只有四件: 算一份軸 (run) / 預設石盤 (team 的 grid) / 影片軸 (videos) / 哪些沒模擬 (gaps, warnings)。
   ⚠ `lib/game` 只給 server 端用 (石盤 1.8 MB), 標 use client 的檔案不可以 import (`tests/game-data.test.ts` 擋)。
-  ⚠ 改版時 `data:game` 要跟 `data:gvg` / `data:potentials` 一起跑; `tests/game-data-engine.test.ts` 在旁邊有引擎的電腦上全拍組、全關卡逐欄比對, 只更新一邊會變紅。
+  `tests/game-data-engine.test.ts` 在旁邊有引擎的電腦上全拍組 (含能力值)、全關卡逐欄比對, 只更新一邊會變紅。
+  ⚠ 遊戲原始資料的拍組名是短名 (「赤紅」), 站上與 MCP 一律用圖鑑的全名 (「美極套裝赤紅」) —— 有新拍組時先更新圖鑑再 `data:refresh`。招式目標代號看 `TARGET_ZH` (1 = 我方全體 / 4 = 自己, 不要憑印象)。
   **給 AI 用的 MCP = `/api/mcp`** (2026-12-14 sim 網站要停, MCP 從 sim 搬進來; 使用者:「線上的人不行 除非線上的人用 mcp 然後用他們自己的 AI 去跑排軸」「不想要多開一個 UI 類似的 sim」):
-  工具與協定在 `lib/axis/mcp.ts` (不可以標 use client), **只有五支、全部唯讀**: list_events / get_stage / search_pairs / get_pair_moves / simulate。
-  **sim 的 get_plan (推薦隊伍的打法) 不搬, get_stage 不帶推薦隊伍** —— 同一條「我們算好的不准出現」(測試擋)。simulate 走排軸頁同一支 `runDoc` (裝備 = 弱點屬性 ★3 三件、機率過半), AI 算出來的分數 = 排軸頁打開看到的。
+  工具與協定在 `lib/axis/mcp.ts` (不可以標 use client), **只有七支、全部唯讀**: list_events / get_stage / search_pairs (名字 / 屬性 / 弱點 / 體系 / 效果的字) / get_pair (一對的全部資料, 不用先選關卡) / get_pair_moves / get_gear / simulate。
+  2026-12-22 使用者:「我的教練mcp 也希望是完整 正確的遊戲資料」—— 遊戲資料一律讀 `lib/game`, 不要在 mcp.ts 抄第二份。
+  **sim 的 get_plan (推薦隊伍的打法) 不搬, get_stage 不帶推薦隊伍** —— 同一條「我們算好的不准出現」(測試擋)。simulate 走排軸頁同一支 `runDoc` (裝備沒給 = 弱點屬性 ★3 三件, `gear` 可以指定; 機率過半), AI 算出來的分數 = 排軸頁打開看到的。
   授權 = 「資料連線」那把個人金鑰 (`lib/export-key.ts`, 讀法跟 /api/export 共用; Bearer 或 ?key=), 在 PUBLIC_ROUTES 自己擋 (沒金鑰 401 / 錯的 403);
   每把金鑰一分鐘 120 次、跑軸 40 次 (isolate 裡計數, 擋迴圈狂打, 不是計費)。接法在「資料連線」頁的「排軸 MCP」分頁 (Claude Code 帶標頭、claude.ai / Desktop 連接器用 ?key=)。
   回傳的 `open_url` = `/axes?import=<整份軸>` (`lib/axis/import-link.ts`, deflate-raw + base64url, 上限 8000 字; 讀回來一律過 normalizeDoc):
@@ -434,7 +440,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   9. **全站字型**: globals.css 的 `--font-sans` 要指到 `--font-geist-sans` —— 原本寫成指自己, 全站英數字一直是 Times New Roman (排軸頁標題抓到)。
   **技能裝備** (2026-12-11 使用者:「裝備我要做詳細一點的版本 把效果詞條白質那些都做進去 篩選也是 然後UI也是去靠近遊戲」):
   `components/axis/team/skill-gear.tsx`, 照遊戲「開放技能」那張清單排 —— 一件一列: 裝備圖 | 上面主題 (最多 3 個) / 下面白值 (最多 3 項) + 詞條 (最多 3 個)。
-  資料 `src/data/skill-gear.json` 由 `npm run data:gear` 從 brybry datamine + pomatools 繁中產生 (主題 / 每個部位的白值範圍 / 480 個詞條 / 每一對的主題),
+  資料 `src/data/skill-gear.json` 由 `npm run data:build` 從 brybry datamine + pomatools 繁中產生 (主題 / 每個部位的白值範圍 / 480 個詞條 / 每一對的主題),
   **只能走 `loadSkillGear()` 的 dynamic import** (118KB; `tests/axis-gear.test.ts` 擋頂層 import)。部位用官方名 **手繩 / 領巾 / 胸針**。
   主題送給引擎的是 `tags` (`checkGear` 收 ≤5 個); **有一個跟這一對的主題相符才生效** (引擎 `resolveGear` 判斷, 畫面上的「主題相符 / 不符」是 `pieceActive`, 同一條規則);
   沒設主題 = 當作相符, 舊的 `match: false` 照舊是不生效。減傷的詞條 (144 個) 選得到但引擎丟掉不算, 畫面標「不影響傷害」。
@@ -1036,7 +1042,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   ⚠ **新增一條練度軸就要回來加一條**, 否則「全滿」會留下沒滿的欄位 (使用者 2026-09-10
   就抓到過一次: 第一版漏了 EX 體系與拍檔石盤)。
 - **潛能 (最多 5 個) + 備註** (0076, 2026-09-29 使用者指定, 道館看得到、管理員可代改):
-  資料 `src/data/pair-potentials.json` 由 `npm run data:potentials` 產生 —— 結構取自 brybry datamine
+  資料 `src/data/pair-potentials.json` 由 `npm run data:build` 產生 —— 結構取自 brybry datamine
   (PotentialItem + PotentialLot), 與 www.pomatools.site 的 `luckCookies` **逐筆交叉驗證 505/505 一致**,
   名稱用 pomatools 語系檔的官方繁中。特殊潛能 = 拍組專屬餅乾 (專用 / 塔1 / 塔2 / 道館對戰),
   一般潛能 = trainerId -1 的餅乾抽得到的全部 (219 種), **依餅乾分五組** 硬脆 / 鬆脆 / 酥脆 / 香脆 / 特別
@@ -1581,7 +1587,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
      不要讓人以為要重建一場。
   之後遊戲開新的一回, 在那個檔案加一筆就好 (測試會自動涵蓋新的那一筆)。
   **每關每輪的規則** (2026-09-28 使用者:「詞條限制那些的也要」) 在 `src/data/gvg-stage-rules.json`,
-  由 `npm run data:gvg` 從 pomatools 的道館戰資料產生 (文字是它語系檔裡的官方繁中) —— **不要手改 JSON**。
+  由 `npm run data:build` 從 pomatools 的道館戰資料產生 (文字是它語系檔裡的官方繁中) —— **不要手改 JSON**。
   新的一回: 模板加一筆 + 腳本的 `EDITIONS` 加 pomatools 的 id + 重跑。
   **規則不存進資料庫, 看板依 8 關屬性認出是哪一回 (`matchTemplate`) 直接畫成 tag**
   (使用者:「tag 跟血量資訊不要跟文字放一起」—— 說明欄 `stage_round_notes` 留給大家寫戰術)。
@@ -1712,7 +1718,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 單一 catalog 來源, 由 scripts 依序產生: `scrape-brybry.mjs` (拍組+圖) → `patch-pomatools-meta.mjs`
 (日期/徽章/系列) → `enrich-pomatools-exstyle.mjs` (EX 資料)。全部冪等可重跑。名稱比對地雷已內建防護, 改動比對邏輯前先讀:
 
-- **在地化名稱檔要跟結構檔一起更新** (`fetch-brybry-proto.mjs` 已含 lsd 的 6 個名稱檔):
+- **在地化名稱檔要跟結構檔一起更新** (`fetch-game-source.mjs` 已含 lsd 的名稱檔):
   變體拍組的全名只存在 `trainer_verbose_name_*` (鍵 = pairId), 缺了就**退回本尊的名字** —
   2026-08 就這樣讓「阿爾套裝卡露妮 & 沙奈朵」變成「卡露妮 & 沙奈朵」(與 2021 年的本尊撞名,
   還被 reconcile 依名字把本尊的超覺醒旗標抄過來); 而**沒有英文名的整筆會被 scrape 丟掉**,
