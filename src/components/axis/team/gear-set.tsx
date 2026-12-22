@@ -15,7 +15,7 @@ import { RotateCcw } from "lucide-react";
 import { DialogTitle } from "@/components/ui/dialog";
 import { ALL_TYPES, TYPE_LABELS } from "@/data/sync-pairs";
 import type { FlatGear, FlatWhen, GearPiece, GearSet, GearSlot, SkillPiece } from "@/lib/axis/engine-types";
-import { defaultGearSet, flatCells, FLAT_MAX, flatFromPieces, pieceEffect, SET_SLOTS, sameGearSet, typePieceStats, whenKey, whenText, type PieceEffect } from "@/lib/axis/gear-set";
+import { defaultGearSet, flatCells, FLAT_MAX, flatFromPieces, flatLoad, pieceEffect, SET_SLOTS, sameGearSet, typePieceStats, whenKey, whenText, type PieceEffect } from "@/lib/axis/gear-set";
 import { GEAR_ICON, GEAR_SLOT_ZH, GEAR_STAT_ZH, typeGearIcon } from "@/lib/axis/skill-gear";
 import { statusIconOf } from "@/lib/axis/status-icons";
 import { cn } from "@/lib/utils";
@@ -260,9 +260,12 @@ export function GearSetDialog({ open, onOpenChange, set, custom, weak, pairs, ed
 function FlatEditor({ flat, pairs, editable, onChange }: { flat: FlatGear; pairs: readonly GearPairInfo[]; editable: boolean; onChange: (f: FlatGear) => void }) {
   const when = flat.when ?? [];
   const nameOf = (id: string) => pairs.find((p) => p.pairId === id)?.name;
-  const used = flat.move + flat.sync + sumOn(when, "move") + sumOn(when, "sync");
-  /** 改哪一個就夾哪一個 (其他的不動): 全部 % 加起來 ≤ 45 */
-  const fit = (cur: number, v: number) => Math.min(v, FLAT_MAX.pct - (used - cur));
+  const total = flatLoad(flat);
+  /** 改哪一個就夾哪一個 (其他的不動): 每一對各自吃到的 % 加起來 ≤ 45 (只有那一對的 = 看那一對) */
+  const fit = (cur: number, v: number, who?: string) => {
+    const l = who ? flatLoad(flat, who) : total;
+    return Math.min(v, FLAT_MAX.pct - (l.move + l.sync - cur));
+  };
   const setWhen = (i: number, w: FlatWhen) => onChange({ ...flat, when: when.map((x, j) => (j === i ? w : x)) });
   const rows = FLAT_ROWS.flatMap(([k, name, unit]) => {
     if (k === "stat") {
@@ -277,7 +280,7 @@ function FlatEditor({ flat, pairs, editable, onChange }: { flat: FlatGear; pairs
     }
     return [
       { key: k as string, name: name as string, unit: unit as string, value: flat[k], max: FLAT_MAX.pct as number, sync: k === "sync", cond: undefined, title: undefined, set: (v: number) => onChange({ ...flat, [k]: fit(flat[k], v) }) },
-      ...when.flatMap((w, i) => (w.on === k ? [{ key: whenKey(w), name: name as string, unit: unit as string, value: w.pct, max: FLAT_MAX.pct as number, sync: k === "sync", cond: w, title: whenText(w, nameOf), set: (v: number) => setWhen(i, { ...w, pct: fit(w.pct, v) }) }] : [])),
+      ...when.flatMap((w, i) => (w.on === k ? [{ key: whenKey(w), name: name as string, unit: unit as string, value: w.pct, max: FLAT_MAX.pct as number, sync: k === "sync", cond: w, title: whenText(w, nameOf), set: (v: number) => setWhen(i, { ...w, pct: fit(w.pct, v, w.who) }) }] : [])),
     ];
   });
   return (
@@ -304,12 +307,11 @@ function FlatEditor({ flat, pairs, editable, onChange }: { flat: FlatGear; pairs
       ))}
       <div className="grid grid-cols-[3.5rem_minmax(0,1fr)_4.5rem] gap-3 pt-1">
         <span />
-        <SlotMeter move={flat.move + sumOn(when, "move")} sync={flat.sync + sumOn(when, "sync")} />
+        <SlotMeter move={total.move} sync={total.sync} />
       </div>
     </div>
   );
 }
-const sumOn = (when: readonly FlatWhen[], on: FlatWhen["on"]) => when.reduce((a, w) => a + (w.on === on ? w.pct : 0), 0);
 
 /** 九格 (招式 + 拍招 ≤ 45%, 一格 5%): 墨色 = 招式, 金色 = 拍招, 空的 = 還沒用的格子 */
 function SlotMeter({ move, sync }: { move: number; sync: number }) {

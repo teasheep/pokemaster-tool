@@ -77,7 +77,11 @@ export function cleanFlat(x: unknown): FlatGear | undefined {
   const sync = Math.min(int(o.sync, 0, FLAT_MAX.pct) ?? 0, FLAT_MAX.pct - move);
   const stat = int(o.stat, 0, FLAT_MAX.stat) ?? 0;
   const spa = o.spa == null ? stat : (int(o.spa, 0, FLAT_MAX.stat) ?? stat);
-  let left = FLAT_MAX.pct - move - sync;
+  // 45% 看「每一對各自吃到多少」: 兩對吃到同一件、第三對沒有 = 寫成兩筆 who, 是同一批詞條, 不加兩次 (引擎同一條)
+  const base = FLAT_MAX.pct - move - sync;
+  const usedBy: Record<string, number> = {};
+  let usedAll = 0;
+  const leftFor = (who?: string) => base - usedAll - (who ? (usedBy[who] ?? 0) : Math.max(0, ...Object.values(usedBy)));
   const when: FlatWhen[] = [];
   for (const w of Array.isArray(o.when) ? (o.when as Partial<FlatWhen>[]) : []) {
     const who = /^\d{8,14}$/.test(String(w?.who ?? "")) ? String(w.who) : undefined;
@@ -90,12 +94,24 @@ export function cleanFlat(x: unknown): FlatGear | undefined {
     if (w.when ? !(FLAT_WHEN as readonly unknown[]).includes(w.when) : !who) continue;
     const one = { on: w.on, ...(w.when ? { when: w.when } : {}), ...(who ? { who } : {}) };
     if (when.some((y) => whenKey(y) === whenKey(one))) continue;
-    const pct = Math.min(left, int(w.pct, 0, FLAT_MAX.pct) ?? 0);
+    const pct = Math.min(leftFor(who), int(w.pct, 0, FLAT_MAX.pct) ?? 0);
     if (pct <= 0) continue;
     when.push({ ...one, pct });
-    left -= pct;
+    if (who) usedBy[who] = (usedBy[who] ?? 0) + pct;
+    else usedAll += pct;
   }
   return { stat, move, sync, ...(spa !== stat ? { spa } : {}), ...(when.length ? { when } : {}) };
+}
+
+/** 一對實際吃到的 招式 % / 拍招 % (整隊的 + 只有牠的); 沒給 who = 吃到最多的那一對 (九格細條與 45% 上限看這個) */
+export function flatLoad(f: Pick<FlatGear, "move" | "sync" | "when">, who?: string): { move: number; sync: number } {
+  const when = (f.when ?? []).filter((w) => w.on !== "stat");
+  const load = (id?: string) => {
+    const sum = (on: FlatWhen["on"]) => when.reduce((n, w) => n + (w.on === on && (!w.who || w.who === id) ? w.pct : 0), 0);
+    return { move: f.move + sum("move"), sync: f.sync + sum("sync") };
+  };
+  if (who) return load(who);
+  return [undefined, ...new Set(when.flatMap((w) => w.who ?? []))].map(load).reduce((a, b) => (b.move + b.sync > a.move + a.sync ? b : a));
 }
 
 /** 裝備鈕 / 圖卡畫的那幾格: 白值 (攻擊特攻不一樣 = 兩個數字) · 招式 · 條件詞條 (when = 狀態名, 畫圖; who = 只有那一對, 畫牠的卡面) · 拍招;

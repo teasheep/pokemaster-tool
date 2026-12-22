@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { describe, expect, it } from "vitest";
 
-import { whenText, cleanFlat, defaultGearSet, FLAT_MAX, FLAT_WHEN, flatCells, flatFromPieces, gearSetBody, gearTotals, normalizeGearSet } from "@/lib/axis/gear-set";
+import { whenText, cleanFlat, defaultGearSet, FLAT_MAX, FLAT_WHEN, flatCells, flatFromPieces, flatLoad, gearSetBody, gearTotals, normalizeGearSet } from "@/lib/axis/gear-set";
 import { statusIconOf } from "@/lib/axis/status-icons";
 
 describe("裝備直接填數值", () => {
@@ -96,6 +96,15 @@ describe("裝備直接填數值", () => {
     });
 
     // 2026-12-17 影片軸 v8JrrlwQwoE: 莎莉娜的白值 +100、瑪俐 +20 = 手繩的主題只有莎莉娜相符
+    it("45% 是每一對各自算: 兩對各吃到同一件的 +20% 不加兩次; 整隊的加上任何一對的都不超過 45 (9vG_Ps54Of8)", () => {
+      const [a, b] = ["10017000003", "10286800000"];
+      const pcts = (when: object[], move = 9) => cleanFlat({ stat: 0, move, sync: 0, when })?.when?.map((w) => w.pct);
+      expect(pcts([{ on: "move", when: "玉蟲領域", pct: 3 }, { on: "move", who: a, pct: 20 }, { on: "move", who: b, pct: 20 }])).toEqual([3, 20, 20]);
+      expect(pcts([{ on: "move", who: a, pct: 40 }, { on: "move", who: b, pct: 10 }, { on: "move", when: "要害", pct: 20 }])).toEqual([36, 10]);
+      const f = cleanFlat({ stat: 0, move: 9, sync: 0, when: [{ on: "move", when: "玉蟲領域", pct: 3 }, { on: "move", who: a, pct: 20 }, { on: "move", who: b, pct: 20 }] })!;
+      expect([flatLoad(f), flatLoad(f, "10119900000")]).toEqual([{ move: 32, sync: 0 }, { move: 12, sync: 0 }]);
+    });
+
     it("只有那一對吃到的白值 (on: stat): 要有 who; 跟整隊的合起來 ≤ 100, 不佔 45%; 白值後面多一格, 畫牠的卡面", () => {
       const who = "10130410000";
       const f = cleanFlat({ stat: 20, move: 0, sync: 0, when: [{ on: "stat", who, pct: 90 }, { on: "stat", who, pct: 5 }, { on: "stat", pct: 30 }, { on: "move", when: "惡顏領域", pct: 45 }] })!;
