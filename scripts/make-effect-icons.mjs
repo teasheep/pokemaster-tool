@@ -1,4 +1,4 @@
-// 排軸工具: 遊戲裡沒有狀態圖的「機率效果」補七張同風格的小圖 → public/reference/ui/battle/effect_*.webp
+// 排軸工具: 遊戲裡沒有狀態圖的「機率效果」補幾張同風格的小圖 → public/reference/ui/battle/effect_*.webp
 //   2026-12-12 使用者:「加一個icon 讓我點 … 旁邊寫個機率 … 不需要那麼多文字」→ 開關上看得到的只能是圖 + %, 沒有遊戲圖的也不准退回文字 (gym 12/12)
 //   風格照 fetch-battle-icons.mjs 抓的那一批: 平塗 + 同色系深一階的粗外框 + 一點白色高光; 一樣「裁邊 → 縮進 60×60 → 置中 64×64」
 //   用法: node scripts/make-effect-icons.mjs [--sheet <out.png>]   (圖名與用途見 src/lib/axis/status-icons.ts 的 effectIconFile)
@@ -29,6 +29,10 @@ const ICONS = {
   effect_heal: svg(`
     <path d="M24 6h16v18h18v16H40v18H24V40H6V24h18z" fill="#64d273" stroke="#25803a" stroke-width="4" stroke-linejoin="round"/>
     <path d="M28 12v14" stroke="#ffffff" stroke-opacity=".6" stroke-width="3" stroke-linecap="round"/>`),
+  // 無傷 (自己 HP 全滿, 裝備詞條「無傷時招式威力提升N%」): 滿滿的愛心, 跟 HP 回復同一組綠 —— 滿格 HP 條縮到 12px 像一個減號
+  effect_hp_full: svg(`
+    <path d="M32 57C14 44 5 34 5 22.5C5 13.5 12 7 20 7C25 7 29.5 9.5 32 14C34.5 9.5 39 7 44 7C52 7 59 13.5 59 22.5C59 34 50 44 32 57z" fill="#64d273" stroke="#25803a" stroke-width="4.5" stroke-linejoin="round"/>
+    <path d="M13.5 23c0-4.5 3-7.5 7-7.5" fill="none" stroke="#ffffff" stroke-opacity=".75" stroke-width="4" stroke-linecap="round"/>`),
   // 拍招倒數縮短: 金色六角 (拍招) + 白色往下的箭頭
   effect_sync_countdown: svg(`
     <polygon points="32,4 57,18 57,46 32,60 7,46 7,18" fill="#f4c13e" stroke="#a86d0c" stroke-width="4" stroke-linejoin="round"/>

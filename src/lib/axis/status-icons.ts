@@ -30,6 +30,8 @@ export const ICON_OF: Record<string, string> = {
   物理: "stat_atk", 特殊: "stat_spa",
   // 「擊中要害時招式威力提升N%」
   要害: "stat_crit",
+  // 「無傷時招式威力提升N%」= 自己 HP 全滿 (遊戲沒有圖, make-effect-icons.mjs 補的滿滿的愛心)
+  無傷: "effect_hp_full",
   // 特殊狀態
   下次效果絕佳威力提升: "special_super_effective_up_next",
   下次必中要害: "special_sure_crit_next", 下次必定擊中要害: "special_sure_crit_next", 下次必中: "special_sure_hit_next",

@@ -66,7 +66,11 @@ describe("裝備直接填數值", () => {
       const bad = { stat: 0, move: 10, sync: 5, when: [{ on: "move", when: "麻痺", pct: 21 }, { on: "move", when: "麻痺", pct: 3 }, { on: "hp", when: "混亂", pct: 3 }, { on: "move", when: "感冒", pct: 3 }, { on: "sync", when: "混亂", pct: 20 }] };
       expect(cleanFlat(bad)!.when).toEqual([{ on: "move", when: "麻痺", pct: 21 }, { on: "sync", when: "混亂", pct: 9 }]);
       // 異常 / 妨害 = 好幾種狀態的總稱, 遊戲沒有圖 (一個字的方塊)
-      for (const w of FLAT_WHEN.filter((x) => x !== "異常" && x !== "妨害")) expect(statusIconOf(w).kind, w).toBe("img");
+      for (const w of FLAT_WHEN.filter((x) => x !== "異常" && x !== "妨害")) {
+        const ic = statusIconOf(w);
+        expect(ic.kind, w).toBe("img");
+        if (ic.kind === "img") expect(existsSync(`public${ic.src}`), ic.src).toBe(true); // 少一張圖 = 線上破圖
+      }
       // 引擎那一份 (本機才讀得到)
       const path = "C:/code/poma-sim/src/engine/gear.js";
       if (!existsSync(path)) return;
@@ -112,6 +116,20 @@ describe("裝備直接填數值", () => {
       expect(flatCells(f, () => "莎莉娜").map((c) => [c.name, c.value + c.unit, c.who ?? null, c.title])).toEqual([
         ["白值", "20", null, "白值 +20"], ["白值", "80", who, "莎莉娜 白值 +80"], ["招式", "45%", null, "惡顏領域時招式 +45%"], ["拍招", "0%", null, "拍招 +0%"]]);
       expect(gearSetBody({ Bracelet: null, Bandana: null, Pin: null, flat: f })).toEqual({ flat: { atk: 20, spa: 20, move: 0, sync: 0, when: f.when } });
+    });
+
+    // 2026-12-22 影片軸 HWPhJRLrVTQ: 瑪俐的惡鬼之假跪真撞 滿血三發 ×1.19、被打到 97% 的那一發 ×1.14 = 詞條「無傷時招式威力提升5%」
+    it("無傷 (自己 HP 全滿): 收得下、送得出去、算在每一對的 45% 裡; 畫的是圖, 名字在 title", () => {
+      const who = "10130410000";
+      const when = [{ on: "move" as const, when: "無傷", pct: 5 }, { on: "move" as const, who, pct: 6 }];
+      const f = cleanFlat({ stat: 80, move: 14, sync: 0, when })!;
+      expect(f.when).toEqual(when);
+      expect(gearSetBody({ Bracelet: null, Bandana: null, Pin: null, flat: f })).toEqual({ flat: { atk: 80, spa: 80, move: 14, sync: 0, when } });
+      expect(flatCells(f, () => "莎莉娜").map((c) => [c.value + c.unit, c.when ?? null, c.title])).toEqual([
+        ["80", null, "白值 +80"], ["14%", null, "招式 +14%"], ["5%", "無傷", "無傷時招式 +5%"], ["6%", null, "莎莉娜 招式 +6%"], ["0%", null, "拍招 +0%"]]);
+      expect([flatLoad(f, who), flatLoad(f, "10245800000")]).toEqual([{ move: 25, sync: 0 }, { move: 19, sync: 0 }]);
+      expect(cleanFlat({ stat: 0, move: 42, sync: 0, when: [when[0]] })!.when).toEqual([{ on: "move", when: "無傷", pct: 3 }]);
+      expect(statusIconOf("無傷")).toEqual({ kind: "img", src: "/reference/ui/battle/effect_hp_full.webp" });
     });
 
     it("物理 / 特殊 = 只有那一類的招式才加 (不是對手的狀態): 有圖, title 不寫「時」", () => {
