@@ -19,7 +19,7 @@ import { useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight, ListChecks, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
-import { deleteAxes, draftPath, restoreAxes, updateAxis } from "@/lib/axis/rows";
+import { deleteAxes, draftPath, restoreAxes, isAxisGone, updateAxis } from "@/lib/axis/rows";
 import { pairName } from "@/lib/pairs/name";
 import type { ClientPairRecord } from "@/lib/pairs/types";
 import { createClient } from "@/lib/supabase/client";
@@ -215,6 +215,7 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: own
         return n;
       });
       toast.error("名稱變更失敗", { description: errText(err) });
+      if (isAxisGone(err)) router.refresh(); // 別的分頁刪掉的那一列跟著不見
     }
   };
   const unhide = (keys: readonly string[]) =>

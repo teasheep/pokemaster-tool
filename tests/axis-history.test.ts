@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { emptyDoc, type AxisDoc } from "@/lib/axis/doc";
 import type { Cmd } from "@/lib/axis/engine-types";
 import { axisDiff } from "@/lib/axis/history";
-import { videoAxisPath, videoRow } from "@/lib/axis/rows";
+import { videoAxisPath, videoRow, AXIS_GONE, isAxisGone, updateAxis } from "@/lib/axis/rows";
 import { insertCmd, moveCmd, patchCmd, removeCmd, replacePair } from "@/lib/axis/spans";
 
 const c = (actor: number, moveId: number) => ({ actor, moveId }) as Cmd;
@@ -87,5 +87,14 @@ describe("0095", () => {
   it("留版本失敗不擋存檔; 每一支函式都收掉 public / anon", () => {
     expect(sql).toContain("exception when others then");
     for (const f of ["axis_version_push(uuid, jsonb, bigint, text) from public, anon, authenticated", "axis_versions_on_edit() from public, anon, authenticated", "snapshot_axis(uuid) from public, anon"]) expect(sql).toContain(f);
+  });
+});
+
+describe("存的時候那一份已經被刪掉 (12/23 L75: 「未儲存」消失、哪裡都沒有存到)", () => {
+  const sbOf = (rows: { updated_at: string }[]) => ({ from: () => ({ update: () => ({ eq: () => ({ select: async () => ({ data: rows, error: null }) }) }) }) }) as never;
+  it("更新到 0 列 = 失敗, 不可以當成存好了", async () => {
+    await expect(updateAxis(sbOf([]), "x", { title: "a" })).rejects.toThrow(AXIS_GONE);
+    await updateAxis(sbOf([]), "x", { title: "a" }).catch((e) => expect(isAxisGone(e)).toBe(true));
+    await expect(updateAxis(sbOf([{ updated_at: "t" }]), "x", { title: "a" })).resolves.toBe("t");
   });
 });

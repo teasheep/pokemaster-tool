@@ -30,7 +30,7 @@ import { CALC_FAIL, calcErrorText } from "@/lib/axis/calc-error";
 import { foeFullName } from "@/lib/axis/foe-name";
 import { defaultOrders, followsVideoEnemy, modeOf, type AxisDoc, type AxisPair } from "@/lib/axis/doc";
 import type { Cmd, EnginePair, EngineResult, EngineStageInfo } from "@/lib/axis/engine-types";
-import { axisUpdatedAt, createAxis, deleteAxis, DRAFT_ID, myCopyOf, saveAxisStats, setAxisShares, updateAxis, VISIBILITY_LABELS, type AxisRow } from "@/lib/axis/rows";
+import { axisUpdatedAt, createAxis, deleteAxis, DRAFT_ID, isAxisGone, myCopyOf, saveAxisStats, setAxisShares, updateAxis, VISIBILITY_LABELS, type AxisRow } from "@/lib/axis/rows";
 import { clearDraft, draftId, dropOldDrafts, readDraft, writeDraft } from "@/lib/axis/draft";
 import { damageSplit } from "@/lib/axis/damage-split";
 import { readAxesUrl } from "@/lib/axis/nav";
@@ -242,22 +242,26 @@ export function AxisEditor({
   const savedAt = useRef(row.updatedAt);
   /** 分數與明細已經補好的是哪一份 */
   const statsOf = useRef<AxisDoc | null>(null);
-  const saveMine = async (): Promise<string | null> => {
+  /** anew = 不蓋掉原本那一份, 存成新的一份 (原本的已經在別的分頁刪掉) */
+  const saveMine = async (anew = false): Promise<string | null> => {
     const d = docRef.current;
     const fresh = calcDoc === d && calc.result ? { score, engine: fp, stats: JSON.parse(statsJson) } : null; // 還在算 = 先存內容, 分數算好再補
     setSaving(true);
     try {
-      let id = axisId;
+      let id = anew ? null : axisId;
       if (id) {
-        // 改之前那一版先進歷史; 留不成不擋存檔, 但要講
-        if (!(await snapshotAxis(sb, id))) toast.error("歷史紀錄儲存失敗");
+        // 改之前那一版先進歷史; 留不成不擋存檔, 但要講 (存檔本身失敗就只講那一句)
+        const kept = await snapshotAxis(sb, id);
         savedAt.current = await updateAxis(sb, id, { doc: d, ...(fresh ?? { score: null, engine: null, stats: null }) });
+        if (!kept) toast.error("歷史紀錄儲存失敗");
         if (fresh) statsOf.current = d;
         setSavedScore(fresh?.score ?? null);
       } else {
-        id = await createAxis(sb, d, { title: stageLabel });
+        id = await createAxis(sb, d, { title: (anew && meta.title) || stageLabel, ...(anew ? { note: meta.note, videoUrl: meta.videoUrl, forkedFrom: row.forkedFrom } : {}) });
         savedAt.current = await axisUpdatedAt(sb, id);
-        setMeta((m) => ({ ...m, title: m.title || stageLabel }));
+        // 新的一份只有自己看得到
+        setMeta((m) => ({ ...m, title: m.title || stageLabel, ...(anew ? { visibility: "private" as const, shares: [] } : {}) }));
+        if (anew) toast.success("已存到我的軸");
         setAxisId(id);
         window.history.replaceState(null, "", `/axes/${id}`);
       }
@@ -267,12 +271,18 @@ export function AxisEditor({
       setBase(d);
       return id;
     } catch (e) {
-      toast.error("儲存失敗", { description: errText(e) });
+      // 改的內容還在畫面上 (「未儲存」) 與這台瀏覽器的草稿裡
+      toast.error("儲存失敗", { description: errText(e), ...(isAxisGone(e) ? { duration: 15_000, action: { label: "另存一份", onClick: () => void saveMineRef.current(true) } } : {}) });
       return null;
     } finally {
       setSaving(false);
     }
   };
+  // 提示上的「另存一份」按下去時用當下的那一份 (提示出來之後可能又改了)
+  const saveMineRef = useRef(saveMine);
+  useEffect(() => {
+    saveMineRef.current = saveMine;
+  });
   const settled = row.mine && !!axisId && !dirty && !computing && calcDoc === doc;
   // 分數 / 明細不算內容, 自己補 —— 引擎換版後分數不一樣也直接換 (12/23 使用者:「不用 直接換」「我不想再去按重算」); updated_at 不動 (rows.ts saveAxisStats)
   //   只在沒有未儲存的改動、算完的就是這一份時才寫: 試排的分數不可以寫進存著的那一份

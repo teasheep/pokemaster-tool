@@ -33,7 +33,7 @@ describe("新的軸: 按儲存才建檔", () => {
   it("排軸頁: 建檔只有一條路 = 按儲存", () => {
     const ed = read("src/components/axis/editor/axis-editor.tsx");
     const save = ed.slice(ed.indexOf("const saveMine ="), ed.indexOf("const settled ="));
-    expect(save).toContain("createAxis(sb, d, { title: stageLabel })");
+    expect(save).toContain("createAxis(sb, d, { title: (anew && meta.title) || stageLabel"); // anew = 原本那一份被刪掉, 使用者按「另存一份」
     expect(ed.match(/createAxis\(sb/g)).toHaveLength(2); // 儲存 / 存到我的軸
   });
 });

@@ -160,7 +160,11 @@ export async function axisUpdatedAt(sb: Db, id: string): Promise<string> {
   return data?.updated_at ?? "";
 }
 
-/** 改自己的軸 (只送改到的欄位) → 回存完的存檔時間 (補分數時帶著, saveAxisStats) */
+/** 存的時候那一份已經不在了 (別的分頁 / 別台刪掉的) */
+export const AXIS_GONE = "此排軸已刪除，可從「最近刪除」還原";
+export const isAxisGone = (e: unknown): boolean => (e as Error | null)?.message === AXIS_GONE;
+
+/** 改自己的軸 (只送改到的欄位; 那一份不在了 = 丟 AXIS_GONE —— 更新到 0 列資料庫不報錯, 不看的話會當成存好了, 12/23 L75) → 回存完的存檔時間 (補分數時帶著, saveAxisStats) */
 export async function updateAxis(sb: Db, id: string, patch: Partial<{ title: string; doc: AxisDoc; visibility: AxisVisibility; note: string; videoUrl: string | null; score: number | null; engine: string | null; stats: AxisStats | null }>): Promise<string> {
   const row: Database["public"]["Tables"]["axes"]["Update"] = {};
   if (patch.title !== undefined) row.title = patch.title.slice(0, 60);
@@ -179,6 +183,7 @@ export async function updateAxis(sb: Db, id: string, patch: Partial<{ title: str
     ({ data, error } = Object.keys(row).length ? await send() : { data: null, error: null });
   }
   if (error) throw new Error(error.message);
+  if (data && !data.length) throw new Error(AXIS_GONE);
   return data?.[0]?.updated_at ?? "";
 }
 
