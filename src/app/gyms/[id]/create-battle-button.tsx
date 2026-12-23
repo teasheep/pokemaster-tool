@@ -119,15 +119,16 @@ export function CreateBattleButton({ gymId }: { gymId: string }) {
           建立賽事
         </Button>
       </DialogTrigger>
-      <DialogContent>
+      {/* 矮的手機放不下全部模板 (每多一回就再高 50px): 視窗不高過畫面, 只有模板那一段自己捲 */}
+      <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col">
         <DialogHeader>
           <DialogTitle>建立賽事</DialogTitle>
           <DialogDescription className="sr-only">選模板與賽事名稱</DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-2">
+        <div className="flex min-h-0 flex-col gap-2">
           <Label>套用模板</Label>
-          <div className="grid gap-1.5" data-tour="battle-template">
+          <div className="scroll-fade grid min-h-0 auto-rows-max gap-1.5 overflow-y-auto overscroll-contain" data-tour="battle-template">
             {/* 四個選項的結構完全一樣 (第一行標題 + 第二行細節), 所以三個模板的
                 屬性列一定對得齊 —— 名字長短不同也不會把 icon 推到不同的位置。 */}
             {NEWEST_FIRST.map((t) => (
