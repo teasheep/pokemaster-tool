@@ -134,6 +134,9 @@ export default function PrivacyPage() {
               </li>
             </ul>
             <p className="mt-1.5">想一併拿掉這兩項，請用下方的聯絡方式告知。</p>
+            <p className="mt-1.5">
+              你刪除的排軸會保留 30 天，期間內可以自行還原；超過 30 天會永久刪除。
+            </p>
           </LegalSection>
 
           <LegalSection title="六、你的權利">
