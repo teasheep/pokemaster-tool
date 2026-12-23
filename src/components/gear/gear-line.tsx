@@ -1,17 +1,40 @@
-// 一隻拍組的裝備 = 寶數下面一行小字「招 9  拍 36  物攻 100」, 只寫有填的 (2026-12-23 使用者:「要判斷的時候 只需要知道最簡資訊就好」)
-//   比較表 (精簡 / 卡片) · 排刀選人側板 · 拍組側板的選單共用; 匯出圖畫的是同一份 gearParts
-//   一格一格不折斷, 放不下才換行 —— 窄欄 (手機的精簡表格) 就是兩行
-import { gearParts, gearTitle, type GearValues } from "@/lib/pairs/gear";
+// 一隻拍組的裝備 (2026-12-23 使用者:「物攻白值 特攻白值 招式傷害 拍招傷害 不要簡寫但可以考慮 icon」)
+//   GearLine   放不下字的地方 (比較的精簡表格 / 卡片表 · 排刀選人側板 · 選單): 圖 + 數字, 名稱在 title;
+//              固定 2×2 —— 上 物攻白值 / 特攻白值, 下 招式傷害 / 拍招傷害, 位置不動, 0 的那一格空著 (直著掃對得齊)
+//   GearValuesFull 放得下的地方 (背包 / 拍組側板): 圖 + 全名 + 數字, 同一個 2×2
+//   匯出圖 (compare-image) 畫的是同一個 2×2
+import { GEAR_VALUE_KEYS, GEAR_VALUES, type GearValueKey } from "@/lib/axis/gear-set";
+import { gearEmpty, gearTitle, type GearValues } from "@/lib/pairs/gear";
 import { cn } from "@/lib/utils";
 
-export function GearLine({ gear, className }: { gear: GearValues | null | undefined; className?: string }) {
-  const parts = gear ? gearParts(gear) : [];
-  if (!gear || !parts.length) return null;
+function Icon({ k, className }: { k: GearValueKey; className: string }) {
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={GEAR_VALUES[k].icon} alt="" draggable={false} className={cn("shrink-0 object-contain", className)} />;
+}
+
+export function GearLine({ gear, inline, className }: { gear: GearValues | null | undefined; /** 選單裡一行排開, 只列有填的 */ inline?: boolean; className?: string }) {
+  if (!gear || gearEmpty(gear)) return null;
+  const keys = inline ? GEAR_VALUE_KEYS.filter((k) => gear[k] > 0) : GEAR_VALUE_KEYS;
   return (
-    <span data-gear-line title={gearTitle(gear)} className={cn("inline-flex flex-wrap items-baseline justify-center gap-x-1 text-[10px] leading-[1.2] tabular-nums text-muted-foreground", className)}>
-      {parts.map((p) => (
-        <span key={p.key} className="whitespace-nowrap">
-          {p.short} <b className={cn("font-semibold text-foreground", p.key === "sync" && "text-(--ax-sync-ink)")}>{p.value}</b>
+    <span data-gear-line title={gearTitle(gear)}
+      className={cn("text-[10px] font-semibold leading-none tabular-nums text-foreground", inline ? "inline-flex gap-1.5" : "inline-grid grid-cols-[repeat(2,1.875rem)] gap-x-1 gap-y-0.5", className)}>
+      {keys.map((k) => (
+        <span key={k} data-gear-value={k} className="flex h-[11px] items-center gap-0.5">
+          {gear[k] > 0 && <><Icon k={k} className="size-[11px]" /><span className={cn(k === "sync" && "text-(--ax-sync-ink)")}>{gear[k]}</span></>}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+export function GearValuesFull({ gear, className }: { gear: GearValues; className?: string }) {
+  return (
+    <span className={cn("inline-grid grid-cols-[repeat(2,max-content)] gap-x-5 gap-y-1 text-xs", className)}>
+      {GEAR_VALUE_KEYS.map((k) => (
+        <span key={k} data-gear-value={k} className={cn("flex items-center gap-1.5 whitespace-nowrap", gear[k] <= 0 && "opacity-45")}>
+          <Icon k={k} className="size-4" />
+          <span className="text-muted-foreground">{GEAR_VALUES[k].name}</span>
+          <span className="ml-auto min-w-7 text-right text-sm font-semibold tabular-nums">{gear[k]}{GEAR_VALUES[k].unit}</span>
         </span>
       ))}
     </span>

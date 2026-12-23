@@ -35,6 +35,23 @@ export function effectiveGearSet(set: GearSet | undefined, weak: number | null |
  *  白值 = 三件加起來 (手繩 攻 ≤80 + 胸針 攻 ≤20; 領巾 特攻 ≤80 + 胸針 特攻 ≤20); 招式 + 拍招 = 九格詞條 × 每格最多 5% */
 export const FLAT_MAX = { stat: 100, pct: 45, slotPct: 5 } as const;
 
+export type GearValueKey = "atk" | "spa" | "move" | "sync";
+/** 裝備的四個數值: 全站只有這四個名字, 不簡寫 (2026-12-23 使用者:「物攻白值 特攻白值 招式傷害 拍招傷害 不要簡寫但可以考慮 icon」);
+ *  放不下字的地方 = 圖 + 數字, 名字放 title。step = 加減一次多少 (遊戲的裝備白值都是 5 的倍數) */
+export const GEAR_VALUES: Record<GearValueKey, { name: string; icon: string; unit: "" | "%"; step: number }> = {
+  atk: { name: "物攻白值", icon: "/reference/ui/battle/stat_atk.webp", unit: "", step: 5 },
+  spa: { name: "特攻白值", icon: "/reference/ui/battle/stat_spa.webp", unit: "", step: 5 },
+  move: { name: "招式傷害", icon: "/reference/ui/battle/effect_move_damage.webp", unit: "%", step: 1 },
+  sync: { name: "拍招傷害", icon: "/reference/ui/sync_icon.webp", unit: "%", step: 1 },
+};
+export const GEAR_VALUE_KEYS = ["atk", "spa", "move", "sync"] as const;
+
+/** 打字: 進到最近的 step 倍數, 不超過 max (max 本身不是倍數時停在 max) */
+export const snapTo = (n: number, step: number, max: number) => Math.max(0, Math.min(max, Math.round(n / step) * step));
+/** 加減一次: 不是倍數的先走到隔壁那個倍數 (82 → ＋ 85 / − 80) */
+export const stepBy = (n: number, dir: 1 | -1, step: number, max: number) =>
+  Math.max(0, Math.min(max, dir > 0 ? (Math.floor(n / step) + 1) * step : (Math.ceil(n / step) - 1) * step));
+
 const int = (v: unknown, lo: number, hi: number): number | null => {
   const n = Number(v);
   return Number.isFinite(n) ? Math.max(lo, Math.min(hi, Math.round(n))) : null;
@@ -62,10 +79,10 @@ function cleanPiece(x: unknown): GearPiece | null {
 export const FLAT_WHEN = ["灼傷", "冰凍", "麻痺", "中毒", "睡眠", "混亂", "畏縮", "束縛", "異常", "妨害", "物理", "特殊",
   "要害", "無傷", "晴天", "下雨", "冰雹", "沙暴", "電氣場地", "青草場地", "精神場地",
   "淨空領域", "冰柱領域", "拳頭領域", "劇毒領域", "大地領域", "藍天領域", "玉蟲領域", "岩石領域", "妖怪領域", "龍之領域", "惡顏領域", "鋼鐵領域", "妖精領域"] as const;
-/** 一條條件詞條的字 (只給 title): 「麻痺時招式 +21%」「物理拍招 +3%」「小陽（冠軍） & 奈克洛茲瑪 招式 +9%」 (nameOf = 拍組 id → 名字) */
+/** 一條條件詞條的字 (只給 title): 「麻痺時招式傷害 +21%」「物理拍招傷害 +3%」「小陽（冠軍） & 奈克洛茲瑪 招式傷害 +9%」 (nameOf = 拍組 id → 名字) */
 export const whenText = (w: FlatWhen, nameOf?: (id: string) => string | undefined) =>
-  w.on === "stat" ? `${nameOf?.(w.who ?? "") ?? ""} 白值 +${w.pct}`.trim() :
-  `${w.who ? `${nameOf?.(w.who) ?? ""} ` : ""}${w.when ? `${w.when}${w.when === "物理" || w.when === "特殊" ? "" : "時"}` : ""}${w.on === "move" ? "招式" : "拍招"} +${w.pct}%`.trim();
+  w.on === "stat" ? `${nameOf?.(w.who ?? "") ?? ""} ${GEAR_VALUES.atk.name} / ${GEAR_VALUES.spa.name} +${w.pct}`.trim() :
+  `${w.who ? `${nameOf?.(w.who) ?? ""} ` : ""}${w.when ? `${w.when}${w.when === "物理" || w.when === "特殊" ? "" : "時"}` : ""}${GEAR_VALUES[w.on].name} +${w.pct}%`.trim();
 /** 同一條 = 同一類 + 同一個條件 + 同一對 (也是畫面的 key) */
 export const whenKey = (w: Pick<FlatWhen, "on" | "when" | "who">) => [w.on, w.when, w.who].filter(Boolean).join("-");
 
@@ -114,22 +131,25 @@ export function flatLoad(f: Pick<FlatGear, "move" | "sync" | "when">, who?: stri
   return [undefined, ...new Set(when.flatMap((w) => w.who ?? []))].map(load).reduce((a, b) => (b.move + b.sync > a.move + a.sync ? b : a));
 }
 
-/** 裝備鈕 / 圖卡畫的那幾格: 白值 (攻擊特攻不一樣 = 兩個數字) · 招式 · 條件詞條 (when = 狀態名, 畫圖; who = 只有那一對, 畫牠的卡面) · 拍招;
+/** 裝備鈕 / 圖卡畫的那幾格 (圖 + 數字, 名字在 title): 物攻白值 · 特攻白值 · 招式傷害 · 條件詞條 (when = 狀態名, 畫圖; who = 只有那一對, 畫牠的卡面) · 拍招;
  *  固定的 % 是 0 而且有同一類的條件詞條 = 那一格不畫 */
-export type FlatCell = { key: string; name: string; value: string; unit: "" | "%"; when?: string; who?: string; sync: boolean; title: string };
+export type FlatCell = { key: string; icons: string[]; value: string; unit: "" | "%"; when?: string; who?: string; sync: boolean; title: string };
 export function flatCells(f: FlatGear, nameOf?: (id: string) => string | undefined): FlatCell[] {
   const when = f.when ?? [];
   const pct = (on: "move" | "sync"): FlatCell[] => {
-    const name = on === "move" ? "招式" : "拍招", sync = on === "sync";
+    const { name, icon } = GEAR_VALUES[on], sync = on === "sync";
     const mine = when.filter((w) => w.on === on);
     return [
-      ...(f[on] > 0 || !mine.length ? [{ key: on, name, value: String(f[on]), unit: "%" as const, sync: sync && f[on] > 0, title: `${name} +${f[on]}%` }] : []),
-      ...mine.map((w) => ({ key: whenKey(w), name, value: String(w.pct), unit: "%" as const, when: w.when, who: w.who, sync, title: whenText(w, nameOf) })),
+      ...(f[on] > 0 || !mine.length ? [{ key: on, icons: [icon], value: String(f[on]), unit: "%" as const, sync: sync && f[on] > 0, title: `${name} +${f[on]}%` }] : []),
+      ...mine.map((w) => ({ key: whenKey(w), icons: [icon], value: String(w.pct), unit: "%" as const, when: w.when, who: w.who, sync, title: whenText(w, nameOf) })),
     ];
   };
   return [
-    { key: "stat", name: "白值", value: f.spa == null ? String(f.stat) : `${f.stat}/${f.spa}`, unit: "", sync: false, title: f.spa == null ? `白值 +${f.stat}` : `攻擊 +${f.stat} / 特攻 +${f.spa}` },
-    ...when.filter((w) => w.on === "stat").map((w) => ({ key: whenKey(w), name: "白值", value: String(w.pct), unit: "" as const, who: w.who, sync: false, title: whenText(w, nameOf) })),
+    ...(["atk", "spa"] as const).map((k) => {
+      const v = k === "atk" ? f.stat : (f.spa ?? f.stat);
+      return { key: k, icons: [GEAR_VALUES[k].icon], value: String(v), unit: "" as const, sync: false, title: `${GEAR_VALUES[k].name} +${v}` };
+    }),
+    ...when.filter((w) => w.on === "stat").map((w) => ({ key: whenKey(w), icons: [GEAR_VALUES.atk.icon, GEAR_VALUES.spa.icon], value: String(w.pct), unit: "" as const, who: w.who, sync: false, title: whenText(w, nameOf) })),
     ...pct("move"),
     ...pct("sync"),
   ];

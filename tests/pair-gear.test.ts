@@ -1,9 +1,11 @@
-// 拍組的裝備 (0098, 2026-12-23): 一套 = 招式 % / 拍招 % / 物攻 / 特攻, 套用到幾組拍組
-import { readFileSync } from "node:fs";
+// 拍組的裝備 (0098, 2026-12-23): 一套 = 物攻白值 / 特攻白值 / 招式傷害 % / 拍招傷害 %, 套用到幾組拍組
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-import { FLAT_MAX } from "@/lib/axis/gear-set";
-import { cleanGear, GEAR_NAME_MAX, gearFromFlat, gearMissing, gearPairDiff, gearParts, gearTitle, gearToFlat } from "@/lib/pairs/gear";
+import { cleanFlat, FLAT_MAX, GEAR_VALUE_KEYS, GEAR_VALUES, snapTo, stepBy } from "@/lib/axis/gear-set";
+import { cleanGear, GEAR_NAME_MAX, gearFromFlat, gearLabel, gearMissing, gearPairDiff, gearTitle, gearToFlat } from "@/lib/pairs/gear";
+import { bulkPlan, gearTagsOf, matchTags, tagCounts } from "@/lib/pairs/gear-tags";
+import type { SkillGearData } from "@/lib/axis/skill-gear";
 
 const read = (f: string) => readFileSync(f, "utf8").replace(/\r\n/g, "\n");
 const sql = read("supabase/migrations/0098_pair_gear.sql");
@@ -13,8 +15,8 @@ describe("裝備的數字", () => {
     expect(sql).toContain(`check (move_pct between 0 and ${FLAT_MAX.pct})`);
     expect(sql).toContain(`check (sync_pct between 0 and ${FLAT_MAX.pct})`);
     expect(sql).toContain(`check (move_pct + sync_pct <= ${FLAT_MAX.pct})`);
-    expect(sql).toContain(`check (atk between 0 and ${FLAT_MAX.stat})`);
-    expect(sql).toContain(`check (spa between 0 and ${FLAT_MAX.stat})`);
+    expect(sql).toContain(`check (atk between 0 and ${FLAT_MAX.stat} and atk % ${GEAR_VALUES.atk.step} = 0)`);
+    expect(sql).toContain(`check (spa between 0 and ${FLAT_MAX.stat} and spa % ${GEAR_VALUES.spa.step} = 0)`);
     expect(sql).toContain(`check (char_length(name) <= ${GEAR_NAME_MAX})`);
   });
 
@@ -29,9 +31,21 @@ describe("裝備的數字", () => {
     expect(gearFromFlat(gearToFlat(g))).toEqual(g);
   });
 
-  it("只寫有填的", () => {
-    expect(gearParts({ move: 9, sync: 36, atk: 100, spa: 0 }).map((p) => `${p.short} ${p.value}`)).toEqual(["招 9", "拍 36", "物攻 100"]);
-    expect(gearTitle({ move: 0, sync: 0, atk: 40, spa: 0 })).toBe("物攻 +40");
+  it("名字只有這四個, 不簡寫; title 只寫有填的", () => {
+    expect(GEAR_VALUE_KEYS.map((k) => GEAR_VALUES[k].name)).toEqual(["物攻白值", "特攻白值", "招式傷害", "拍招傷害"]);
+    for (const k of GEAR_VALUE_KEYS) expect(existsSync(`public${GEAR_VALUES[k].icon}`), k).toBe(true);
+    expect(gearTitle({ move: 9, sync: 0, atk: 40, spa: 0 })).toBe("物攻白值 +40 / 招式傷害 +9%");
+    const sets = [{ id: "a", name: "", move: 0, sync: 0, atk: 5, spa: 0 }, { id: "b", name: "主力", move: 0, sync: 0, atk: 5, spa: 0 }];
+    expect([gearLabel(sets, "a"), gearLabel(sets, "b"), gearLabel(sets, "c")]).toEqual(["裝備 1", "主力", ""]);
+  });
+
+  it("白值一次 5 (不是倍數的先走到隔壁那個), % 一次 1, 到頂就停", () => {
+    expect([stepBy(80, 1, 5, 100), stepBy(82, 1, 5, 100), stepBy(82, -1, 5, 100), stepBy(100, 1, 5, 100), stepBy(0, -1, 5, 100)]).toEqual([85, 85, 80, 100, 0]);
+    expect([stepBy(9, 1, 1, 45), stepBy(9, -1, 1, 45), stepBy(9, 1, 1, 9)]).toEqual([10, 8, 9]);
+    expect([snapTo(82, 5, 100), snapTo(83, 5, 100), snapTo(999, 5, 100), snapTo(30, 1, 5)]).toEqual([80, 85, 100, 5]);
+    expect(cleanGear({ atk: 82, spa: 98 })).toMatchObject({ atk: 80, spa: 100 });
+    // 影片軸反推的白值不是 5 的倍數: 讀進來不動它
+    expect(cleanFlat({ stat: 82, spa: 13, move: 0, sync: 0 })).toEqual({ stat: 82, spa: 13, move: 0, sync: 0 });
   });
 });
 
@@ -41,6 +55,37 @@ describe("套用", () => {
     expect(gearPairDiff(byPair, "s1", ["b", "c", "d"])).toEqual({ add: ["c", "d"], remove: ["a"] });
     expect(gearPairDiff(byPair, "s1", ["a", "b"])).toEqual({ add: [], remove: [] });
     expect(sql).toContain("primary key (user_id, pair_id)");
+  });
+});
+
+describe("裝備標籤", () => {
+  const data = JSON.parse(readFileSync("src/data/skill-gear.json", "utf8")) as SkillGearData;
+  const id = (name: string) => data.tags.find((t) => t.name === name)!.id;
+  const has = (own: string[], pick: string[]) => matchTags(own.map(id), new Set(pick.map(id)), data.tags);
+
+  it("屬性 18 / 地區 9 / 身分 8; 同一排 = 或, 不同排 = 且", () => {
+    expect(["type", "region", "class"].map((k) => data.tags.filter((t) => t.kind === k).length)).toEqual([18, 9, 8]);
+    expect(has(["火", "關都", "主角"], ["火", "主角"])).toBe(true);
+    expect(has(["水", "關都", "主角"], ["火", "主角"])).toBe(false);
+    expect(has(["水", "關都", "主角"], ["火", "水", "主角"])).toBe(true);
+    expect(has(["水", "關都"], [])).toBe(true);
+  });
+
+  it("數量: 自己那一排不算, 其他排照選好的算", () => {
+    const n = tagCounts([["火", "主角"], ["水", "主角"], ["火", "勁敵"]].map((x) => x.map(id)), new Set([id("火")]), data.tags);
+    expect([n.get(id("火")), n.get(id("水")), n.get(id("主角")), n.get(id("勁敵")), n.get(id("冰"))]).toEqual([2, 1, 1, 1, 0]);
+  });
+
+  it("主角的拍組 (player-*) 不在 skill-gear.json, 照圖鑑補 屬性 + 主角", () => {
+    expect(gearTagsOf({ pairId: "player-torchic", type: "fire", themes: ["Main Character"] }, data)).toEqual([id("火"), id("主角")]);
+    expect(gearTagsOf({ pairId: "x", type: "ice", themes: [] }, data)).toEqual([id("冰")]);
+  });
+
+  it("一鍵加入跳過套別套的; 都加了才變成移除, 只移除篩出來的", () => {
+    const other = (x: string) => x === "c";
+    expect(bulkPlan(["a", "b", "c"], new Set(["a"]), other)).toEqual({ kind: "add", ids: ["b"] });
+    expect(bulkPlan(["a", "b", "c"], new Set(["a", "b", "z"]), other)).toEqual({ kind: "remove", ids: ["a", "b"] });
+    expect(bulkPlan(["c"], new Set(), other)).toBeNull();
   });
 });
 
@@ -70,12 +115,12 @@ describe("誰看得到", () => {
 });
 
 describe("畫面", () => {
-  it("比較表 (精簡 / 卡片) 與排刀側板同一個元件, 匯出圖同一份 gearParts", () => {
+  it("比較表 (精簡 / 卡片) 與排刀側板同一個元件, 匯出圖畫同一個 2×2", () => {
     const cmp = read("src/app/gyms/[id]/members/compare-view.tsx");
     expect(cmp).toContain("footer: gear ? <GearLine gear={gear} /> : undefined");
     expect(cmp).toContain("<GearLine gear={item.gear}");
     expect(cmp).toContain("gears: g.rows.map(");
-    expect(read("src/app/gyms/[id]/members/compare-image.ts")).toContain("gearParts(gear)");
+    expect(read("src/app/gyms/[id]/members/compare-image.ts")).toContain("GEAR_VALUE_KEYS.forEach(");
     expect(read("src/app/gyms/[id]/battles/[battleId]/battle-plan.tsx")).toContain("<GearLine gear={gear.of(m.id, p.pairId)} />");
   });
 

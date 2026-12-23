@@ -536,21 +536,6 @@ body:has([data-hide-site-footer]) [data-site-footer] { display: none; }
   .ax-fx-dmg, .ax-fx-num { animation-name: ax-fx-still; }
 }
 /* 拍招好了: 六角亮一下 (只在「剛變成可以按」那一刻播一次) */
-/* 填數值的拉桿: 軌道自己畫 —— 用 accent-color 的話, 金色那條瀏覽器會把沒填的那一段換成深色, 0 看起來像拉滿
-   --p = 填到幾成 (0–1), --c = 顏色; 圓鈕 16px, 填色停在圓鈕的中心 */
-@utility ax-range {
-  appearance: none;
-  width: 100%;
-  height: 1.5rem;
-  cursor: pointer;
-  background: linear-gradient(to right, var(--c) calc(8px + (100% - 16px) * var(--p)), var(--ax-fill-3) 0) center / 100% 6px no-repeat;
-  &::-webkit-slider-thumb { appearance: none; width: 16px; height: 16px; border-radius: 999px; background: var(--c); }
-  &::-moz-range-thumb { width: 16px; height: 16px; border: 0; border-radius: 999px; background: var(--c); }
-  &::-moz-range-track { background: transparent; }
-  &:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: 6px; }
-  &:disabled { cursor: default; opacity: 0.5; }
-}
-
 @keyframes ax-sync-ready {
   0% { filter: drop-shadow(0 0 0 oklch(0.8 0.15 78 / 0)); transform: scale(1); }
   35% { filter: drop-shadow(0 0 9px oklch(0.8 0.15 78 / 0.9)); transform: scale(1.12); }

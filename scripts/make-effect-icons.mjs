@@ -25,6 +25,10 @@ const ICONS = {
     <rect x="22" y="12" width="12" height="40" rx="3" fill="#f2a236" stroke="#b5600f" stroke-width="4"/>
     <circle cx="47" cy="39" r="14" fill="#5fcf6d" stroke="#25803a" stroke-width="4"/>
     <path d="M47 31v16M39 39h16" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/>`),
+  // 裝備的「招式傷害」(12/23): 藍色招式鍵 + 白色爆裂 —— 跟 物攻 (米色星芒) / 特攻 (米色圈) / 拍招 (彩色六角) 縮到 12px 也分得開
+  effect_move_damage: svg(`
+    <rect x="4" y="11" width="56" height="42" rx="10" fill="#2f9fe0" stroke="#174f74" stroke-width="5"/>
+    <path d="M32 14l4.6 9.4 9.4-4.4-3.4 9.6 10.4 3.4-10.4 3.4 3.4 9.6-9.4-4.4-4.6 9.4-4.6-9.4-9.4 4.4 3.4-9.6L11 32l10.4-3.4L18 19l9.4 4.4z" fill="#ffffff"/>`),
   // HP 回復: 綠色十字 (special_gradual_healing 的綠)
   effect_heal: svg(`
     <path d="M24 6h16v18h18v16H40v18H24V40H6V24h18z" fill="#64d273" stroke="#25803a" stroke-width="4" stroke-linejoin="round"/>

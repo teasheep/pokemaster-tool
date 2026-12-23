@@ -12,6 +12,6 @@ export default async function GearPreviewPage({ searchParams }: { searchParams: 
   const { tab } = await searchParams;
   const catalog = await loadPairsForClient();
   // 最新的 5★ 一批 (道館名單 / 每個人的持有都從這裡挑)
-  const recent = [...catalog].filter((p) => p.basePotential >= 5 && p.releaseDate).sort((a, b) => (b.releaseDate ?? "").localeCompare(a.releaseDate ?? "")).slice(0, 90);
+  const recent = [...catalog].filter((p) => p.basePotential >= 5 && p.releaseDate).sort((a, b) => (b.releaseDate ?? "").localeCompare(a.releaseDate ?? "")).slice(0, tab && tab !== "bag" ? 90 : 300);
   return <GearPreview key={tab} tab={(["bag", "compare", "plan", "panel"].includes(tab ?? "") ? tab : "bag") as PreviewTab} catalog={recent} />;
 }

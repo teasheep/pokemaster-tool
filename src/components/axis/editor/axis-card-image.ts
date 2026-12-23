@@ -18,7 +18,7 @@ import { foeFullName } from "@/lib/axis/foe-name";
 import { chanceName, chanceShown, critRunKey, critRuns, legacyForced } from "@/lib/axis/chances";
 import type { AxisDoc } from "@/lib/axis/doc";
 import type { Chance, Cmd, EnginePair, EngineResult, EngineStageInfo, FlatGear, GearPiece, PairState, PotentialGroup, Row } from "@/lib/axis/engine-types";
-import { effectiveGearSet, flatCells, SET_SLOTS, TYPE_GEAR_STATS } from "@/lib/axis/gear-set";
+import { effectiveGearSet, flatCells, GEAR_VALUES, SET_SLOTS, TYPE_GEAR_STATS } from "@/lib/axis/gear-set";
 import { playedMove } from "@/lib/axis/pair-move";
 import { procsOf, zeroHit } from "@/lib/axis/row-hints";
 import type { AxisVisibility } from "@/lib/axis/rows";
@@ -317,6 +317,7 @@ function buildModel(input: AxisCardInput, gearData: SkillGearData | null): Model
     if (c && p.rec?.pairKind && p.rec.pairKind !== "none") add(`/reference/ui/${p.rec.pairKind}.webp`);
   }
   for (const g of gear) add(g.icon);
+  if (gearFlat) for (const c of flatCells(gearFlat)) for (const src of c.icons) add(src);
   for (const w of gearFlat?.when ?? []) {
     if (!w.when) continue;
     const ic = statusIconOf(w.when);
@@ -363,12 +364,12 @@ function countOf(p: PairView): { icon: string; n: number; sa: boolean; maxed: bo
   };
 }
 
-/** 詞條名字 → 條件 + 對象 (拿掉「威力提升N%」, 拍組招式寫拍招): 「對手麻痺時招式威力提升5%」→「對手麻痺時招式」, 「拍組招式擊中要害時威力↑3%」→「擊中要害時拍招」 */
+/** 詞條名字 → 條件 + 對象 (拿掉「威力提升N%」, 拍組招式寫拍招): 「對手麻痺時招式威力提升5%」→「對手麻痺時招式傷害」, 「拍組招式擊中要害時威力↑3%」→「擊中要害時拍招傷害」 */
 function skillLabel(name: string): string {
   let b = name.replace(/\d+(\.\d+)?%$/, "").replace(/威力(提升|↑)$/, "").replace(/拍組招式/g, "拍招");
   const m = b.match(/^拍招(.+時)$/);
   if (m) b = `${m[1]}拍招`;
-  return b;
+  return b.replace(/(招式|拍招)$/, "$1傷害");
 }
 /** 三件的白值與詞條加起來 (一般裝備 = ★3 Lv15 的白值, 屬性不同的那一對實際只吃一半; 技能裝備 = 填的白值 + 詞條照條件加總) */
 function sumGear(set: NonNullable<ReturnType<typeof effectiveGearSet>>, data: SkillGearData | null): Model["gearSum"] {
@@ -1105,7 +1106,7 @@ function drawGear(ctx: CanvasRenderingContext2D, m: Model, img: Img, y0: number)
   const x0 = BX + width(ctx, "裝備", lf) + 12;
   const w = BX + BW - x0;
   if (m.gearFlat) {
-    // 直接填數值: 名稱 + 數字 (排軸頁的 GearSetButton 同一套 flatCells; 拍招金色; 條件詞條 = 名稱後面接對手的狀態圖, 只有那一對吃得到的 = 牠的卡面) —— 一行最多四格
+    // 直接填數值: 圖 + 數字 (排軸頁的 GearSetButton 同一套 flatCells; 拍招金色; 條件詞條 = 後面接對手的狀態圖, 只有那一對吃得到的 = 牠的卡面) —— 一行最多四格
     const cells = flatCells(m.gearFlat);
     const cols = Math.min(4, Math.max(3, cells.length));
     const colW = w / cols;
@@ -1113,8 +1114,11 @@ function drawGear(ctx: CanvasRenderingContext2D, m: Model, img: Img, y0: number)
     cells.forEach((c, k) => {
       let x = x0 + (k % cols) * colW;
       const yy = cy + Math.floor(k / cols) * 22;
-      text(ctx, c.name, x, yy + 0.5, font(11, 500), C.sub);
-      x += width(ctx, c.name, font(11, 500)) + 6;
+      for (const src of c.icons) {
+        drawImg(ctx, img, src, x, yy - S / 2, S, S);
+        x += S + 2;
+      }
+      x += 3;
       if (c.who) {
         const D = 18;
         const card = m.pairs.find((p) => p.rec?.pairId === c.who)?.card;
@@ -1153,8 +1157,8 @@ function drawGear(ctx: CanvasRenderingContext2D, m: Model, img: Img, y0: number)
   const g = m.gearSum;
   if (g) {
     const parts: [string, string, string][] = [
-      ["攻擊", `+${g.atk}`, C.text],
-      ["特攻", `+${g.spa}`, C.text],
+      [GEAR_VALUES.atk.name, `+${g.atk}`, C.text],
+      [GEAR_VALUES.spa.name, `+${g.spa}`, C.text],
       ...g.effects.map((e) => [e.label, `+${e.pct}%`, e.sync ? C.syncInk : C.text] as [string, string, string]),
     ];
     const nf = font(11, 500);

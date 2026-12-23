@@ -9,7 +9,8 @@
 --   user_gear_pairs 一隻一列 (主鍵 user_id + pair_id = 一隻只套一套; 套到另一套 = 換過去)
 -- 刪掉一套, 套用的那幾列一起刪; 拍組變成未持有時列留著 (畫面不顯示, 同「未持有不清值」)。
 --
--- 上限跟排軸「填數值」同一組 (lib/axis/gear-set.ts 的 FLAT_MAX): 招式 + 拍招 合計 45, 物攻 / 特攻 各 100。
+-- 上限跟排軸「填數值」同一組 (lib/axis/gear-set.ts 的 FLAT_MAX): 招式 + 拍招 合計 45, 物攻 / 特攻 各 100;
+-- 物攻 / 特攻 必須是 5 的倍數 (遊戲的裝備白值都是)。
 -- 寫: 只有本人。讀: 本人直接讀表; 同館的人走 gym_pair_gear。
 -- 個人帳號資料, 不進刪除封存 (0082 第 2 條), 也沒有 gym_id。
 --
@@ -21,8 +22,8 @@ create table if not exists public.user_gear_sets (
   name text not null default '' check (char_length(name) <= 12),
   move_pct int not null default 0 check (move_pct between 0 and 45),
   sync_pct int not null default 0 check (sync_pct between 0 and 45),
-  atk int not null default 0 check (atk between 0 and 100),
-  spa int not null default 0 check (spa between 0 and 100),
+  atk int not null default 0 check (atk between 0 and 100 and atk % 5 = 0),
+  spa int not null default 0 check (spa between 0 and 100 and spa % 5 = 0),
   created_at timestamptz not null default now(),
   constraint user_gear_sets_pct_total check (move_pct + sync_pct <= 45),
   -- 給 user_gear_pairs 的複合外鍵用: 只能套自己的那一套

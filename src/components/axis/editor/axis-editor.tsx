@@ -42,7 +42,7 @@ import { createClient } from "@/lib/supabase/client";
 import { foeCarryParts } from "@/lib/axis/carry";
 import { fxEvents, hasFx } from "@/lib/axis/fx";
 import { liveDerived } from "@/lib/axis/derived";
-import { effectiveGearSet, gearTotals, SET_SLOTS, whenText } from "@/lib/axis/gear-set";
+import { effectiveGearSet, GEAR_VALUES, gearTotals, SET_SLOTS, whenText } from "@/lib/axis/gear-set";
 import { rowVideoOff } from "@/lib/axis/video-gap";
 import { cn } from "@/lib/utils";
 import { UserMenu } from "@/components/user-menu";
@@ -562,8 +562,8 @@ export function AxisEditor({
       const t = gearTotals(doc.gearSet, gearData?.skills);
       const keys = live.gear.stats ?? (["atk", "spa"] as const).filter((k) => (t.stats[k] ?? 0) > 0);
       const whens = t.when ?? [], wText = (w: (typeof whens)[number]) => whenText(w, (id) => gearPairs.find((p) => p.pairId === id)?.name);
-      const statText = keys.map((k) => `${k === "atk" ? "攻擊" : "特攻"} +${t.stats[k] ?? 0}`);
-      gear = { src: live.gear.src, text: [...statText, ...whens.filter((w) => w.on === "stat").map(wText), `招式 +${t.move}%`, ...whens.filter((w) => w.on !== "stat").map(wText), `拍招 +${t.sync}%`].join(" · "), title: "" };
+      const statText = keys.map((k) => `${GEAR_VALUES[k].name} +${t.stats[k] ?? 0}`);
+      gear = { src: live.gear.src, text: [...statText, ...whens.filter((w) => w.on === "stat").map(wText), `${GEAR_VALUES.move.name} +${t.move}%`, ...whens.filter((w) => w.on !== "stat").map(wText), `${GEAR_VALUES.sync.name} +${t.sync}%`].join(" · "), title: "" };
     }
     const pairs = doc.team.map((p, k) => {
       const rec = catalogById.get(p.id);

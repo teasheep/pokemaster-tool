@@ -1334,14 +1334,14 @@ export function BattlePlan({
                             <span className="w-10 shrink-0 text-[10px] text-muted-foreground max-sm:text-xs">
                               {key.length > 0 ? label : null}
                             </span>
-                            <span className="flex flex-wrap gap-1.5">
+                            <span className="flex flex-wrap gap-x-2.5 gap-y-1.5">
                               {items.map(({ p, grade, need }) => (
                                 <span
                                   key={p.pairId}
                                   title={`${pairName(p)} ${grade > 0 ? GRADE_LABELS[grade] : "未持有"}${
                                     need && grade > 0 && grade < need ? `／需${GRADE_LABELS[need]}` : ""
                                   }`}
-                                  className="flex w-14 flex-col items-center"
+                                  className="flex w-16 flex-col items-center"
                                 >
                                   {/* 寶0 只會出現在必要那一排 (全部列出來): 整卡反灰, 與卡牆的未持有同一個長相 */}
                                   <SyncPairCard

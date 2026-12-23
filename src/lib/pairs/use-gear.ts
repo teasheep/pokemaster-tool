@@ -97,7 +97,8 @@ export function useMyGear(enabled: boolean): MyGear {
       write(async () => {
         await must(supabase.from("user_gear_sets").upsert(gearToDb(set), { onConflict: "id" }));
         if (diff.add.length) await must(supabase.from("user_gear_pairs").upsert(diff.add.map((pair_id) => ({ pair_id, set_id: set.id })), { onConflict: "user_id,pair_id" }));
-        if (diff.remove.length) await must(supabase.from("user_gear_pairs").delete().eq("set_id", set.id).in("pair_id", diff.remove));
+        // 刪除的名單寫在網址上, 一次拿掉幾百隻要分批
+        for (let i = 0; i < diff.remove.length; i += 200) await must(supabase.from("user_gear_pairs").delete().eq("set_id", set.id).in("pair_id", diff.remove.slice(i, i + 200)));
       });
     },
     [data.byPair, supabase, write],

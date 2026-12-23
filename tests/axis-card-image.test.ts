@@ -117,7 +117,7 @@ describe("匯出圖卡: 一招一行 = 時間 / 招式 / BC / 打誰 / 傷害", 
   });
   it("裝備加起來寫一行 (「裝備至少總結一下白值跟+%數」): 攻擊 / 特攻 / 招式 % / 拍招 %; 石盤 = 每一對一個小盤, 顏色跟石盤 modal 同一組", () => {
     expect(src).toMatch(/function sumGear\(/);
-    expect(src).toMatch(/\["攻擊", `\+\$\{g\.atk\}`/);
+    expect(src).toMatch(/\[GEAR_VALUES\.atk\.name, `\+\$\{g\.atk\}`/);
     expect(src).toMatch(/function drawMiniGrid\(/);
     expect(src).toMatch(/GRID_KIND\[c\.kind\]/);
   });

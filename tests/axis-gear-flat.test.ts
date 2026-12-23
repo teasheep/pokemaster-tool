@@ -40,10 +40,11 @@ describe("裝備直接填數值", () => {
     expect(flatFromPieces(null).stat).toBe(0);
   });
 
-  it("modal 有「選裝備 / 填數值」, 數值是 白值 / 招式 / 拍招 三列; 匯出圖卡也畫得出來", () => {
+  it("modal 有「選裝備 / 填數值」, 數值是四格加減輸入框 (沒有拉桿); 匯出圖卡也畫得出來", () => {
     const ui = readFileSync("src/components/axis/team/gear-set.tsx", "utf8");
     expect(ui).toMatch(/\["set", "選裝備"\], \["flat", "填數值"\]/);
-    expect(ui).toMatch(/\["stat", "白值", ""\], \["move", "招式", "%"\], \["sync", "拍招", "%"\]/);
+    expect(ui).toMatch(/<StepField /);
+    expect(ui + readFileSync("src/components/axis/step-field.tsx", "utf8")).not.toMatch(/type="range"/);
     expect(ui).toMatch(/function FlatEditor/);
     const card = readFileSync("src/components/axis/editor/axis-card-image.ts", "utf8");
     expect(card).toMatch(/m\.gearFlat/);
@@ -102,9 +103,9 @@ describe("裝備直接填數值", () => {
       expect([...FLAT_WHEN].sort()).toEqual(Object.keys(engine.FLAT_WHEN).sort());
     });
 
-    it("畫出來的格子: 白值兩個數字, 固定 0% 而且有條件詞條 = 那一格不畫; 條件 = 狀態圖", () => {
-      expect(flatCells(flat).map((c) => [c.name, c.value + c.unit, c.when ?? null])).toEqual([["白值", "90/100", null], ["招式", "21%", "麻痺"], ["招式", "12%", "混亂"], ["拍招", "0%", null]]);
-      expect(flatCells({ stat: 80, move: 20, sync: 25 }).map((c) => c.name + c.value + c.unit)).toEqual(["白值80", "招式20%", "拍招25%"]);
+    it("畫出來的格子: 物攻 / 特攻 各一格, 固定 0% 而且有條件詞條 = 那一格不畫; 條件 = 狀態圖", () => {
+      expect(flatCells(flat).map((c) => [c.key, c.value + c.unit, c.when ?? null])).toEqual([["atk", "90", null], ["spa", "100", null], ["move-麻痺", "21%", "麻痺"], ["move-混亂", "12%", "混亂"], ["sync", "0%", null]]);
+      expect(flatCells({ stat: 80, move: 20, sync: 25 }).map((c) => c.title)).toEqual(["物攻白值 +80", "特攻白值 +80", "招式傷害 +20%", "拍招傷害 +25%"]);
       expect(statusIconOf("麻痺").kind).toBe("img");
       expect(statusIconOf("混亂").kind).toBe("img");
     });
@@ -118,9 +119,9 @@ describe("裝備直接填數值", () => {
       expect(gearSetBody({ Bracelet: null, Bandana: null, Pin: null, flat: f })).toEqual({ flat: { atk: 90, spa: 0, move: 3, sync: 0, when: f.when } });
       const name = (id: string) => (id === who ? "小陽（冠軍） & 奈克洛茲瑪" : undefined);
       expect(flatCells(f, name).map((c) => [c.value + c.unit, c.when ?? null, c.who ?? null, c.title])).toEqual([
-        ["90/0", null, null, "攻擊 +90 / 特攻 +0"], ["3%", null, null, "招式 +3%"], ["4%", "鋼鐵領域", null, "鋼鐵領域時招式 +4%"],
-        ["9%", null, who, "小陽（冠軍） & 奈克洛茲瑪 招式 +9%"], ["4%", null, who, "小陽（冠軍） & 奈克洛茲瑪 拍招 +4%"]]);
-      expect(new Set(flatCells(f).map((c) => c.key)).size).toBe(5);
+        ["90", null, null, "物攻白值 +90"], ["0", null, null, "特攻白值 +0"], ["3%", null, null, "招式傷害 +3%"], ["4%", "鋼鐵領域", null, "鋼鐵領域時招式傷害 +4%"],
+        ["9%", null, who, "小陽（冠軍） & 奈克洛茲瑪 招式傷害 +9%"], ["4%", null, who, "小陽（冠軍） & 奈克洛茲瑪 拍招傷害 +4%"]]);
+      expect(new Set(flatCells(f).map((c) => c.key)).size).toBe(6);
     });
 
     // 2026-12-17 影片軸 v8JrrlwQwoE: 莎莉娜的白值 +100、瑪俐 +20 = 手繩的主題只有莎莉娜相符
@@ -137,8 +138,8 @@ describe("裝備直接填數值", () => {
       const who = "10130410000";
       const f = cleanFlat({ stat: 20, move: 0, sync: 0, when: [{ on: "stat", who, pct: 90 }, { on: "stat", who, pct: 5 }, { on: "stat", pct: 30 }, { on: "move", when: "惡顏領域", pct: 45 }] })!;
       expect(f.when).toEqual([{ on: "stat", who, pct: 80 }, { on: "move", when: "惡顏領域", pct: 45 }]);
-      expect(flatCells(f, () => "莎莉娜").map((c) => [c.name, c.value + c.unit, c.who ?? null, c.title])).toEqual([
-        ["白值", "20", null, "白值 +20"], ["白值", "80", who, "莎莉娜 白值 +80"], ["招式", "45%", null, "惡顏領域時招式 +45%"], ["拍招", "0%", null, "拍招 +0%"]]);
+      expect(flatCells(f, () => "莎莉娜").map((c) => [c.value + c.unit, c.who ?? null, c.title])).toEqual([
+        ["20", null, "物攻白值 +20"], ["20", null, "特攻白值 +20"], ["80", who, "莎莉娜 物攻白值 / 特攻白值 +80"], ["45%", null, "惡顏領域時招式傷害 +45%"], ["0%", null, "拍招傷害 +0%"]]);
       expect(gearSetBody({ Bracelet: null, Bandana: null, Pin: null, flat: f })).toEqual({ flat: { atk: 20, spa: 20, move: 0, sync: 0, when: f.when } });
     });
 
@@ -150,7 +151,7 @@ describe("裝備直接填數值", () => {
       expect(f.when).toEqual(when);
       expect(gearSetBody({ Bracelet: null, Bandana: null, Pin: null, flat: f })).toEqual({ flat: { atk: 80, spa: 80, move: 14, sync: 0, when } });
       expect(flatCells(f, () => "莎莉娜").map((c) => [c.value + c.unit, c.when ?? null, c.title])).toEqual([
-        ["80", null, "白值 +80"], ["14%", null, "招式 +14%"], ["5%", "無傷", "無傷時招式 +5%"], ["6%", null, "莎莉娜 招式 +6%"], ["0%", null, "拍招 +0%"]]);
+        ["80", null, "物攻白值 +80"], ["80", null, "特攻白值 +80"], ["14%", null, "招式傷害 +14%"], ["5%", "無傷", "無傷時招式傷害 +5%"], ["6%", null, "莎莉娜 招式傷害 +6%"], ["0%", null, "拍招傷害 +0%"]]);
       expect([flatLoad(f, who), flatLoad(f, "10245800000")]).toEqual([{ move: 25, sync: 0 }, { move: 19, sync: 0 }]);
       expect(cleanFlat({ stat: 0, move: 42, sync: 0, when: [when[0]] })!.when).toEqual([{ on: "move", when: "無傷", pct: 3 }]);
       expect(statusIconOf("無傷")).toEqual({ kind: "img", src: "/reference/ui/battle/effect_hp_full.webp" });
@@ -158,8 +159,8 @@ describe("裝備直接填數值", () => {
 
     it("物理 / 特殊 = 只有那一類的招式才加 (不是對手的狀態): 有圖, title 不寫「時」", () => {
       const f = cleanFlat({ stat: 100, spa: 0, move: 34, sync: 0, when: [{ on: "sync", when: "物理", pct: 3 }] })!;
-      expect(flatCells(f).map((c) => [c.value + c.unit, c.when ?? null, c.title])).toEqual([["100/0", null, "攻擊 +100 / 特攻 +0"], ["34%", null, "招式 +34%"], ["3%", "物理", "物理拍招 +3%"]]);
-      expect(whenText({ on: "move", when: "麻痺", pct: 21 })).toBe("麻痺時招式 +21%");
+      expect(flatCells(f).map((c) => [c.value + c.unit, c.when ?? null, c.title])).toEqual([["100", null, "物攻白值 +100"], ["0", null, "特攻白值 +0"], ["34%", null, "招式傷害 +34%"], ["3%", "物理", "物理拍招傷害 +3%"]]);
+      expect(whenText({ on: "move", when: "麻痺", pct: 21 })).toBe("麻痺時招式傷害 +21%");
       expect(statusIconOf("物理").kind).toBe("img");
       expect(statusIconOf("特殊").kind).toBe("img");
     });

@@ -7,20 +7,22 @@ import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 import { Plus } from "lucide-react";
 
-import { FlatTile } from "@/components/axis/team/flat-tile";
 import { useCatalogWithFullFallback } from "@/components/gym/pair-picker";
 import { Sk } from "@/components/skeletons";
 import { cardImageUrl } from "@/components/sync-pair-card";
 import { Button } from "@/components/ui/button";
-import type { GearSetRow } from "@/lib/pairs/gear";
+import { gearLabel, type GearSetRow } from "@/lib/pairs/gear";
 import { pairName } from "@/lib/pairs/name";
 import type { ClientPairRecord } from "@/lib/pairs/types";
 import { useMyGear } from "@/lib/pairs/use-gear";
 import { createClient } from "@/lib/supabase/client";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
+import { GearValuesFull } from "./gear-line";
 
 const GearEditor = dynamic(() => import("./gear-editor").then((m) => m.GearEditor), { ssr: false });
 const EMPTY: ClientPairRecord[] = [];
+/** 一列最多畫幾張卡面, 其他的寫 +N */
+const FACES = 14;
 
 /** 自己持有的拍組 (寶1 以上) */
 function useOwnedPairs(enabled: boolean): { ids: ReadonlySet<string> | null; failed: boolean } {
@@ -84,15 +86,10 @@ export function GearBlock({ className }: { className?: string }) {
             <li key={s.id}>
               <button type="button" onClick={() => setEditing(s)} data-gear-set={s.id}
                 className="-mx-2 flex w-[calc(100%+1rem)] flex-wrap items-center gap-x-3 gap-y-2 rounded-lg px-2 py-2.5 text-left transition-colors hover:bg-accent">
-                {s.name && <span className="min-w-0 truncate text-sm font-medium max-sm:w-full sm:w-28">{s.name}</span>}
-                <span className="flex shrink-0 gap-1">
-                  <FlatTile name="招式" value={s.move} unit="%" className="min-w-11" />
-                  <FlatTile name="拍招" value={s.sync} unit="%" sync={s.sync > 0} className="min-w-11" />
-                  <FlatTile name="物攻" value={s.atk} className="min-w-11" />
-                  <FlatTile name="特攻" value={s.spa} className="min-w-11" />
-                </span>
-                <span className="flex min-w-0 flex-wrap gap-0.5">
-                  {pairsOf(s.id).map((id) => {
+                <span className="min-w-0 truncate text-sm font-medium max-sm:w-full sm:w-24">{gearLabel(gear.sets, s.id)}</span>
+                <GearValuesFull gear={s} className="shrink-0" />
+                <span className="flex min-w-0 flex-1 basis-48 flex-wrap items-center gap-0.5">
+                  {pairsOf(s.id).slice(0, FACES).map((id) => {
                     const rec = byId.get(id);
                     return rec ? (
                       // eslint-disable-next-line @next/next/no-img-element
@@ -101,6 +98,7 @@ export function GearBlock({ className }: { className?: string }) {
                       <Sk key={id} className="size-9 rounded-lg" />
                     );
                   })}
+                  {pairsOf(s.id).length > FACES && <span className="px-1 text-xs tabular-nums text-muted-foreground">+{pairsOf(s.id).length - FACES}</span>}
                 </span>
               </button>
             </li>
@@ -112,6 +110,10 @@ export function GearBlock({ className }: { className?: string }) {
           key={editing === "new" ? "new" : editing.id}
           set={editing === "new" ? null : editing}
           pairIds={editing === "new" ? [] : pairsOf(editing.id)}
+          otherOf={(id) => {
+            const at = gear.byPair.get(id);
+            return at && at !== (editing === "new" ? "" : editing.id) ? gearLabel(gear.sets, at) : undefined;
+          }}
           catalog={mine}
           loading={!!owned.ids && mine.length < Math.min(1, owned.ids.size)}
           onClose={() => setEditing(null)}

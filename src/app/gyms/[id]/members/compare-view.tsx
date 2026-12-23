@@ -1340,8 +1340,7 @@ function DenseCell({ item }: { item: CompareItem | null }) {
       <span className="inline-flex" data-compare-grade>
         <GradeBadge grade={grade} />
       </span>
-      {/* 表格是 w-max: 不限寬的話這一行會把欄撐開, 手機一屏就放不下四組 */}
-      <GearLine gear={item.gear} className="max-w-16 sm:max-w-28" />
+      <GearLine gear={item.gear} />
     </span>
   );
 }

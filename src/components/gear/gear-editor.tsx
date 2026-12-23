@@ -1,13 +1,12 @@
 "use client";
 
-// 一套裝備的視窗: 名稱 / 四個數字 (排軸「填數值」那幾列本人) / 套用的拍組 (隊伍庫那一塊搜尋面板)
+// 一套裝備的視窗: 名稱 / 四個數字 (排軸「填數值」本人) / 套用的拍組 (搜尋 + 裝備標籤, gear-pair-picker.tsx)
 //   改的是草稿, 按「儲存」才寫進去 (排軸的裝備視窗同一個做法)
 import { useMemo, useState } from "react";
-import { Plus, X } from "lucide-react";
+import { ChevronUp, Plus, X } from "lucide-react";
 
 import { AxisDialog } from "@/components/axis/dialog";
 import { FlatEditor } from "@/components/axis/team/gear-set";
-import { PairSearchPanel } from "@/components/gym/pair-picker";
 import { Sk } from "@/components/skeletons";
 import { cardImageUrl } from "@/components/sync-pair-card";
 import { Button } from "@/components/ui/button";
@@ -15,13 +14,16 @@ import { Input } from "@/components/ui/input";
 import { GEAR_NAME_MAX, gearEmpty, gearFromFlat, gearToFlat, type GearSetRow, type GearValues } from "@/lib/pairs/gear";
 import { pairName } from "@/lib/pairs/name";
 import type { ClientPairRecord } from "@/lib/pairs/types";
+import { GearPairPicker } from "./gear-pair-picker";
 
 const ZERO: GearValues = { move: 0, sync: 0, atk: 0, spa: 0 };
 
-export function GearEditor({ set, pairIds, catalog, loading, onClose, onSave, onRemove }: {
+export function GearEditor({ set, pairIds, otherOf, catalog, loading, onClose, onSave, onRemove }: {
   /** null = 新的一套 */
   set: GearSetRow | null;
   pairIds: string[];
+  /** 這一隻套在別套 = 那一套的名字 */
+  otherOf: (pairId: string) => string | undefined;
   /** 自己持有的拍組 */
   catalog: ClientPairRecord[];
   loading: boolean;
@@ -32,7 +34,7 @@ export function GearEditor({ set, pairIds, catalog, loading, onClose, onSave, on
   const [name, setName] = useState(set?.name ?? "");
   const [vals, setVals] = useState<GearValues>(set ?? ZERO);
   const [ids, setIds] = useState(pairIds);
-  const [picking, setPicking] = useState(false);
+  const [picking, setPicking] = useState(pairIds.length === 0);
   const [sure, setSure] = useState(false);
   const byId = useMemo(() => new Map(catalog.map((p) => [p.pairId, p])), [catalog]);
   const chosen = useMemo(() => new Set(ids), [ids]);
@@ -70,18 +72,17 @@ export function GearEditor({ set, pairIds, catalog, loading, onClose, onSave, on
       }
     >
       <Input value={name} maxLength={GEAR_NAME_MAX} placeholder="名稱" aria-label="名稱" onChange={(e) => setName(e.target.value)} />
-      <FlatEditor flat={gearToFlat(vals)} pairs={[]} editable atkName="物攻" onChange={(f) => setVals(gearFromFlat(f))} />
+      <FlatEditor flat={gearToFlat(vals)} pairs={[]} editable onChange={(f) => setVals(gearFromFlat(f))} />
       <div className="mt-3 flex items-center gap-2">
         <span className="text-sm font-medium">套用拍組</span>
         <span className="text-xs tabular-nums text-(--ax-sub)">{ids.length}</span>
-        {!picking && (
-          <Button size="sm" variant="outline" className="ml-auto h-8 pointer-coarse:min-h-11" onClick={() => setPicking(true)}>
-            <Plus className="mr-1 size-3.5" />拍組
-          </Button>
-        )}
+        <Button size="sm" variant="outline" className="ml-auto h-8 pointer-coarse:min-h-11" aria-expanded={picking} onClick={() => setPicking(!picking)}>
+          {picking ? <ChevronUp className="mr-1 size-3.5" /> : <Plus className="mr-1 size-3.5" />}
+          {picking ? "收起" : "拍組"}
+        </Button>
       </div>
       {ids.length > 0 && (
-        <ul className="mt-2 flex flex-wrap gap-1.5">
+        <ul className="scroll-fade -mx-1 mt-1 flex max-h-[7.25rem] flex-wrap gap-1.5 overflow-y-auto p-1" data-gear-chosen>
           {ids.map((id) => {
             const rec = byId.get(id);
             return (
@@ -97,7 +98,8 @@ export function GearEditor({ set, pairIds, catalog, loading, onClose, onSave, on
         </ul>
       )}
       {picking && (loading ? <Sk className="mt-2 h-40 rounded-xl" /> : (
-        <PairSearchPanel className="mt-2" catalog={catalog} chosen={chosen} full={false} countLabel={`已選 ${ids.length}`} onToggle={toggle} onClose={() => setPicking(false)} />
+        <GearPairPicker catalog={catalog} chosen={chosen} otherOf={otherOf} onToggle={toggle}
+          onAdd={(add) => setIds((v) => [...new Set([...v, ...add])])} onRemove={(gone) => { const g = new Set(gone); setIds((v) => v.filter((x) => !g.has(x))); }} />
       ))}
     </AxisDialog>
   );
