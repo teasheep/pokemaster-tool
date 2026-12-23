@@ -64,14 +64,20 @@ const GAP = 40;
 const M = 10; // 卡片外面
 const P = 16; // 卡片裡面的左右
 const X0 = M + P;
-const CW = LCOL + GAP + RCOL;
-const W = CW + 2 * X0;
+let CW = LCOL + GAP + RCOL;
+let W = CW + 2 * X0;
+/** 招數多 (一欄排下去比左邊長很多) = 出招分兩欄, 圖變寬、不再是左下一大塊空白的長條 (12/23 W44); 每一欄的寬與字的大小都不變 */
+function setMoveCols(n: 1 | 2) {
+  CW = LCOL + n * (GAP + RCOL);
+  W = CW + 2 * X0;
+}
 export const CARD_SCALE = 2;
 /** 現在畫的是哪一欄 (隊伍 / 裝備 / 開場 / 出招 都畫在一欄裡; 標題整條用 X0 / CW) */
 let BX = X0;
 let BW = LCOL;
 const LEFT = X0;
 const RIGHT = X0 + LCOL + GAP;
+const RIGHT2 = RIGHT + RCOL + GAP;
 function inCol<T>(x: number, fn: () => T): T {
   const [ox, ow] = [BX, BW];
   BX = x;
@@ -172,6 +178,8 @@ type Model = {
   grids: (MiniGrid | null)[];
   /** 網站上這份軸的 QR code (自己看得到的軸 = null) */
   qr: QrCodeGenerateResult | null;
+  /** 出招分兩欄: 第二欄從第幾列開始 (null = 一欄) */
+  split: number | null;
   urls: string[];
 };
 
@@ -332,6 +340,7 @@ function buildModel(input: AxisCardInput, gearData: SkillGearData | null): Model
     opening,
     open,
     grids: [],
+    split: null,
     qr: input.visibility !== "private" && input.axisId ? encodeQr(`${SITE_URL}/axes/${input.axisId}`, { ecc: "M", border: 0 }) : null,
     urls: [...urls],
   };
@@ -565,9 +574,9 @@ function colLine(ctx: CanvasRenderingContext2D, y: number) {
   ctx.fillRect(BX, Math.round(y) - 0.5, BW, 1);
 }
 /** 左右兩欄中間的直線 */
-function midLine(ctx: CanvasRenderingContext2D, y0: number, y1: number) {
+function midLine(ctx: CanvasRenderingContext2D, y0: number, y1: number, right = RIGHT) {
   ctx.fillStyle = C.line;
-  ctx.fillRect(Math.round(X0 + LCOL + GAP / 2) - 0.5, y0 + 14, 1, Math.max(0, y1 - y0 - 28));
+  ctx.fillRect(Math.round(right - GAP / 2) - 0.5, y0 + 14, 1, Math.max(0, y1 - y0 - 28));
 }
 
 /** lucide 的 ArrowRight (viewBox 24: M5 12h14 / m12 5 7 7-7 7, 線寬 2 照比例縮) —— 給誰的箭頭 */
@@ -1275,21 +1284,21 @@ function moveHead(ctx: CanvasRenderingContext2D, c: MoveCols, y: number) {
   if (c.hasAim) text(ctx, "打誰", aimC, y, hf, C.faint, "center");
   text(ctx, "傷害", right, y, hf, C.faint, "right");
 }
-/** 出招 (右欄, 從上到下照時間): 欄名一行 → 開場就發生的機率事件 → 一招一列 */
-function drawMoves(ctx: CanvasRenderingContext2D, m: Model, img: Img, y0: number): number {
+/** 出招 (右欄, 從上到下照時間): 欄名一行 → 開場就發生的機率事件 → 一招一列; from..to = 只畫這幾列 (分兩欄時), ends = 每一列畫完的 y (量高度用) */
+function drawMoves(ctx: CanvasRenderingContext2D, m: Model, img: Img, y0: number, from = 0, to = m.rows.length, ends?: number[]): number {
   const c = moveCols(ctx, m);
   const top = y0 + 16;
   moveHead(ctx, c, top);
   let y = top + 10;
-  if (m.open.length) {
+  if (m.open.length && !from) {
     // 開場就發生的機率事件 (新引擎的 openChances, 通常沒有): 最上面一列, 時間那一欄寫「開場」
     const cy = y + ROW_H / 2;
     text(ctx, "開場", BX + TIME_W, cy + 0.5, font(11.5), C.faint, "right");
     inlineChips(ctx, img, m.open, moveXs(c).nameX, cy, moveXs(c).right);
     y += ROW_H;
   }
-  let prevMe = m.open.length > 0;
-  for (const row of m.rows) {
+  let prevMe = m.open.length > 0 && !from;
+  for (const row of m.rows.slice(from, to)) {
     if (row.kind === "foes") {
       y += drawFoeRun(ctx, m, img, c, row, y);
       prevMe = false;
@@ -1297,9 +1306,18 @@ function drawMoves(ctx: CanvasRenderingContext2D, m: Model, img: Img, y0: number
       y += drawMoveRow(ctx, m, img, c, row.it, y, prevMe);
       prevMe = true;
     }
+    ends?.push(y);
   }
   return y + 6;
-}/** 對手連續的幾動 = 一列 (12/15 使用者:「對手出招直接不見了? 那個還是蠻重要的」): 淺淺的磚紅底 (排軸頁的 FOE_ROW), 時間 + 每一動 = 那一隻的寶可夢 (第一動在我方卡面那一欄; 沒有圖 = 磚紅小菱形) + 招式名 (磚紅; 拍招粗體),
+}
+/** 分兩欄時從第幾列切開: 兩欄一樣高的那一列 */
+function splitOf(ctx: CanvasRenderingContext2D, m: Model, img: Img): number {
+  const ends: number[] = [];
+  inCol(RIGHT, () => drawMoves(ctx, m, img, 0, 0, m.rows.length, ends));
+  const half = (ends.at(-1) ?? 0) / 2;
+  return Math.max(1, ends.findIndex((y) => y >= half) + 1);
+}
+/** 對手連續的幾動 = 一列 (12/15 使用者:「對手出招直接不見了? 那個還是蠻重要的」): 淺淺的磚紅底 (排軸頁的 FOE_ROW), 時間 + 每一動 = 那一隻的寶可夢 (第一動在我方卡面那一欄; 沒有圖 = 磚紅小菱形) + 招式名 (磚紅; 拍招粗體),
  *  無法行動 = 狀態圖 (不寫字); 放不下就換行 */
 const FOE_LINE = 28;
 const FOE_FACE = FACE;
@@ -1477,9 +1495,12 @@ function layout(ctx: CanvasRenderingContext2D, m: Model, img: Img, total: number
     });
     return yy;
   });
-  const yr = inCol(RIGHT, () => drawMoves(ctx, m, img, bodyTop));
-  y = Math.max(yl, yr);
+  const cut = m.split ?? m.rows.length;
+  const yr = inCol(RIGHT, () => drawMoves(ctx, m, img, bodyTop, 0, cut));
+  const yr2 = m.split != null ? inCol(RIGHT2, () => drawMoves(ctx, m, img, bodyTop, cut)) : 0;
+  y = Math.max(yl, yr, yr2);
   midLine(ctx, bodyTop, y);
+  if (m.split != null) midLine(ctx, bodyTop, y, RIGHT2);
   y = drawMark(ctx, y); // 卡片下緣
   const h = y + M;
   if (total != null) {
@@ -1587,7 +1608,7 @@ function monArts(hero: StageHeroData): string[] {
   return [...new Set((hero.foeFaces ?? []).map((f) => f.monster).filter((x): x is string => !!x).map((id) => `/reference/pokemon/${id}_128.webp`))];
 }
 
-/** 畫出整張圖卡 (邏輯寬 W = 兩欄, ×2) */
+/** 畫出整張圖卡 (邏輯寬 W = 左欄 + 出招一或兩欄, ×2) */
 export async function renderAxisCard(input: AxisCardInput): Promise<HTMLCanvasElement> {
   FAM = fontStack();
   const fonts = document.fonts;
@@ -1598,7 +1619,19 @@ export async function renderAxisCard(input: AxisCardInput): Promise<HTMLCanvasEl
   model.grids = await loadGrids(input);
   const img = await loadImages(model.urls);
   const probe = makeCanvas(1, 1, 1).ctx;
-  const h = layout(probe, model, img, null);
+  setMoveCols(1);
+  let h = layout(probe, model, img, null);
+  if (model.rows.length > 1) {
+    model.split = splitOf(probe, model, img);
+    setMoveCols(2);
+    const h2 = layout(probe, model, img, null);
+    // 省不到四分之一的高度 = 左邊本來就差不多一樣長, 照舊一欄
+    if (h2 < h * 0.75) h = h2;
+    else {
+      model.split = null;
+      setMoveCols(1);
+    }
+  }
   // 很長的軸: iOS Safari 的畫布超過約 1,670 萬像素就畫不出來 (整張空白) —— 超過就把倍率降下來
   const scale = Math.min(CARD_SCALE, Math.sqrt(16_000_000 / (W * h)));
   const { cv, ctx } = makeCanvas(W, h, scale);

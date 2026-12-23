@@ -158,13 +158,14 @@ describe("匯出圖卡: 練度疊在卡面上 = 排軸頁的 PairCard (卡牆的
 
 describe("兩欄 (12/15 使用者:「出招固定在右邊 資訊固定在左邊」「我也沒有一定要正方形 該容易閱讀的地方 還是幫我容易閱讀一點」)", () => {
   it("左 = 隊伍 · 裝備 · 開場 · QR, 右 = 出招 (右邊比左邊寬)", () => {
-    expect(src).toMatch(/const CW = LCOL \+ GAP \+ RCOL;/);
+    expect(src).toMatch(/let CW = LCOL \+ GAP \+ RCOL;/);
+    expect(src).toMatch(/if \(h2 < h \* 0\.75\) h = h2;/); // 招數多 = 出招分兩欄 (W44), 照舊在右邊
     const n = (k: string) => Number(src.match(new RegExp(`const ${k} = (\\d+);`))?.[1]);
     expect(n("RCOL")).toBeGreaterThan(n("LCOL"));
     expect(src).toMatch(/const yl = inCol\(LEFT, /);
     expect(src).toMatch(/parts\.push\(\(y\) => drawTeam\(ctx, m, img, y\)\)/);
     expect(src).toMatch(/parts\.push\(\(y\) => drawQr\(ctx, m, y\)\)/);
-    expect(src).toMatch(/const yr = inCol\(RIGHT, \(\) => drawMoves\(ctx, m, img, bodyTop\)\)/);
+    expect(src).toMatch(/const yr = inCol\(RIGHT, \(\) => drawMoves\(ctx, m, img, bodyTop, 0, cut\)\)/);
   });
   it("左上角 = 主要的對手 (訓練家 + 右下角牠的寶可夢); 都沒有 = 大的弱點屬性, 不寫名字第一個字 (「一個傷字 很醜欸」)", () => {
     expect(src).toMatch(/const trainer = trainerArts\(hero\)\.find\(\(u\) => img\.has\(u\)\)/);
