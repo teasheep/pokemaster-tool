@@ -1,14 +1,19 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
 import { Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
+const noop = () => () => {};
+
 export function ThemeToggle({ className }: { className?: string }) {
-  const { theme, setTheme } = useTheme();
-  const isDark = theme === "dark";
+  const { resolvedTheme, setTheme } = useTheme();
+  // 伺服器不知道瀏覽器記的主題: 第一次渲染兩邊都當淺色, 掛載後才換成真的 (不然 hydration 對不起來)
+  const mounted = useSyncExternalStore(noop, () => true, () => false);
+  const isDark = mounted && resolvedTheme === "dark";
 
   return (
     <Button

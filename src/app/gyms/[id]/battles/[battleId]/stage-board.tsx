@@ -11,16 +11,7 @@ import { useRouter } from "next/navigation";
 import { ChevronDown, Layers, Plus, Swords, X } from "lucide-react";
 import { toast } from "sonner";
 
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { DeleteLogDialog } from "./delete-log-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button, COARSE_HIT_AREA } from "@/components/ui/button";
 import {
@@ -1058,31 +1049,14 @@ function StageCard({
       </div>
 
       {/* 刪除紀錄確認 — 動的是全館共享紀錄, 手機誤觸不能直接刪 */}
-      <AlertDialog open={undoTarget !== null} onOpenChange={(o) => !o && setUndoTarget(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>刪除這筆對戰紀錄?</AlertDialogTitle>
-            <AlertDialogDescription>
-              {undoTarget &&
-                `${memberLabel(memberById.get(undoTarget.member_id) ?? { displayName: "成員" })} 在 ${roundLabel(
-                  undoTarget.round ?? 0
-                )} 的對戰紀錄會被刪除, 並退回 ${undoTarget.tickets_used} 張挑戰券。`}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>先不要</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
-                if (undoTarget) void undoChallenge(undoTarget);
-                setUndoTarget(null);
-              }}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            >
-              刪除紀錄並退回挑戰券
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <DeleteLogDialog
+        open={undoTarget !== null}
+        onClose={() => setUndoTarget(null)}
+        onConfirm={() => undoTarget && void undoChallenge(undoTarget)}
+        who={memberLabel((undoTarget && memberById.get(undoTarget.member_id)) ?? { displayName: "成員" })}
+        where={undoTarget?.round != null ? roundLabel(undoTarget.round) : null}
+        tickets={undoTarget?.tickets_used ?? 0}
+      />
 
       {/* 隊伍庫 slideover — teamFit 讓每套隊伍直接顯示「幾人可打」 */}
       <TeamSheet

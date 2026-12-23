@@ -138,6 +138,11 @@ export function ProfileClient({
           defaultValue={info.displayName}
           maxLength={20}
           onBlur={(e) => {
+            if (!e.target.value.trim()) {
+              e.target.value = info.displayName;
+              toast.error("遊戲名稱必填");
+              return;
+            }
             if (e.target.value.trim() !== info.displayName)
               void saveField("display_name", e.target.value);
           }}

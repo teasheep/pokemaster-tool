@@ -7,6 +7,7 @@ import { useMemo, useState } from "react";
 
 import { TeamLibrary, type TeamPairRow, type TeamRow } from "@/components/gym/team-sheet";
 import { createClient } from "@/lib/supabase/client";
+import { useUrlState } from "@/lib/use-url-state";
 import type { ClientPairRecord } from "@/lib/pairs/types";
 import type { SyncPairType } from "@/lib/supabase/types";
 
@@ -18,6 +19,7 @@ export function TeamsClient({
   gymPairs,
   catalog,
   fullCatalogUrl,
+  initialScope,
 }: {
   gymId: string;
   isAdmin: boolean;
@@ -27,10 +29,15 @@ export function TeamsClient({
   /** 圖鑑子集 (道館名單 ∪ 已在隊伍裡) — 整本由 fullCatalogUrl 按需抓 */
   catalog: ClientPairRecord[];
   fullCatalogUrl: string;
+  /** ?type= 停在哪個屬性 */
+  initialScope: SyncPairType | "all";
 }) {
   const supabase = useMemo(() => createClient(), []);
   const [teams, setTeams] = useState(initialTeams);
   const [teamPairs, setTeamPairs] = useState(initialTeamPairs);
+
+  const [scope, setScope] = useState(initialScope);
+  useUrlState({ type: scope === "all" ? null : scope });
 
   const refetch = async () => {
     // 欄位與 page.tsx 的初始查詢同一組 (TeamRow / TeamPairRow 就是這些欄位)
@@ -55,6 +62,8 @@ export function TeamsClient({
       catalog={catalog}
       fullCatalogUrl={fullCatalogUrl}
       onChanged={refetch}
+      initialScope={initialScope}
+      onScopeChange={setScope}
     />
   );
 }

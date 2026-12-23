@@ -4,6 +4,7 @@ import { PageShell } from "@/components/page-shell";
 import { createClient, getSessionUser } from "@/lib/supabase/server";
 import { getUserCollection, type CollectionMap } from "@/lib/collection";
 import { loadPairsForClient } from "@/lib/pairs/loader";
+import { parsePairFilters, parsePairSort } from "@/lib/pairs/filter-params";
 import { parseCardInfo } from "@/lib/pairs/potentials";
 import { getMyMemberships } from "@/lib/gym/active-gym";
 import { scheduleMyPairsBackfill } from "@/lib/gym/backfill-pairs";
@@ -36,9 +37,10 @@ export const metadata: Metadata = {
 export default async function PairsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string; owned?: string; show?: string }>;
+  searchParams: Promise<{ tab?: string; owned?: string; show?: string; sort?: string } & Record<string, string | undefined>>;
 }) {
-  const { tab, owned, show } = await searchParams;
+  const sp = await searchParams;
+  const { tab, owned, show } = sp;
   const catalog = await loadPairsForClient().catch(() => []);
 
   let collection: CollectionMap = {};
@@ -104,6 +106,8 @@ export default async function PairsPage({
           // (這頁在 PUBLIC_ROUTES 裡, 登出/過期後回到同一個網址就會發生)
           initialOwnedOnly={signedIn && owned === "1"}
           initialShow={parseCardInfo(show)}
+          initialFilters={parsePairFilters(sp)}
+          initialSort={parsePairSort(sp.sort)}
         />
       </PageShell>
     </main>

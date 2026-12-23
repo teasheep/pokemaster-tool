@@ -41,6 +41,7 @@ import {
 } from "@/lib/pairs/filter";
 import { clampSyncGrid, cycleEntry, cyclePromotion, defaultEntry } from "@/lib/collection-entry";
 import { setGymPair } from "@/lib/gym/gym-pairs-client";
+import { pairFilterParams } from "@/lib/pairs/filter-params";
 import { useUrlState } from "@/lib/use-url-state";
 import { CardInfoSelect } from "@/components/gym/card-info-select";
 import { DEFAULT_CARD_INFO, serializeCardInfo, type CardInfoKey } from "@/lib/pairs/potentials";
@@ -61,6 +62,9 @@ type Props = {
   initialOwnedOnly?: boolean;
   /** ?show= 卡片下方要多顯示哪些資訊 (「顯示」多選下拉; page.tsx 用 parseCardInfo 讀) */
   initialShow?: CardInfoKey[];
+  /** 篩選 / 排序 (網址, lib/pairs/filter-params.ts) */
+  initialFilters?: PairFilters;
+  initialSort?: PairSortKey;
   /** 道館管理員 (可在側板把拍組設為/取消道館拍組) */
   isGymAdmin?: boolean;
 };
@@ -86,6 +90,8 @@ export function PairsHub({
   initialTab = null,
   initialOwnedOnly = false,
   initialShow = [...DEFAULT_CARD_INFO],
+  initialFilters = EMPTY_PAIR_FILTERS,
+  initialSort = "release-desc",
 }: Props) {
   const [collection, setCollection] = useState<CollectionMap>(initialCollection);
   const hasGym = gymPairIds.length > 0;
@@ -105,10 +111,11 @@ export function PairsHub({
     show: serializeCardInfo(show),
   });
 
-  const [filters, setFilters] = useState<PairFilters>(EMPTY_PAIR_FILTERS);
+  const [filters, setFilters] = useState<PairFilters>(initialFilters);
   // 篩選延後處理: 打字/點選即時更新控制項, 600+ 卡重篩交給 React 排程
   const deferredFilters = useDeferredValue(filters);
-  const [sortBy, setSortBy] = useState<PairSortKey>("release-desc");
+  const [sortBy, setSortBy] = useState<PairSortKey>(initialSort);
+  useUrlState(pairFilterParams(deferredFilters, sortBy));
   // 只剩一條 transition: 切子分頁 / 切持有開關 (三個 useMemo 要對 600+ 筆重算), 它的 isPending 給 stale 用。
   // (練度寫入以前也包一條 transition, 現在改成連點合併後在背景送 —— 見 useCoalescedWrite,
   //  畫面本來就是樂觀更新, 不需要 React 幫它排程。)

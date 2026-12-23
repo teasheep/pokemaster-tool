@@ -46,6 +46,7 @@ import {
   type StageTeamRow,
   type BoardView,
 } from "./stage-board";
+import { DeleteLogDialog } from "./delete-log-dialog";
 import { ReportRunSheet } from "./report-run-sheet";
 import { BattlePlan } from "./battle-plan";
 import {
@@ -610,7 +611,8 @@ export function BattleClient({
           </span>
         ) : null}
 
-        <span className="flex basis-full items-center gap-1.5 sm:ml-auto sm:basis-auto sm:flex-wrap">
+        {/* 360 寬的手機: 四顆放不下時拿掉兩顆鈕的圖示, 還是放不下就換行 (不換行的話整頁會左右晃) */}
+        <span className="flex basis-full flex-wrap items-center gap-1.5 sm:ml-auto sm:basis-auto">
           {/* 「規則」開關 (2026-09-28 使用者:「改右上角, 減少廢話, 就一個開關就好」):
               打開才在每一輪畫出限制 / 對手 HP / 館主被動的 tag。只有認得出是哪一回才出現 ——
               自訂賽事沒有規則可顯示, 不長出一顆按了沒反應的開關。
@@ -643,7 +645,7 @@ export function BattleClient({
             onClick={() => setTicketsOpen(true)}
             title="每位成員的挑戰券剩餘數"
           >
-            <Ticket className="mr-1 h-3.5 w-3.5" />
+            <Ticket className="mr-1 h-3.5 w-3.5 max-[400px]:hidden" />
             挑戰券
             {/* 手機把「我還剩幾張」直接寫在鈕上 — 最高頻的疑問 */}
             {myTicket ? (
@@ -659,7 +661,7 @@ export function BattleClient({
             onClick={() => setPanelOpen(true)}
             title="這場的對戰明細"
           >
-            <Swords className="mr-1 h-3.5 w-3.5" />
+            <Swords className="mr-1 h-3.5 w-3.5 max-[400px]:hidden" />
             對戰紀錄
           </Button>
           {/* 刪除賽事 — 建錯場終於有出口 (之前只能求腳本); 連鎖刪關卡/紀錄/券數 */}
@@ -687,7 +689,7 @@ export function BattleClient({
                   <AlertDialogCancel>先不要</AlertDialogCancel>
                   <AlertDialogAction
                     onClick={() => void deleteBattle()}
-                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                    className="bg-destructive text-white hover:bg-destructive/90"
                   >
                     刪除賽事
                   </AlertDialogAction>
@@ -1122,6 +1124,8 @@ function BattleLogsCard({
   const [ticketsUsed, setTicketsUsed] = useState("3");
   const [saving, setSaving] = useState(false);
   const [showAll, setShowAll] = useState(false);
+  /** 等確認要刪的那一筆 */
+  const [target, setTarget] = useState<BattleLogRow | null>(null);
 
   // 查「紀錄是誰出的」: 名冊上的人 + 已經離開的人 (0081, 灰色頭像) —— 後者只在這張 map 裡
   const memberById = useMemo(
@@ -1300,6 +1304,15 @@ function BattleLogsCard({
           <p className="text-sm text-muted-foreground">加入道館並綁定成員後才能新增紀錄。</p>
         )}
 
+        <DeleteLogDialog
+          open={target !== null}
+          onClose={() => setTarget(null)}
+          onConfirm={() => target && void remove(target)}
+          who={memberLabel((target && memberById.get(target.member_id)) ?? { displayName: "成員" })}
+          where={target?.round != null ? roundLabel(target.round) : null}
+          tickets={target?.tickets_used ?? 0}
+        />
+
         {logs.length === 0 ? (
           <p className="text-sm text-muted-foreground">尚無對戰紀錄。</p>
         ) : (
@@ -1378,7 +1391,7 @@ function BattleLogsCard({
                               variant="ghost"
                               size="icon"
                               className="h-7 w-7 pointer-coarse:h-10 pointer-coarse:w-10 text-muted-foreground"
-                              onClick={() => void remove(log)}
+                              onClick={() => setTarget(log)}
                               title="刪除紀錄 (退回挑戰券)"
                             >
                               <Trash2 className="h-3.5 w-3.5" />

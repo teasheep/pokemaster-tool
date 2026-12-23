@@ -11,7 +11,10 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import { TAG_ORDER, THEME_ORDER } from "@/data/pair-facets";
 import { gymSectionOf } from "@/lib/gym/tab-memory";
+import { EMPTY_PAIR_FILTERS } from "@/lib/pairs/filter";
+import { pairFilterParams, parsePairFilters, parsePairSort } from "@/lib/pairs/filter-params";
 import {
   parsePositions,
   parseShortIds,
@@ -230,6 +233,24 @@ describe("寫進網址的參數, server 端都要讀得回來", () => {
     ]) {
       expect(read(f), `${f} 用了 useSearchParams`).not.toContain("useSearchParams");
     }
+  });
+
+  it("拍組頁的篩選 / 排序: 寫出去再讀回來是同一組, 不認得的值丟掉", () => {
+    const f = { ...EMPTY_PAIR_FILTERS, search: "赤紅", types: ["fire", "water"], tags: [TAG_ORDER[0]!], themes: [THEME_ORDER[0]!], stars: [5], awakenOnly: true };
+    const p = pairFilterParams(f, "release-asc" as never);
+    expect(parsePairFilters(Object.fromEntries(Object.entries(p).map(([k, v]) => [k, v ?? undefined])))).toEqual(f);
+    expect(Object.values(pairFilterParams(EMPTY_PAIR_FILTERS, "release-desc")).every((v) => v === null)).toBe(true);
+    expect(parsePairFilters({ type: "zzz,fire", star: "9" })).toMatchObject({ types: ["fire"], stars: [] });
+    expect(parsePairSort("zzz")).toBe("release-desc");
+    // 用逗號串起來, 值本身不可以有逗號
+    expect([...TAG_ORDER, ...THEME_ORDER].filter((v) => v.includes(","))).toEqual([]);
+    expect(read("src/app/pairs/page.tsx")).toContain("initialFilters={parsePairFilters(sp)}");
+    expect(read("src/lib/pairs/filter-params.ts").trimStart().startsWith('"use client"')).toBe(false);
+  });
+
+  it("隊伍庫: 寫 type, page.tsx 就要讀 type", () => {
+    expect(read("src/app/gyms/[id]/teams/teams-client.tsx")).toMatch(/useUrlState\(\{ type:/);
+    expect(read("src/app/gyms/[id]/teams/page.tsx")).toContain("pickParam(type,");
   });
 
   it("**server 的 page.tsx 不可以 import 標了 use client 的模組** (前科: 整頁炸掉)", () => {

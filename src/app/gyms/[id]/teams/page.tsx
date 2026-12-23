@@ -6,6 +6,8 @@ import { PageHeading } from "@/components/page-shell";
 import { createClient, getSessionUser } from "@/lib/supabase/server";
 import { getGymContext } from "@/lib/gym/queries";
 import { CATALOG_VERSION, loadPairsForClient } from "@/lib/pairs/loader";
+import { ALL_TYPES } from "@/data/sync-pairs";
+import { pickParam } from "@/lib/url-params";
 import { TeamsClient } from "./teams-client";
 
 export const dynamic = "force-dynamic";
@@ -13,10 +15,12 @@ export const dynamic = "force-dynamic";
 /** 隊伍庫 — 道館層級的隊伍管理 (不綁定任何一關; 關卡要用哪套在看板的側板選) */
 export default async function GymTeamsPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ type?: string }>;
 }) {
-  const { id } = await params;
+  const [{ id }, { type }] = await Promise.all([params, searchParams]);
   const supabase = await createClient();
   const user = await getSessionUser();
   if (!user) {
@@ -75,6 +79,7 @@ export default async function GymTeamsPage({
         initialTeamPairs={teamPairs ?? []}
         gymPairs={(gymPairs ?? []).map((g) => ({ pairId: g.pair_id!, type: g.type }))}
         catalog={catalog}
+        initialScope={pickParam(type, ["all", ...ALL_TYPES] as const, "all")}
         fullCatalogUrl={`/api/catalog?v=${CATALOG_VERSION}`}
       />
     </>

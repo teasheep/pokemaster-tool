@@ -11,6 +11,16 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -265,7 +275,9 @@ export function TeamFitRows({
   /** 逐拍組寶數明細 (hover) */
   tooltipOf?: (memberId: string) => string;
 }) {
-  const [open, setOpen] = useState(false);
+  // hover = 滑鼠移入暫時打開 (移開就收); pinned = 點開的。分開記才不會「移入先打開, 點擊又把它關上」
+  const [mode, setMode] = useState<"closed" | "hover" | "pinned">("closed");
+  const open = mode !== "closed";
   const rows = [
     { key: "green", dot: "bg-emerald-500", label: "符合", hint: "符合需求", list: groups.green },
     { key: "yellow", dot: "bg-amber-400", label: "寶數不足", hint: "有拍組, 寶數不足 (🍬 = 吃幾顆糖可補)", list: groups.yellow },
@@ -274,11 +286,14 @@ export function TeamFitRows({
   if (shown.length === 0) return null;
 
   return (
-    <div onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
+    <div
+      onPointerEnter={(e) => e.pointerType === "mouse" && setMode((m) => (m === "closed" ? "hover" : m))}
+      onPointerLeave={(e) => e.pointerType === "mouse" && setMode((m) => (m === "hover" ? "closed" : m))}
+    >
       {/* 人數列不消失 — 展開只是往下長出名單 */}
       <button
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => setMode((m) => (m === "pinned" ? "closed" : "pinned"))}
         aria-expanded={open}
         title="符合 / 寶數不足 — 展開看名單"
         className="flex items-center gap-3 rounded-full border px-2.5 py-1 text-xs tabular-nums transition-colors hover:bg-accent pointer-coarse:min-h-11 pointer-coarse:px-3"
@@ -342,6 +357,9 @@ export type TeamLibraryProps = {
   gymId: string;
   /** 預設聚焦的屬性 (該屬性排最前); 不給則從「全部」開始 */
   defaultType?: SyncPairType;
+  /** 一開始停在哪個屬性 (隊伍庫分頁從網址讀回來的); 與 defaultType 不同: 它不代表「這一關的屬性」 */
+  initialScope?: SyncPairType | "all";
+  onScopeChange?: (scope: SyncPairType | "all") => void;
   isAdmin: boolean;
   teams: TeamRow[];
   teamPairs: TeamPairRow[];
@@ -366,6 +384,8 @@ export type TeamLibraryProps = {
 export function TeamLibrary({
   gymId,
   defaultType,
+  initialScope,
+  onScopeChange,
   isAdmin,
   teams,
   teamPairs,
@@ -389,7 +409,13 @@ export function TeamLibrary({
     ids: neededPairIds,
     fullCatalogUrl,
   });
-  const [scope, setScope] = useState<SyncPairType | "all">(defaultType ?? "all");
+  const [scope, setScopeState] = useState<SyncPairType | "all">(initialScope ?? defaultType ?? "all");
+  const setScope = (s: SyncPairType | "all") => {
+    setScopeState(s);
+    onScopeChange?.(s);
+  };
+  /** 等確認要刪的那一套 */
+  const [removing, setRemoving] = useState<TeamRow | null>(null);
   /** 正在原地編輯拍組的隊伍 — 卡片寬度不變, 內部長出搜尋區 (compact PairPicker) */
   const [openPairs, setOpenPairs] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -561,6 +587,26 @@ export function TeamLibrary({
 
   return (
     <div className="space-y-3">
+      <AlertDialog open={removing !== null} onOpenChange={(o) => !o && setRemoving(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>刪除「{removing?.name}」?</AlertDialogTitle>
+            <AlertDialogDescription>各關卡裡的這套隊伍也會一併移除, 無法復原。</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>先不要</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                if (removing) void remove(removing);
+                setRemoving(null);
+              }}
+              className="bg-destructive text-white hover:bg-destructive/90"
+            >
+              刪除隊伍
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       {/* 屬性切換 chips — 本關屬性排最前, 也能切到其他屬性或全部。
           手機: 7 欄方格 (每格 ≥44px 的正方形), 20 個屬性 3 排全部看得到, 不用橫捲也不用縮成 26px 的小點;
           桌機: 維持一列一列自動換行的 icon + 屬性名 */}
@@ -727,7 +773,7 @@ export function TeamLibrary({
                             size="icon"
                             variant="ghost"
                             className="h-7 w-7 text-muted-foreground hover:text-destructive"
-                            onClick={() => void remove(t)}
+                            onClick={() => setRemoving(t)}
                             title="刪除這套隊伍"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
