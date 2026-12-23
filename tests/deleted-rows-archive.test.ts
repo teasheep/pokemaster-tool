@@ -17,6 +17,8 @@ const archived = (() => {
   for (const f of fs.readdirSync(path.join(process.cwd(), "supabase/migrations")).sort()) {
     if (f < "0082") continue;
     const sql = read(`supabase/migrations/${f}`);
+    // 之後又拿掉的 (0097 的軸與分享)
+    for (const m of sql.matchAll(/^drop trigger if exists ([a-z_]+)_archive_deleted on public\.\1;$/gm)) out.delete(m[1]!);
     if (!sql.includes("archive_deleted_rows()")) continue;
     for (const m of sql.matchAll(/foreach t in array array\[([\s\S]*?)\] loop/g))
       for (const t of m[1]!.matchAll(/'([a-z_]+)'/g)) out.add(t[1]!);
@@ -40,14 +42,15 @@ function gymTables(): string[] {
 describe("0082 刪除封存", () => {
   it("每一張道館資料表都有封存 (新增道館資料表時要加進清單)", () => {
     // gym_activity 本身就是紀錄; deleted_rows 是封存本身; gym_invites 是邀請碼 (換碼就是刪舊的)
-    const exempt = new Set(["gym_activity", "deleted_rows", "gym_invites"]);
+    // axes / axis_shares 是個人的東西: 誤刪由 0096 的「最近刪除」接住, 期滿與刪帳號要真的不見 (2026-12-23 使用者選「30 天後真的刪掉」, 0097)
+    const exempt = new Set(["gym_activity", "deleted_rows", "gym_invites", "axes", "axis_shares"]);
     for (const t of gymTables().filter((t) => !exempt.has(t))) {
       expect(archived.has(t), `${t} 沒有掛刪除封存`).toBe(true);
     }
     expect(archived.has("gyms")).toBe(true);
   });
-  it("個人帳號資料刻意不封存 (刪帳號是隱私權)", () => {
-    for (const t of ["profiles", "user_collection", "shares"]) expect(archived.has(t), t).toBe(false);
+  it("個人帳號資料刻意不封存 (刪帳號是隱私權); 軸有 30 天的最近刪除, 也不永久封存 (0097)", () => {
+    for (const t of ["profiles", "user_collection", "shares", "axes", "axis_shares"]) expect(archived.has(t), t).toBe(false);
   });
   it("連 cascade 都接得到: AFTER DELETE statement 級 + transition table", () => {
     expect(M).toMatch(/after delete on public\.%I referencing old table as old_rows/);
