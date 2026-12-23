@@ -83,7 +83,7 @@ describe("畫面: 新引擎只用機率開關", () => {
   const list = readFileSync("src/components/axis/editor/axis-list.tsx", "utf8");
   it("有 chances 就走 chanceToggles, 要害三段切換只留給舊引擎", () => {
     expect(list).toMatch(/if \(r\?\.chances\) \{/);
-    expect(list).toMatch(/const showCrit = !r\?\.chances &&/);
+    expect(list).toMatch(/showCrit: !r\?\.chances &&/);
     expect(list).toMatch(/function chanceToggles/);
   });
   it("敵方那一格的麻痺有開關時, 選單不再給一次「麻痺沒動」", () => {

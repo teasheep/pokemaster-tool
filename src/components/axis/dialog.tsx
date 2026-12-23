@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { cn } from "@/lib/utils";
 
 export function AxisDialog({
-  open, onOpenChange, title, description, head, bar, children, className,
+  open, onOpenChange, title, description, head, bar, foot, keepOpen = false, children, className,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -19,12 +19,17 @@ export function AxisDialog({
   /** 自己畫標題那一塊 (要自己放 <DialogTitle>), 沒給 = 一行標題 */
   head?: React.ReactNode;
   bar?: React.ReactNode;
+  /** 固定在最下面的一塊 (合計 / 取消・儲存), 不跟著捲 */
+  foot?: React.ReactNode;
+  /** 有還沒儲存的東西: 點到外面不關 (× / Esc / 取消照樣關) */
+  keepOpen?: boolean;
   children: React.ReactNode;
   className?: string;
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
+        onInteractOutside={keepOpen ? (e) => e.preventDefault() : undefined}
         className={cn(
           "flex max-h-[min(90dvh,56rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-lg",
           // 手機: 貼著底部、整個寬, 上面兩個角圓的
@@ -38,6 +43,7 @@ export function AxisDialog({
         </div>
         {bar && <div className="shrink-0 px-4 pb-3">{bar}</div>}
         <div className="scroll-fade min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-5">{children}</div>
+        {foot && <div className="shrink-0 border-t border-(--ax-line) px-4 py-3">{foot}</div>}
       </DialogContent>
     </Dialog>
   );

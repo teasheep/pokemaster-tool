@@ -6,17 +6,19 @@
 //   右邊: 一般 / 技能 / 不穿 → 一般 = 屬性 + 白值, 技能 = 主題 / 白值 / 詞條 (skill-gear.tsx);
 //   最下面三個小頭像 = 這一件對三對各是全吃 / 白值一半 (屬性不同) / 不生效 (主題不符) —— 引擎也是逐對這樣判斷 (gear.js resolveGear)
 //   預設 (沒改過) = 三件弱點屬性的一般裝備 ★3 (遊戲裡大部分人會穿的); 選回預設 = 存 undefined, 不算改過
-//   最上面「三件 / 數值」(2026-12-15 使用者:「裝備的地方再多一個直接填數值 … 白值 跟 招式加成 拍招加成 三個」「原本的功能還是要在」):
+//   改的是草稿, 按「儲存」才寫進軸 (2026-12-23 使用者:「不要切過去就直接改計算 加個確定或儲存比較合理」); 選裝備時下面有合計 (GearTotals)
+//   最上面「選裝備 / 填數值」(2026-12-15 使用者:「裝備的地方再多一個直接填數值 … 白值 跟 招式加成 拍招加成 三個」「原本的功能還是要在」):
 //   數值 = 白值 (攻擊 / 特攻各加多少, 0–100) + 招式 % + 拍招 % (合計 ≤ 45 —— 九格詞條, 一格最多 5%, 那一條細條就是九格);
-//   三對吃一樣的, 不看屬性 / 主題; 三件照樣留著, 切回「三件」就回來
+//   三對吃一樣的, 不看屬性 / 主題; 選好的裝備照樣留著, 切回「選裝備」就回來
 import { useState } from "react";
 import { RotateCcw } from "lucide-react";
 
+import { Button } from "@/components/ui/button";
 import { DialogTitle } from "@/components/ui/dialog";
 import { ALL_TYPES, TYPE_LABELS } from "@/data/sync-pairs";
 import type { FlatGear, FlatWhen, GearPiece, GearSet, GearSlot, SkillPiece } from "@/lib/axis/engine-types";
-import { defaultGearSet, flatCells, FLAT_MAX, flatFromPieces, flatLoad, pieceEffect, SET_SLOTS, sameGearSet, typePieceStats, whenKey, whenText, type PieceEffect } from "@/lib/axis/gear-set";
-import { GEAR_ICON, GEAR_SLOT_ZH, GEAR_STAT_ZH, typeGearIcon } from "@/lib/axis/skill-gear";
+import { defaultGearSet, flatCells, FLAT_MAX, flatFromPieces, flatLoad, pairGearTotals, pieceEffect, SET_SLOTS, sameGearSet, typePieceStats, whenKey, whenText, type PieceEffect } from "@/lib/axis/gear-set";
+import { GEAR_ICON, GEAR_SLOT_ZH, GEAR_STAT_ZH, typeGearIcon, type GearSkill } from "@/lib/axis/skill-gear";
 import { statusIconOf } from "@/lib/axis/status-icons";
 import { cn } from "@/lib/utils";
 import { AxisDialog } from "../dialog";
@@ -57,6 +59,7 @@ function pieceText(slot: GearSlot, p: GearPiece | null): string {
   return `${GEAR_SLOT_ZH[slot]}: 技能裝備 · 詞條 ${p.skills?.length ?? 0}`;
 }
 
+const STAT_ORDER = ["atk", "spa", "hp", "def", "spd", "spe"];
 const FLAT_ROWS = [["stat", "白值", ""], ["move", "招式", "%"], ["sync", "拍招", "%"]] as const;
 
 /** 條件詞條的狀態圖 (對手麻痺 / 混亂 …): 遊戲的圖, 沒有的 (異常 / 妨害) 一個字的方塊 */
@@ -158,6 +161,55 @@ function EffectFaces({ piece, pairs, themesReady }: { piece: GearPiece | null; p
 }
 
 type Kind = "type" | "skill" | "none";
+type Pieces = Record<GearSlot, GearPiece | null>;
+type Draft = { mode: "set" | "flat"; pieces: Pieces; flat?: FlatGear; isDefault: boolean };
+const piecesOf = (s: GearSet | null): Pieces => ({ Bracelet: s?.Bracelet ?? null, Bandana: s?.Bandana ?? null, Pin: s?.Pin ?? null });
+
+/** 選裝備時的合計: 每一對實際拿到的 (一樣的併成一列, 不一樣才分開) —— 2026-12-23 使用者:「會幫我總合一下數值」 */
+function GearTotals({ pieces, pairs, skills }: { pieces: Pieces; pairs: GearPairInfo[]; skills: readonly GearSkill[] | null }) {
+  const hasSkill = SET_SLOTS.some((s) => pieces[s]?.kind === "skill");
+  const groups: { key: string; pairs: GearPairInfo[]; t: ReturnType<typeof pairGearTotals> }[] = [];
+  for (const p of pairs) {
+    const t = pairGearTotals(pieces, p, skills);
+    const key = JSON.stringify([STAT_ORDER.map((k) => t.stats[k] ?? 0), t.move, t.sync]);
+    const g = groups.find((x) => x.key === key);
+    if (g) g.pairs.push(p);
+    else groups.push({ key, pairs: [p], t });
+  }
+  if (hasSkill && !skills) return <div className="skeleton h-8 rounded-lg" />;
+  return (
+    <div data-axis="gear-totals">
+      <div className="mb-1.5 text-xs font-medium text-(--ax-sub)">合計</div>
+      <ul className="space-y-1.5">
+        {groups.map((g) => {
+          const stats = STAT_ORDER.filter((k) => g.t.stats[k]);
+          return (
+            <li key={g.key} className="flex items-center gap-2.5" title={g.t.names.join("\n") || undefined}>
+              <span className="flex shrink-0 gap-0.5">
+                {g.pairs.map((p) =>
+                  p.face ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img key={p.key} src={p.face} alt={p.name} title={p.name} draggable={false} className="size-7 rounded-[7px] object-cover object-top" />
+                  ) : (
+                    <span key={p.key} title={p.name} className="size-7 rounded-[7px] bg-(--ax-fill-2)" />
+                  ),
+                )}
+              </span>
+              <span className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-0.5 text-xs text-(--ax-sub)">
+                {stats.map((k) => (
+                  <span key={k}>{GEAR_STAT_ZH[k]} <b className="font-semibold tabular-nums text-foreground">+{g.t.stats[k]}</b></span>
+                ))}
+                {g.t.move > 0 && <span>招式最多 <b className="font-semibold tabular-nums text-foreground">+{g.t.move}%</b></span>}
+                {g.t.sync > 0 && <span>拍招最多 <b className="font-semibold tabular-nums text-(--ax-sync)">+{g.t.sync}%</b></span>}
+                {!stats.length && !g.t.move && !g.t.sync && <span className="tabular-nums">0</span>}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
 
 /** 整隊的裝備 modal */
 export function GearSetDialog({ open, onOpenChange, set, custom, weak, pairs, editable, onChange }: {
@@ -174,21 +226,31 @@ export function GearSetDialog({ open, onOpenChange, set, custom, weak, pairs, ed
   onChange: (set: GearSet | undefined) => void;
 }) {
   const data = useSkillGear();
-  const base = set ?? { Bracelet: null, Bandana: null, Pin: null };
+  // 視窗裡改的是草稿, 按「儲存」才寫進軸 (= 才重算)。null = 還沒動過
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setDraft(null);
+  }
+  const cur: Draft = draft ?? { mode: set?.flat ? "flat" : "set", pieces: piecesOf(set), flat: set?.flat, isDefault: !custom };
+  const def = defaultGearSet(weak);
+  const next: GearSet = cur.mode === "flat" ? { ...cur.pieces, flat: cur.flat ?? flatFromPieces(cur.pieces) } : cur.pieces;
+  const isDefault = cur.isDefault || (!!def && sameGearSet(next, def));
+  const dirty = isDefault ? custom : !custom || !sameGearSet(next, set);
+  const base = cur.pieces;
+  const flat = next.flat;
+  const change = (d: Partial<Draft>) => setDraft({ ...cur, isDefault: false, ...d });
   // 主題要等技能裝備的資料 (118KB, 用到才載)
   const withThemes = pairs.map((p) => ({ ...p, themes: data?.pairs[p.pairId] ?? p.themes }));
-  const commit = (next: GearSet) => {
-    const def = defaultGearSet(weak);
-    onChange(def && sameGearSet(next, def) ? undefined : next);
+  const setPiece = (slot: GearSlot, p: GearPiece | null) => change({ pieces: { ...base, [slot]: p } });
+  // 兩邊各自留著: 切過去再切回來, 填過的都還在 (儲存時只存選著的那一邊; 填數值照舊帶著原本的裝備)
+  const toMode = (m: Draft["mode"]) => {
+    if (cur.mode !== m) change({ mode: m, ...(m === "flat" && !cur.flat ? { flat: flatFromPieces(base) } : {}) });
   };
-  const setPiece = (slot: GearSlot, p: GearPiece | null) => commit({ ...base, [slot]: p });
-  const flat = base.flat;
-  const toMode = (m: "set" | "flat") => {
-    if ((flat ? "flat" : "set") === m) return;
-    if (m === "flat") return commit({ ...base, flat: flatFromPieces(set) });
-    const { flat: _f, ...pieces } = base;
-    void _f;
-    commit(pieces);
+  const save = () => {
+    if (dirty) onChange(isDefault ? undefined : next);
+    onOpenChange(false);
   };
   const fallbackType = weak ?? pairs.find((p) => p.type)?.type ?? 1;
   const toKind = (slot: GearSlot, k: Kind) => {
@@ -206,11 +268,23 @@ export function GearSetDialog({ open, onOpenChange, set, custom, weak, pairs, ed
       onOpenChange={onOpenChange}
       title="裝備"
       className="sm:max-w-xl"
+      keepOpen={dirty}
+      foot={(editable || !flat) && (
+        <div className="space-y-3">
+          {!flat && pairs.length > 0 && <GearTotals pieces={base} pairs={withThemes} skills={data?.skills ?? null} />}
+          {editable && (
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" className="pointer-coarse:min-h-11" onClick={() => onOpenChange(false)}>取消</Button>
+              <Button className="pointer-coarse:min-h-11" disabled={!dirty} onClick={save} data-axis="gear-save">儲存</Button>
+            </div>
+          )}
+        </div>
+      )}
       head={
         <div className="flex items-center gap-2">
           <DialogTitle className="text-base font-semibold">裝備</DialogTitle>
-          {editable && custom && (
-            <button type="button" onClick={() => onChange(undefined)}
+          {editable && !isDefault && (
+            <button type="button" onClick={() => setDraft({ mode: "set", pieces: piecesOf(def), isDefault: true })}
               className="ml-auto -my-1 inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-(--ax-sub) transition-colors hover:bg-(--ax-fill-3) hover:text-foreground pointer-coarse:min-h-10">
               <RotateCcw className="size-3.5" />預設
             </button>
@@ -218,15 +292,15 @@ export function GearSetDialog({ open, onOpenChange, set, custom, weak, pairs, ed
         </div>
       }
     >
-      <div role="radiogroup" aria-label="裝備的填法" className={cn(segTrack, "mb-2 w-full max-w-[12rem]")}>
-        {([["set", "三件"], ["flat", "數值"]] as const).map(([m, label]) => (
+      <div role="radiogroup" aria-label="裝備的填法" className={cn(segTrack, "mb-2 w-full max-w-[14rem]")}>
+        {([["set", "選裝備"], ["flat", "填數值"]] as const).map(([m, label]) => (
           <button key={m} type="button" role="radio" aria-checked={(flat ? "flat" : "set") === m} disabled={!editable} onClick={() => toMode(m)} className={segItem((flat ? "flat" : "set") === m)}>
             {label}
           </button>
         ))}
       </div>
       {flat ? (
-        <FlatEditor pairs={pairs} flat={flat} editable={editable} onChange={(f) => commit({ ...base, flat: f })} />
+        <FlatEditor pairs={pairs} flat={flat} editable={editable} onChange={(f) => change({ flat: f })} />
       ) : (
       <div className="divide-y">
         {SET_SLOTS.map((slot) => (

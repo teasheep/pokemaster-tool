@@ -116,7 +116,6 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
   const [sheet, setSheet] = useState(false);
   // 招式說明 (點開那一招最下面的 ⓘ; 跟出招鍵的長按同一個 modal)
   const [moveInfo, setMoveInfo] = useState<MoveInfoOf | null>(null);
-  const sheetOpen = narrow && sheet && sel != null && !!doc.script[sel];
 
   // 打開頁面時就在的敵方行動 (之後才長出來的 = 引擎算完多出來的那幾動: 淡入, 不要啪一下冒出來; 一開始就在的不動)
   const [bornKeys] = useState(() => new Set(foeKeysOf(result, doc)));
@@ -360,6 +359,16 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
     ];
   };
 
+  // 點開有沒有東西 (跟 RowDetail 畫的那幾區同一組條件): 沒有 = 那一列不給點開 (2026-12-23 使用者:「點開沒東西十分問號」)
+  const canOpen = (i: number) => {
+    const cmd = doc.script[i];
+    if (!cmd) return false;
+    const r = rowsByI.get(i) ?? null;
+    const p = detailParts(cmd, r, pairs[cmd.actor], nFoes, downFoes, teamNames.length);
+    return p.showCrit || p.showTargets || p.showAlly || (editable && offKeys.length > 0) || chipsOf(i, true).length > 0 || randomOf(i, undefined, !r?.chances, false, false).length > 0;
+  };
+  const sheetOpen = narrow && sheet && sel != null && canOpen(sel);
+
   // 刪一招 (那一列右邊的 ×): 選著的那一招跟著挪
   const removeAt = (i: number) => {
     edit((d) => removeCmd(d, i));
@@ -460,7 +469,8 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
           const i = it.i;
           const cmd = doc.script[i];
           const r = rowsByI.get(i) ?? null;
-          const open = sel === i;
+          const openable = canOpen(i);
+          const open = openable && sel === i;
           return (
             <li key={`m${i}`} data-row={i} className={cn("relative", flash?.i === i && "ax-row-in rounded-xl")} >
               {/* 點開 = 那一列 + 細節一張卡 (同一塊底色; 底色放在裡面這一層 —— li 的 ax-row-flash 動畫最後把底色停在透明) */}
@@ -501,11 +511,11 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
                 // 點開的那一招: 開關全部在底下的細節裡 (含吃到的), 這一行只留碼錶 (當作有出手 —— 那一列本身的事, 12/13 拿掉「時機」那一區);
                 //   手機的細節在抽屜裡, 這一行照舊
                 toggles={open && !narrow ? forceToggle(i) : [...randomOf(i), ...chipsOf(i, false)]}
-                onClick={() => {
+                onClick={openable ? () => {
                   if (!narrow) return onSel(open ? null : i);
                   if (!open) onSel(i);
                   setSheet(true);
-                }}
+                } : undefined}
                 onRemove={editable ? () => removeAt(i) : undefined}
                 onDragStart={editable ? (e) => dragStart(e, { kind: "me", i }) : undefined}
                 onInfo={(() => { const f = infoFor(i); return f && (() => !dragPressing() && f()); })()}
@@ -1316,7 +1326,9 @@ function MoveLine({
   cmd, r, pair, rec, rarity, ally, target, zeroWhy, limit, stale, open, maxDmg, toggles, onClick, onRemove, onDragStart, onInfo,
 }: {
   cmd: Cmd; r: Row | null; pair: EnginePair | undefined; rec: ClientPairRecord | undefined; rarity?: number; ally?: Ally; target?: React.ReactNode; zeroWhy?: string | null;
-  limit: number; stale: boolean; open: boolean; maxDmg: number; toggles: React.ReactNode[]; onClick: () => void;
+  limit: number; stale: boolean; open: boolean; maxDmg: number; toggles: React.ReactNode[];
+  /** 沒給 = 點開也沒有東西, 不是按鈕 (拖曳 / 右鍵說明 / × 照舊) */
+  onClick?: () => void;
   onRemove?: () => void; onDragStart?: (e: React.PointerEvent<HTMLElement>) => void;
   /** 右鍵 (觸控長按由拖曳那一支判斷) = 招式說明 */
   onInfo?: () => void;
@@ -1327,18 +1339,20 @@ function MoveLine({
   const pending = stale && !r;
   return (
     <div
-      role="button"
-      tabIndex={0}
+      role={onClick && "button"}
+      tabIndex={onClick && 0}
       onClick={onClick}
       onPointerDown={onDragStart}
       onContextMenu={onInfo && ((e) => (e.preventDefault(), onInfo()))}
-      onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onClick())}
-      aria-expanded={open}
+      onKeyDown={onClick && ((e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onClick()))}
+      aria-expanded={onClick && open}
       className={cn(
         GRID,
-        "cursor-pointer select-none rounded-xl px-2 py-1 outline-none transition-colors duration-150 [-webkit-touch-callout:none] focus-visible:ring-2 focus-visible:ring-foreground/30 lg:py-2",
+        "select-none rounded-xl px-2 py-1 outline-none transition-colors duration-150 [-webkit-touch-callout:none] focus-visible:ring-2 focus-visible:ring-foreground/30 lg:py-2",
         // 拍招 = 淺淺的金色底 (12/14 「加個淺淺的底色 讓視覺上清晰地看到拍招」)
-        !open && (cmd.sync ? "bg-(--ax-sync)/12 hover:bg-(--ax-sync)/20" : "hover:bg-(--ax-fill)"),
+        onClick && "cursor-pointer",
+        !open && cmd.sync && "bg-(--ax-sync)/12",
+        !open && onClick && (cmd.sync ? "hover:bg-(--ax-sync)/20" : "hover:bg-(--ax-fill)"),
         r?.skip && "opacity-55",
       )}
     >
@@ -1652,6 +1666,22 @@ function AddFoe({ nFoes, foeNames, moves, onAdd }: {
   );
 }
 
+/** 點開那一招要畫哪幾區 (效果 / 隨機的開關另外算) —— RowDetail 與「點不點得開」(canOpen) 同一份 */
+function detailParts(cmd: Cmd, r: Row | null, pair: EnginePair | undefined, nFoes: number, downFoes: number[], nTeam: number) {
+  const move = cmd.sync ? null : pair?.moves.find((m) => m.moveId === cmd.moveId);
+  const odds = critOdds(r);
+  // 打誰: 開場就倒下的那隻 (道館戰接力) 不給選; 已經選了的照樣列 (才改得回來)
+  const targets = (nFoes === 3 ? [...SCREEN_ORDER] : Array.from({ length: nFoes }, (_, f) => f)).filter((f) => !downFoes.includes(f) || (cmd.target ?? 0) === f);
+  return {
+    odds,
+    targets,
+    // 要害: 有機率才給選 (一定 / 不會要害的招, 選了也沒有意義); 已經指定的照樣給 (才改得回來)
+    showCrit: !r?.chances && !cmd.sync && (move?.power ?? 0) > 0 && (odds != null || cmd.crit != null),
+    showTargets: aimable(cmd, pair) && targets.length > 1,
+    showAlly: !!move?.ally && nTeam > 1,
+  };
+}
+
 /** 選中那一招的細節 (桌機手機同一份, 展開在那一列底下; 那一列本身就是標題: 時間 / 誰 / 招式 / 傷害)
  *  中間 = 改得到的, 一項一列 (效果 / 隨機 / 打 / 給 / 已關), 標籤對齊左邊的時間欄、開關對齊招式名 (「時機」12/13 拿掉, 碼錶留在那一列本身);
  *  招式說明 = 那一列長按 / 右鍵 (12/14 使用者「右邊點開招式不需要再有info icon 就統一長按或右鍵跳 modal」, 跟出招鍵同一個手勢)。不設高度、不在裡面捲 (12/13 使用者:「不用這麼擠阿 這個區域還要上下拉動的體驗真的很爛欸」) */
@@ -1670,14 +1700,8 @@ function RowDetail({
   editable: boolean; offKeys: string[]; userSpans: Span[]; effects: React.ReactNode[];
   onDoc: Props["onDoc"];
 }) {
-  const move = cmd.sync ? null : pair?.moves.find((m) => m.moveId === cmd.moveId);
   const patch = (p: Partial<Record<keyof Cmd, unknown>>) => onDoc((d) => patchCmd(d, i, p));
-  const single = aimable(cmd, pair);
-  const odds = critOdds(r);
-  // 要害: 有機率才給選 (一定 / 不會要害的招, 選了也沒有意義); 已經指定的照樣給 (才改得回來)
-  const showCrit = !r?.chances && !cmd.sync && (move?.power ?? 0) > 0 && (odds != null || cmd.crit != null);
-  // 打誰: 開場就倒下的那隻 (道館戰接力) 不給選; 已經選了的照樣列 (才改得回來)
-  const targets = (nFoes === 3 ? [...SCREEN_ORDER] : Array.from({ length: nFoes }, (_, f) => f)).filter((f) => !downFoes.includes(f) || (cmd.target ?? 0) === f);
+  const { odds, targets, showCrit, showTargets, showAlly } = detailParts(cmd, r, pair, nFoes, downFoes, team.length);
   return (
     <div className={cn("border-t border-(--ax-line) pt-3", sheet ? "pb-0" : "animate-fade-in mx-2 pb-1.5")}>
       <div className={cn(GRID, "gap-y-2.5")}>
@@ -1697,7 +1721,7 @@ function RowDetail({
             {r?.dice && <span className="text-xs font-semibold tabular-nums">{wanRange(r.dice[0], r.dice[1])}</span>}
           </Section>
         )}
-        {single && targets.length > 1 && (
+        {showTargets && (
           <Section label="打">
             <span className={cn(segTrack, "inline-flex")}>
               {targets.map((f) => (
@@ -1708,7 +1732,7 @@ function RowDetail({
             </span>
           </Section>
         )}
-        {move?.ally && team.length > 1 && (
+        {showAlly && (
           <Section label="給">
             {/* 給誰 = 那一對的卡面 (選著的 = 墨色外框, 其他淡一點); 名字放 title */}
             {team.map((t, k) => {

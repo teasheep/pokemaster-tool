@@ -194,6 +194,29 @@ export function typePieceStats(slot: GearSlot, p: Extract<GearPiece, { kind: "ty
   return TYPE_GEAR_STATS[slot].map(([k, v]) => [k, half ? Math.floor(v / 2) : v]);
 }
 
+/** 這一套給這一對的合計: 一般裝備屬性不同 = 白值一半, 技能裝備主題不符 = 整件不算 (pieceEffect 同一條);
+ *  招式 / 拍招 % = 詞條的條件全部成立時 (遊戲的詞條都有條件, 所以畫面寫「最多」) */
+export function pairGearTotals(
+  set: Pick<GearSet, GearSlot>,
+  pair: { type: number | null; themes: readonly number[] },
+  skills: readonly { id: number; name: string; on: string; pct: number }[] | null | undefined,
+): { stats: Record<string, number>; move: number; sync: number; names: string[] } {
+  const out = { stats: {} as Record<string, number>, move: 0, sync: 0, names: [] as string[] };
+  for (const slot of SET_SLOTS) {
+    const p = set[slot];
+    if (!p || pieceEffect(p, pair) === "off") continue;
+    for (const [k, v] of p.kind === "type" ? typePieceStats(slot, p, pair.type) : Object.entries(p.stats ?? {})) if (Number(v) > 0) out.stats[k] = (out.stats[k] ?? 0) + Number(v);
+    if (p.kind !== "skill") continue;
+    for (const id of p.skills ?? []) {
+      const s = skills?.find((x) => x.id === id);
+      if (s?.on !== "move" && s?.on !== "sync") continue;
+      out[s.on] += s.pct;
+      out.names.push(s.name);
+    }
+  }
+  return out;
+}
+
 /** 兩套一不一樣 (選回預設 = 存 undefined, 不算改過) */
 export function sameGearSet(a: GearSet | null | undefined, b: GearSet | null | undefined): boolean {
   return JSON.stringify(a ?? null) === JSON.stringify(b ?? null);

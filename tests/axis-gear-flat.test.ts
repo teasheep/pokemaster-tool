@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { describe, expect, it } from "vitest";
 
-import { whenText, cleanFlat, defaultGearSet, FLAT_MAX, FLAT_WHEN, flatCells, flatFromPieces, flatLoad, gearSetBody, gearTotals, normalizeGearSet } from "@/lib/axis/gear-set";
+import { whenText, cleanFlat, defaultGearSet, FLAT_MAX, FLAT_WHEN, flatCells, flatFromPieces, flatLoad, gearSetBody, gearTotals, pairGearTotals, normalizeGearSet } from "@/lib/axis/gear-set";
 import { statusIconOf } from "@/lib/axis/status-icons";
 
 describe("裝備直接填數值", () => {
@@ -40,13 +40,37 @@ describe("裝備直接填數值", () => {
     expect(flatFromPieces(null).stat).toBe(0);
   });
 
-  it("modal 有「三件 / 數值」, 數值是 白值 / 招式 / 拍招 三列; 匯出圖卡也畫得出來", () => {
+  it("modal 有「選裝備 / 填數值」, 數值是 白值 / 招式 / 拍招 三列; 匯出圖卡也畫得出來", () => {
     const ui = readFileSync("src/components/axis/team/gear-set.tsx", "utf8");
-    expect(ui).toMatch(/\["set", "三件"\], \["flat", "數值"\]/);
+    expect(ui).toMatch(/\["set", "選裝備"\], \["flat", "填數值"\]/);
     expect(ui).toMatch(/\["stat", "白值", ""\], \["move", "招式", "%"\], \["sync", "拍招", "%"\]/);
     expect(ui).toMatch(/function FlatEditor/);
     const card = readFileSync("src/components/axis/editor/axis-card-image.ts", "utf8");
     expect(card).toMatch(/m\.gearFlat/);
+  });
+
+  it("改的是草稿, 按「儲存」才寫進軸 (2026-12-23 使用者:「不要切過去就直接改計算 加個確定或儲存比較合理」)", () => {
+    const ui = readFileSync("src/components/axis/team/gear-set.tsx", "utf8").replace(/\r\n/g, "\n");
+    const dialog = ui.slice(ui.indexOf("export function GearSetDialog"), ui.indexOf("function FlatEditor"));
+    expect(dialog.match(/[^a-zA-Z.]onChange\((?!f\b)/g)).toHaveLength(1);
+    expect(dialog).toContain("if (dirty) onChange(isDefault ? undefined : next);");
+  });
+
+  it("合計 = 每一對實際拿到的: 影片 gn7-MawijmY 能力表上的 +HP / +攻擊 … 逐項一樣", () => {
+    const data = JSON.parse(readFileSync("src/data/skill-gear.json", "utf8"));
+    const p = (stats: Record<string, number>, tags: number[], skills: number[]) => ({ kind: "skill" as const, stats, tags, skills });
+    const set = {
+      Bracelet: p({ hp: 15, atk: 80 }, [20030001, 20010018, 20010008], [30010303, 30011303, 30010303]),
+      Bandana: p({ spa: 65, spd: 10 }, [20010016, 20010012, 20020003], [30013204, 30013204, 30013203]),
+      Pin: p({ hp: 40, atk: 15 }, [20030001, 20010003, 20030003], [30010303, 30012803, 30013503]),
+    };
+    const of = (id: string) => pairGearTotals(set, { type: null, themes: data.pairs[id] }, data.skills);
+    expect(of("10243410000").stats).toEqual({ hp: 55, atk: 95 }); // 小優: 領巾主題不符
+    expect(of("10130410000")).toMatchObject({ stats: { hp: 55, atk: 95, spa: 65, spd: 10 }, move: 29, sync: 0 }); // 莎莉娜: 全部生效
+    expect(of("10245800000")).toMatchObject({ stats: { spa: 65, spd: 10 }, move: 11, sync: 0 }); // 瑪俐: 只有領巾
+    // 一般裝備屬性不同 = 白值一半
+    expect(pairGearTotals(defaultGearSet(16)!, { type: 16, themes: [] }, null).stats).toMatchObject({ atk: 60, spa: 60 });
+    expect(pairGearTotals(defaultGearSet(16)!, { type: 1, themes: [] }, null).stats).toMatchObject({ atk: 30, spa: 30 });
   });
 
   // 2026-12-16 影片軸 guRIVFTm6I0: 從每一下傷害反推出 攻 90 / 特攻 100 / 對手麻痺時招式 +21% / 混亂時 +12% —— 三個數字寫不出來

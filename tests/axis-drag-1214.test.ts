@@ -71,7 +71,7 @@ describe("畫面", () => {
   it("拍招 = 遊戲的拍招圖示 + 淺淺的金色底; 出招鍵的拍招六角放大", () => {
     expect(list).toContain('src="/reference/ui/sync_icon.webp"');
     expect(list).not.toContain("HEX_POINTS");
-    expect(list).toContain('cmd.sync ? "bg-(--ax-sync)/12');
+    expect(list).toContain('cmd.sync && "bg-(--ax-sync)/12"');
     expect(css).toMatch(/@container \(min-width: 15rem\) \{ \.ax-keys \{ --g: 6px; --r: 29px; \} \}/);
   });
 });
