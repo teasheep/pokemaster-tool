@@ -37,7 +37,7 @@ export type BattleTemplate = {
   types: SyncPairType[];
   /**
    * 官方已公告屬性、但 pomatools 還沒有這一回的資料 (館主 / 每輪規則 / HP) —— 先只套屬性。
-   * 資料出來之後: fetch-gvg-templates.mjs 的 EDITIONS 加 id、跑 `npm run data:build`、**拿掉這個旗標**
+   * 資料出來之後: scripts/build-gvg-rules.mjs 的 EDITIONS 加 id、跑 `npm run data:build`、**拿掉這個旗標**
    * (測試只放過最新的那一回掛著它, 掛太久會變紅提醒)。
    */
   rulesPending?: true;
@@ -108,7 +108,8 @@ export function matchTemplate(
   types: SyncPairType[]
 ): { template: BattleTemplate; byType: Map<SyncPairType, TemplateStageRules> } | null {
   const have = new Set(types);
-  const scored = BATTLE_TEMPLATES.filter((t) => templateStageRules(t)).map((t) => ({
+  // 還沒有規則的那一回也一起比: 不比的話, 第六次改掉一關屬性就可能被認成共用好幾種屬性的第四次, 掛上別回的館主與規則
+  const scored = BATTLE_TEMPLATES.map((t) => ({
     t,
     score: t.types.filter((ty) => have.has(ty)).length,
   }));
@@ -116,9 +117,11 @@ export function matchTemplate(
   const top = scored.filter((s) => s.score === best);
   if (best < 6 || top.length !== 1) return null;
   const template = top[0]!.t;
+  const rules = templateStageRules(template);
+  if (!rules) return null;
   return {
     template,
-    byType: new Map((templateStageRules(template) ?? []).map((st) => [st.weak, st])),
+    byType: new Map(rules.map((st) => [st.weak, st])),
   };
 }
 
@@ -156,6 +159,16 @@ export const BATTLE_TEMPLATES: BattleTemplate[] = [
     name: "第五次道館戰",
     subtitle: "關都館主大集合",
     types: ["fighting", "electric", "ground", "fire", "psychic", "ghost", "rock", "bug"],
+  },
+  {
+    // 2027-02-03 14:00 ~ 02-10 13:59。屬性取自官方公告 (zh-TW announcements/Notice_8110_2W_1, 2026-12-23)。
+    // 公告只列「弱點屬性」沒寫是第幾關; 順序 = 關卡順序是照前幾回的經驗 (使用者 12/23), 解包後再對一次。
+    // 館主 / 每輪規則 / HP 都還沒有 → 副標先寫賽期, 館主公布後再換成官方活動名。
+    id: "r6",
+    name: "第六次道館戰",
+    subtitle: "2027/02/03 開賽",
+    types: ["grass", "ice", "fighting", "poison", "flying", "rock", "steel", "fairy"],
+    rulesPending: true,
   },
 ];
 

@@ -159,6 +159,15 @@ describe("道館戰模板", () => {
       expect(m.byType.get("normal")).toBeUndefined();
       expect(matchTemplate(Array(8).fill("normal") as SyncPairType[])).toBe(null);
     });
+
+    it("還沒有規則的那一回不掛規則, 改掉任何一兩關也不會被認成別回 (第六次跟第四次有 5 種屬性一樣)", () => {
+      for (const t of BATTLE_TEMPLATES.filter((x) => x.rulesPending)) {
+        expect(matchTemplate(t.types), t.name).toBe(null);
+        for (let i = 0; i < t.types.length; i++)
+          for (const ty of ALL_TYPES)
+            expect(matchTemplate(t.types.map((x, j) => (j === i ? ty : x))), `${t.name} 第 ${i + 1} 關改成 ${ty}`).toBe(null);
+      }
+    });
   });
 
   it("battleTemplate() 查得到, 查不到回 null (不要回 undefined 讓呼叫端分不清)", () => {
