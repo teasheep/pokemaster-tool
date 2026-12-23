@@ -96,7 +96,7 @@ export function BattlePad({
   redo: number;
   onUndo: () => void;
   onRedo: () => void;
-  save: "saved" | "saving" | "error";
+  save: SaveState;
   /** 別人的軸: 只看隊伍, 沒有出招鍵 */
   readOnly?: boolean;
   /** 點頭像 = 開那一對的設定 */
@@ -600,8 +600,12 @@ function GaugeBar({ gauge, cap, className }: { gauge: number | null; cap: number
   );
 }
 
+/** draft = 新增的軸還沒有出招, 還沒有存檔 */
+export type SaveState = "saved" | "saving" | "error" | "draft";
+
 /** 存檔狀態 (圖示; 沒存到才寫字) */
-export function SaveMark({ save, className }: { save: "saved" | "saving" | "error"; className?: string }) {
+export function SaveMark({ save, className }: { save: SaveState; className?: string }) {
+  if (save === "draft") return <span className={cn("px-1 text-[11px] whitespace-nowrap text-(--ax-sub)", className)}>未儲存</span>;
   if (save === "error")
     return (
       <span className={cn("inline-flex items-center gap-1 px-1 text-[11px] font-medium text-destructive", className)}>

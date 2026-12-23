@@ -8,7 +8,7 @@ import { PageShell } from "@/components/page-shell";
 import { Button } from "@/components/ui/button";
 import { engine, runDoc } from "@/lib/axis/engine";
 import type { EnginePair, EngineResult, EngineStages, VideoAxis } from "@/lib/axis/engine-types";
-import { getAxis, videoRow } from "@/lib/axis/rows";
+import { DRAFT_ID, draftPath, draftRow, getAxis, videoRow } from "@/lib/axis/rows";
 import { getMyMemberships } from "@/lib/gym/active-gym";
 import { getMyFace } from "@/lib/gym/me";
 import { modeOf, withVideoTimes } from "@/lib/axis/doc";
@@ -22,18 +22,23 @@ export const dynamic = "force-dynamic";
 
 /**
  * 一份軸的排軸頁 (2026-12-10, 規格 C:\code\team\axis-tool\SPEC.md) —— gym
+ *   新增 = /axes/new?dc=&s= 的草稿;
  *   自己的 = 編輯 (自動存檔); 別人分享的 / 有連結的 / 影片軸 (/axes/v-<id>, 要登入) = 唯讀 + 「存到我的軸」
  *   ⚠ /axes 在 middleware 的 PUBLIC_ROUTES (有連結就能看要免登入) —— 這一頁自己擋: 讀不到就導去登入 / 顯示找不到
  *   第一次的計算在 server 端算好 (沒登入的人也看得到結果; 引擎的 /api/axis 要登入, 改了出招才由 client 重算)
  */
-export default async function AxisPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ edit?: string | string[] }> }) {
-  const [{ id }, { edit }] = await Promise.all([params, searchParams]);
+export default async function AxisPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ edit?: string | string[]; dc?: string; s?: string }> }) {
+  const [{ id }, { edit, dc, s }] = await Promise.all([params, searchParams]);
   const user = await getSessionUser();
   const sb = await createClient();
+  // 新增軸 = 草稿 (排了第一招才建檔, axis-editor.tsx 存檔那一段)
+  if (id === DRAFT_ID && !user) redirect(`/login?redirect=${encodeURIComponent(dc && s ? draftPath(dc, Number(s) || 0) : "/axes")}`);
+  const draft = id === DRAFT_ID ? draftRow(dc, s) : null;
+  if (id === DRAFT_ID && !draft) redirect("/axes?new=1");
   const libraryId = /^v-(.+)$/.exec(decodeURIComponent(id))?.[1] ?? null;
   const library = libraryId && user ? await engine().then((e) => e.videos()).catch(() => null) : null;
   const libraryAxis = library?.axes.find((a) => a.id === libraryId);
-  const found = libraryId ? (libraryAxis ? videoRow(libraryAxis) : null) : await getAxis(sb, id, user?.id ?? null);
+  const found = draft ? draft : libraryId ? (libraryAxis ? videoRow(libraryAxis) : null) : await getAxis(sb, id, user?.id ?? null);
   if (!found) {
     if (!user) redirect(`/login?redirect=/axes/${encodeURIComponent(id)}`);
     return (

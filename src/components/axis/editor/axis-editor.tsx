@@ -27,7 +27,7 @@ import { idOfType, ordersOf, typeOfId } from "@/components/axis/team/team-state"
 import { Button } from "@/components/ui/button";
 import { defaultOrders, followsVideoEnemy, modeOf, type AxisDoc, type AxisPair } from "@/lib/axis/doc";
 import type { Cmd, EnginePair, EngineResult, EngineStageInfo } from "@/lib/axis/engine-types";
-import { createAxis, deleteAxis, saveAxisStats, setAxisShares, updateAxis, VISIBILITY_LABELS, type AxisRow } from "@/lib/axis/rows";
+import { createAxis, deleteAxis, DRAFT_ID, saveAxisStats, setAxisShares, updateAxis, VISIBILITY_LABELS, type AxisRow } from "@/lib/axis/rows";
 import { clearDraft, takeDraft, writeDraft, type AxisDraft } from "@/lib/axis/draft";
 import { damageSplit } from "@/lib/axis/damage-split";
 import { readAxesUrl } from "@/lib/axis/nav";
@@ -47,7 +47,7 @@ import { UserMenu } from "@/components/user-menu";
 import type { MemberCardData } from "@/components/gym/member-card";
 import { iconBtn } from "../ui";
 import { AxisList } from "./axis-list";
-import { BattlePad, pairFullName, SaveMark, type PadState } from "./battle-pad";
+import { BattlePad, pairFullName, SaveMark, type PadState, type SaveState } from "./battle-pad";
 import { AllyHp, AllyStatus, FieldPills, FoeRow, liveStateAt } from "./live-state";
 import { AxisCardButton } from "./axis-card-button";
 import { AxisInfoButton, type AxisBuildInfo, type AxisInfoData } from "./axis-info";
@@ -83,6 +83,15 @@ export function AxisEditor({
   startEditing?: boolean;
 }) {
   const router = useRouter();
+  // 新增軸是草稿: 還沒有資料庫那一列 (axisId = null), 排了第一招才建檔 (存檔那一段); 什麼都沒排就離開 = 不留東西
+  const isDraft = row.id === DRAFT_ID;
+  const [axisId, setAxisId] = useState<string | null>(isDraft ? null : row.id);
+  const axisIdRef = useRef(axisId);
+  const creating = useRef<Promise<string> | null>(null);
+  useEffect(() => {
+    // 建檔之後網址換成 /axes/<id>; 離開再按上一頁, Next 留著的是空的草稿 → 整頁重讀那一份
+    if (isDraft && window.location.pathname !== `/axes/${DRAFT_ID}`) window.location.reload();
+  }, [isDraft]);
   const sb = useMemo(() => createClient(), []);
   // 編輯鎖 (edit-gate.tsx): 自己的軸打開先鎖著, 確認一次之後隨便改; 還沒有出招的 (剛新增) 直接可以改
   const [editing, setEditing] = useState(row.mine && (startEditing || row.doc.script.length === 0));
@@ -217,7 +226,7 @@ export function AxisEditor({
   }, [doc.dcId, doc.stage, loggedIn]);
 
   // ── 自動存檔 (只有自己的) ──
-  const [save, setSave] = useState<"saved" | "saving" | "error">("saved");
+  const [save, setSave] = useState<SaveState>(isDraft ? "draft" : "saved");
   const pending = useRef<null | (() => Promise<void>)>(null);
   /** 還沒確定存進去的那一份 (含正在送的); 離開時同步留在這台瀏覽器, 下次打開補存 (lib/axis/draft.ts) */
   const unsaved = useRef<AxisDraft | null>(null);
@@ -228,22 +237,36 @@ export function AxisEditor({
   const statsJson = useMemo(() => JSON.stringify(damageSplit(calc.result, calc.pairs.length || doc.team.length)), [calc.result, calc.pairs.length, doc.team.length]);
   useEffect(() => {
     if (!row.mine || !touched.current) return;
+    // 草稿: 還沒有出招就不建檔
+    const fresh = !axisIdRef.current && !creating.current;
+    if (fresh && !doc.script.length) return setSave("draft");
     const draft: AxisDraft = { at: Date.now(), doc: docTouched.current ? doc : null, meta };
     unsaved.current = draft;
     const run = async () => {
       pending.current = null;
       setSave("saving");
       try {
-        await updateAxis(sb, row.id, { title: meta.title, visibility: meta.visibility, note: meta.note, videoUrl: meta.videoUrl, ...(docTouched.current ? { doc, score, engine: fp, stats: JSON.parse(statsJson) } : {}) });
+        if (!axisIdRef.current) {
+          creating.current ??= createAxis(sb, doc, { title: meta.title || stageLabel });
+          const made = await creating.current.catch((e: unknown) => {
+            creating.current = null; // 下一次修改再試
+            throw e;
+          });
+          axisIdRef.current = made;
+          setAxisId(made);
+          if (window.location.pathname === `/axes/${DRAFT_ID}`) window.history.replaceState(null, "", `/axes/${made}`);
+        }
+        const id = axisIdRef.current;
+        await updateAxis(sb, id, { title: meta.title || (isDraft ? stageLabel : ""), visibility: meta.visibility, note: meta.note, videoUrl: meta.videoUrl, ...(docTouched.current ? { doc, score, engine: fp, stats: JSON.parse(statsJson) } : {}) });
         // 分享到哪幾館另外一張表 (0092), 有改才送
         const k = JSON.stringify(meta.shares);
         if (k !== savedShares.current) {
-          await setAxisShares(sb, row.id, meta.shares);
+          await setAxisShares(sb, id, meta.shares);
           savedShares.current = k;
         }
         if (unsaved.current === draft) {
           unsaved.current = null;
-          clearDraft(row.id);
+          clearDraft(id);
         }
         setSave("saved");
       } catch (e) {
@@ -253,9 +276,9 @@ export function AxisEditor({
     };
     pending.current = run;
     setSave("saving");
-    const t = setTimeout(run, 700);
+    const t = setTimeout(run, fresh ? 0 : 700); // 第一招馬上建檔
     return () => clearTimeout(t);
-  }, [doc, meta, score, fp, statsJson, row.mine, sb, row.id]);
+  }, [doc, meta, score, fp, statsJson, row.mine, sb, isDraft, stageLabel]);
   // 引擎更新過, 重算出來跟存的分數不一樣: 存的不自動換掉 (12/22 使用者: 確認過的軸分數不要自己變), 標題列一顆「重算」按了才換
   const [accepted, setAccepted] = useState<number | null>(row.score);
   const [firstScore] = useState(() => (initial.result?.score == null ? null : Math.round(initial.result.score)));
@@ -263,12 +286,12 @@ export function AxisEditor({
   // 沒動過也補一次明細: 這份軸還沒有 (0094 之前存的) —— 只寫 stats / score / engine, updated_at 不動 (rows.ts saveAxisStats); 分數不一樣的等使用者按重算
   const statsSaved = useRef(false);
   useEffect(() => {
-    if (!row.mine || touched.current || statsSaved.current || !calc.result || statsJson === "null") return;
+    if (!row.mine || isDraft || touched.current || statsSaved.current || !calc.result || statsJson === "null") return;
     if (row.stats && row.engine === fp && row.score === score) return;
     if (row.score != null && score != null && row.score !== Math.round(score)) return;
     statsSaved.current = true;
     void saveAxisStats(sb, row.id, { stats: JSON.parse(statsJson), score, engine: fp });
-  }, [row.mine, calc.result, statsJson, score, fp, row.stats, row.engine, row.score, sb, row.id]);
+  }, [row.mine, calc.result, statsJson, score, fp, row.stats, row.engine, row.score, sb, row.id, isDraft]);
   const recalc = async () => {
     await snapshotAxis(sb, row.id);
     if (await saveAxisStats(sb, row.id, { stats: JSON.parse(statsJson), score, engine: fp })) setAccepted(firstScore);
@@ -276,7 +299,7 @@ export function AxisEditor({
   };
   useEffect(() => {
     const flush = () => {
-      if (unsaved.current) writeDraft(row.id, { ...unsaved.current, at: Date.now() });
+      if (unsaved.current && axisIdRef.current) writeDraft(axisIdRef.current, { ...unsaved.current, at: Date.now() });
       void pending.current?.();
     };
     const onHide = () => document.visibilityState === "hidden" && flush();
@@ -287,10 +310,10 @@ export function AxisEditor({
       window.removeEventListener("pagehide", flush);
       flush();
     };
-  }, [row.id]);
+  }, []);
   // 上次離開時沒存完的那一份: 接回來 (當成一步修改, 復原得回去), 照一般的自動存檔存進去
   useEffect(() => {
-    if (!row.mine) return;
+    if (!row.mine || isDraft) return;
     const d = takeDraft(row.id, row.updatedAt);
     if (!d) return;
     queueMicrotask(() => {
@@ -298,7 +321,7 @@ export function AxisEditor({
       touched.current = true;
       setMeta({ ...d.meta });
     });
-  }, [row.id, row.mine, row.updatedAt, edit]);
+  }, [row.id, row.mine, row.updatedAt, edit, isDraft]);
 
   const pairsOk = calc.pairs.length === doc.team.length && calc.pairs.every((p, k) => p.id === doc.team[k].id);
   // 引擎還在算: 舊結果對到現在的軸 (沒動到的列照舊有數字, 新加 / 改過的那幾招 = 還沒算); 算完就是引擎的
@@ -338,7 +361,7 @@ export function AxisEditor({
   const fork = async () => {
     if (!loggedIn) return router.push(`/login?redirect=/axes/${row.id}`);
     try {
-      const id = await createAxis(sb, doc, { title: row.id.startsWith("v:") ? meta.title : `${meta.title || stageLabel}（複製）`, forkedFrom: row.id, videoUrl: meta.videoUrl });
+      const id = await createAxis(sb, doc, { title: row.id.startsWith("v:") ? meta.title : `${meta.title || stageLabel}（複製）`, forkedFrom: axisId, videoUrl: meta.videoUrl });
       router.push(`/axes/${id}?edit=1`);
       toast.success("已存到我的軸");
     } catch (e) {
@@ -352,12 +375,12 @@ export function AxisEditor({
   const startEdit = async () => {
     setGateOpen(false);
     setEditing(true);
-    if (!(await snapshotAxis(sb, row.id))) toast.error("歷史紀錄儲存失敗");
+    if (axisId && !(await snapshotAxis(sb, axisId))) toast.error("歷史紀錄儲存失敗");
   };
-  const loadVersions = useCallback(() => listVersions(sb, row.id), [sb, row.id]);
+  const loadVersions = useCallback(() => (axisId ? listVersions(sb, axisId) : Promise.resolve([])), [sb, axisId]);
   const restore = async (v: AxisVersion) => {
     await pending.current?.(); // 還沒存的先存, 才留得到最後那幾下
-    if (!(await snapshotAxis(sb, row.id))) return void toast.error("歷史紀錄儲存失敗，已取消還原");
+    if (!axisId || !(await snapshotAxis(sb, axisId))) return void toast.error("歷史紀錄儲存失敗，已取消還原");
     setHistoryOpen(false);
     setSel(null);
     setEditing(true);
@@ -628,7 +651,8 @@ export function AxisEditor({
               </span>
             )}
             {drift && <RecalcButton drift={drift} onApply={() => void recalc()} />}
-            {row.mine && (
+            {/* 草稿還沒有存檔: 完成 / 歷史 / 分享等建檔了才有 */}
+            {row.mine && axisId && (
               <EditToggle
                 editing={editing}
                 onEdit={() => setGateOpen(true)}
@@ -639,7 +663,7 @@ export function AxisEditor({
                 }}
               />
             )}
-            {row.mine && (
+            {row.mine && axisId && (
               <button type="button" className={cn(iconBtn, "max-lg:hidden")} title="歷史紀錄" aria-label="歷史紀錄" onClick={() => setHistoryOpen(true)}>
                 <History className="size-4" />
               </button>
@@ -652,13 +676,13 @@ export function AxisEditor({
               info={info}
               general={general}
               title={customTitle}
-              axisId={row.id}
+              axisId={axisId ?? row.id}
               visibility={meta.visibility}
               videoUrl={meta.videoUrl}
               author={row.author}
               catalogById={catalogById}
             />
-            {row.mine ? (
+            {row.mine ? axisId && (
               <button
                 type="button"
                 data-axis="share"
@@ -782,7 +806,7 @@ export function AxisEditor({
             )}
             tools={
               <>
-              {row.mine && (
+              {row.mine && axisId && (
                 <button type="button" className={cn(iconBtn, "lg:hidden")} title="歷史紀錄" aria-label="歷史紀錄" onClick={() => setHistoryOpen(true)}>
                   <History className="size-4" />
                 </button>
@@ -884,18 +908,18 @@ export function AxisEditor({
         />
       )}
       {row.mine && <HistoryDialog open={historyOpen} onOpenChange={setHistoryOpen} doc={doc} score={doc === row.doc ? accepted : score} load={loadVersions} onRestore={(v) => void restore(v)} />}
-      {row.mine && (
+      {row.mine && axisId && (
         <ShareDialog
           open={shareOpen}
           onOpenChange={setShareOpen}
-          id={row.id}
+          id={axisId}
           meta={meta}
           stageLabel={stageLabel}
           gyms={gyms}
           onMeta={changeMeta}
           onDelete={async () => {
             pending.current = null;
-            await deleteAxis(sb, row.id);
+            await deleteAxis(sb, axisId);
             router.push("/axes");
           }}
         />

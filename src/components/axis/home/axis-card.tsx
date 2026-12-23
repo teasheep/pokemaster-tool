@@ -17,6 +17,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { GRADE_LABELS } from "@/lib/gym/types";
 import { damageClass } from "@/lib/axis/damage-split";
 import { VISIBILITY_LABELS, videoAxisPath, type AxisVisibility } from "@/lib/axis/rows";
+import { formatTaipeiDateTime } from "@/lib/gym/pairs-updated";
 import { pairName } from "@/lib/pairs/name";
 import type { ClientPairRecord } from "@/lib/pairs/types";
 import { cn } from "@/lib/utils";
@@ -58,6 +59,8 @@ export function AxisRow({
   onDelete,
   open = false,
   onToggle,
+  versions,
+  dated = false,
 }: {
   card: AxisCardData;
   byId: Map<string, ClientPairRecord>;
@@ -67,6 +70,10 @@ export function AxisRow({
   /** 展開了 (傷害明細); 沒給 onToggle = 不能展開 (建立這份軸的對話框裡那一列) */
   open?: boolean;
   onToggle?: (card: AxisCardData) => void;
+  /** 同一關同一隊的其他版本 (收在這一列底下) */
+  versions?: { n: number; open: boolean; onToggle: () => void };
+  /** 寫最後改的時間 (攤開的其他版本: 光看標題分不出差在哪) */
+  dated?: boolean;
 }) {
   const { label } = card;
   const href = card.id ? `/axes/${card.id}` : card.videoId ? videoAxisPath(card.videoId) : null;
@@ -81,6 +88,7 @@ export function AxisRow({
   // 標題就是關卡那幾個字 (新增軸的預設) = 不重複寫第二行 (12/23 W14)
   const named = !!card.title.trim() && card.title.trim() !== defaultTitle(label);
   const title = named ? card.title.trim() : stageLine;
+  const when = dated ? formatTaipeiDateTime(card.date) : null;
   const who = card.author ? (
     <span className="flex min-w-0 items-center gap-1.5">
       <MemberAvatar member={{ id: card.key, ...card.author }} size="sm" className="size-5 text-[9px]" />
@@ -127,6 +135,7 @@ export function AxisRow({
         ) : (
           <span className="block truncate text-sm font-semibold leading-5">{title}</span>
         )}
+        {when && <span className="mt-0.5 block text-xs leading-4 tabular-nums text-(--ax-sub)">{when}</span>}
         {(named || card.gymName || who) && (
           <span className={cn("mt-0.5 flex min-w-0 items-center gap-x-1.5 whitespace-nowrap text-xs leading-4 text-(--ax-sub)", !named && !card.gymName && "lg:hidden")} title={stageLine}>
             {named
@@ -137,6 +146,17 @@ export function AxisRow({
             {card.gymName ? <span className="truncate">{named ? "· " : ""}{card.gymName}</span> : null}
             {who && <span className="ml-auto flex min-w-0 pl-1.5 lg:hidden">{who}</span>}
           </span>
+        )}
+        {versions && (
+          <button
+            type="button"
+            aria-expanded={versions.open}
+            onClick={versions.onToggle}
+            className="relative z-10 -ml-1.5 mt-0.5 inline-flex h-6 items-center gap-0.5 rounded-md px-1.5 text-xs text-(--ax-sub) transition-colors after:absolute after:-inset-y-2 after:inset-x-0 hover:bg-(--ax-fill-2) hover:text-foreground"
+          >
+            另有 {versions.n} 個版本
+            <ChevronDown className={cn("size-3.5 transition-transform duration-200 ease-(--ax-ease)", versions.open && "rotate-180")} />
+          </button>
         )}
       </span>
 

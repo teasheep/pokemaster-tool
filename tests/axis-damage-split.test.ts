@@ -84,7 +84,7 @@ describe("damageClass / readStats", () => {
     expect(icon).toMatch(/mixed: \["boost_physical", "boost_special"\]/);
     const row = fs.readFileSync("src/components/axis/home/axis-card.tsx", "utf8");
     expect(row).toMatch(/const cls = damageClass\(load\.stats\)/);
-    expect(row.indexOf("<DamageClassIcon")).toBeLessThan(row.indexOf("<ChevronDown"));
+    expect(row.indexOf("<DamageClassIcon")).toBeLessThan(row.lastIndexOf("<ChevronDown"));
     for (const f of ["axes-filter-bar.tsx", "axis-breakdown.tsx"]) expect(fs.readFileSync(`src/components/axis/home/${f}`, "utf8")).toMatch(/<DamageClassIcon/);
   });
   it("讀回來的形狀不保證: 讀不懂 = null, 不丟例外", () => {
@@ -160,7 +160,7 @@ describe("存檔與補明細", () => {
   });
   it("排軸頁存檔帶 stats; 沒動過也補一次", () => {
     const ed = fs.readFileSync("src/components/axis/editor/axis-editor.tsx", "utf8");
-    expect(ed).toMatch(/updateAxis\(sb, row\.id, \{[^}]*stats: JSON\.parse\(statsJson\)/);
+    expect(ed).toMatch(/updateAxis\(sb, id, \{[^}]*stats: JSON\.parse\(statsJson\)/);
     expect(ed).toMatch(/saveAxisStats\(sb, row\.id/);
   });
 });
