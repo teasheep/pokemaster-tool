@@ -20,7 +20,7 @@ export const ACTIVITY_LOGGED_KINDS = ["pair", "candy", "ticket", "battle_log", "
 
 export const ACTIVITY_KIND_LABELS: Record<string, string> = {
   pair: "拍組練度",
-  candy: "背包",
+  candy: "道具",
   ticket: "挑戰券",
   battle_log: "對戰紀錄",
   gym_pair: "道館拍組",

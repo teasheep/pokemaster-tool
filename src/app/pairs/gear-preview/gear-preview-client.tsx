@@ -5,6 +5,7 @@ import Link from "next/link";
 
 import { CompareView, type CompareState } from "@/app/gyms/[id]/members/compare-view";
 import { BattlePlan } from "@/app/gyms/[id]/battles/[battleId]/battle-plan";
+import { parseResourceParams } from "@/app/resources/resource-tabs";
 import { ResourcesClient } from "@/app/resources/resources-client";
 import { PageHeading, PageShell } from "@/components/page-shell";
 import { PairEditPanel } from "@/components/pair-edit-panel";
@@ -14,9 +15,10 @@ import type { ClientPairRecord } from "@/lib/pairs/types";
 import type { SyncPairType } from "@/lib/supabase/types";
 import { cn } from "@/lib/utils";
 
-export type PreviewTab = "bag" | "compare" | "plan" | "panel";
-const TABS: { key: PreviewTab; label: string }[] = [
-  { key: "bag", label: "我的背包" },
+export type PreviewView = "res" | "empty" | "compare" | "plan" | "panel";
+const TABS: { key: PreviewView; label: string }[] = [
+  { key: "res", label: "我的資源" },
+  { key: "empty", label: "我的資源（還沒有裝備）" },
   { key: "compare", label: "比較" },
   { key: "plan", label: "排刀選人" },
   { key: "panel", label: "拍組側板" },
@@ -31,23 +33,43 @@ const roll = (a: number, b: number, n: number) => {
   return Math.floor((x - Math.floor(x)) * n);
 };
 const gradeAt = (mi: number, pi: number) => (roll(mi + 1, pi + 1, 10) < 6 ? 1 + roll(mi + 3, pi + 5, 10) : 0);
-type SetRow = { id: string; name: string; move_pct: number; sync_pct: number; atk: number; spa: number };
-const KINDS: Omit<SetRow, "id">[] = [
+type SetRow = { id: string; name: string; move_pct: number; sync_pct: number; atk: number; spa: number; created_at: string };
+const KINDS: Omit<SetRow, "id" | "created_at">[] = [
   { name: "物攻主力", move_pct: 9, sync_pct: 36, atk: 100, spa: 0 },
   { name: "特攻主力", move_pct: 21, sync_pct: 24, atk: 0, spa: 100 },
   { name: "", move_pct: 0, sync_pct: 45, atk: 60, spa: 60 },
   { name: "輔助", move_pct: 0, sync_pct: 0, atk: 40, spa: 0 },
   { name: "拍招", move_pct: 5, sync_pct: 40, atk: 100, spa: 100 },
 ];
+/** 左欄看得到捲動: 15 套以上 */
+const MORE = ["火", "水", "草", "電", "冰", "格鬥", "地面", "飛行", "超能力", "龍", "惡", "鋼"].map((n, i) => ({ name: `${n}屬性`, move_pct: (i * 7) % 24, sync_pct: (i * 5) % 22, atk: ((i * 25) % 105) - ((i * 25) % 5), spa: 100 - ((i * 20) % 105) + (((i * 20) % 105) > 100 ? 5 : 0) }));
 
 let pairs: ClientPairRecord[] = [];
-const db = { sets: [] as SetRow[], on: new Map<string, string>() };
-function seed(catalog: ClientPairRecord[]) {
-  if (pairs.length) return;
+const db = { sets: [] as SetRow[], on: new Map<string, string>(), candies: {} as Record<string, number>, focus: [] as { kind: string; type: string }[] };
+/** 重新整理還在 (真的那一份在資料庫, 這裡放這個瀏覽器分頁) */
+const KEEP = "gear-preview:3";
+const keepKey = () => (new URLSearchParams(window.location.search).get("view") === "empty" ? `${KEEP}:empty` : KEEP);
+const persist = () => sessionStorage.setItem(keepKey(), JSON.stringify({ ...db, on: [...db.on] }));
+let loadedKey = "";
+function seed(catalog: ClientPairRecord[], view: PreviewView) {
   pairs = catalog;
-  db.sets = KINDS.slice(0, 4).map((k, i) => ({ id: `set-${i}`, ...k }));
+  if (typeof window === "undefined") return;
+  const key = view === "empty" ? `${KEEP}:empty` : KEEP;
+  if (key === loadedKey) return;
+  loadedKey = key;
+  const kept = sessionStorage.getItem(key);
+  if (kept) {
+    const d = JSON.parse(kept) as Omit<typeof db, "on"> & { on: [string, string][] };
+    Object.assign(db, d, { on: new Map(d.on) });
+    return;
+  }
+  db.on = new Map();
+  db.candies = { universal: 128, strike: 14, tech: 9, support: 21, sprint: 3, superawakening: 2, cake_strike: 5, cake_tech: 1, cake_field: 12, power_up: 40, daily_ticket: 6 };
+  db.focus = [{ kind: "want", type: "fire" }, { kind: "want", type: "dragon" }, { kind: "invested", type: "water" }];
+  db.sets = view === "empty" ? [] : [...KINDS.slice(0, 4), ...MORE].map((k, i) => ({ id: `${(0xa1b20000 + i).toString(16)}-0000-4000-8000-000000000000`, created_at: `2026-12-0${1 + Math.floor(i / 9)}T0${i % 9}:00:00+00:00`, ...k }));
+  if (view === "empty") return;
   const mine = pairs.filter((_, pi) => gradeAt(0, pi) > 0);
-  mine.slice(0, 14).forEach((p, i) => db.on.set(p.pairId, `set-${i < 9 ? 0 : i < 12 ? 1 : 2}`));
+  mine.slice(0, 14).forEach((p, i) => db.on.set(p.pairId, db.sets[i < 9 ? 0 : i < 12 ? 1 : 2]!.id));
 }
 
 /** 這一頁的 /rest/v1/ 一律在這裡回答, 一個請求都不會送到資料庫; 離開這一頁就完全不插手 */
@@ -58,20 +80,41 @@ function answer(url: URL, method: string, body: unknown): unknown {
   const eq = (k: string) => q.get(k)?.replace(/^eq\./, "");
   const list = (k: string) => q.get(k)?.replace(/^in\.\(|\)$/g, "").split(",").map((s) => s.replace(/"/g, "")) ?? [];
   if (table === "user_gear_sets") {
-    if (method === "GET") return db.sets;
+    if (method === "GET") return [...db.sets].sort((a, b) => a.created_at.localeCompare(b.created_at));
     if (method === "DELETE") {
-      db.sets = db.sets.filter((s) => s.id !== eq("id"));
-      for (const [p, s] of db.on) if (s === eq("id")) db.on.delete(p);
-    } else {
-      const row = body as SetRow;
+      const gone = list("id");
+      db.sets = db.sets.filter((s) => !gone.includes(s.id));
+      for (const [p, s] of db.on) if (gone.includes(s)) db.on.delete(p);
+    } else for (const row of [body].flat() as SetRow[]) {
+      if (row.move_pct + row.sync_pct > 45 || row.atk % 5 || row.spa % 5 || [...row.name].length > 12) throw new Error("check");
       db.sets = db.sets.some((s) => s.id === row.id) ? db.sets.map((s) => (s.id === row.id ? row : s)) : [...db.sets, row];
     }
+    persist();
     return [];
   }
   if (table === "user_gear_pairs") {
     if (method === "GET") return [...db.on].map(([pair_id, set_id]) => ({ pair_id, set_id }));
     if (method === "DELETE") for (const p of q.get("pair_id")?.startsWith("in.") ? list("pair_id") : [eq("pair_id")!]) db.on.delete(p);
-    else for (const r of [body].flat() as { pair_id: string; set_id: string }[]) db.on.set(r.pair_id, r.set_id);
+    else for (const r of [body].flat() as { pair_id: string; set_id: string }[]) {
+      if (!db.sets.some((s) => s.id === r.set_id)) throw new Error("foreign key");
+      db.on.set(r.pair_id, r.set_id);
+    }
+    persist();
+    return [];
+  }
+  if (table === "member_candies") {
+    if (method === "GET") return Object.entries(db.candies).map(([candy_type, count]) => ({ candy_type, count }));
+    const r = body as { candy_type: string; count: number };
+    db.candies[r.candy_type] = r.count;
+    persist();
+    return [];
+  }
+  if (table === "member_type_focus") {
+    if (method === "GET") return db.focus;
+    const r = method === "DELETE" ? { kind: eq("kind")!, type: eq("type")! } : (body as { kind: string; type: string });
+    db.focus = db.focus.filter((f) => f.kind !== r.kind || f.type !== r.type);
+    if (method !== "DELETE") db.focus.push({ kind: r.kind, type: r.type });
+    persist();
     return [];
   }
   if (table === "user_collection") return pairs.filter((_, pi) => gradeAt(0, pi) > 0).map((p) => ({ pair_id: p.pairId }));
@@ -102,20 +145,20 @@ if (typeof window !== "undefined") {
   }
 }
 
-export function GearPreview({ tab, catalog }: { tab: PreviewTab; catalog: ClientPairRecord[] }) {
-  seed(catalog);
+export function GearPreview({ view, catalog, params }: { view: PreviewView; catalog: ClientPairRecord[]; params: ReturnType<typeof parseResourceParams> }) {
+  seed(catalog, view);
   return (
     <main className="flex-1">
-      <PageShell width={tab === "bag" || tab === "panel" ? "prose" : "wide"}>
+      <PageShell width={view === "panel" ? "prose" : "wide"}>
         <nav className="mb-4 flex flex-wrap gap-1.5">
           {TABS.map((t) => (
-            <Link key={t.key} href={`${HERE}?tab=${t.key}`} className={cn("rounded-full border px-3 py-1.5 text-sm", tab === t.key && "bg-foreground text-background")}>{t.label}</Link>
+            <Link key={t.key} href={`${HERE}?view=${t.key}`} className={cn("rounded-full border px-3 py-1.5 text-sm", view === t.key && "bg-foreground text-background")}>{t.label}</Link>
           ))}
         </nav>
-        {tab === "bag" && <><PageHeading title="我的背包" /><ResourcesClient gymId="preview" memberId={MEMBERS[0]!.id} /></>}
-        {tab === "compare" && <Compare catalog={catalog} />}
-        {tab === "plan" && <Plan catalog={catalog} />}
-        {tab === "panel" && <Panel catalog={catalog} />}
+        {(view === "res" || view === "empty") && <><PageHeading title="我的資源" /><ResourcesClient gymId="preview" memberId={MEMBERS[0]!.id} {...params} /></>}
+        {view === "compare" && <Compare catalog={catalog} />}
+        {view === "plan" && <Plan catalog={catalog} />}
+        {view === "panel" && <Panel catalog={catalog} />}
       </PageShell>
     </main>
   );
@@ -153,7 +196,7 @@ function Panel({ catalog }: { catalog: ClientPairRecord[] }) {
   const [entry, setEntry] = useState(() => ({ ...defaultEntry(pair), owned: true, potential: 5, level: 200, promotion: pair.hasSixEx ? 6 : 5 }));
   return (
     <div className="grid gap-6 sm:grid-cols-2">
-      <section className="rounded-xl border bg-card p-3"><h2 className="mb-2 text-sm font-semibold">自己的</h2><PairEditPanel pair={pair} entry={entry} onChange={setEntry} gear={{ mine }} /></section>
+      <section className="rounded-xl border bg-card p-3"><h2 className="mb-2 text-sm font-semibold">自己的</h2><PairEditPanel pair={pair} entry={entry} onChange={setEntry} gear={{ mine, page: HERE }} /></section>
       <section className="rounded-xl border bg-card p-3"><h2 className="mb-2 text-sm font-semibold">別人的</h2><PairEditPanel pair={pair} entry={entry} onChange={noop} editable={false} gear={{ view: gym.of(MEMBERS[4]!.id, pair.pairId) }} /></section>
     </div>
   );

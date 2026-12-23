@@ -15,6 +15,7 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { errText } from "@/lib/error-text";
+import { candyWideGrid } from "@/lib/gym/candy-grid";
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
 import { useCoalescedWrite } from "@/lib/pairs/use-coalesced-write";
@@ -325,6 +326,7 @@ export function CandyBar({
   editable = true,
   compact = false,
   types = CANDY_TYPES,
+  wide = false,
 }: {
   counts: CandyCounts;
   onChange?: (type: CandyType, next: number) => void;
@@ -332,6 +334,8 @@ export function CandyBar({
   compact?: boolean;
   /** 只畫這幾種 (背包分組用)。不給就是全部 —— 看別人的庫存與 compact 版都吃全集。 */
   types?: CandyType[];
+  /** 寬螢幕照外面的七欄排 (/resources, lib/gym/candy-grid.ts); 不給 = 固定寬的小卡換行 */
+  wide?: boolean;
 }) {
   const shown = compact ? types.filter((t) => (counts[t] ?? 0) > 0) : types;
   if (compact && shown.length === 0) return null;
@@ -440,7 +444,7 @@ export function CandyBar({
       </div>
 
       {/* 桌機: 維持原本的橫排小卡 (hover 才浮出 −/＋) */}
-      <div className="flex flex-wrap items-center gap-2 max-sm:hidden">
+      <div className={cn("flex flex-wrap items-center gap-2 max-sm:hidden", wide && candyWideGrid(types.length))}>
         {shown.map((t) => {
           const n = counts[t] ?? 0;
           const bump = (delta: number) => onChange?.(t, clamp(n, delta));
@@ -449,6 +453,7 @@ export function CandyBar({
               key={t}
               className={cn(
                 "group/candy flex w-36 flex-col items-center gap-1 rounded-xl border bg-background px-1.5 py-1.5 transition-all",
+                wide && "xl:w-auto",
                 n > 0 ? "shadow-sm" : "opacity-55 hover:opacity-100"
               )}
             >

@@ -1,4 +1,4 @@
-// 「填數值」的一格: 名稱在上、數字在下 (排軸的裝備鈕 / 我的背包的裝備同一個長相)
+// 「填數值」的一格: 名稱在上、數字在下 (排軸的裝備鈕)
 import { cn } from "@/lib/utils";
 
 export function FlatTile({ name, value, unit, sync, className }: { name: React.ReactNode; value: React.ReactNode; unit?: string; sync?: boolean; className?: string }) {

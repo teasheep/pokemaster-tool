@@ -165,7 +165,7 @@ type Props = {
     compareSort: string[];
     /** ?cards=1 比較畫成卡片 (預設是精簡表格) */
     compareCards: boolean;
-    /** ?res= 比較的資源 (背包道具分組 / 投入屬性) */
+    /** ?res= 比較的資源 (道具分組 / 投入屬性) */
     compareRes: CompareResKey[];
   };
   /** 成員 id → 拍組最後更新 (0086, 帳號那一份的時間; 顧問與沒資料的人不在裡面) */
@@ -947,7 +947,7 @@ function AdvisorPanel({ member }: { member: MemberItem }) {
           </Badge>
         </div>
       </div>
-      <p className="mt-4 text-sm text-muted-foreground">唯讀・不佔名額・拍組與背包不計入道館</p>
+      <p className="mt-4 text-sm text-muted-foreground">唯讀・不佔名額・拍組與資源不計入道館</p>
     </div>
   );
 }
@@ -1323,7 +1323,7 @@ function ResourcePanel({
   return (
     <div className="space-y-5">
       <div>
-        <h3 className="mb-2 text-base font-semibold">背包</h3>
+        <h3 className="mb-2 text-base font-semibold">道具</h3>
         {/* 未到位時畫同尺寸的骨架, 資料一到直接換上, 不會整排重排。
             分組 (糖果 / 體系與潛力) 與 /resources 同一份 CANDY_GROUPS —— 同一個人的同一份
             庫存在兩個畫面要長得一樣。 */}

@@ -7,7 +7,7 @@ import type { FlatGear } from "@/lib/axis/engine-types";
 
 export type GearValues = Record<GearValueKey, number>;
 /** 一套 (自己的) */
-export type GearSetRow = GearValues & { id: string; name: string };
+export type GearSetRow = GearValues & { id: string; name: string; /** 建立時間 (排順序用; 刪掉又復原的要回到原本的位置) */ at: string };
 /** 一隻拍組身上的那一套 (看別人的時候只有這個) */
 export type PairGearView = GearValues & { name: string };
 
@@ -38,21 +38,48 @@ export const gearEmpty = (g: GearValues) => GEAR_VALUE_KEYS.every((k) => g[k] <=
 /** 選單 / 卡面上這一套叫什麼: 沒取名的 = 裝備 + 第幾套 */
 export const gearLabel = (sets: readonly GearSetRow[], id: string) => {
   const i = sets.findIndex((s) => s.id === id);
-  return i < 0 ? "" : sets[i]!.name || `裝備 ${i + 1}`;
+  return i < 0 ? "" : sets[i]!.name.trim() || `裝備 ${i + 1}`;
 };
 
-type DbSet = { id: string; name: string; move_pct: number; sync_pct: number; atk: number; spa: number };
-export const gearFromDb = (r: Omit<DbSet, "id">): PairGearView => ({ name: r.name, move: r.move_pct, sync: r.sync_pct, atk: r.atk, spa: r.spa });
-export const gearToDb = (s: GearSetRow): DbSet => ({ id: s.id, name: s.name, move_pct: s.move, sync_pct: s.sync, atk: s.atk, spa: s.spa });
+export type DbSet = { id: string; name: string; move_pct: number; sync_pct: number; atk: number; spa: number; created_at: string };
+export const gearFromDb = (r: Omit<DbSet, "id" | "created_at">): PairGearView => ({ name: r.name, move: r.move_pct, sync: r.sync_pct, atk: r.atk, spa: r.spa });
+// 名稱在這裡才修: 注音輸入到一半會超過字數, 也不能邊打邊去空白
+export const gearToDb = (s: GearSetRow): DbSet => ({ id: s.id, name: s.name.trim().slice(0, GEAR_NAME_MAX), move_pct: s.move, sync_pct: s.sync, atk: s.atk, spa: s.spa, created_at: s.at });
 
 /** 0098 還沒套上 (表 / 函式不存在) = 當作沒有這個功能, 整塊不畫; 其他錯誤才是真的讀取失敗 */
 export const gearMissing = (message: string) => /could not find the (table|function)|does not exist/i.test(message);
 
-/** 存一套之後哪幾列要動: 沒在這一套的 = 套上去 (在別套的一起換過來), 不在新名單裡的 = 拿掉 */
-export function gearPairDiff(byPair: ReadonlyMap<string, string>, setId: string, pairIds: readonly string[]) {
-  const want = new Set(pairIds);
-  return {
-    add: [...want].filter((id) => byPair.get(id) !== setId),
-    remove: [...byPair].filter(([id, s]) => s === setId && !want.has(id)).map(([id]) => id),
-  };
+/** 自己的裝備: 幾套 (照建立順序) + 哪一隻套了哪一套 */
+export type GearData = { sets: readonly GearSetRow[]; byPair: ReadonlyMap<string, string> };
+/** 一次變更 (改了就存, 全部的寫入都是這一種): 那一套 / 那一隻最後變成什麼; null = 刪掉 / 不套 */
+export type GearPatch = { sets: Record<string, GearSetRow | null>; pairs: Record<string, string | null> };
+
+export const mergeGear = (a: GearPatch, b: GearPatch): GearPatch => ({ sets: { ...a.sets, ...b.sets }, pairs: { ...a.pairs, ...b.pairs } });
+
+export function applyGear(d: GearData, p: GearPatch): GearData {
+  const sets = new Map(d.sets.map((s) => [s.id, s]));
+  for (const [id, s] of Object.entries(p.sets)) if (s) sets.set(id, s); else sets.delete(id);
+  const byPair = new Map(d.byPair);
+  for (const [id, s] of Object.entries(p.pairs)) if (s) byPair.set(id, s); else byPair.delete(id);
+  for (const [id, s] of byPair) if (!sets.has(s)) byPair.delete(id);
+  return { sets: [...sets.values()].sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : a.id < b.id ? -1 : 1)), byPair };
+}
+
+/** 刪掉一套 = 套用的一起拿掉 (資料庫會跟著刪; 寫出來才蓋得掉同一批還沒送的「套上去」) */
+export const dropGear = (d: GearData, setId: string): GearPatch => ({
+  sets: { [setId]: null },
+  pairs: Object.fromEntries([...d.byPair].filter(([, s]) => s === setId).map(([p]) => [p, null])),
+});
+
+/** 復原一次變更: 只還原「現在還是那次改成的樣子」的 —— 之後又改過的不動, 原本那一套已經不在的也不動 */
+export function undoGear(before: GearData, done: GearPatch, now: GearData): GearPatch {
+  const sets: GearPatch["sets"] = {};
+  for (const [id, s] of Object.entries(done.sets)) if (!s && !now.sets.some((x) => x.id === id)) sets[id] = before.sets.find((x) => x.id === id) ?? null;
+  const alive = new Set([...now.sets.map((s) => s.id), ...Object.keys(sets).filter((id) => sets[id])]);
+  const pairs: GearPatch["pairs"] = {};
+  for (const [id, to] of Object.entries(done.pairs)) {
+    const was = before.byPair.get(id) ?? null;
+    if ((now.byPair.get(id) ?? null) === to && was !== to && (was === null || alive.has(was))) pairs[id] = was;
+  }
+  return { sets, pairs };
 }

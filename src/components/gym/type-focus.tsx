@@ -145,6 +145,7 @@ export function TypeFocusBlock({
   onToggle,
   editable = true,
   level = 2,
+  half = false,
 }: {
   kind: TypeFocusKind;
   selected: SyncPairType[] | null;
@@ -152,6 +153,8 @@ export function TypeFocusBlock({
   editable?: boolean;
   /** 標題層級 — /resources 底下是 h2, 道館成員頁在成員的 h2 底下所以是 h3 */
   level?: 2 | 3;
+  /** 兩塊並排時一塊只有半個版面寬 → 桌機也是 6 欄 */
+  half?: boolean;
 }) {
   const Heading = level === 3 ? "h3" : "h2";
   return (
@@ -170,9 +173,9 @@ export function TypeFocusBlock({
         ) : null}
       </div>
       {selected === null ? (
-        <TypeFocusGridSkeleton />
+        <TypeFocusGridSkeleton half={half} />
       ) : editable ? (
-        <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-6 lg:grid-cols-9">
+        <div className={cn("grid grid-cols-4 gap-1.5 sm:grid-cols-6", !half && "lg:grid-cols-9")}>
           {ALL_TYPES.map((t) => (
             <TypeToggle
               key={t}

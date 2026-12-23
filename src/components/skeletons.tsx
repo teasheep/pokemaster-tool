@@ -32,6 +32,7 @@
 // 數量也一律封頂 (3 段 × 13 張), 不為了填滿真實高度鋪一整牆。
 
 import { ShellRow } from "@/components/page-shell";
+import { CANDY_WIDE_GROUP, candyWideGrid } from "@/lib/gym/candy-grid";
 import { cn } from "@/lib/utils";
 
 const range = (n: number) => Array.from({ length: n }, (_, i) => i);
@@ -86,7 +87,7 @@ export function PageHeadingSkeleton({
  * 桌機 /pairs 與道館成員頁一樣; 手機成員頁把兩樣併成一排 (oneRow, 45px)。
  * 手機: 兩個分頁各 44px + 底線 (45) → 間距 8 → 藥丸 50 (外框 + p-0.5 + 44); 桌機同一列 39 (分頁 38 + 底線)。
  */
-export function ScopeRowSkeleton({ pill = true, oneRow = false }: { pill?: boolean; oneRow?: boolean }) {
+export function ScopeRowSkeleton({ pill = true, oneRow = false, labels = ["w-14", "w-20"] }: { pill?: boolean; oneRow?: boolean; /** 每個分頁的字多寬 */ labels?: string[] }) {
   if (oneRow)
     return (
       <div className="flex items-center gap-2 border-b sm:gap-3">
@@ -103,7 +104,7 @@ export function ScopeRowSkeleton({ pill = true, oneRow = false }: { pill?: boole
   return (
     <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3 sm:border-b">
       <div className="flex gap-1 border-b sm:border-b-0">
-        {["w-14", "w-20"].map((w, i) => (
+        {labels.map((w, i) => (
           <div
             key={i}
             className="inline-flex min-h-11 flex-1 items-center justify-center border-b-2 border-transparent px-2 sm:min-h-0 sm:flex-none sm:px-4 sm:py-2"
@@ -495,7 +496,7 @@ export function ActivityListSkeleton({ rows = 16 }: { rows?: number }) {
 }
 
 /**
- * 背包 (糖果 7 + 體系與潛力 6 + 突破界限 2 + 其他 3) — candy.tsx 的 CandyBar
+ * 道具 (糖果 7 + 體系與潛力 6 + 突破界限 2 + 其他 3) — candy.tsx 的 CandyBar
  * 手機/桌機是兩套版面, 骨架也要兩套,
  * 否則資料一到手機整排重排:
  *   手機 (sm 以下): 每種各佔滿一列 = 48px 圓盤 + 名稱 + 兩顆 44px 的 −/＋ + 數量框
@@ -505,11 +506,11 @@ export function ActivityListSkeleton({ rows = 16 }: { rows?: number }) {
  *   這個檔沒有 —— loading.tsx 是 server 元件, import 過來會拿到 client reference)。
  *   加糖或改分組時要回來一起改, 不然資料一到就重排。
  */
-export function CandyBarSkeleton() {
+export function CandyBarSkeleton({ wide = false }: { /** /resources 的寬版 (七欄) */ wide?: boolean }) {
   return (
-    <div className="space-y-3">
+    <div className={wide ? "grid gap-x-2 gap-y-3 xl:grid-cols-7" : "space-y-3"}>
       {[7, 6, 2, 4].map((n, gi) => (
-        <div key={gi} className="space-y-1.5">
+        <div key={gi} className={cn("min-w-0 space-y-1.5", wide && CANDY_WIDE_GROUP[gi])}>
           {/* 組名 (text-xs = 16px 行高) */}
           <Sk className="h-4 w-14" delay={wave(gi)} />
           {/* 兩套版面外面包一層, 跟 CandyBar 一樣: 直接放進 space-y-1.5 的話, 手機那一套
@@ -531,11 +532,11 @@ export function CandyBarSkeleton() {
                 </div>
               ))}
             </div>
-            <div className="flex flex-wrap items-center gap-2 max-sm:hidden">
+            <div className={cn("flex flex-wrap items-center gap-2 max-sm:hidden", wide && candyWideGrid(n))}>
               {range(n).map((i) => (
                 <div
                   key={i}
-                  className="flex w-36 flex-col items-center gap-1 rounded-xl border px-1.5 py-1.5"
+                  className={cn("flex w-36 flex-col items-center gap-1 rounded-xl border px-1.5 py-1.5", wide && "xl:w-auto")}
                 >
                   <div className="flex items-center gap-1">
                   {/* −/＋ 鈕平常隱形但佔位 (h-7, 觸控裝置 h-11) */}
@@ -563,13 +564,29 @@ export function CandyBarSkeleton() {
   );
 }
 
+/** 裝備頁 (gear-page.tsx) 讀取中: 左欄一套一列 56px + 右欄; 手機只有左欄那一塊 */
+export function GearPageSkeleton() {
+  return (
+    <div className="lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start lg:gap-4 xl:grid-cols-[20rem_minmax(0,1fr)]">
+      <div className="space-y-2 rounded-xl border bg-card p-2">
+        <Sk className="h-9 w-full rounded-lg pointer-coarse:h-11" />
+        {range(4).map((i) => <Sk key={i} className="h-14 w-full rounded-lg" delay={wave(i + 1)} />)}
+      </div>
+      <div className="space-y-4 rounded-xl border bg-card p-4 max-lg:hidden">
+        <Sk className="h-24 w-full max-w-3xl rounded-lg" />
+        <Sk className="h-96 w-full rounded-xl" delay={100} />
+      </div>
+    </div>
+  );
+}
+
 /**
  * 屬性資源方向的 18 格 (type-focus.tsx 的 TypeToggle): min-h-11, 手機 4 欄 / sm 6 欄 / lg 9 欄。
  * 每格是等寬的圓角格子 — 格數與欄數要跟著那邊改, 否則資料一到整片重排。
  */
-export function TypeFocusGridSkeleton() {
+export function TypeFocusGridSkeleton({ half = false }: { /** 兩塊並排 (/resources): 桌機也是 6 欄 */ half?: boolean }) {
   return (
-    <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-6 lg:grid-cols-9">
+    <div className={cn("grid grid-cols-4 gap-1.5 sm:grid-cols-6", !half && "lg:grid-cols-9")}>
       {range(18).map((i) => (
         <Sk key={i} className="h-11 w-full rounded-lg" delay={wave(i)} />
       ))}

@@ -217,7 +217,7 @@ export const TRACKS: TourTrackDef[] = [
       {
         target: "nav-resources",
         at: "/resources",
-        title: "最後：我的背包",
+        title: "最後：我的資源",
         body: "糖果庫存記在這裡，另外可以複選「想投入資源的屬性」與「已投入較多資源的屬性」，安排道館戰的人看得到。",
         advance: { on: "next" },
       },
@@ -313,7 +313,7 @@ const HOP = {
   resources: {
     target: "nav-resources",
     to: "/resources",
-    title: "先進「我的背包」",
+    title: "先進「我的資源」",
     body: "框起來的就是入口，點它。",
   },
   tabMembers: {

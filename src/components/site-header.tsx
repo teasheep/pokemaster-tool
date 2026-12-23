@@ -71,9 +71,9 @@ export async function SiteHeader() {
               )}
               {/* 糖果之類的個人資源 — 原本擠在拍組頁上方, 卡片牆被壓得很難看 */}
               <Button asChild variant="ghost" size="sm">
-                <Link href="/resources" title="我的背包" data-tour="nav-resources">
+                <Link href="/resources" title="我的資源" data-tour="nav-resources">
                   <Backpack className="h-4 w-4 sm:mr-1" />
-                  <span className="hidden sm:inline">我的背包</span>
+                  <span className="hidden sm:inline">我的資源</span>
                 </Link>
               </Button>
             </>

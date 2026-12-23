@@ -38,7 +38,8 @@ const Toaster = ({ ...props }: ToasterProps) => {
       }
       toastOptions={{
         classNames: {
-          toast: "cn-toast",
+          // 視窗開著時 body 是 pointer-events: none, 提示上的鈕照樣要按得到
+          toast: "cn-toast pointer-events-auto",
         },
       }}
       {...props}

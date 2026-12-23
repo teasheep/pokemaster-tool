@@ -3,12 +3,15 @@ import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { cleanFlat, FLAT_MAX, GEAR_VALUE_KEYS, GEAR_VALUES, snapTo, stepBy } from "@/lib/axis/gear-set";
-import { cleanGear, GEAR_NAME_MAX, gearFromFlat, gearLabel, gearMissing, gearPairDiff, gearTitle, gearToFlat } from "@/lib/pairs/gear";
+import { cleanGear, GEAR_NAME_MAX, gearFromFlat, gearLabel, gearMissing, gearTitle, gearToDb, gearToFlat, applyGear, dropGear, mergeGear, undoGear, type GearData, type GearSetRow } from "@/lib/pairs/gear";
+import { parseResourceParams } from "@/app/resources/resource-tabs";
 import { bulkPlan, gearTagsOf, matchTags, tagCounts } from "@/lib/pairs/gear-tags";
 import type { SkillGearData } from "@/lib/axis/skill-gear";
 
 const read = (f: string) => readFileSync(f, "utf8").replace(/\r\n/g, "\n");
 const sql = read("supabase/migrations/0098_pair_gear.sql");
+
+const row = (id: string, name = id, at = id): GearSetRow => ({ id, name, at, move: 0, sync: 0, atk: 5, spa: 0 });
 
 describe("裝備的數字", () => {
   it("上限只有一份 (排軸的 FLAT_MAX), 資料庫的 check 是同一組數字", () => {
@@ -35,7 +38,7 @@ describe("裝備的數字", () => {
     expect(GEAR_VALUE_KEYS.map((k) => GEAR_VALUES[k].name)).toEqual(["物攻白值", "特攻白值", "招式傷害", "拍招傷害"]);
     for (const k of GEAR_VALUE_KEYS) expect(existsSync(`public${GEAR_VALUES[k].icon}`), k).toBe(true);
     expect(gearTitle({ move: 9, sync: 0, atk: 40, spa: 0 })).toBe("物攻白值 +40 / 招式傷害 +9%");
-    const sets = [{ id: "a", name: "", move: 0, sync: 0, atk: 5, spa: 0 }, { id: "b", name: "主力", move: 0, sync: 0, atk: 5, spa: 0 }];
+    const sets = [row("a", ""), row("b", "主力")];
     expect([gearLabel(sets, "a"), gearLabel(sets, "b"), gearLabel(sets, "c")]).toEqual(["裝備 1", "主力", ""]);
   });
 
@@ -49,12 +52,46 @@ describe("裝備的數字", () => {
   });
 });
 
-describe("套用", () => {
-  it("一隻只套一套: 在別套的換過來, 拿掉的才刪, 本來就在的不動", () => {
-    const byPair = new Map([["a", "s1"], ["b", "s1"], ["c", "s2"]]);
-    expect(gearPairDiff(byPair, "s1", ["b", "c", "d"])).toEqual({ add: ["c", "d"], remove: ["a"] });
-    expect(gearPairDiff(byPair, "s1", ["a", "b"])).toEqual({ add: [], remove: [] });
+describe("改了就存: 一次變更 (GearPatch)", () => {
+  const d: GearData = { sets: [row("s1"), row("s2")], byPair: new Map([["a", "s1"], ["b", "s1"], ["c", "s2"]]) };
+  const pairs = (x: GearData) => Object.fromEntries(x.byPair);
+  const put = (p: Record<string, string | null>) => ({ sets: {}, pairs: p });
+
+  it("一隻只套一套: 在別套的換過來; 連著改的合成一份, 後面的蓋前面的", () => {
+    expect(pairs(applyGear(d, put({ c: "s1", a: null })))).toEqual({ b: "s1", c: "s1" });
+    expect(mergeGear(put({ a: "s2", b: null }), put({ a: null }))).toEqual(put({ a: null, b: null }));
     expect(sql).toContain("primary key (user_id, pair_id)");
+  });
+
+  it("刪掉一套 = 套用的一起拿掉; 還沒送出去的「套上去」也蓋掉; 復原 = 整套回到原本的位置", () => {
+    const pending = applyGear(d, put({ z: "s1" }));
+    const gone = dropGear(pending, "s1");
+    expect(mergeGear(put({ z: "s1" }), gone).pairs.z).toBeNull();
+    const after = applyGear(pending, gone);
+    expect([after.sets.map((s) => s.id), pairs(after)]).toEqual([["s2"], { c: "s2" }]);
+    const back = applyGear(after, undoGear(pending, gone, after));
+    expect([back.sets.map((s) => s.id), pairs(back)]).toEqual([["s1", "s2"], { a: "s1", b: "s1", c: "s2", z: "s1" }]);
+  });
+
+  it("復原只還原還是那次改成的樣子的: 之後又改過的不動, 原本那一套不在了也不動", () => {
+    const done = put({ a: "s2", b: "s2", x: "s2" });
+    const now = applyGear(applyGear(d, done), put({ b: null }));
+    expect(undoGear(d, done, now).pairs).toEqual({ a: "s1", x: null });
+    const noS1 = applyGear(now, { sets: { s1: null }, pairs: {} });
+    expect(undoGear(d, done, noS1).pairs).toEqual({ x: null });
+  });
+
+  it("名稱寫進資料庫時才修 (注音打到一半會超過字數); 建立時間一起寫, 復原的才回得到原位", () => {
+    expect(gearToDb(row("a", "  一二三四五六七八九十一二三四  ", "2026"))).toMatchObject({ name: "一二三四五六七八九十一二", created_at: "2026" });
+  });
+
+  it("寫入合併 + 同一條隊; 送的順序 = 先有那一套 → 套上 / 換走 → 拿掉 → 才刪舊的那一套", () => {
+    const src = read("src/lib/pairs/use-gear.ts");
+    expect(src).toContain("useCoalescedWrite<GearPatch>(flush, mergeGear)");
+    expect(src).toMatch(/^let queue: Promise<void>/m);
+    const at = ['from("user_gear_sets").upsert', 'from("user_gear_pairs").upsert', 'from("user_gear_pairs").delete', 'from("user_gear_sets").delete'].map((x) => src.indexOf(x));
+    expect(at.every((x) => x > 0)).toBe(true);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
   });
 });
 
@@ -126,5 +163,32 @@ describe("畫面", () => {
 
   it("側板: 只有自己的能換, 別人的只看得到 (管理員也是)", () => {
     expect(read("src/app/gyms/[id]/members/members-client.tsx")).toContain("gear={isSelf ? { mine: myGear } : { view: gymGear.of(memberId, panelPair.pairId) }}");
+  });
+
+  it("數字只在裝備頁填: 側板的「新增」帶著這一隻過去, 鉛筆到那一套", () => {
+    const f = read("src/components/gear/gear-field.tsx");
+    expect(f).toContain("&new=${encodeURIComponent(pairId)}");
+    expect(f).toContain("&set=${shortId(cur.id)}");
+    expect(f).not.toContain("FlatEditor");
+  });
+});
+
+describe("我的資源的三個分頁", () => {
+  it("網址: 預設道具; 看不懂的當沒有; client 寫的名字 = server 讀的", () => {
+    expect(parseResourceParams({})).toEqual({ initialTab: "items", initialSet: null, initialPair: null });
+    expect(parseResourceParams({ tab: "gear", set: "a1b20000", new: "10195100000" })).toEqual({ initialTab: "gear", initialSet: "a1b20000", initialPair: "10195100000" });
+    expect(parseResourceParams({ tab: "x", set: "<script>", new: ["a", "b"] })).toEqual({ initialTab: "items", initialSet: null, initialPair: null });
+    expect(read("src/app/resources/resources-client.tsx")).toContain("useUrlState({ tab:");
+    expect(read("src/components/gear/gear-page.tsx")).toContain("useUrlState({ set:");
+  });
+
+  it("沒加入道館也有裝備; 資料庫還沒有裝備 = 沒有那個分頁", () => {
+    const src = read("src/app/resources/resources-client.tsx");
+    expect(src).toContain('tab !== "gear" && !memberId');
+    expect(src).toContain('t.key !== "gear" || gear.status !== "off"');
+  });
+
+  it("「我的背包」不要長回來", () => {
+    for (const f of ["src/components/site-header.tsx", "src/components/mobile-tab-bar.tsx", "src/app/resources/page.tsx", "src/app/privacy/page.tsx", "src/components/tour/tour-steps.ts", "src/components/gear/gear-field.tsx"]) expect(read(f), f).not.toContain("我的背包");
   });
 });

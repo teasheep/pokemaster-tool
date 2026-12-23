@@ -32,7 +32,8 @@ export function AxisDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         ownLayout
-        onInteractOutside={keepOpen ? (e) => e.preventDefault() : undefined}
+        // 提示 (toast) 上的鈕在視窗外面: 按「復原」不可以順便把視窗關掉
+        onInteractOutside={(e) => { if (keepOpen || (e.target as HTMLElement | null)?.closest?.("[data-sonner-toaster]")) e.preventDefault(); }}
         onOpenAutoFocus={quietFocus ? (e) => { e.preventDefault(); (e.currentTarget as HTMLElement).focus(); } : undefined}
         className={cn(
           "flex max-h-[min(90dvh,56rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-lg",

@@ -1,6 +1,6 @@
 "use client";
 
-// 手機底部導覽列 — 全站三個分頁 (拍組 / 道館 / 我的背包) 放到拇指構得到的位置。
+// 手機底部導覽列 — 全站三個分頁 (拍組 / 道館 / 我的資源) 放到拇指構得到的位置。
 // 桌機不出現 (sm:hidden), 桌機的入口仍是 SiteHeader 那一排 — 分頁名稱、href、
 // 未登入只顯示「拍組」的規則都與 SiteHeader 一模一樣 (資訊架構固定, 不新增分頁)。
 //
@@ -31,7 +31,7 @@ const TABS: Tab[] = [
   { href: "/gyms", label: "道館", Icon: Shield, tour: "nav-gyms" },
   // 線上先藏入口 (lib/axis/nav.ts)
   ...(AXES_IN_NAV ? [{ href: "/axes", label: "排軸工具", Icon: ListOrdered, tour: "nav-axes" }] : []),
-  { href: "/resources", label: "我的背包", Icon: Backpack, tour: "nav-resources" },
+  { href: "/resources", label: "我的資源", Icon: Backpack, tour: "nav-resources" },
 ];
 
 /**
