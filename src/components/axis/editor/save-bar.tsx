@@ -5,6 +5,7 @@ import { CopyPlus, Loader2, RefreshCw, Save } from "lucide-react";
 
 import { AxisDialog } from "@/components/axis/dialog";
 import { Button } from "@/components/ui/button";
+import { gapText } from "@/lib/axis/video-gap";
 import { wan } from "./format";
 
 /** 存的分數 → 用現在的引擎重算的 (沒有不一樣 = null) */
@@ -45,7 +46,7 @@ export function SaveButton({ dirty, saving, onSave }: { dirty: boolean; saving: 
 
 /** 引擎更新過, 重算出來跟存的分數不一樣: 不自動蓋掉, 按了才換 (「刷新計算機」) */
 export function RecalcButton({ drift, onApply }: { drift: ScoreDrift; onApply: () => void }) {
-  const pct = drift.from ? (drift.to / drift.from - 1) * 100 : 0;
+  const d = drift.from ? drift.to / drift.from - 1 : 0;
   return (
     <button
       type="button"
@@ -56,8 +57,7 @@ export function RecalcButton({ drift, onApply }: { drift: ScoreDrift; onApply: (
       className="mr-1 inline-flex h-8 items-center gap-1 rounded-lg px-1.5 text-xs font-medium tabular-nums text-amber-700 transition-colors hover:bg-(--ax-fill-2) pointer-coarse:min-h-10 dark:text-amber-400"
     >
       <RefreshCw className="size-3.5" />
-      {pct > 0 ? "+" : "−"}
-      {Math.abs(pct).toFixed(1)}%
+      {gapText(d)}
     </button>
   );
 }

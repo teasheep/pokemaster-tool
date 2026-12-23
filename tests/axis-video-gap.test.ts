@@ -34,6 +34,11 @@ describe("listGap (首頁清單)", () => {
   it("文字只有數字", () => {
     expect(gapText(-0.0827)).toBe("−8.3%");
     expect(gapText(0.021)).toBe("+2.1%");
+    // 差很小也不寫成 0.0% (存 12,414,059、重算 12,417,580)
+    expect(gapText(12417580 / 12414059 - 1)).toBe("+0.03%");
+    expect(gapText(-0.0003)).toBe("−0.03%");
+    expect(gapText(-0.0005)).toBe("−0.1%");
+    expect(gapText(1 / 12414059)).toBe("<0.01%");
   });
 });
 
