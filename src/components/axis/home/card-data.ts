@@ -38,7 +38,7 @@ export type AxisCardData = {
   faces: AxisFace[];
   /** 道館成員分享的軸: 誰建的 */
   author: AxisRow["author"];
-  /** 影片軸: 影片是誰的 (頻道名; 不是道館成員, 不畫頭像) */
+  /** 影片軸: 影片是誰的 (頻道名); 標題已經有, 清單上不畫, 只拿來分版本 (versionKey) */
   channel: string | null;
   /** 從影片軸存下來的: 頻道名 (軸庫已經沒有那一支 = 空字串); 不是 = 沒有這一欄 */
   fromVideo?: string | null;

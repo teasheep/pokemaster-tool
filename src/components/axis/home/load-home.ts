@@ -118,8 +118,8 @@ export async function loadAxesHome(userId: string, { demo = false }: { demo?: bo
     date: v.source.date ?? null,
     faces: videoFaces(v),
     author: null,
-    // 作者已經在標題
-    channel: null,
+    // 作者已經在標題, 清單上不另外畫; 收版本要用 (filter.ts 的 versionKey: 不同人的影片不收成一列)
+    channel: v.source.author?.trim() || null,
     visibility: null,
     gymName: null,
     videoUrl: v.source.url,

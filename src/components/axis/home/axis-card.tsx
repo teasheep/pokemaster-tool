@@ -99,8 +99,6 @@ export function AxisRow({
       <MemberAvatar member={{ id: card.key, ...card.author }} size="sm" className="size-5 text-[9px]" />
       <span className="truncate">{memberLabel(card.author)}</span>
     </span>
-  ) : card.channel ? (
-    <span className="truncate" title={card.channel}>{card.channel}</span>
   ) : null;
 
   return (

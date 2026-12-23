@@ -57,6 +57,11 @@ describe("同一關同一隊收成一列", () => {
     expect(versionKey(a)).not.toBe(versionKey(card("e", { dcId: "8111" })));
     const by = (displayName: string) => card(displayName, { kind: "shared", author: { displayName, lineName: null, avatarUrl: null } });
     expect(versionKey(by("甲"))).not.toBe(versionKey(by("乙")));
+    // 影片軸: 不同頻道的不收 (2026-12-24 Aozoros 的小霞 Ex2 被收進 Silicrex 那一列); load-home 要把頻道帶進來
+    const ch = (channel: string) => card("v", { kind: "video", channel });
+    expect(versionKey(ch("甲"))).not.toBe(versionKey(ch("乙")));
+    expect(versionKey(ch("甲"))).toBe(versionKey(ch("甲")));
+    expect(fs.readFileSync("src/components/axis/home/load-home.ts", "utf8")).toContain("channel: v.source.author?.trim() || null");
     expect(groupVersions([card("x", {}, ["1"]), card("y", {}, ["1"]), card("z", {}, [])])).toHaveLength(3);
   });
   it("展開的記號不跟著「哪一份最高」變", () => {
