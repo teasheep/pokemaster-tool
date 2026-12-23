@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 
 import type { EnginePair, Row } from "@/lib/axis/engine-types";
-import { moveIn } from "@/lib/axis/pair-move";
+import { moveIn, playedMove } from "@/lib/axis/pair-move";
 import { zeroHit } from "@/lib/axis/row-hints";
 import { aimable } from "@/lib/axis/target";
 import { loadGamePairs } from "@/lib/game/data";
@@ -25,4 +25,15 @@ it("赤紅（1996）的榮耀之打雷: 名字 / 打單體 / 有威力; 不多�
   expect(aimable(cmd, pair)).toBe(true);
   expect(zeroHit(cmd, { t: 1, dmg: 0 } as Row, pair)).toBe(true);
   expect(pair.moves.some((m) => m.moveId === 6180)).toBe(false);
+});
+
+it("用過一次會變的招: 名字照引擎那一列實際放出的 (release), 不照軸裡存的編號 (L73)", async () => {
+  const pair = (await gamePair({ id: "10365000000" }, [])) as EnginePair;
+  const cmd = { actor: 0, moveId: 6179 };
+  const row = (x: object) => ({ i: 0, actor: 0, sync: false, moveId: 6179, ...x }) as Row;
+  expect(playedMove(pair, cmd, null)?.name).toBe("起始之打雷");
+  expect(playedMove(pair, cmd, row({}))?.name).toBe("起始之打雷");
+  expect(playedMove(pair, cmd, row({ release: 6180 }))?.name).toBe("榮耀之打雷");
+  expect(playedMove(pair, cmd, row({ release: 999999999 }))?.name).toBe("起始之打雷"); // 查不到 = 退回存的, 不寫編號
+  expect(playedMove(pair, cmd, row({ moveId: 13650, release: 6180 }))?.name).toBe("起始之打雷"); // 剛換招, 還是舊的結果
 });

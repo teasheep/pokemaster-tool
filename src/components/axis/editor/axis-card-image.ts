@@ -19,13 +19,14 @@ import { chanceName, chanceShown, critRunKey, critRuns, legacyForced } from "@/l
 import type { AxisDoc } from "@/lib/axis/doc";
 import type { Chance, Cmd, EnginePair, EngineResult, EngineStageInfo, FlatGear, GearPiece, PairState, PotentialGroup, Row } from "@/lib/axis/engine-types";
 import { effectiveGearSet, flatCells, SET_SLOTS, TYPE_GEAR_STATS } from "@/lib/axis/gear-set";
-import { moveIn } from "@/lib/axis/pair-move";
+import { playedMove } from "@/lib/axis/pair-move";
 import { procsOf, zeroHit } from "@/lib/axis/row-hints";
 import type { AxisVisibility } from "@/lib/axis/rows";
 import { GEAR_ICON, GEAR_STAT_ZH, loadSkillGear, typeGearIcon, type SkillGearData } from "@/lib/axis/skill-gear";
 import { battleIconSrc, effectIconFile, iconFileOf, statusIconOf, type StatusIcon } from "@/lib/axis/status-icons";
 import { aimable, SCREEN_ORDER } from "@/lib/axis/target";
 import type { ClientPairRecord } from "@/lib/pairs/types";
+import { twoMoveCols } from "./card-cols";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 import { encode as encodeQr, type QrCodeGenerateResult } from "uqr";
 import { faceUrl } from "../face";
@@ -67,7 +68,7 @@ const P = 16; // 卡片裡面的左右
 const X0 = M + P;
 let CW = LCOL + GAP + RCOL;
 let W = CW + 2 * X0;
-/** 招數多 (一欄排下去比左邊長很多) = 出招分兩欄, 圖變寬、不再是左下一大塊空白的長條 (12/23 W44); 每一欄的寬與字的大小都不變 */
+/** 招數很多 = 出招分兩欄 (12/23 W44, 什麼時候分 = card-cols.ts); 每一欄的寬與字的大小都不變 */
 function setMoveCols(n: 1 | 2) {
   CW = LCOL + n * (GAP + RCOL);
   W = CW + 2 * X0;
@@ -221,7 +222,7 @@ function buildModel(input: AxisCardInput, gearData: SkillGearData | null): Model
   const aimOf = (cmd: Cmd, r: Row | null): Aim | null => {
     if (cmd.allyTarget != null && pv[cmd.allyTarget]) return { ally: pv[cmd.allyTarget]!.card };
     if (nFoes < 2) return null;
-    if (aimable(cmd, input.pairs[cmd.actor])) return { foe: cmd.target ?? 0 };
+    if (aimable(cmd, input.pairs[cmd.actor], r)) return { foe: cmd.target ?? 0 };
     return r && r.dmg > 0 && (r.per ?? []).filter((x) => x > 0).length > 1 ? { all: true } : null;
   };
   const items: MeItem[] = doc.script.map((cmd, i) => {
@@ -489,7 +490,7 @@ type MetaCtx = { foeTag: (t: number | undefined) => Tag | null };
 function metaOf(cmd: Cmd, r: Row | null, input: AxisCardInput, mc: MetaCtx): Chip[] {
   const out: Chip[] = [];
   const pair = input.pairs[cmd.actor];
-  const move = cmd.sync ? null : moveIn(pair, cmd.moveId);
+  const move = cmd.sync ? null : playedMove(pair, cmd, r);
   for (const f of r?.fx ?? []) {
     if (f.op === "keep") continue; // 原本剩得比較久 = 這一招沒改到場地, 不畫
     const ic = namedIcon(f.name);
@@ -1255,7 +1256,7 @@ function moveXs(c: MoveCols) {
 }
 const moveName = (m: Model, it: MeItem) => {
   const pair = m.input.pairs[it.cmd.actor];
-  return it.cmd.sync ? pair?.sync.name || "拍招" : moveIn(pair, it.cmd.moveId)?.name ?? `招式 ${it.cmd.moveId ?? "?"}`;
+  return it.cmd.sync ? pair?.sync.name || "拍招" : playedMove(pair, it.cmd, it.r)?.name ?? `招式 ${it.cmd.moveId ?? "?"}`;
 };
 /** 一招一列的排法: 招式名寫完整 (12/15 使用者:「名稱要寫完整」), 一行放不下就換行, 後面發生的小圖接在最後一行後面 (再放不下就自己一行) */
 function moveRow(ctx: CanvasRenderingContext2D, m: Model, c: MoveCols, it: MeItem) {
@@ -1622,16 +1623,10 @@ export async function renderAxisCard(input: AxisCardInput): Promise<HTMLCanvasEl
   const probe = makeCanvas(1, 1, 1).ctx;
   setMoveCols(1);
   let h = layout(probe, model, img, null);
-  if (model.rows.length > 1) {
+  if (twoMoveCols(input.doc.script.length, h, W)) {
     model.split = splitOf(probe, model, img);
     setMoveCols(2);
-    const h2 = layout(probe, model, img, null);
-    // 省不到四分之一的高度 = 左邊本來就差不多一樣長, 照舊一欄
-    if (h2 < h * 0.75) h = h2;
-    else {
-      model.split = null;
-      setMoveCols(1);
-    }
+    h = layout(probe, model, img, null);
   }
   // 很長的軸: iOS Safari 的畫布超過約 1,670 萬像素就畫不出來 (整張空白) —— 超過就把倍率降下來
   const scale = Math.min(CARD_SCALE, Math.sqrt(16_000_000 / (W * h)));

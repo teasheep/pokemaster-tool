@@ -5,7 +5,7 @@
 //   - 天氣 / 場地 / 領域 / 鬥陣: rows[i].fx 翻成一句話 (不寫秒數) —— 使用者問的「一般的重開就會重算 / EX 的情況下繼續開就會加算」就是 refresh / exExtend
 //   這個檔不可以標 "use client" (測試會 import)
 import type { Cmd, EnginePair, Row, RowFx, RowProc } from "./engine-types";
-import { moveIn } from "./pair-move";
+import { playedMove } from "./pair-move";
 
 export type Proc = { name: string; p: number; passive?: boolean; source?: string };
 
@@ -116,5 +116,5 @@ export function skipView(s: string): SkipView {
 export function zeroHit(cmd: Cmd, r: Row | null | undefined, pair: EnginePair | undefined): boolean {
   if (!r || r.t == null || cmd.paraSkip || r.dmg > 0) return false;
   if (cmd.sync) return true;
-  return (moveIn(pair, cmd.moveId)?.power ?? 0) > 0;
+  return (playedMove(pair, cmd, r)?.power ?? 0) > 0;
 }

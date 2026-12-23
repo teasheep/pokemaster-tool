@@ -363,7 +363,7 @@ function runSummary(res: EngineResult, info: EnginePair[], script: Cmd[]) {
     const id = c.release ?? c.moveId;
     return moveIn(p, id)?.name ?? String(id);
   };
-  const steps = res.rows.map((r) => ({ r, chances: chanceList(possibleChances(r.chances ?? [], script[r.i] ?? {}, info[r.actor]), info) }));
+  const steps = res.rows.map((r) => ({ r, chances: chanceList(possibleChances(r.chances ?? [], script[r.i] ?? {}, info[r.actor], r), info) }));
   const foes = res.enemyRows?.filter((f) => !f.removed && !f.cancel).map((f) => ({ f, chances: chanceList(f.chances, info) }));
   const opening = chanceList(res.openChances, info);
   const all = [...steps, ...(foes ?? []), { chances: opening }].flatMap((x) => x.chances).flatMap((c) => ("happened" in c && !("set" in c) ? [c.happened] : []));

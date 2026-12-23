@@ -125,7 +125,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   ⚠ `lib/game` 只給 server 端用 (石盤 1.8 MB), 標 use client 的檔案不可以 import (`tests/game-data.test.ts` 擋)。
   `tests/game-data-engine.test.ts` 在旁邊有引擎的電腦上全拍組 (含能力值)、全關卡逐欄比對, 只更新一邊會變紅。
   ⚠ 遊戲原始資料的拍組名是短名 (「赤紅」), 站上與 MCP 一律用圖鑑的全名 (「美極套裝赤紅」) —— 有新拍組時先更新圖鑑再 `data:refresh`。招式目標代號看 `TARGET_ZH` (1 = 我方全體 / 4 = 自己, 不要憑印象)。
-  **軸裡的一招查名字 / 威力 / 打誰一律走 `lib/axis/pair-move.ts` 的 `moveIn`**: 換形態才有的招不在引擎的 `moves` 裡 (4 對, 放在 `formMoves`), 自己 `moves.find` 會寫成「招式 6180」。
+  **軸裡的一招查名字 / 威力 / 打誰一律走 `lib/axis/pair-move.ts`** (有引擎那一列 = `playedMove`, 用過一次會變的招以引擎的 `release` 為準; 沒有 = `moveIn`): 換形態才有的招不在引擎的 `moves` 裡 (4 對, 放在 `formMoves`), 自己 `moves.find` 會寫成「招式 6180」。
   **對手的圖** (寶可夢 + 訓練家) = `npm run data:foes`, `data:refresh` 會順便抓; 缺一張就停 (`tests/foe-images.test.ts`)。
   **給 AI 用的 MCP = `/api/mcp`** (2026-12-14 sim 網站要停, MCP 從 sim 搬進來; 使用者:「線上的人不行 除非線上的人用 mcp 然後用他們自己的 AI 去跑排軸」「不想要多開一個 UI 類似的 sim」):
   工具與協定在 `lib/axis/mcp.ts` (不可以標 use client), **只有七支、全部唯讀**: list_events / get_stage / search_pairs (名字 / 屬性 / 弱點 / 體系 / 效果的字) / get_pair (一對的全部資料, 不用先選關卡) / get_pair_moves / get_gear / simulate。
@@ -309,7 +309,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   引擎 `diceRange` (`toRunBody` 一律帶, 道館戰不帶) 另外跑「要害 / 降對手能力 / 隨機挑能力 全好 (挑防禦或特防) / 全壞」, 回 `result.dice {lo, hi}` + 會浮動的那幾列 `rows[i].dice`
   (自己沒有骰子、但前面降了防的招也會浮動); 畏縮 / 招式次數回復 / 異常這些會改軸的不動, 使用者改過的開關照他的。分數本身照舊是過半預設那一趟。
   畫面 = 總分底下 🎲 + 區間 / 每一列的細條後面淡淡一段畫到最高那一頭 (數字在 title) / 點開那一招的「隨機」寫區間; MCP simulate 回 `dice_range`。舊引擎不認 = 沒有這兩欄、什麼都不畫。
-  圖卡招數多時出招分兩欄 (高度省得到四分之一以上才分, 12/23 W44), 少的照舊一欄。圖卡 (`axis-card-image.ts`) 沒有骰子浮動 (那邊的「整張圖沒有骰子」測試照舊)。`tests/axis-dice-range.test.ts` + poma-sim `tests/axis-dice-range.test.js`。
+  圖卡招數多時出招才分兩欄 (`card-cols.ts`: 我方超過 28 招而且一欄排下來高 > 寬的 2 倍; 寬圖在手機上字只剩 64%, 12/23 W44), 平常一定是一欄。圖卡 (`axis-card-image.ts`) 沒有骰子浮動 (那邊的「整張圖沒有骰子」測試照舊)。`tests/axis-dice-range.test.ts` + poma-sim `tests/axis-dice-range.test.js`。
   **機率事件的預設 = 機率大的那一邊** (12/12 使用者:「不要幫使用者判斷機率的東西 超過50%就預設中 低於50%就預設不中 但都要有開關讓使用者開」):
   命中 / 要害 / 機率效果 / 麻痺 / 混亂自傷 / 敵方的機率都一樣, 剛好 50% 算發生; 不要再用 expected 的累加器 (第幾次才沒中 —— 那就是「命中率不是這樣用的」的來源)。
   做法 (sim c42a7589): `toRunBody` 一律帶 `chance: "majority"`; 引擎回 `rows[i].chances` / `enemyRows[j].chances` / `openChances`, 一個事件一顆 `IconToggle` (`chanceToggles`, 圖 + %, 亮 = 這次算發生, 改過的琥珀點;

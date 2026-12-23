@@ -3,8 +3,8 @@
 //   引擎回每一招 / 敵方每一格的事件 (Chance), 這邊只管: 畫什麼圖、點一下送什麼回去 (改回預設 = 把那一鍵拿掉)
 //   這個檔不可以標 "use client" (測試與 server 端都會 import)
 import type { AxisDoc } from "./doc";
-import type { Chance, ChanceSet, Cmd, EnginePair } from "./engine-types";
-import { moveIn } from "./pair-move";
+import type { Chance, ChanceSet, Cmd, EnginePair, Row } from "./engine-types";
+import { playedMove } from "./pair-move";
 
 /** 開關上的圖用哪個名字 (axis-list 的 iconItem 找圖; 找不到就寫短字)
  *  追加效果: 招式的寫成「對手畏縮」→ 拿掉「對手 / 自己」找圖; 被動的 label = 效果名、source = 被動名 (sim d718e6fe)
@@ -165,9 +165,9 @@ export function chanceWords(c: Chance): [on: string, off: string] {
 }
 
 /** 不可能發生的機率事件不給開關: 變化招式 (威力 0) 沒有要害 (12/13 使用者「為什麼瞪眼有要害阿」; 引擎 sim 也在修, 這裡再擋一層) */
-export function possibleChances(list: Chance[], cmd: Pick<Cmd, "sync" | "moveId">, pair: EnginePair | undefined): Chance[] {
+export function possibleChances(list: Chance[], cmd: Pick<Cmd, "sync" | "moveId">, pair: EnginePair | undefined, r?: Row | null): Chance[] {
   if (cmd.sync) return list;
-  const move = moveIn(pair, cmd.moveId);
+  const move = playedMove(pair, cmd, r);
   const noDmg = !!move && (move.category === "status" || !(move.power > 0));
   return noDmg ? list.filter((c) => c.what !== "crit") : list;
 }
