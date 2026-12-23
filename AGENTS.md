@@ -223,7 +223,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   捲動框裡有黏在上面的東西時用 `--ax-fade-inset` 讓淡出從它下面開始 (出招列表的欄名已拿掉, 目前沒有人用)。新的捲動區塊照用, 不要再自己寫 `[scrollbar-width:none]` 或留預設的粗捲軸。
   **場上狀態** (`editor/live-state.tsx`, 同日:「即時顯示的是自己跟對手的屬性 降抗 天氣領域鬥陣那些」): 時間點 = 出招鍵的那一刻 (選了某一招 = 那一招之後)。
   天氣 / 場地 / 領域 / 鬥陣 / 對手異常照 `result.windows` 切; 能力 ± / 屬性抵抗↓ / 有名字的狀態吃引擎的 `avail.state` (沒有 = 舊引擎, 只畫前面那些);
-  對手 HP: 道館戰 = 開場的 `gym.hpMax` 減掉前面那幾招的 `rows[i].per`; **激鬥訓練 (數字 id) / 傷害挑戰 (cyc-) = 無限** —— 兩個都是傷害排名, 對手沒有 HP 上限 (sim 12/14):
+  對手 HP: 道館戰 = 引擎給的那一刻剩多少 (`state.foes[].hpLeft`, 含劇毒那些持續傷害; 12/24 poma-sim 01bb45ed), 舊引擎沒有這一欄才用開場的 `gym.hpMax` 減掉前面那幾招的 `rows[i].per` (被毒打倒的會停在 1%); **激鬥訓練 (數字 id) / 傷害挑戰 (cyc-) = 無限** —— 兩個都是傷害排名, 對手沒有 HP 上限 (sim 12/14):
   條一直是滿的、% 的位置寫 ∞, 上一招打掉的照寫 (12/14 使用者「對手也要血量 如果是傷害戰這種就寫個無限大記號」)。
   ⚠ **我方 HP 只照引擎的 `result.allyHpAbs` 畫** (12/11 使用者:「HP99%是什麼意思」): 沒有這一欄 = 簡化模型 (sim `allyHpModel`: 被打 = 99、回血 = 100,
   只拿來判斷「HP 全滿時」), 那個 99 不是血量 —— **激鬥訓練也是這樣** (12/14 一度以為 strong = 真血量, 量到打三分鐘還是 99; sim: 數字 id 是 damage-challenge.js 不是 strong-battle.js)。

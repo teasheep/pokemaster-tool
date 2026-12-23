@@ -162,7 +162,8 @@ function tagItems(tags: { name: string; left?: number; n?: number }[] | undefine
  *  道館戰 / 傷害挑戰是簡化模型 (sim params.js allyHpModel): 被敵方打到 = 99、回血 = 100, 只拿來判斷「HP 全滿時」那種條件 ——
  *  那個 99 不是血量, 畫成「HP 99%」會被當成真的 (2026-12-11 使用者:「HP99%是什麼意思」) ——
  *  12/14 使用者「你至少把血量條亮出來然後記為100%」: 沒有真血量的模式一律畫滿、寫 100% (sim k5o9: 真血量要先補減傷 / 敵人打誰, 還沒排)
- *  at = 出招鍵接在第幾招後面 (0 = 開場): 對手 HP = 開場的 HP − 前面這幾招打掉的 */
+ *  at = 出招鍵接在第幾招後面 (0 = 開場): 對手 HP = 引擎給的那一刻剩多少 (foes[].hpLeft, 含持續傷害);
+ *  舊引擎沒有這一欄 = 開場的 HP − 前面這幾招打掉的 (被毒打倒的會停在 1%) */
 export function liveStateAt(
   result: EngineResult | null, avail: Avail | null, t: number | null, at: number, nFoes: number, nAllies: number, mode: AxisMode | null = null,
 ): LiveState | null {
@@ -212,7 +213,7 @@ export function liveStateAt(
     out.push(...tagItems(a.tags, `a${k}`, new Set()));
     return gameOrder(out);
   });
-  // 對手 HP: 開場的 (道館戰 = 接力留下來的) − 前面這幾招打掉的; 傷害挑戰 = 無限 (只算上一招打掉多少)
+  // 對手 HP: 引擎給的那一刻剩多少 (沒有 = 開場的 − 前面這幾招打掉的); 傷害挑戰 = 無限 (只算上一招打掉多少)
   // 12/14 使用者「對手也要血量 如果是傷害戰這種就寫個無限大記號」; sim: 激鬥訓練 (數字 id) 也是傷害排名、對手沒有 HP 上限 → 一樣 ∞
   const g = result.gym;
   const hpMax = g?.hpMax ?? null;
@@ -236,14 +237,18 @@ export function liveStateAt(
           dLo += a;
           dHi += b;
         }
-        const left = Math.max(0, start - dealt);
+        const exact = st?.foes[f]?.hpLeft;
+        const left = exact ?? Math.max(0, start - dealt);
         // 打掉的不會超過打之前剩的
-        const hit = last ? Math.min(lm, Math.max(0, start - dealt + lm)) : 0;
-        const hitLo = last ? Math.min(la, Math.max(0, start - dLo + la)) : 0;
-        const hitHi = last ? Math.min(lb, Math.max(0, start - dHi + lb)) : 0;
+        const was = exact != null ? last?.avail?.state?.foes[f]?.hpLeft : undefined;
+        const hit = last ? Math.min(lm, was ?? Math.max(0, start - dealt + lm)) : 0;
+        const hitLo = last ? Math.min(la, was ?? Math.max(0, start - dLo + la)) : 0;
+        const hitHi = last ? Math.min(lb, was ?? Math.max(0, start - dHi + lb)) : 0;
+        // 剩多少的區間: 以剩的那個數字為中間, 兩頭照傷害亂數張開
+        const mid = exact ?? start - dealt;
         return {
           pct: full > 0 ? left / full : 0, fainted: left <= 0, left, full, hit, prevPct: full > 0 ? (left + hit) / full : 0,
-          hitLo, hitHi, leftLo: Math.max(0, start - dHi), leftHi: Math.max(0, start - dLo),
+          hitLo, hitHi, leftLo: Math.max(0, mid - (dHi - dealt)), leftHi: Math.max(0, mid + (dealt - dLo)),
         };
       })
     : null;

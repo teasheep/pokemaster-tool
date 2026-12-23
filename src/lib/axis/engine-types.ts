@@ -205,8 +205,9 @@ export type StatKey = "atk" | "def" | "spa" | "spd" | "spe" | "acc" | "eva";
 export type StateTag = { name: string; left?: number; n?: number };
 /** hp = 剩幾 % (只有引擎有在算我方 HP 的模式、而且 < 100 才給) */
 export type AllyState = { ranks: Partial<Record<StatKey, number>>; crit?: number; tags?: StateTag[]; hp?: number };
-/** rebuffs: 屬性繁中名 (「地面」) → -1..-3 (屬性抵抗↓); 跟 carry.rebuffs 同一套 key (sim 438e5887) */
-export type FoeState = { ranks: Partial<Record<StatKey, number>>; crit?: number; rebuffs?: Record<string, number>; tags?: StateTag[] };
+/** rebuffs: 屬性繁中名 (「地面」) → -1..-3 (屬性抵抗↓); 跟 carry.rebuffs 同一套 key (sim 438e5887)
+ *  hpLeft = 那一刻真的剩多少血 (整數, 含劇毒那些持續傷害; poma-sim 01bb45ed) —— 只有道館戰有, 沒有血量上限的模式與舊引擎沒有這一欄 */
+export type FoeState = { ranks: Partial<Record<StatKey, number>>; crit?: number; rebuffs?: Record<string, number>; tags?: StateTag[]; hpLeft?: number };
 /** team = 我方全體共用的 (計量槽加速 / 物理特殊減傷…); 天氣 / 場地 / 領域 / 鬥陣不在這裡, 照 windows */
 export type BattleState = { allies: AllyState[]; foes: FoeState[]; team?: StateTag[] };
 /** 敵方的一次行動 (sim-e72l): n = 那一隻的第幾次 (0 起; 拍招 / 待機 / 被取消的也佔一格)
