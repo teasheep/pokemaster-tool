@@ -28,6 +28,7 @@ import { Button } from "@/components/ui/button";
 import { defaultOrders, followsVideoEnemy, modeOf, type AxisDoc, type AxisPair } from "@/lib/axis/doc";
 import type { Cmd, EnginePair, EngineResult, EngineStageInfo } from "@/lib/axis/engine-types";
 import { createAxis, deleteAxis, saveAxisStats, setAxisShares, updateAxis, VISIBILITY_LABELS, type AxisRow } from "@/lib/axis/rows";
+import { clearDraft, takeDraft, writeDraft, type AxisDraft } from "@/lib/axis/draft";
 import { damageSplit } from "@/lib/axis/damage-split";
 import { readAxesUrl } from "@/lib/axis/nav";
 import { listVersions, snapshotAxis, type AxisVersion } from "@/lib/axis/history";
@@ -215,6 +216,8 @@ export function AxisEditor({
   // ── 自動存檔 (只有自己的) ──
   const [save, setSave] = useState<"saved" | "saving" | "error">("saved");
   const pending = useRef<null | (() => Promise<void>)>(null);
+  /** 還沒確定存進去的那一份 (含正在送的); 離開時同步留在這台瀏覽器, 下次打開補存 (lib/axis/draft.ts) */
+  const unsaved = useRef<AxisDraft | null>(null);
   const savedShares = useRef(JSON.stringify(row.shares));
   const score = calc.result?.score ?? null;
   const fp = calc.result?.engine ?? null;
@@ -222,6 +225,8 @@ export function AxisEditor({
   const statsJson = useMemo(() => JSON.stringify(damageSplit(calc.result, calc.pairs.length || doc.team.length)), [calc.result, calc.pairs.length, doc.team.length]);
   useEffect(() => {
     if (!row.mine || !touched.current) return;
+    const draft: AxisDraft = { at: Date.now(), doc: docTouched.current ? doc : null, meta };
+    unsaved.current = draft;
     const run = async () => {
       pending.current = null;
       setSave("saving");
@@ -232,6 +237,10 @@ export function AxisEditor({
         if (k !== savedShares.current) {
           await setAxisShares(sb, row.id, meta.shares);
           savedShares.current = k;
+        }
+        if (unsaved.current === draft) {
+          unsaved.current = null;
+          clearDraft(row.id);
         }
         setSave("saved");
       } catch (e) {
@@ -263,7 +272,10 @@ export function AxisEditor({
     else toast.error("儲存失敗");
   };
   useEffect(() => {
-    const flush = () => void pending.current?.();
+    const flush = () => {
+      if (unsaved.current) writeDraft(row.id, { ...unsaved.current, at: Date.now() });
+      void pending.current?.();
+    };
     const onHide = () => document.visibilityState === "hidden" && flush();
     document.addEventListener("visibilitychange", onHide);
     window.addEventListener("pagehide", flush);
@@ -272,7 +284,18 @@ export function AxisEditor({
       window.removeEventListener("pagehide", flush);
       flush();
     };
-  }, []);
+  }, [row.id]);
+  // 上次離開時沒存完的那一份: 接回來 (當成一步修改, 復原得回去), 照一般的自動存檔存進去
+  useEffect(() => {
+    if (!row.mine) return;
+    const d = takeDraft(row.id, row.updatedAt);
+    if (!d) return;
+    queueMicrotask(() => {
+      if (d.doc && JSON.stringify(d.doc) !== JSON.stringify(docRef.current)) edit(() => d.doc!);
+      touched.current = true;
+      setMeta({ ...d.meta });
+    });
+  }, [row.id, row.mine, row.updatedAt, edit]);
 
   const pairsOk = calc.pairs.length === doc.team.length && calc.pairs.every((p, k) => p.id === doc.team[k].id);
   // 引擎還在算: 舊結果對到現在的軸 (沒動到的列照舊有數字, 新加 / 改過的那幾招 = 還沒算); 算完就是引擎的

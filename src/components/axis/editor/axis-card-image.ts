@@ -32,7 +32,7 @@ import { GRID_KIND, gridCap, hexPos, litOf, usedEnergy, type GridBoard } from ".
 import { effPotential, effState, gridOf, typeOfId } from "../team/team-state";
 import { pairFullName } from "./battle-pad";
 import { clockS, rowRange, scaleRange, wanRange } from "./format";
-import { liveStateAt, type StatusItem } from "./live-state";
+import { carryItems, liveStateAt, type StatusItem } from "./live-state";
 import type { StageHeroData } from "./stage-hero";
 
 export type AxisCardInput = {
@@ -276,11 +276,11 @@ function buildModel(input: AxisCardInput, gearData: SkillGearData | null): Model
       field: live ? [...live.field, ...live.side] : [],
       foes: hasCarry
         ? order.map((fi) => {
-            const hp = live?.foeHp?.[fi] ?? null;
+            // 跟排軸頁「開場」那一條同一份 = 接手的當下 (上場就發動的效果還沒算進來); 12/23 前畫的是引擎開場之後的, 兩邊數字不一樣
             const c = carry[fi];
-            const pct = hp ? hp.pct : c?.hpPct != null ? c.hpPct / 100 : null;
-            const fainted = hp ? hp.fainted : c?.hpPct != null && c.hpPct <= 0;
-            return { pos: nFoes === 3 ? FOE_POS[fi]! : "", name: foeName(fi), pct, fainted, items: fainted ? [] : live?.foes[fi] ?? [] };
+            const pct = c?.hpPct != null ? c.hpPct / 100 : 1;
+            const fainted = pct <= 0;
+            return { pos: nFoes === 3 ? FOE_POS[fi]! : "", name: foeName(fi), pct, fainted, items: fainted ? [] : carryItems(c) };
           })
         : [],
     };
