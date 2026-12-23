@@ -171,6 +171,9 @@ describe("畫面", () => {
     expect(f).toContain("&new=${encodeURIComponent(pairId)}");
     expect(f).toContain("&set=${shortId(cur.id)}");
     expect(f).not.toContain("FlatEditor");
+    // 「新增」在「未裝備」下面: 套數多的時候不用捲到底
+    expect(f.indexOf("value={NONE}>")).toBeLessThan(f.indexOf("value={NEW}>"));
+    expect(f.indexOf("value={NEW}>")).toBeLessThan(f.indexOf("sets.map((s) => <SelectItem"));
   });
 });
 

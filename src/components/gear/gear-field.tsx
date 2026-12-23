@@ -53,9 +53,9 @@ export function GearField({ pairId, owned, ...p }: GearFieldProps & { pairId: st
           <SelectTrigger className="min-w-0 flex-1" aria-label="裝備"><SelectValue>{cur ? gearLabel(sets, cur.id) : "未裝備"}</SelectValue></SelectTrigger>
           <SelectContent>
             <SelectItem value={NONE}>未裝備</SelectItem>
-            {sets.map((s) => <SelectItem key={s.id} value={s.id}><span className="flex items-center gap-2">{gearLabel(sets, s.id)}<GearLine gear={s} inline /></span></SelectItem>)}
-            <SelectSeparator />
             <SelectItem value={NEW}><span className="flex items-center gap-1.5"><Plus className="size-4" />新增</span></SelectItem>
+            <SelectSeparator />
+            {sets.map((s) => <SelectItem key={s.id} value={s.id}><span className="flex items-center gap-2">{gearLabel(sets, s.id)}<GearLine gear={s} inline /></span></SelectItem>)}
           </SelectContent>
         </Select>
         {cur && (
