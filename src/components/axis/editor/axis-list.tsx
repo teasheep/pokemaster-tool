@@ -35,7 +35,7 @@ import { ArrowRight, ChevronDown, Clapperboard, Dices, Hourglass, Plus, RotateCc
 import { followsVideoEnemy, forceOf, noShow, setForce, type AxisDoc } from "@/lib/axis/doc";
 import { addAiFoe, addVideoFoe, editsMove, moveAiFoeAdd, moveVideoFoe, removeAiFoe, removeAiFoeAdd, removeVideoFoe, resetVideoFoe, setFoeAfter, videoFoeIndex } from "@/lib/axis/foe-order";
 import type { CancelRow, Chance, Cmd, EffectWindow, EnemyEdit, EnemyRow, EnginePair, EngineResult, EngineStageInfo, FoeMoves, FoeRow, Row, Span } from "@/lib/axis/engine-types";
-import { chanceName, chanceShown, chanceSource, critRunKey, critRuns, groupAllTargets, legacyForced, pickCounts, pickRunKey, pickRuns, screenOrder, setChances, setCmdChances, setFoeChances, setOpenChances, type ChanceGroup, type CritChance, type PickChance } from "@/lib/axis/chances";
+import { chanceName, chanceShown, chanceSource, critRunKey, critRuns, groupAllTargets, legacyForced, pickCounts, pickRunKey, pickRuns, screenOrder, setChances, setCmdChances, setFoeChances, setOpenChances, type ChanceGroup, type CritChance, type PickChance, possibleChances } from "@/lib/axis/chances";
 import { colId, columnsOf, covers, effectiveSpans, isPinned, moveCmd, paint, patchCmd, removeCmd, resetEffect, type SpanCol } from "@/lib/axis/spans";
 import { fxText, fxWhy, paraHint, procsOf, skipView, usesEffect, zeroHit, type ParaHint, type Proc } from "@/lib/axis/row-hints";
 import { battleIconSrc, effectIconFile, iconFileOf } from "@/lib/axis/status-icons";
@@ -629,13 +629,6 @@ function Named({ name, size = 15, title }: { name: string; size?: number; title?
 }
 const FORCE_NAME = "視為出手";
 const FORCE_ITEM: StatusItem = { key: FORCE_NAME, name: FORCE_NAME, icon: { kind: "img", src: battleIconSrc("effect_timer") } };
-/** 不可能發生的機率事件不給開關: 變化招式 (威力 0) 沒有要害 (12/13 使用者「為什麼瞪眼有要害阿」; 引擎 sim 也在修, 這裡再擋一層) */
-export function possibleChances(list: Chance[], cmd: Pick<Cmd, "sync" | "moveId">, pair: EnginePair | undefined): Chance[] {
-  if (cmd.sync) return list;
-  const move = pair?.moves.find((m) => m.moveId === cmd.moveId);
-  const noDmg = !!move && (move.category === "status" || !(move.power > 0));
-  return noDmg ? list.filter((c) => c.what !== "crit") : list;
-}
 const CRIT_ITEM: StatusItem = { key: "要害", name: "要害", icon: { kind: "img", src: "/reference/ui/battle/stat_crit.webp" } };
 const HIT_ITEM: StatusItem = { key: "命中", name: "命中", icon: { kind: "img", src: "/reference/ui/battle/stat_acc.webp" } };
 const pct = (p: number) => `${Math.round(p * 100)}%`;

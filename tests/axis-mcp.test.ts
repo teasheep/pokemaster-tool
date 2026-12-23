@@ -102,6 +102,34 @@ describe("關卡代號跟排軸工具同一套", () => {
 });
 
 describe("simulate", () => {
+  // 2026-12-23 N34: AI 跑的分數只有「過半當發生」那一種, 對不上網站上改過機率的軸
+  it("機率: 列出每個事件、照 id 指定、認不得的講出來", async () => {
+    const seen = { docs: [] as AxisDoc[], teams: [] as unknown[] };
+    const d = fakeDeps(seen);
+    const run = d.runDoc;
+    d.runDoc = async (doc) => {
+      const out = await run(doc);
+      const on = doc.script[0]!.chances?.["proc|a"] === true;
+      out.result!.rows[0]!.chances = [
+        { id: "proc|a", what: "effect", label: "對手畏縮", target: 2, p: 0.3, def: false, on, set: on },
+        { id: "acc|a", what: "hit", label: "", target: 0, p: 1, def: true, on: true, set: false },
+      ];
+      out.result!.enemyRows = [{ foe: 0, n: 1, t: 9000, moveId: 9, name: "熱風", avail: { moves: [], para: true, flinch: false }, chances: [{ id: "foe|par", what: "para", label: "", p: 0.6, def: true, on: true, set: false }] }];
+      return out;
+    };
+    type Out = { steps: { chances?: unknown[] }[]; foe_actions: unknown[]; assumed: unknown; unknown_chances?: unknown };
+    const base = { event_id: "cyc-1", team: [{ id: "10110100000" }] };
+    const plain = (await callTool("simulate", { ...base, script: [{ actor: 0, moveId: 55 }] }, d)) as Out;
+    expect(plain.steps[0]!.chances).toEqual([{ id: "proc|a", name: "畏縮", on: "左", percent: 30, happened: false }]); // 100% 的不列
+    expect(plain.foe_actions[0]).toMatchObject({ key: "0:1", foe: "中", move: "熱風", chances: [{ name: "麻痺", percent: 60, happened: true }] });
+    expect(plain.assumed).toEqual({ happened: 1, not_happened: 1 });
+    expect(plain.unknown_chances).toBeUndefined();
+    const set = (await callTool("simulate", { ...base, script: [{ actor: 0, moveId: 55, chances: { "proc|a": true, nope: true } }], foeChances: { "0:1": { "foe|par": false } } }, d)) as Out;
+    expect(seen.docs.at(-1)!.script[0]!.chances).toEqual({ "proc|a": true, nope: true });
+    expect(seen.docs.at(-1)!.foeChances).toEqual({ "0:1": { "foe|par": false } });
+    expect(set.steps[0]!.chances).toMatchObject([{ happened: true, set: true }]);
+    expect(set.unknown_chances).toEqual([{ n: 1, id: "nope" }, { foe: "0:1", id: "foe|par" }]); // 這個假引擎沒有照著改敵方的 = 也要講
+  });
   it("只給部分練度 = 蓋在引擎的預設上; 沒給 = null (照預設)", async () => {
     const seen = { docs: [] as AxisDoc[], teams: [] as unknown[] };
     await callTool("simulate", { event_id: "cyc-1", team: [{ id: "10110100000", state: { bonusLevel: 1 } }, { id: "10000000000" }], script: [{ actor: 0, moveId: 55 }, { actor: 1, sync: true, wait: true }] }, fakeDeps(seen));

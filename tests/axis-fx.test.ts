@@ -5,7 +5,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-import { possibleChances } from "@/components/axis/editor/axis-list";
+import { possibleChances } from "@/lib/axis/chances";
 import type { LiveState, StatusItem } from "@/components/axis/editor/live-state";
 import { docFromVideo, emptyDoc, forceOf, noShow, normalizeDoc, setForce } from "@/lib/axis/doc";
 import { toRunBody } from "@/lib/axis/engine";

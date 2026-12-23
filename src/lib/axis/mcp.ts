@@ -17,7 +17,8 @@ import type { ClientPairRecord } from "@/lib/pairs/types";
 
 import { emptyDoc, normalizeDoc, type AxisDoc, type AxisPair } from "./doc";
 import type { AxisEngine } from "./engine";
-import type { Cmd, EnginePair, EngineResult, EngineStage, PairState } from "./engine-types";
+import { chanceName, chanceShown, chanceTarget, possibleChances } from "./chances";
+import type { Chance, ChanceSet, Cmd, EnginePair, EngineResult, EngineStage, PairState } from "./engine-types";
 import { effectiveGearSet, FLAT_MAX, normalizeGearSet, SET_SLOTS, TYPE_GEAR_STATS } from "./gear-set";
 import { encodeImport } from "./import-link";
 import { GEAR_COND_ZH, GEAR_MAX, GEAR_ON_ZH, GEAR_SLOT_ZH, GEAR_STAT_ZH, loadSkillGear } from "./skill-gear";
@@ -74,6 +75,11 @@ const teamItem = {
     state: stateSchema,
   },
 };
+/** 機率事件的開關 (key = 上一次 simulate 回答的 id 原封不動) */
+const chancesSchema = {
+  type: "object", additionalProperties: { type: ["boolean", "integer"] },
+  description: "key = 上一次 simulate 回答裡 chances 的 id (原封不動), 值 = true 發生 / false 沒發生; 有 options 的給第幾個 (0 起算)。沒寫到的照預設",
+};
 const scriptItem = {
   type: "object", required: ["actor"], additionalProperties: false,
   properties: {
@@ -83,6 +89,7 @@ const scriptItem = {
     wait: { ...B, description: "拍組招式才用: true = 倒數還沒到就等它歸零再放" },
     target: { ...I, minimum: 0, maximum: 2, description: "單體招式打哪一隻 (0 = 中, 1 = 右, 2 = 左); 不給 = 前一招單體打的那隻" },
     allyTarget: { ...I, minimum: 0, maximum: 2, description: "給隊友的招式: 給誰 (team 的第幾個)" },
+    chances: { ...chancesSchema, description: `這一招的機率事件這次算不算發生。${chancesSchema.description}` },
   },
 };
 const pieceSchema = {
@@ -177,7 +184,7 @@ export const MCP_TOOLS = [
   },
   {
     name: "simulate", title: "跑一份軸",
-    description: "用指定的隊伍與出招順序跑一場 (跟排軸工具同一個引擎), 回傳總分區間、每一對打了多少、每一招的出手時間 / 傷害 / 沒出手的原因、對手的行動; 道館戰另外有每隻剩多少 HP、有沒有全倒、得幾分。附 open_url 可以在排軸工具打開這一份。",
+    description: "用指定的隊伍與出招順序跑一場 (跟排軸工具同一個引擎), 回傳總分區間、每一對打了多少、每一招的出手時間 / 傷害 / 沒出手的原因、對手的行動; 道館戰另外有每隻剩多少 HP、有沒有全倒、得幾分。機率超過一半的當作發生，其他當作沒有；每一招的 chances 列出各個事件, 要改用 script 的 chances 指定。附 open_url 可以在排軸工具打開這一份。",
     inputSchema: {
       type: "object", required: ["event_id", "team", "script"], additionalProperties: false,
       properties: {
@@ -186,6 +193,8 @@ export const MCP_TOOLS = [
         gear: gearSchema,
         script: { type: "array", minItems: 1, maxItems: 400, items: scriptItem, description: "出招順序 (照順序按; 按不出來的會標原因)" },
         orders: { type: "array", items: { ...I, minimum: 1, maximum: 3 }, description: "迎擊順位 (照 team 順序, 1 = 對手的單體攻擊先打這一對); 不給 = 遊戲預設" },
+        foeChances: { type: "object", additionalProperties: chancesSchema, description: "對手行動的機率事件: key = foe_actions 的 key (第幾隻:第幾次), 值 = 那一次的開關" },
+        openChances: { ...chancesSchema, description: `第一招之前的機率事件 (opening_chances)。${chancesSchema.description}` },
       },
     },
     annotations: RO,
@@ -197,6 +206,7 @@ type Where = { dcId: string; engineStage: number; st: EngineStage; event: string
 
 const ymd = (s: string) => String(s ?? "").replace(/\//g, "-").slice(0, 10);
 const sec = (ms: number | null | undefined) => (ms == null ? null : Math.round(ms / 100) / 10);
+const pct = (p: number) => Math.round(p * 1000) / 10;
 const cleanTitle = (t: string) => t.replace(/\s+/g, " ").trim();
 const int = (v: unknown, dflt: number) => (v == null ? dflt : Number.isInteger(v) ? (v as number) : NaN);
 
@@ -326,6 +336,23 @@ async function gearOut(set: ReturnType<typeof effectiveGearSet>) {
   }));
 }
 
+/** 機率事件 → 給 AI 看的 (只列真的會擲骰的 1–99% 與改過的); id 原封不動拿回來填 chances 就能改 */
+function chanceList(list: Chance[] | undefined, info: EnginePair[]) {
+  return (list ?? []).filter(chanceShown).map((c) => {
+    const t = chanceTarget(c);
+    const on = t && (t.ally ? info[t.at]?.name : FOE_POS[t.at]);
+    const set = c.set ? { set: true } : {};
+    return c.what === "pick"
+      ? { id: c.id, name: c.label ?? "隨機", ...(on ? { on } : {}), options: c.options, percent: c.probs.map(pct), picked: c.pick, ...set }
+      : { id: c.id, name: chanceName(c), ...(on ? { on } : {}), percent: pct(c.p), happened: c.on, ...set };
+  });
+}
+/** 指定了、但這一場沒有照著用的 (id 認不得 / 值不對): 列出來, 不要默默吞掉 */
+function unusedChances(given: unknown, list: Chance[] | undefined): string[] {
+  if (!given || typeof given !== "object") return [];
+  return Object.entries(given).flatMap(([id, v]) => (list?.some((c) => c.id === id && (c.what === "pick" ? c.pick : c.on) === v) ? [] : [id]));
+}
+
 /** 一份跑完的軸 → 給 AI 看的摘要 */
 function runSummary(res: EngineResult, info: EnginePair[], script: Cmd[]) {
   const moveName = (actor: number, c: { sync?: boolean; moveId?: number | null; release?: number }) => {
@@ -335,6 +362,10 @@ function runSummary(res: EngineResult, info: EnginePair[], script: Cmd[]) {
     const id = c.release ?? c.moveId;
     return p.moves.find((m) => +m.moveId === +(id ?? -1))?.name ?? String(id);
   };
+  const steps = res.rows.map((r) => ({ r, chances: chanceList(possibleChances(r.chances ?? [], script[r.i] ?? {}, info[r.actor]), info) }));
+  const foes = res.enemyRows?.filter((f) => !f.removed && !f.cancel).map((f) => ({ f, chances: chanceList(f.chances, info) }));
+  const opening = chanceList(res.openChances, info);
+  const all = [...steps, ...(foes ?? []), { chances: opening }].flatMap((x) => x.chances).flatMap((c) => ("happened" in c && !("set" in c) ? [c.happened] : []));
   return {
     score: res.score,
     ...(res.lo != null && res.hi != null ? { score_range: [res.lo, res.hi] } : {}),
@@ -342,7 +373,10 @@ function runSummary(res: EngineResult, info: EnginePair[], script: Cmd[]) {
     per_pair: info.map((p, a) => ({ pair: p.name, damage: res.perActor[a] ?? 0 })),
     time_limit_sec: sec(res.limit),
     end_sec: sec(res.end?.t),
-    steps: res.rows.map((r) => ({
+    // 沒指定的機率事件照預設算了幾個 (多選一不算在內)
+    assumed: { happened: all.filter(Boolean).length, not_happened: all.filter((x) => !x).length },
+    ...(opening.length ? { opening_chances: opening } : {}),
+    steps: steps.map(({ r, chances }) => ({
       n: r.i + 1, pair: info[r.actor]?.name ?? "?", move: moveName(r.actor, { sync: r.sync || script[r.i]?.sync, moveId: r.moveId ?? script[r.i]?.moveId, release: r.release }),
       ...(r.t != null ? { t: sec(r.t) } : {}),
       damage: r.dmg,
@@ -352,8 +386,11 @@ function runSummary(res: EngineResult, info: EnginePair[], script: Cmd[]) {
       ...(r.late ? { after_time_up: true } : {}),
       ...(r.skip ? { not_used: r.skip } : {}),
       ...(r.defer ? { waited: r.defer } : {}),
+      ...(chances.length ? { chances } : {}),
     })),
-    foe_actions: (res.foes ?? []).map((f) => ({ t: sec(f.t), foe: f.pos, move: f.move, ...(f.sync ? { sync: true } : {}) })),
+    foe_actions: foes
+      ? foes.map(({ f, chances }) => ({ ...(f.n != null ? { key: `${f.foe}:${f.n}` } : {}), t: sec(f.t), foe: FOE_POS[f.foe] ?? String(f.foe), move: f.name, ...(f.sync ? { sync: true } : {}), ...(f.skipped ? { not_used: f.skipped } : {}), ...(chances.length ? { chances } : {}) }))
+      : (res.foes ?? []).map((f) => ({ t: sec(f.t), foe: f.pos, move: f.move, ...(f.sync ? { sync: true } : {}) })),
     ...(res.gym ? { gym: { cleared: res.gym.cleared, points: res.gym.points ?? null, hp_max: res.gym.hpMax, hp_left: res.gym.hpLeft, ko_sec: res.gym.koT.map((t) => sec(t)) } } : {}),
     ...(res.gridIssues?.length ? { grid_issues: res.gridIssues.map((g) => ({ pair: info[g.actor]?.name ?? "?", errors: g.errors })) } : {}),
   };
@@ -498,17 +535,24 @@ export async function callTool(name: string, a: Args, deps: McpDeps): Promise<un
       ...(c?.wait === true ? { wait: true as const } : {}),
       ...(Number.isInteger(c?.target) && (c.target as number) > 0 && (c.target as number) <= 2 ? { target: c.target as number } : {}),
       ...(Number.isInteger(c?.allyTarget) ? { allyTarget: c.allyTarget as number } : {}),
+      ...(c?.chances ? { chances: c.chances as ChanceSet } : {}),
     }));
     const bad = script.findIndex((c) => !Number.isInteger(c.actor) || c.actor < 0 || c.actor >= team.length || (!c.sync && c.moveId == null));
     if (bad >= 0) throw new Error(`第 ${bad + 1} 招不對: actor 要是 0–${team.length - 1}, 而且要給 moveId 或 sync: true`);
     const gearSet = await gearIn(a.gear);
     const orders = Array.isArray(a.orders) && a.orders.length === team.length ? (a.orders as unknown[]).map(Number) : [];
-    const doc = normalizeDoc({ v: 1, dcId: w.dcId, stage: w.engineStage, team: pairs, orders, ...(gearSet ? { gearSet } : {}), script, spans: [] });
+    const doc = normalizeDoc({ v: 1, dcId: w.dcId, stage: w.engineStage, team: pairs, orders, ...(gearSet ? { gearSet } : {}), script, spans: [], foeChances: a.foeChances, openChances: a.openChances });
     if (!doc) throw new Error("軸的格式不對");
     const { pairs: info, result } = await deps.runDoc(doc);
     if (!result) throw new Error("引擎沒有算出結果");
+    const unknown = [
+      ...(a.script as Args[]).flatMap((c, i) => unusedChances(c?.chances, result.rows.find((r) => r.i === i)?.chances).map((id) => ({ n: i + 1, id }))),
+      ...Object.entries((a.foeChances ?? {}) as Args).flatMap(([key, set]) => unusedChances(set, result.enemyRows?.find((f) => `${f.foe}:${f.n}` === key)?.chances).map((id) => ({ foe: key, id }))),
+      ...unusedChances(a.openChances, result.openChances).map((id) => ({ opening: true, id })),
+    ];
     return {
       ...whereOut(w),
+      ...(unknown.length ? { unknown_chances: unknown } : {}),
       team: info.map((p, k) => ({ slot: k, name: p.name, state: doc.team[k]?.state ?? p.state })),
       gear: await gearOut(effectiveGearSet(doc.gearSet, w.st.weakId)),
       ...runSummary(result, info, doc.script),
