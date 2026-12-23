@@ -27,7 +27,7 @@ import { idOfType, ordersOf, typeOfId } from "@/components/axis/team/team-state"
 import { Button } from "@/components/ui/button";
 import { defaultOrders, followsVideoEnemy, modeOf, type AxisDoc, type AxisPair } from "@/lib/axis/doc";
 import type { Cmd, EnginePair, EngineResult, EngineStageInfo } from "@/lib/axis/engine-types";
-import { createAxis, deleteAxis, DRAFT_ID, saveAxisStats, setAxisShares, updateAxis, VISIBILITY_LABELS, type AxisRow } from "@/lib/axis/rows";
+import { createAxis, deleteAxis, DRAFT_ID, myCopyOf, saveAxisStats, setAxisShares, updateAxis, VISIBILITY_LABELS, type AxisRow } from "@/lib/axis/rows";
 import { clearDraft, takeDraft, writeDraft, type AxisDraft } from "@/lib/axis/draft";
 import { damageSplit } from "@/lib/axis/damage-split";
 import { readAxesUrl } from "@/lib/axis/nav";
@@ -51,7 +51,7 @@ import { BattlePad, pairFullName, SaveMark, type PadState, type SaveState } from
 import { AllyHp, AllyStatus, FieldPills, FoeRow, liveStateAt } from "./live-state";
 import { AxisCardButton } from "./axis-card-button";
 import { AxisInfoButton, type AxisBuildInfo, type AxisInfoData } from "./axis-info";
-import { EditGateDialog, EditToggle, RecalcButton, type ScoreDrift } from "./edit-gate";
+import { SavedCopyDialog, EditGateDialog, EditToggle, RecalcButton, type ScoreDrift } from "./edit-gate";
 import { playFx } from "./fx-play";
 import { HistoryDialog } from "./history-dialog";
 import { CarrySummary, OpeningDialog } from "./opening-dialog";
@@ -358,9 +358,13 @@ export function AxisEditor({
 
 
   /** 存到我的軸: 新的那一份直接是編輯中 (2026-12-23 使用者:「另存一份之後 應該就直接進入編輯模式吧」) */
-  const fork = async () => {
+  const [dupId, setDupId] = useState<string | null>(null);
+  const fork = async (again = false) => {
     if (!loggedIn) return router.push(`/login?redirect=/axes/${row.id}`);
     try {
+      // 同一支影片已經存過: 先問, 不然清單上會堆好幾份一樣的
+      const had = !again && row.id.startsWith("v:") ? await myCopyOf(sb, row.id) : null;
+      if (had) return setDupId(had);
       const id = await createAxis(sb, doc, { title: row.id.startsWith("v:") ? meta.title : `${meta.title || stageLabel}（複製）`, forkedFrom: axisId, videoUrl: meta.videoUrl });
       router.push(`/axes/${id}?edit=1`);
       toast.success("已存到我的軸");
@@ -896,6 +900,7 @@ export function AxisEditor({
           })
         }
       />
+      <SavedCopyDialog open={dupId != null} onOpenChange={(o) => !o && setDupId(null)} onOpen={() => router.push(`/axes/${dupId}`)} onAgain={() => { setDupId(null); void fork(true); }} />
       {row.mine && (
         <EditGateDialog
           open={gateOpen}

@@ -145,6 +145,15 @@ export async function createAxis(sb: Db, doc: AxisDoc, opts: { title?: string; f
   return data.id;
 }
 
+/** 這支影片我已經存過的那一份 (最後改的; 沒有 = null) —— 再存一次之前先問 (2026-12-23: 5 支影片各存了兩份)
+ *  user_id 要帶: RLS 也會回道館成員分享的, 那不是我的 */
+export async function myCopyOf(sb: Db, forkedFrom: string): Promise<string | null> {
+  const me = (await sb.auth.getSession()).data.session?.user.id;
+  if (!me) return null;
+  const { data } = await sb.from("axes").select("id").eq("user_id", me).eq("forked_from", forkedFrom).order("updated_at", { ascending: false }).limit(1);
+  return data?.[0]?.id ?? null;
+}
+
 /** 改自己的軸 (只送改到的欄位) */
 export async function updateAxis(sb: Db, id: string, patch: Partial<{ title: string; doc: AxisDoc; visibility: AxisVisibility; note: string; videoUrl: string | null; score: number | null; engine: string | null; stats: AxisStats | null }>) {
   const row: Database["public"]["Tables"]["axes"]["Update"] = {};

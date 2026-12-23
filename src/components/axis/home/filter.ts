@@ -116,7 +116,7 @@ export function cardText(c: AxisCardData, nameOf: (pairId: string) => string | n
   const l = c.label;
   const ty = typeOfId(l.weakId);
   const t = normText(
-    [c.title, l.modeLabel, l.period, l.stage, l.round, ty ? `${TYPE_LABELS[ty]}屬性` : null, c.author?.displayName, c.author?.lineName, c.channel, c.gymName, ...c.faces.map((f) => nameOf(f.pairId))]
+    [c.title, l.modeLabel, l.period, l.stage, l.round, ty ? `${TYPE_LABELS[ty]}屬性` : null, c.author?.displayName, c.author?.lineName, c.channel, c.fromVideo, c.fromVideo != null ? "來自影片" : null, c.gymName, ...c.faces.map((f) => nameOf(f.pairId))]
       .filter(Boolean)
       .join("\n"),
   );

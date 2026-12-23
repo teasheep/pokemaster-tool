@@ -73,6 +73,7 @@ export async function loadAxesHome(userId: string, { demo = false, importDoc = n
   const trainerNames = namesOf(fullCatalog, sf);
   const gymName = new Map(gyms.map((g) => [g.id, g.name]));
   const multiGym = gyms.length > 1;
+  const channelOf = new Map((eng.vids?.axes ?? []).map((v) => [`v:${v.id}`, v.source?.author?.trim() ?? ""]));
   const fromRow = (r: AxisRow): AxisCardData => ({
     key: r.id,
     kind: r.mine ? "mine" : "shared",
@@ -92,6 +93,7 @@ export async function loadAxesHome(userId: string, { demo = false, importDoc = n
     faces: docFaces(r.doc),
     author: r.mine ? null : r.author,
     channel: null,
+    fromVideo: r.forkedFrom?.startsWith("v:") ? (channelOf.get(r.forkedFrom) ?? "") : null,
     visibility: r.visibility,
     // 分享到哪幾館 (我看得到的那幾館; 只有一館的人不寫, 寫了也都是同一館)
     gymName: multiGym && r.visibility !== "private" ? r.shares.map((s) => gymName.get(s.gymId)).filter(Boolean).join("、") || null : null,

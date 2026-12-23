@@ -48,7 +48,8 @@ describe("改得動的只有自己的軸 (2026-12-23 使用者:「影片軸跟�
     expect(read("src/components/axis/editor/axis-editor.tsx")).toContain("onEdit={() => setGateOpen(true)}");
     const gate = read("src/components/axis/editor/edit-gate.tsx");
     expect(gate).toContain("變更出招後，對手的招式將由系統重新安排。");
-    expect(gate.match(/<p /g)).toHaveLength(1);
+    const dlg = gate.slice(gate.indexOf("export function EditGateDialog"), gate.indexOf("export function SavedCopyDialog"));
+    expect(dlg.match(/<p /g)).toHaveLength(1);
     expect(gate).not.toContain("<li");
   });
 });

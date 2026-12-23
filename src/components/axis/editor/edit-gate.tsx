@@ -30,6 +30,22 @@ export function EditGateDialog({ open, onOpenChange, onConfirm, onCopy }: { open
   );
 }
 
+/** 同一支影片已經存過一份 (2026-12-23): 開啟那一份, 或還是再存一份 */
+export function SavedCopyDialog({ open, onOpenChange, onOpen, onAgain }: { open: boolean; onOpenChange: (o: boolean) => void; onOpen: () => void; onAgain: () => void }) {
+  return (
+    <AxisDialog open={open} onOpenChange={onOpenChange} title="存到我的軸">
+      <p className="text-sm leading-relaxed">已有一份，要開啟嗎？</p>
+      <div className="mt-4 flex justify-end gap-2">
+        <Button variant="outline" className="pointer-coarse:min-h-11" onClick={onAgain}>
+          <CopyPlus className="mr-1 size-4" />
+          另存一份
+        </Button>
+        <Button className="pointer-coarse:min-h-11" onClick={onOpen}>開啟</Button>
+      </div>
+    </AxisDialog>
+  );
+}
+
 /** 標題列: 編輯 / 完成 */
 export function EditToggle({ editing, onEdit, onDone }: { editing: boolean; onEdit: () => void; onDone: () => void }) {
   return (

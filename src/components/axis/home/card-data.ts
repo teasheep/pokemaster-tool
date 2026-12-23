@@ -40,6 +40,8 @@ export type AxisCardData = {
   author: AxisRow["author"];
   /** 影片軸: 影片是誰的 (頻道名; 不是道館成員, 不畫頭像) */
   channel: string | null;
+  /** 從影片軸存下來的: 頻道名 (軸庫已經沒有那一支 = 空字串); 不是 = 沒有這一欄 */
+  fromVideo?: string | null;
   visibility: AxisVisibility | null;
   /** 分享到哪一館 (加入不只一館時才寫) */
   gymName: string | null;

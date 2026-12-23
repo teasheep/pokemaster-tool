@@ -309,7 +309,7 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: own
                 )}
                 <AxisRow card={c} byId={byId} open={openSet.has(openToken(c))} onToggle={toggle} versions={others.length ? { n: others.length, open: versSet.has(token), onToggle: () => toggleVers(token) } : undefined} {...mineOps} />
                 {others.length > 0 && versSet.has(token) && (
-                  <li className="ax-expand-in ml-3 border-l-2 border-(--ax-line) pl-3 sm:ml-4 sm:pl-4">
+                  <li className="ax-expand-in border-(--ax-line) max-sm:-mx-2 max-sm:rounded-lg max-sm:bg-(--ax-fill) max-sm:px-2 sm:ml-4 sm:border-l-2 sm:pl-4">
                     <ul className="divide-y divide-(--ax-line)">
                       {others.map((v) => (
                         <AxisRow key={v.key} card={v} byId={byId} open={openSet.has(openToken(v))} onToggle={toggle} dated {...mineOps} />

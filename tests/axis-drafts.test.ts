@@ -70,3 +70,15 @@ describe("同一關同一隊收成一列", () => {
     expect(f.pairs.find((p) => p.pairId === "3")?.n).toBe(1);
   });
 });
+
+describe("從影片存下來的", () => {
+  it("清單標「來自影片」, 搜尋得到頻道; 自己排的沒有", () => {
+    expect(cardText(card("a", { fromVideo: "某頻道" }), () => null)).toContain("某頻道");
+    expect(cardText(card("a"), () => null)).not.toContain("來自影片");
+  });
+  it("同一支影片再存一次先問; 只找自己的那一份", () => {
+    expect(read("src/components/axis/editor/axis-editor.tsx")).toContain("if (had) return setDupId(had);");
+    const rows = read("src/lib/axis/rows.ts");
+    expect(rows.slice(rows.indexOf("export async function myCopyOf"))).toMatch(/^[\s\S]{0,400}\.eq\("user_id", me\)\.eq\("forked_from", forkedFrom\)/);
+  });
+});

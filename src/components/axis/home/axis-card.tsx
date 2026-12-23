@@ -89,6 +89,8 @@ export function AxisRow({
   const named = !!card.title.trim() && card.title.trim() !== defaultTitle(label);
   const title = named ? card.title.trim() : stageLine;
   const when = dated ? formatTaipeiDateTime(card.date) : null;
+  // 從影片存下來的 (標題已經有頻道名就不重複寫)
+  const from = card.fromVideo == null ? null : card.fromVideo && !card.title.includes(card.fromVideo) ? `來自影片：${card.fromVideo}` : "來自影片";
   const who = card.author ? (
     <span className="flex min-w-0 items-center gap-1.5">
       <MemberAvatar member={{ id: card.key, ...card.author }} size="sm" className="size-5 text-[9px]" />
@@ -136,14 +138,15 @@ export function AxisRow({
           <span className="block truncate text-sm font-semibold leading-5">{title}</span>
         )}
         {when && <span className="mt-0.5 block text-xs leading-4 tabular-nums text-(--ax-sub)">{when}</span>}
-        {(named || card.gymName || who) && (
-          <span className={cn("mt-0.5 flex min-w-0 items-center gap-x-1.5 whitespace-nowrap text-xs leading-4 text-(--ax-sub)", !named && !card.gymName && "lg:hidden")} title={stageLine}>
+        {(named || card.gymName || who || from) && (
+          <span className={cn("mt-0.5 flex min-w-0 items-center gap-x-1.5 whitespace-nowrap text-xs leading-4 text-(--ax-sub)", !named && !card.gymName && !from && "lg:hidden")} title={stageLine}>
             {named
               ? stageParts.map((s, i) => (
                   <span key={i} className={cn("shrink-0", i === 0 && "text-foreground/80", /^(R\d|Ex\d|\d+ 張)/.test(s) && "font-medium text-foreground/80")}>{s}</span>
                 ))
               : null}
             {card.gymName ? <span className="truncate">{named ? "· " : ""}{card.gymName}</span> : null}
+            {from && <span className="min-w-0 truncate">{named || card.gymName ? "· " : ""}{from}</span>}
             {who && <span className="ml-auto flex min-w-0 pl-1.5 lg:hidden">{who}</span>}
           </span>
         )}
