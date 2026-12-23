@@ -14,7 +14,7 @@ export type ScoreDrift = { from: number; to: number };
 export function SavedCopyDialog({ open, onOpenChange, onOpen, onAgain }: { open: boolean; onOpenChange: (o: boolean) => void; onOpen: () => void; onAgain: () => void }) {
   return (
     <AxisDialog open={open} onOpenChange={onOpenChange} title="存到我的軸">
-      <p className="text-sm leading-relaxed">已有一份，要開啟嗎？</p>
+      <p className="text-sm leading-relaxed">已有來自此影片的排軸。</p>
       <div className="mt-4 flex justify-end gap-2">
         <Button variant="outline" className="pointer-coarse:min-h-11" onClick={onAgain}>
           <CopyPlus className="mr-1 size-4" />
@@ -51,7 +51,7 @@ export function RecalcButton({ drift, onApply }: { drift: ScoreDrift; onApply: (
       type="button"
       data-axis="recalc"
       onClick={onApply}
-      title={`重算: ${wan(drift.from)} → ${wan(drift.to)}`}
+      title={`重算：${wan(drift.from)} → ${wan(drift.to)}`}
       aria-label={`重算 ${wan(drift.from)} → ${wan(drift.to)}`}
       className="mr-1 inline-flex h-8 items-center gap-1 rounded-lg px-1.5 text-xs font-medium tabular-nums text-amber-700 transition-colors hover:bg-(--ax-fill-2) pointer-coarse:min-h-10 dark:text-amber-400"
     >

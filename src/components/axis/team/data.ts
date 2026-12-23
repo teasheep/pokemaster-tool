@@ -60,9 +60,12 @@ export function useGridBoard(pairId: string, bonusLevel: number | null): GridLoa
     let p = gridCache.get(key);
     if (!p) {
       p = fetch(`/api/axis/grid?id=${encodeURIComponent(pairId)}&b=${b}`, { redirect: "manual" }).then(async (r) => {
-        if (r.type === "opaqueredirect" || r.status === 401) throw new Error("登入後才看得到石盤");
+        if (r.type === "opaqueredirect" || r.status === 401) throw new Error("登入後檢視石盤");
         const j = (await r.json().catch(() => null)) as (GridBoard & { error?: string }) | null;
-        if (!r.ok || !j || !Array.isArray(j.cells)) throw new Error(j?.error ?? "石盤讀不到");
+        if (!r.ok || !j || !Array.isArray(j.cells)) {
+          console.error("[石盤]", r.status, j?.error ?? "");
+          throw new Error("石盤讀取失敗");
+        }
         return j;
       });
       p.catch(() => gridCache.delete(key));
@@ -70,7 +73,7 @@ export function useGridBoard(pairId: string, bonusLevel: number | null): GridLoa
     }
     p.then(
       (board) => alive && setGot({ key, board, error: null }),
-      (e: unknown) => alive && setGot({ key, board: null, error: errText(e) ?? "石盤讀不到" })
+      (e: unknown) => alive && setGot({ key, board: null, error: errText(e) ?? "石盤讀取失敗" })
     );
     return () => {
       alive = false;
@@ -94,7 +97,7 @@ export async function readMyCollection(pairIds: string[]): Promise<Map<string, C
     .select("pair_id, level, promotion, potential, super_awakening, sync_grid, ex_role_unlocked, lucky_skills")
     .eq("user_id", uid)
     .in("pair_id", pairIds);
-  if (error) throw new Error("讀不到收藏");
+  if (error) throw new Error("收藏讀取失敗");
   const out = new Map<string, CollectionPick>();
   for (const r of data ?? []) {
     out.set(r.pair_id, {

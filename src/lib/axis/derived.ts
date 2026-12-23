@@ -6,7 +6,7 @@
 
 /** 影片 = 畫面上看得到 (練度畫面 / 跳出來的被動名字); 反推 = 從每一下傷害算出來的 (alts = 傷害一樣的有幾種, 1 = 唯一); 推定 = 推不出來, 照別支片 / 預設 */
 export type BuildSrc = "video" | "damage" | "guess";
-export const BUILD_SRC_LABELS: Record<BuildSrc, string> = { video: "影片", damage: "反推", guess: "推定" };
+export const BUILD_SRC_LABELS: Record<BuildSrc, string> = { video: "影片", damage: "由傷害推算", guess: "推定" };
 
 export type DerivedItem = { src: BuildSrc; key: string; alts?: number };
 /** 裝備: stats = 傷害定得出來的白值 (物理隊只定得出攻擊, 特攻是隨便填的就不列) */

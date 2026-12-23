@@ -70,7 +70,7 @@ function BuildBlock({ b }: { b: AxisBuildInfo }) {
         </div>
       )}
       {b.pairs.some((p) => p.grid || p.potential) && (
-        <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-4 gap-y-1">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 gap-y-1.5 sm:gap-x-4">
           <span />
           <span className={head}>石盤</span>
           <span className={head}>潛能</span>
@@ -83,7 +83,7 @@ function BuildBlock({ b }: { b: AxisBuildInfo }) {
                 ) : (
                   <span className="size-6 shrink-0 rounded-[18%] bg-(--ax-fill-2)" />
                 )}
-                <span className="min-w-0 truncate">{p.name}</span>
+                <span className="min-w-0 leading-snug">{p.name}</span>
               </span>
               <Src item={p.grid} />
               <Src item={p.potential} />
@@ -129,7 +129,7 @@ export function AxisInfoBody({ d, className }: { d: AxisInfoData; className?: st
       {d.gridIssue && (
         <div className={cn(row, "text-amber-800 dark:text-amber-300")} title={d.gridIssue}>
           <TriangleAlert className={cn(NOTE_ICON, "mx-1")} />
-          石盤不合練度
+          石盤超出練度
         </div>
       )}
       {d.videoEnemy && (

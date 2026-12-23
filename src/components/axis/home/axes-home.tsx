@@ -214,7 +214,7 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: own
         else n.delete(card.key);
         return n;
       });
-      toast.error("改名失敗", { description: errText(err) });
+      toast.error("名稱變更失敗", { description: errText(err) });
     }
   };
   const unhide = (keys: readonly string[]) =>
@@ -374,7 +374,7 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: own
             ))}
           </ul>
         ) : (
-          <p className="py-10 text-center text-sm text-(--ax-sub)">{lists[tab].length && hasAxesFilter(shown) ? "無符合項目" : "尚無排軸"}</p>
+          <p className="py-10 text-center text-sm text-(--ax-sub)">{lists[tab].length && hasAxesFilter(shown) ? "無符合的排軸" : "尚無排軸"}</p>
         )}
         <Pager total={groups.length} page={page} onPage={goPage} />
       </div>

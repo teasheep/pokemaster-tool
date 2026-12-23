@@ -187,7 +187,7 @@ function Stats({ slot, piece, ranges, editable, onChange }: { slot: GearSlot; pi
             className={cn("flex h-8 items-center gap-1 rounded-lg px-2 text-xs pointer-coarse:h-10", v ? "bg-(--ax-fill-2)" : "text-(--ax-sub)", full && "opacity-40")}
           >
             <span className="shrink-0">{GEAR_STAT_ZH[r.stat] ?? r.stat}</span>
-            {r.guaranteed && <span className="size-1 shrink-0 rounded-full bg-foreground/40" aria-label="一定會有" />}
+            {r.guaranteed && <span className="size-1 shrink-0 rounded-full bg-foreground/40" aria-label="固定能力" />}
             <span className="ml-auto -mr-0.5 text-(--ax-sub)">+</span>
             <input
               type="text"
@@ -301,7 +301,7 @@ function SkillPicker({ skills, slot, value, onPick, onClose }: {
             <span className="w-8 shrink-0 text-xs text-(--ax-sub)">階級</span>
             <button type="button" aria-pressed={best} onClick={() => setBest((b) => !b)}
               className={cn("h-7 rounded-full px-2.5 text-xs pointer-coarse:h-9", best ? "bg-foreground font-medium text-background" : "bg-(--ax-fill-2) hover:bg-(--ax-fill-3)")}>
-              只看最高階
+              僅顯示最高階
             </button>
             <span className="ml-auto text-xs tabular-nums text-(--ax-sub)">{list.length} 個</span>
           </div>

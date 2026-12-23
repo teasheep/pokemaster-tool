@@ -117,7 +117,7 @@ export function GridBoardView({ cells, picked, off = NONE, bonusLevel, cap, edit
             <span className="ml-1.5 text-xs text-(--ax-sub)">
               {kindOf(cur).label}
               {cur.free ? " · 能量 0" : cur.energy ? ` · 能量 ${cur.energy}` : ""}
-              {cur.level > lv ? ` · 寶${cur.level} 才能點` : cur.level > 1 ? ` · 寶${cur.level}` : ""}
+              {cur.level > lv ? ` · 需寶${cur.level}` : cur.level > 1 ? ` · 寶${cur.level}` : ""}
             </span>
           </p>
           {cur.desc ? <p className="mt-0.5 leading-relaxed text-(--ax-sub)">{cur.desc}</p> : null}
@@ -132,7 +132,7 @@ export function GridBoardView({ cells, picked, off = NONE, bonusLevel, cap, edit
         <div className="flex items-center gap-2 text-xs text-(--ax-sub)">
           {academy ? (
             <span className="flex-1 tabular-nums">
-              點了 <b className="font-semibold text-foreground">{picked.length}</b> 格
+              已選擇 <b className="font-semibold text-foreground">{picked.length}</b> 格
             </span>
           ) : (
             <span className="flex-1 tabular-nums">
@@ -152,7 +152,7 @@ export function GridBoardView({ cells, picked, off = NONE, bonusLevel, cap, edit
         {!atBottom && <div className={cn("min-h-[3.25rem] rounded-md px-2.5 py-1.5 text-xs", (why || cur) && "border")}>{info}</div>}
         {editable && bad.size ? (
           <Button variant="outline" size="sm" className="w-full text-destructive pointer-coarse:min-h-11" onClick={() => onChange(fixGrid(cells, picked, { bonusLevel, cap, off }), off)}>
-            移除點不到的 {bad.size} 格
+            移除無法選擇的 {bad.size} 格
           </Button>
         ) : null}
       </div>
@@ -205,7 +205,7 @@ export function GridBoardView({ cells, picked, off = NONE, bonusLevel, cap, edit
               {bad.has(c.cellId) ? <polygon points={HEX_RING} fill="none" className="stroke-destructive" strokeWidth={3} strokeDasharray="5 3" /> : null}
               {pick === c.cellId ? <polygon points={HEX_RING} fill="none" className="stroke-foreground" strokeWidth={2.5} /> : null}
               <CellText c={c} label={labels.get(c.cellId)!} on={on} locked={locked} tint={k.fill} />
-              <title>{`${c.name}${c.energy ? ` · 能量 ${c.energy}` : ""}${locked ? ` · 寶${c.level} 才能點` : ""}`}</title>
+              <title>{`${c.name}${c.energy ? ` · 能量 ${c.energy}` : ""}${locked ? ` · 需寶${c.level}` : ""}`}</title>
             </g>
           );
         })}

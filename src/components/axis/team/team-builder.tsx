@@ -39,10 +39,10 @@ export function PairSpecs({ rec, axis, eng, common, general, onOpen, compact = f
   const cap = st ? gridCap(gridOf(st)) : null;
   return (
     <span className={cn("flex items-center justify-center gap-0.5", compact && "gap-0")}>
-      <Spec compact={compact} title={potInfo ? `潛能: ${potInfo.o.name}` : pot === null ? "潛能: 不帶" : "潛能"} onClick={onOpen && (() => onOpen("potential"))}>
+      <Spec compact={compact} title={potInfo ? `潛能：${potInfo.o.name}` : pot === null ? "無潛能" : "潛能"} onClick={onOpen && (() => onOpen("potential"))}>
         {eng == null ? <Sk className={cn("rounded-full", compact ? "size-4" : "size-5")} /> : potInfo ? <CookieIcon src={potInfo.icon} className={compact ? "size-4" : "size-5"} /> : <span className={cn("rounded-full bg-(--ax-fill-2)", compact ? "size-4" : "size-5")} />}
       </Spec>
-      <Spec compact={compact} title={grid.board?.academy ? `石盤: 點了 ${picked?.length ?? 0} 格` : used != null && cap != null ? `石盤: 能量 ${used} / ${cap}` : "石盤"} onClick={onOpen && (() => onOpen("grid"))}>
+      <Spec compact={compact} title={grid.board?.academy ? `石盤：已選擇 ${picked?.length ?? 0} 格` : used != null && cap != null ? `石盤：能量 ${used} / ${cap}` : "石盤"} onClick={onOpen && (() => onOpen("grid"))}>
         <svg viewBox="0 0 20 22" className={cn("shrink-0 text-(--ax-sub)", compact ? "size-3" : "size-3.5")} aria-hidden>
           <polygon points="10,1 19,6 19,16 10,21 1,16 1,6" fill="currentColor" opacity="0.35" />
         </svg>
@@ -112,7 +112,7 @@ export function useImportMine({ team, enginePairs, byId, common, general, onPair
         noPot ? "潛能未帶入" : "",
       ].filter(Boolean);
       if (n) toast.success(`帶入 ${n} 對的練度`, notes.length ? { description: notes.join("\n") } : undefined);
-      else toast.info("收藏裡沒有這幾對");
+      else toast.info("未持有這些拍組");
     } catch (e) {
       const msg = e instanceof Error ? e.message : "";
       toast.error("帶入失敗", { description: /[一-鿿]/.test(msg) ? msg : "連線失敗" });

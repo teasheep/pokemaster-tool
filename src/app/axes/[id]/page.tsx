@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { errText } from "@/lib/error-text";
+import { calcErrorText } from "@/lib/axis/calc-error";
 import { AxisEditor } from "@/components/axis/editor/axis-editor";
 import { defaultTitle, parseGvgId, stageText, withExtraDcs } from "@/components/axis/home/stage-text";
 import { PageShell } from "@/components/page-shell";
@@ -49,7 +49,7 @@ export default async function AxisPage({ params, searchParams }: { params: Promi
       <main className="flex-1">
         <PageShell width="prose">
           <div className="rounded-xl border border-dashed bg-card/50 p-10 text-center">
-            <p className="text-sm text-muted-foreground">找不到此排軸，或您沒有檢視權限。</p>
+            <p className="text-sm text-muted-foreground">找不到此排軸，或沒有檢視權限。</p>
             <Button asChild className="mt-4">
               <Link href="/axes">回排軸工具</Link>
             </Button>
@@ -67,7 +67,7 @@ export default async function AxisPage({ params, searchParams }: { params: Promi
   const video: VideoAxis | null = vids?.axes.find((a) => a.id === videoId) ?? null;
   const row = video ? { ...found, doc: withVideoTimes(found.doc, video) } : found;
   const [initial, stages, gyms, me] = await Promise.all([
-    runDoc(start ?? row.doc).catch((e: unknown) => ({ error: errText(e) ?? "讀取失敗" })),
+    runDoc(start ?? row.doc).catch((e: unknown) => ({ error: calcErrorText(502, String((e as Error)?.message ?? e)) })),
     engine().then((e) => e.stages()).catch(() => null as EngineStages | null),
     user ? getMyMemberships(user.id).then((m) => m.all.map((g) => ({ id: g.gymId, name: g.gymName }))) : Promise.resolve([]),
     user ? getMyFace(user.id) : Promise.resolve(null),

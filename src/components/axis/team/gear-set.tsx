@@ -51,12 +51,12 @@ export function PieceArt({ slot, piece, size = "md", className }: { slot: GearSl
 
 /** 一句話講這一件 (滑過去的 title) */
 function pieceText(slot: GearSlot, p: GearPiece | null): string {
-  if (!p) return `${GEAR_SLOT_ZH[slot]}: 未裝備`;
+  if (!p) return `${GEAR_SLOT_ZH[slot]}：未裝備`;
   if (p.kind === "type") {
     const t = typeOfId(p.type);
-    return `${GEAR_SLOT_ZH[slot]}: ${t ? TYPE_LABELS[t] : ""} ★3`;
+    return `${GEAR_SLOT_ZH[slot]}：${t ? TYPE_LABELS[t] : ""} ★3`;
   }
-  return `${GEAR_SLOT_ZH[slot]}: 技能裝備 · 詞條 ${p.skills?.length ?? 0}`;
+  return `${GEAR_SLOT_ZH[slot]}：技能裝備 · 詞條 ${p.skills?.length ?? 0}`;
 }
 
 const STAT_ORDER = ["atk", "spa", "hp", "def", "spd", "spe"];
@@ -139,7 +139,7 @@ function EffectFaces({ piece, pairs, themesReady }: { piece: GearPiece | null; p
         const e = pieceEffect(piece, p);
         const pending = piece.kind === "skill" && !themesReady;
         return (
-          <span key={p.key} className="relative" title={`${p.name}: ${pending ? "…" : EFFECT_ZH[e]}`}>
+          <span key={p.key} className="relative" title={`${p.name}：${pending ? "…" : EFFECT_ZH[e]}`}>
             {p.face ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={p.face} alt="" draggable={false}

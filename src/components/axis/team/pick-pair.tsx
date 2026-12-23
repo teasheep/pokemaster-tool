@@ -270,7 +270,7 @@ function Picker({
           </div>
         ) : (
           <p className="py-10 text-center text-sm text-(--ax-sub)">
-            沒有符合的拍組
+            無符合的拍組
             {(type !== "all" || role || mine) && (
               <button type="button" className="ml-2 underline underline-offset-4 hover:text-foreground" onClick={() => { setType("all"); setRole(null); setMine(false); }}>
                 清除篩選

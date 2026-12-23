@@ -191,7 +191,7 @@ export function StagePicker({
 
       {failed ? (
         <div className="flex items-center gap-3 text-sm text-(--ax-sub)">
-          <span>關卡資料抓不到</span>
+          <span>關卡資料讀取失敗</span>
           <Button
             variant="outline"
             size="sm"
@@ -200,7 +200,7 @@ export function StagePicker({
               setAttempt((n) => n + 1);
             }}
           >
-            再試一次
+            重試
           </Button>
         </div>
       ) : !sf ? (
@@ -215,7 +215,7 @@ export function StagePicker({
               aria-expanded={listOpen}
               onClick={() => setListOpen((v) => !v)}
               className="block w-full rounded-xl text-left"
-              title={listOpen ? undefined : "換一期"}
+              title={listOpen ? undefined : "變更期別"}
             >
               <PeriodRow p={period} today={today} active trailing={<ChevronDown className={cn("size-4 shrink-0 text-(--ax-sub) transition-transform", listOpen && "rotate-180")} />} />
             </button>
@@ -252,7 +252,7 @@ export function StagePicker({
                   const to = from === 1 ? Math.min(3, rounds) : rounds;
                   if (to < from) return null;
                   return (
-                    <span key={from} role="group" aria-label={from === 1 ? "前三輪" : "延長輪"} className="flex flex-wrap gap-1.5">
+                    <span key={from} role="group" aria-label={from === 1 ? "R1–R3" : "Ex"} className="flex flex-wrap gap-1.5">
                       {Array.from({ length: to - from + 1 }, (_, k) => from + k).map((n) => (
                         <button key={n} type="button" aria-pressed={r === n} onClick={() => setRound(n)} className={cn(chip(r === n), "tabular-nums pointer-coarse:h-11")}>
                           {roundLabel(n)}

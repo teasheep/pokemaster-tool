@@ -123,9 +123,9 @@ export function AxisCardButton({ className, ...input }: AxisCardInput & { classN
           <img src={shot.url} alt="排軸圖卡" width={shot.cv.width} height={shot.cv.height} className="h-auto w-full rounded-xl" />
         ) : failed ? (
           <div className="grid place-items-center gap-2 py-10 text-sm text-(--ax-sub)">
-            圖卡畫不出來
+            圖卡產生失敗
             <Button size="sm" variant="outline" onClick={() => void start()}>
-              再試一次
+              重試
             </Button>
           </div>
         ) : (

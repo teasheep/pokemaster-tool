@@ -123,7 +123,7 @@ export function StageHero({
         {/* 手機: 這一塊排到最後、自己一行 (12/12 sim: 原本跟關卡 / 標題擠同一行, 360 寬只剩「1… 第…」「VS …」「TYJor…」) */}
         <div className="shrink-0 text-right max-lg:order-last max-lg:flex max-lg:items-end max-lg:justify-end max-lg:gap-3 max-sm:min-w-0 max-sm:flex-1 max-sm:flex-col max-sm:gap-0 sm:max-lg:basis-full lg:ml-auto lg:min-w-[8.5rem]">
           {error ? (
-            <span className="flex max-w-[11rem] items-center gap-1 text-xs text-destructive"><TriangleAlert className="size-3.5 shrink-0" />{error}</span>
+            <span className="flex max-w-[11rem] items-center text-balance sm:max-w-[16rem] gap-1 text-xs text-destructive"><TriangleAlert className="size-3.5 shrink-0" />{error}</span>
           ) : result && doc.script.length ? (
             <div className="ml-auto">
               {/* 算的期間: 分數照舊 (不淡), 旁邊一顆小轉圈 —— 絕對定位, 出現 / 消失時分數不會被推 (原本插在前面, 每點一招分數左右晃一下) */}

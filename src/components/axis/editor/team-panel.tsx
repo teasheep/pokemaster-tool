@@ -108,7 +108,7 @@ export function PairHead({ k, team, catalogById, enginePairs, editable, onOpenPa
         </span>
         <span className="flex h-[18px] max-w-full min-w-0 shrink-0 items-center gap-1.5">
           <span className="min-w-0 truncate text-[13px] font-semibold leading-none">{pairFullName(rec, e?.name, k)}</span>
-          {issue && <TriangleAlert aria-label="石盤不合練度" className="size-3.5 shrink-0 text-amber-600 dark:text-amber-400" />}
+          {issue && <TriangleAlert aria-label="石盤超出練度" className="size-3.5 shrink-0 text-amber-600 dark:text-amber-400" />}
         </span>
       </button>
       <button

@@ -404,7 +404,7 @@ export function FoeRow({ live, foes, aim = null, onAim, className }: {
           // 選目標: 倒下的不給點; 瞄準的那隻 = 淡底 + 準星 (遊戲裡是目標頭上一個準星)
           const pickable = aim != null && !!onAim && !hp?.fainted;
           const aimed = aim === f && !hp?.fainted;
-          const pickTitle = pickable ? (aimed ? `目標: ${name}` : name) : undefined;
+          const pickTitle = pickable ? (aimed ? `目標：${name}` : name) : undefined;
           return (
             <div
               key={f}

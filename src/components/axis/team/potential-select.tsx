@@ -94,13 +94,13 @@ export function PotentialSelect({ value, common, special, general, onChange, edi
       <div className="flex items-start gap-2">
         {cur ? <CookieIcon src={cur.icon} className="mt-0.5 h-6 w-6" /> : <span className="mt-0.5 h-6 w-6 shrink-0 rounded-full bg-(--ax-fill-2)" />}
         <span className="min-w-0 flex-1">
-          <span className="block text-sm">{cur ? cur.o.name : value == null ? "不帶潛能" : `潛能 ${value}`}</span>
+          <span className="block text-sm">{cur ? cur.o.name : value == null ? "無潛能" : `潛能 ${value}`}</span>
           {cur?.o.desc ? <span className="block text-xs text-(--ax-sub)">{cur.o.desc}</span> : null}
         </span>
         {editable && !alwaysOpen ? (
           <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open}
             className="inline-flex shrink-0 items-center gap-0.5 rounded-md px-2 py-1 text-xs text-(--ax-sub) transition-colors hover:bg-(--ax-fill-3) hover:text-foreground pointer-coarse:min-h-11">
-            {open ? "收起" : "換"}
+            {open ? "收起" : "更換"}
             <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", open && "rotate-180")} />
           </button>
         ) : null}
@@ -110,7 +110,7 @@ export function PotentialSelect({ value, common, special, general, onChange, edi
         <div className="space-y-2 pt-1">
           {/* 不帶 + 常用 (要害2 / 計數加速 那幾個, 引擎 stage 給的) */}
           <div className="space-y-1">
-            <OptionRow name="不帶潛能" desc="" icon={null} selected={value == null} onClick={() => pick(null)} />
+            <OptionRow name="無潛能" desc="" icon={null} selected={value == null} onClick={() => pick(null)} />
             {common.map((o) => (
               <OptionRow key={o.id} name={o.name} desc={o.desc} icon={index.get(o.id)?.icon ?? iconOf(undefined)} selected={value === o.id} onClick={() => pick(o.id)} />
             ))}
@@ -162,7 +162,7 @@ export function PotentialSelect({ value, common, special, general, onChange, edi
               </div>
               <div className="scroll-fade max-h-80 space-y-2 overflow-y-auto pr-0.5">
                 {shownGroups.length === 0 ? (
-                  <p className="px-1 py-3 text-center text-xs text-(--ax-sub)">找不到符合的潛能</p>
+                  <p className="px-1 py-3 text-center text-xs text-(--ax-sub)">無符合的潛能</p>
                 ) : (
                   shownGroups.map((g) => (
                     <div key={g.key} className="space-y-1">

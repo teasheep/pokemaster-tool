@@ -409,7 +409,7 @@ function PressButton({
       aria-disabled={!ok}
       aria-label={label}
       style={style}
-      title={!ok && why ? why : label}
+      title={!ok && why ? skipView(why).title : label}
       {...rest}
       onPointerDown={(ev) => {
         if (ev.pointerType === "mouse" && ev.button !== 0) return;
@@ -450,7 +450,7 @@ function PressButton({
 /** 計量槽格數 (遊戲招式上面那一排青色小格, 深色描邊); 槽不夠 = 空心 (會等槽滿再按) */
 function Pips({ n, wait }: { n: number; wait?: boolean }) {
   return (
-    <span className="inline-flex shrink-0 gap-[1.5px] @[11rem]:gap-[2px] lg:gap-[2px]" title={`要 ${n} 格`}>
+    <span className="inline-flex shrink-0 gap-[1.5px] @[11rem]:gap-[2px] lg:gap-[2px]" title={`需要 ${n} 格`}>
       {Array.from({ length: Math.min(6, Math.ceil(n)) }, (_, i) => (
         <span key={i} className={cn("ax-pip h-[6px] w-[2.5px] rounded-[1px] @[11rem]:h-[4px] @[11rem]:w-[6px] @[11rem]:rounded-[1.5px] lg:h-[4px] lg:w-[7px] lg:rounded-[1.5px]", wait && "ax-pip-wait")} />
       ))}

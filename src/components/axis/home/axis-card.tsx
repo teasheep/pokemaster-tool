@@ -281,7 +281,7 @@ function CardMenu({ card, onRename, onDelete }: { card: AxisCardData; onRename: 
           onRename();
         }}
       >
-        <DropdownMenuItem onSelect={() => (renameNext.current = true)}>改名</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => (renameNext.current = true)}>變更名稱</DropdownMenuItem>
         {onDelete ? (
           <DropdownMenuItem
             variant="destructive"

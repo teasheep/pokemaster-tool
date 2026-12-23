@@ -134,6 +134,6 @@ describe("畫面: 拿掉「時機」, 對手那一列上下移 = 拖曳 (12/14 �
   });
   it("引擎有給 after 就照它擺 (不自己比時間); 移過的畫琥珀點", () => {
     expect(list).toContain("er.every((e) => Number.isInteger(e.after))");
-    expect(foeLine).toContain('{it.pinned && <span className="size-1.5 shrink-0 rounded-full bg-amber-500" aria-label="移過" />}');
+    expect(foeLine).toContain('{it.pinned && <span className="size-1.5 shrink-0 rounded-full bg-amber-500" aria-label="已移動" />}');
   });
 });

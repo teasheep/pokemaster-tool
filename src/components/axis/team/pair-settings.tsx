@@ -85,7 +85,7 @@ export function PairDialog({ open, onOpenChange, tab, onTab, ...p }: PairSetting
           {PAIR_TABS.map(([k, label]) => (
             <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => onTab(k)} className={segItem(tab === k)}>
               {label}
-              {changed[k] && <span className="size-1.5 rounded-full bg-amber-500" aria-label="改過" title="改過" />}
+              {changed[k] && <span className="size-1.5 rounded-full bg-amber-500" aria-label="已變更" title="已變更" />}
             </button>
           ))}
         </div>

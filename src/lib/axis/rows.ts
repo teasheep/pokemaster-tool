@@ -12,7 +12,7 @@ import type { VideoAxis } from "./engine-types";
 
 type Db = SupabaseClient<Database>;
 export type AxisVisibility = "private" | "gym" | "link";
-export const VISIBILITY_LABELS: Record<AxisVisibility, string> = { private: "只有自己", gym: "道館成員可以看", link: "有連結就能看" };
+export const VISIBILITY_LABELS: Record<AxisVisibility, string> = { private: "僅自己", gym: "道館成員", link: "知道連結的人" };
 /** 分享到一館: advisors = 那一館的顧問看不看得到 */
 export type AxisShare = { gymId: string; advisors: boolean };
 

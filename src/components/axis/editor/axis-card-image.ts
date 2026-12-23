@@ -959,7 +959,7 @@ function drawHeader(ctx: CanvasRenderingContext2D, m: Model, img: Img, y0: numbe
   // 道館戰這一輪的規則 (詞條) 12/15 拿掉: 關卡本身的規則, 看關卡就知道 (使用者:「不重要的資訊就不要放」)
   let y = Math.max(top + ART, top + 52 + (titleLines.length - 1) * 15 + 8) + 14;
   if (result?.gridIssues?.length) {
-    text(ctx, "⚠ 石盤不合目前練度，分數偏高", X0, y + 8, font(11, 600), C.warn);
+    text(ctx, "⚠ 石盤超出練度，分數偏高", X0, y + 8, font(11, 600), C.warn);
     y += 22;
   }
   return y + 4;

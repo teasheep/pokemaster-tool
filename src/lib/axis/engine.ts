@@ -6,6 +6,7 @@
 //   只問引擎: 算一份軸 / 預設石盤 / 影片軸 / 哪些沒模擬 —— 關卡、招式、石盤、潛能是公開的遊戲資料 (lib/game); 推薦、計算佇列、機率樹那些一律不經過這裡
 //   ⚠ 呼叫前登入與「這份軸你看得到嗎」由呼叫端 (route handler) 自己擋; 引擎不知道使用者是誰
 import type { AxisDoc } from "./doc";
+import { CALC_FAIL } from "./calc-error";
 import { defaultOrders, enemyForRun, followsVideoEnemy, forceOf } from "./doc";
 import { effectiveGearSet, gearSetBody } from "./gear-set";
 import { gridBoard } from "@/lib/game/grid";
@@ -49,7 +50,7 @@ export type EngineRunBody = {
 
 // 本機開發才會看到的兩種錯誤 (線上照原文): 引擎沒開 / 引擎重開過 (next dev 手上的連線是舊的, 要重開 next dev)
 const DEV_HINT = "本機引擎沒開: 跑 C:/code/team/axis-tool/restart-engine.ps1 (poma-engine, port 8400; 見 C:/code/poma-sim/HANDOFF.md)";
-const OFFLINE = "計算引擎暫時連不上, 稍後再試";
+const OFFLINE = CALC_FAIL;
 const UNREACHABLE = /Network connection lost|Worker "[^"]*" not found|local dev session|Couldn.t find|not running|No such|fetch failed/i;
 const DEV_STALE = "本機引擎重開過, 這邊的連線還是舊的: 重開 next dev (npm run dev)";
 /** 線上與本機都是 binding (wrangler.jsonc 的 services); 本機叫不到 = sim 的 poma-engine 沒開, 換成看得懂的錯誤

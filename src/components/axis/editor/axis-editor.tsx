@@ -26,6 +26,7 @@ import { PickPairDialog } from "@/components/axis/team/pick-pair";
 import { idOfType, ordersOf, typeOfId } from "@/components/axis/team/team-state";
 import { Button } from "@/components/ui/button";
 import { askSaveAfterLogin, takeSaveAfterLogin } from "@/lib/axis/save-after-login";
+import { CALC_FAIL, calcErrorText } from "@/lib/axis/calc-error";
 import { foeFullName } from "@/lib/axis/foe-name";
 import { defaultOrders, followsVideoEnemy, modeOf, type AxisDoc, type AxisPair } from "@/lib/axis/doc";
 import type { Cmd, EnginePair, EngineResult, EngineStageInfo } from "@/lib/axis/engine-types";
@@ -198,9 +199,9 @@ export function AxisEditor({
         if (r.ok) {
           setCalc({ pairs: j.pairs ?? [], result: j.result ?? null });
           setCalcDoc(doc);
-        } else setCalc((c) => ({ ...c, error: j.error ?? `計算失敗 (${r.status})` }));
+        } else setCalc((c) => ({ ...c, error: calcErrorText(r.status, j.error) }));
       } catch (e) {
-        if (my === seq.current && (e as Error)?.name !== "AbortError") setCalc((c) => ({ ...c, error: errText(e) ?? "讀取失敗" }));
+        if (my === seq.current && (e as Error)?.name !== "AbortError") setCalc((c) => ({ ...c, error: errText(e) ?? CALC_FAIL }));
       } finally {
         if (my === seq.current) setComputing(false);
       }
@@ -566,7 +567,7 @@ export function AxisEditor({
     author: editable ? null : row.author,
     authorKey: row.id,
     videoUrl: meta.videoUrl || null,
-    gridIssue: gridIssues?.length ? ["石盤不合練度", ...gridIssues.map((x) => x.errors.join("\n"))].join("\n") : null,
+    gridIssue: gridIssues?.length ? ["石盤超出練度", ...gridIssues.map((x) => x.errors.join("\n"))].join("\n") : null,
     videoTitle: row.videoTitle,
     // 影片軸本來就是照影片, 不用寫
     videoEnemy: followsVideoEnemy(doc) && !row.id.startsWith("v:"),
@@ -728,7 +729,7 @@ export function AxisEditor({
                 type="button"
                 data-axis="share"
                 onClick={() => setShareOpen(true)}
-                title={`分享: ${VISIBILITY_LABELS[meta.visibility]}`}
+                title={`分享：${VISIBILITY_LABELS[meta.visibility]}`}
                 aria-label={`分享 (${VISIBILITY_LABELS[meta.visibility]})`}
                 className="relative grid size-8 place-items-center rounded-lg text-(--ax-sub) transition-colors after:absolute after:-inset-1.5 after:content-[''] hover:bg-(--ax-fill-3) hover:text-foreground"
               >

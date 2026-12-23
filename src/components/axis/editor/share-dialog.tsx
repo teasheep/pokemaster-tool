@@ -33,8 +33,8 @@ export function ShareDialog({ open, onOpenChange, id, meta, stageLabel, gyms, on
   return (
     <AxisDialog open={open} onOpenChange={onOpenChange} title="分享">
       <div className="space-y-5 text-sm">
-        <Row label="誰看得到">
-          <div role="radiogroup" aria-label="誰看得到" className={segTrack}>
+        <Row label="公開範圍">
+          <div role="radiogroup" aria-label="公開範圍" className={segTrack}>
             {vis.map((v) => {
               const Icon = VISIBILITY_ICON[v];
               return (
@@ -113,7 +113,7 @@ export function ShareDialog({ open, onOpenChange, id, meta, stageLabel, gyms, on
         <div className="flex justify-end border-t pt-3">
           <Button size="sm" variant={confirm ? "destructive" : "ghost"} className="pointer-coarse:min-h-11" onClick={() => (confirm ? void onDelete() : setConfirm(true))} onBlur={() => setConfirm(false)}>
             <Trash2 className="mr-1 size-4" />
-            {confirm ? "再按一次刪除" : "刪除這份軸"}
+            {confirm ? "再按一次刪除" : "刪除排軸"}
           </Button>
         </div>
       </div>

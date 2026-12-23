@@ -501,7 +501,7 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
                           <TargetDots
                             foe={cur}
                             nFoes={nFoes}
-                            title={`打${nameOf(cur)}`}
+                            title={`目標：${nameOf(cur)}`}
                             onClick={editable && nx !== cur ? () => edit((d) => patchCmd(d, i, { target: nx === 0 ? undefined : nx })) : undefined}
                           />
                         );
@@ -924,7 +924,7 @@ function PickCell({ picks, tag, editable, size = 17, onSet }: {
   const counts = pickCounts(picks);
   const label = picks[0]?.label ?? "隨機";
   const changed = picks.some((c) => c.set);
-  const title = `${label}${tag ? ` ${tag.name}` : ""}: ${counts.map((x) => (one ? `${x.option} ${pct(one.probs[one.pick] ?? 0)}` : `${x.option} ×${x.n}`)).join("、")}`;
+  const title = `${label}${tag ? ` ${tag.name}` : ""}：${counts.map((x) => (one ? `${x.option} ${pct(one.probs[one.pick] ?? 0)}` : `${x.option} ×${x.n}`)).join("、")}`;
   const stop = (e: React.SyntheticEvent) => e.stopPropagation();
   return (
     <Popover.Root
@@ -1043,7 +1043,7 @@ function CritCell({ hits, tag, editable, size = 17, onSet }: {
   const on = hits.filter((c) => c.on).length;
   const changed = hits.some((c) => c.set);
   const name = chanceName(hits[0]!);
-  const title = `${name}${tag ? ` ${tag.name}` : ""}: ${on}/${hits.length} ${pct(hits[0]!.p)}`;
+  const title = `${name}${tag ? ` ${tag.name}` : ""}：${on}/${hits.length} ${pct(hits[0]!.p)}`;
   const stop = (e: React.SyntheticEvent) => e.stopPropagation();
   const send = (pick: (c: CritChance, k: number) => boolean) => onSet(hits.map((c, k): ChanceEdit => [c, pick(c, k)]));
   return (
@@ -1133,16 +1133,16 @@ function legacyToggles(cmd: Cmd, procs: Proc[], editable: boolean, size: number 
   const out: React.ReactNode[] = [];
   if (f.crit)
     out.push(<IconToggle key="lcrit" size={size} marks={[{ name: "要害" }]} on={cmd.crit === true} struck={cmd.crit === false} changed disabled={!editable}
-      title={cmd.crit ? "一定要害" : "不要害"} onToggle={() => onPatch({ crit: undefined })} />);
+      title={cmd.crit ? "必定要害" : "非要害"} onToggle={() => onPatch({ crit: undefined })} />);
   if (f.procs) {
     const seen = new Set<string>();
     const marks = procs.filter((x) => (seen.has(x.name) ? false : (seen.add(x.name), true))).map((x) => ({ name: x.name }));
     out.push(<IconToggle key="lprocs" size={size} marks={marks.length ? marks : [{ name: "機率效果" }]} on changed disabled={!editable}
-      title="一定發生" onToggle={() => onPatch({ procs: undefined, passiveProcs: undefined })} />);
+      title="必定發生" onToggle={() => onPatch({ procs: undefined, passiveProcs: undefined })} />);
   }
   if (f.para)
     out.push(<IconToggle key="lpara" size={size} marks={[{ name: "麻痺" }]} on changed disabled={!editable}
-      title="麻痺不能動" onToggle={() => onPatch({ paraSkip: undefined })} />);
+      title="麻痺：無法行動" onToggle={() => onPatch({ paraSkip: undefined })} />);
   return out;
 }
 
@@ -1169,7 +1169,7 @@ function randomToggles({ cmd, r, pair, procs, para, paraWhy, editable, onPatch, 
         struck={cmd.crit === false}
         disabled={!editable}
         title={
-          cmd.crit === true ? "一定要害" : cmd.crit === false ? "不要害" : `要害 ${odds != null ? pct(odds) : ""}`
+          cmd.crit === true ? "必定要害" : cmd.crit === false ? "非要害" : `要害 ${odds != null ? pct(odds) : ""}`
         }
         onToggle={() => onPatch({ crit: cmd.crit === undefined ? true : undefined })}
       />,
@@ -1199,7 +1199,7 @@ function randomToggles({ cmd, r, pair, procs, para, paraWhy, editable, onPatch, 
         marks={[{ name: "麻痺", p: para && para.p < 1 ? para.p : null }]}
         on={!!cmd.paraSkip}
         disabled={!editable}
-        title={[cmd.paraSkip ? "麻痺不能動" : para?.label ?? "麻痺", paraWhy].filter(Boolean).join("\n")}
+        title={[cmd.paraSkip ? "麻痺：無法行動" : para?.label ?? "麻痺", paraWhy].filter(Boolean).join("\n")}
         onToggle={() => onPatch({ paraSkip: !cmd.paraSkip })}
       />,
     );
@@ -1223,7 +1223,7 @@ function moveTexts(cmd: Cmd, r: Row | null, pair: EnginePair | undefined, ally?:
   const name = cmd.sync ? pair?.sync.name || "拍招" : move?.name ?? `招式 ${cmd.moveId ?? "?"}`;
   const fx = r?.fx ?? [];
   // 麻痺不能動的那一招引擎記 miss: 不再寫「沒打中」, 後面的麻痺圖 + 沒動已經講了原因 (跟 mango 的匯出圖卡同一套)
-  const bad = (noShow(r) ? null : r?.skip) ?? (r?.miss && !cmd.paraSkip ? "沒打中" : null);
+  const bad = (noShow(r) ? null : r?.skip) ?? (r?.miss && !cmd.paraSkip ? "未命中" : null);
   const lateLand = !!r?.late && !r.forced;
   // 有威力、打中了、還是 0 = 規則擋掉: 傷害那一欄寫 0 (Dmg), 那一輪的規則原文放 title —— 12/15 起不畫 🚫
   const zero = !!r && r.t != null && !bad && !cmd.paraSkip && (cmd.sync || (move?.power ?? 0) > 0) && !(r.dmg > 0);
@@ -1235,7 +1235,7 @@ function moveTexts(cmd: Cmd, r: Row | null, pair: EnginePair | undefined, ally?:
         {/* 打誰 / 給誰排最前面 (接在場地的「換成 X」後面會讀成換給誰; 0 傷害的原因會被截斷, 放前面才一定看得到) */}
         {target}
         {ally && (
-          <span className="inline-flex items-center gap-0.5 text-(--ax-sub)" title={`給${ally.name}`} aria-label={`給${ally.name}`}>
+          <span className="inline-flex items-center gap-0.5 text-(--ax-sub)" title={`對象：${ally.name}`} aria-label={`對象：${ally.name}`}>
             <ArrowRight className="size-3" aria-hidden />
             {ally.face}
           </span>
@@ -1494,7 +1494,7 @@ function FoeGroup({ items, limit, pos, edits, fresh, hold, onRelease, children }
               </span>
             ))}
           </span>
-          {edited && <span className="size-1.5 shrink-0 rounded-full bg-amber-500" aria-label="改過" />}
+          {edited && <span className="size-1.5 shrink-0 rounded-full bg-amber-500" aria-label="已變更" />}
           <span className="h-px min-w-3 flex-1 bg-(--ax-line)" />
         </span>
         <span className="grid w-4 place-items-center">
@@ -1586,7 +1586,7 @@ function FoeLine({
               ) : (
                 <span className="size-1.5 shrink-0 rounded-full ring-[1.5px] ring-amber-500" title="變更無效" aria-label="變更無效" />
               ))}
-            {it.pinned && <span className="size-1.5 shrink-0 rounded-full bg-amber-500" aria-label="移過" />}
+            {it.pinned && <span className="size-1.5 shrink-0 rounded-full bg-amber-500" aria-label="已移動" />}
           </button>
           {toggles.length > 0 && (
             <span onClick={narrow && !open ? flip : undefined} className="flex shrink-0 items-center gap-2">
@@ -1728,7 +1728,7 @@ function RowDetail({
             {showCrit && (
               <Tri
                 value={cmd.crit}
-                labels={[odds != null ? `要害 ${pct(odds)}` : "要害照機率", "一定要害", "不要害"]}
+                labels={[odds != null ? `要害 ${pct(odds)}` : "要害照機率", "必定要害", "非要害"]}
                 disabled={!editable}
                 onChange={(v) => patch({ crit: v })}
               />
@@ -1739,7 +1739,7 @@ function RowDetail({
           </Section>
         )}
         {showTargets && (
-          <Section label="打">
+          <Section label="目標">
             <span className={cn(segTrack, "inline-flex")}>
               {targets.map((f) => (
                 <button key={f} type="button" disabled={!editable} className={cn(segItem((cmd.target ?? 0) === f), "min-h-7 flex-none px-3 text-xs")} onClick={() => patch({ target: f === 0 ? undefined : f })}>
@@ -1750,7 +1750,7 @@ function RowDetail({
           </Section>
         )}
         {showAlly && (
-          <Section label="給">
+          <Section label="對象">
             {/* 給誰 = 那一對的卡面 (選著的 = 墨色外框, 其他淡一點); 名字放 title */}
             {team.map((t, k) => {
               const on = (cmd.allyTarget ?? -1) === k;

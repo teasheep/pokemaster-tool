@@ -38,8 +38,8 @@ export function PairBar({
           <button
             type="button"
             onClick={() => onOpen("grid")}
-            title={`石盤不合練度${issue.used > issue.energy ? `\n能量 ${issue.used} / ${issue.energy}` : ""}`}
-            aria-label="石盤不合目前練度"
+            title={`石盤超出練度${issue.used > issue.energy ? `\n能量 ${issue.used} / ${issue.energy}` : ""}`}
+            aria-label="石盤超出練度"
             className="grid size-7 shrink-0 place-items-center rounded-md text-amber-600 hover:bg-(--ax-fill-2) dark:text-amber-400 pointer-coarse:size-10"
           >
             <TriangleAlert className="size-3.5" />
