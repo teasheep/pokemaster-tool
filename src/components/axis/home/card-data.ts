@@ -48,6 +48,9 @@ export type AxisCardData = {
   videoUrl: string | null;
 };
 
+/** 「最近刪除」的一份 (0096) */
+export type TrashCard = { id: string; title: string; label: StageText; faces: AxisFace[]; daysLeft: number };
+
 /** 引擎的 bonusLevel 跟站上的寶數同一條軸: 1-5 = 寶1-5, 6-10 = 超覺醒1-5 (components/axis/team/team-state.ts) */
 export function faceOf(id: string, state: PairState | null | undefined): AxisFace {
   return { pairId: String(id), grade: state?.bonusLevel ?? null, star: state?.currentRarity ?? null };

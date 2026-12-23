@@ -199,6 +199,30 @@ export async function setAxisShares(sb: Db, id: string, shares: AxisShare[]) {
 }
 
 export async function deleteAxis(sb: Db, id: string) {
-  const { error } = await sb.from("axes").delete().eq("id", id);
+  await deleteAxes(sb, [id]);
+}
+/** 刪掉自己的好幾份 (一次刪; 資料庫的 trigger 搬進「最近刪除」30 天, 0096) */
+export async function deleteAxes(sb: Db, ids: string[]) {
+  if (!ids.length) return;
+  const { error } = await sb.from("axes").delete().in("id", ids);
   if (error) throw new Error(error.message);
+}
+
+export type TrashRow = { id: string; title: string; dcId: string; stage: number; doc: AxisDoc; daysLeft: number };
+export const TRASH_DAYS = 30;
+/** 剩幾天 (剛刪 = 30, 最後一天 = 1) */
+export const trashDaysLeft = (deletedAt: string, now: number) => Math.min(TRASH_DAYS, Math.max(1, Math.ceil(TRASH_DAYS - (now - Date.parse(deletedAt)) / 86_400_000)));
+/** 我的最近刪除 (新的在前); 0096 還沒套 = null (不畫入口) */
+export async function listTrash(sb: Db, now: number): Promise<TrashRow[] | null> {
+  const { data, error } = await sb.rpc("my_axis_trash");
+  if (error || !data) return null;
+  return data.flatMap((r) => {
+    const doc = normalizeDoc(r.doc);
+    return doc ? [{ id: r.id, title: r.title ?? "", dcId: r.dc_id, stage: r.stage, doc, daysLeft: trashDaysLeft(r.deleted_at, now) }] : [];
+  });
+}
+/** 還原; 回真的還原了哪幾份 (過期 / 別台裝置已經還原的不算) */
+export async function restoreAxes(sb: Db, ids: string[]): Promise<string[]> {
+  const done = await Promise.all(ids.map((id) => sb.rpc("restore_axis", { p_id: id }).then(({ data }) => (data ? id : null))));
+  return done.filter((x): x is string => !!x);
 }

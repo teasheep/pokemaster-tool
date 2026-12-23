@@ -6,14 +6,15 @@ import "server-only";
 import { modeOf } from "@/lib/axis/doc";
 import type { EngineStages, VideoAxis } from "@/lib/axis/engine-types";
 import { engine } from "@/lib/axis/engine";
-import { listAxes, videoTitle, type AxisRow } from "@/lib/axis/rows";
+import { listAxes, listTrash, videoTitle, type AxisRow } from "@/lib/axis/rows";
+import { requestNowMs } from "@/lib/gym/pairs-updated";
 import { getMyGyms } from "@/lib/gym/queries";
 import { loadPairsForClient } from "@/lib/pairs/loader";
 import type { ClientPairRecord } from "@/lib/pairs/types";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { createClient } from "@/lib/supabase/server";
 
-import { docFaces, videoFaces, type AxisCardData } from "./card-data";
+import { docFaces, videoFaces, type AxisCardData, type TrashCard } from "./card-data";
 import { stageText, type TrainerNames } from "./stage-text";
 import { listGap } from "@/lib/axis/video-gap";
 import { readStats } from "@/lib/axis/damage-split";
@@ -34,12 +35,14 @@ export type AxesHomeData = {
   owned: string[];
   /** 現在的引擎版本碼 (存的分數是舊版算的 = 首頁重算一次比對); 舊引擎沒給 = null */
   engine: string | null;
+  /** 最近刪除 (0096); null = 資料庫還沒有這張表 */
+  trash: TrashCard[] | null;
 };
 
 /** @param demo 本機看版面: 我的軸 / 道館的軸換成 demo.ts 的假資料 (影片軸照樣是引擎的) */
 export async function loadAxesHome(userId: string, { demo = false }: { demo?: boolean } = {}): Promise<AxesHomeData> {
   const supabase = await createClient();
-  const [eng, real, gyms, fullCatalog, mineIds] = await Promise.all([
+  const [eng, real, gyms, fullCatalog, mineIds, trashRows] = await Promise.all([
     engine()
       .then(async (e) => {
         const [sf, vids] = await Promise.all([e.stages().catch(() => null), e.videos().catch(() => null)]);
@@ -60,6 +63,7 @@ export async function loadAxesHome(userId: string, { demo = false }: { demo?: bo
     )
       .then((rs) => new Set(rs.filter((r) => (r.potential ?? 0) > 0 || (r.super_awakening ?? 0) > 0).map((r) => r.pair_id)))
       .catch(() => new Set<string>()),
+    demo ? null : listTrash(supabase, requestNowMs()).catch(() => null),
   ]);
   const rows = demo ? (await import("./demo")).demoRows(gyms[0]?.id ?? "demo-gym") : real;
   const sf: EngineStages | null = eng.sf;
@@ -120,7 +124,9 @@ export async function loadAxesHome(userId: string, { demo = false }: { demo?: bo
     videoUrl: v.source.url,
   }));
 
-  const used = new Set([...mine, ...shared, ...videos].flatMap((c) => c.faces.map((f) => f.pairId)));
+  const trash = trashRows?.map((r): TrashCard => ({ id: r.id, title: r.title, label: stageText(r.dcId, r.stage, sf, trainerNames, videoDcs), faces: docFaces(r.doc), daysLeft: r.daysLeft })) ?? null;
+
+  const used = new Set([...mine, ...shared, ...videos, ...(trash ?? [])].flatMap((c) => c.faces.map((f) => f.pairId)));
   return {
     mine,
     shared,
@@ -130,6 +136,7 @@ export async function loadAxesHome(userId: string, { demo = false }: { demo?: bo
     trainerNames,
     hasGym: gyms.length > 0 || demo,
     engine: eng.vids?.engine ?? null,
+    trash,
   };
 }
 

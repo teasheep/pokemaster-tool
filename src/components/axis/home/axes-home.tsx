@@ -16,10 +16,10 @@
 //     「之後軸也會越來越多 可能要考慮分頁問題」→ 一頁 PAGE_SIZE 份, 第幾頁進網址 pg=; 換篩選 / 換分頁籤回到第 1 頁
 import { Fragment, startTransition, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { ChevronLeft, ChevronRight, ListChecks, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
-import { deleteAxis, draftPath, updateAxis } from "@/lib/axis/rows";
+import { deleteAxes, draftPath, restoreAxes, updateAxis } from "@/lib/axis/rows";
 import { pairName } from "@/lib/pairs/name";
 import type { ClientPairRecord } from "@/lib/pairs/types";
 import { createClient } from "@/lib/supabase/client";
@@ -31,12 +31,13 @@ import { StagePickerPanel, type PickedStage } from "../stage-picker";
 import { AxisRow } from "./axis-card";
 import { NO_SCORES, useScores, withScore, type ScoreMap } from "./use-scores";
 import { AxesFilterBar } from "./axes-filter-bar";
-import type { AxisCardData } from "./card-data";
+import type { AxisCardData, TrashCard } from "./card-data";
 import {
   axesFacets, AXES_SORTS, cardText, clampPage, EMPTY_AXES_FILTER, filterAxes, groupByMode, groupVersions, hasAxesFilter, openToken, PAGE_SIZE, serializeAxesFilter, serializeOpen, sortGroups, sortLabel, versionKey,
   type AxesFilter, type HomeSection,
 } from "./filter";
 import { cn } from "@/lib/utils";
+import { TrashDialog } from "./trash-dialog";
 import { MODE_LABEL, type TrainerNames } from "./stage-text";
 
 export type AxesHomeProps = {
@@ -64,6 +65,9 @@ export type AxesHomeProps = {
   demo?: boolean;
   /** 現在的引擎版本碼 */
   engine?: string | null;
+  /** 最近刪除; null = 資料庫還沒有 */
+  trash?: TrashCard[] | null;
+  initialTrash?: boolean;
 };
 
 const errText = (err: unknown) => String((err as Error)?.message ?? err);
@@ -71,7 +75,7 @@ const errText = (err: unknown) => String((err as Error)?.message ?? err);
 /** 這個分頁看過的清單 (bfcacheId): 再看到同一個 = 按上一頁 / 下一頁回來的 */
 const seenLists = new Set<string>();
 
-export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: ownedIds = [], trainerNames, hasGym, initialNew, initialFilter = EMPTY_AXES_FILTER, initialOpen = [], initialVersions = [], initialTab = "mine", initialPage = 1, initialPanel = false, demo, engine = null }: AxesHomeProps) {
+export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: ownedIds = [], trainerNames, hasGym, initialNew, initialFilter = EMPTY_AXES_FILTER, initialOpen = [], initialVersions = [], initialTab = "mine", initialPage = 1, initialPanel = false, demo, engine = null, trash = null, initialTrash = false }: AxesHomeProps) {
   const [pickerOpen, setPickerOpen] = useState(initialNew);
   const [filter, setFilter] = useState(initialFilter);
   // 搜尋打字時網址晚一點才寫 (每寫一次 Next 就重算一次路由狀態); 其他篩選點了就寫
@@ -90,13 +94,23 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: own
   const toggleVers = (t: string) => setOpenVers((xs) => (xs.includes(t) ? xs.filter((x) => x !== t) : [...xs, t]));
   const [tab, setTab] = useState<HomeSection>(initialTab === "shared" && !hasGym ? "mine" : initialTab);
   const [panel, setPanel] = useState(initialPanel);
+  const [trashOpen, setTrashOpen] = useState(initialTrash);
+  // 選取 (只有我的軸): null = 沒有在選
+  const [picked, setPicked] = useState<ReadonlySet<string> | null>(null);
+  const [armed, setArmed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const selecting = tab === "mine" && picked !== null;
+  const pick = (next: ReadonlySet<string> | null) => {
+    setArmed(false);
+    setPicked(next);
+  };
   // 第幾頁: 記著是哪一份清單、哪一組篩選的 (換了就回到第 1 頁)
   const listKey = `${tab} ${JSON.stringify(serializeAxesFilter(filter))}`;
   const [pg, setPg] = useState({ key: listKey, page: initialPage });
   const wantPage = pg.key === listKey ? pg.page : 1;
   useUrlState({
     new: pickerOpen ? "1" : null, ...serializeAxesFilter({ ...filter, q: urlQ }), open: serializeOpen(openRows), ver: serializeOpen(openVers),
-    tab: tab === "mine" ? null : tab, pg: wantPage > 1 ? String(wantPage) : null, fp: panel ? "1" : null,
+    tab: tab === "mine" ? null : tab, pg: wantPage > 1 ? String(wantPage) : null, fp: panel ? "1" : null, trash: trashOpen && trash ? "1" : null,
   });
   // 排軸頁的「返回」回到這一份清單 (分頁籤 / 篩選 / 第幾頁都在); 要排在 useUrlState 後面
   useEffect(() => rememberAxesUrl(window.location.search));
@@ -203,22 +217,53 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: own
       toast.error("改名失敗", { description: errText(err) });
     }
   };
-  const remove = async (card: AxisCardData) => {
-    setRemoved((s) => new Set(s).add(card.key));
-    if (demo || !card.id) return;
+  const unhide = (keys: readonly string[]) =>
+    setRemoved((s) => {
+      const n = new Set(s);
+      for (const k of keys) n.delete(k);
+      return n;
+    });
+  const restore = async (ids: string[]) => {
+    setBusy(true);
+    const done = await restoreAxes(supabase, ids).catch(() => [] as string[]);
+    setBusy(false);
+    unhide(done);
+    if (done.length < ids.length) toast.error("還原失敗");
+    router.refresh();
+  };
+  const remove = async (cards: AxisCardData[]) => {
+    const keys = cards.map((c) => c.key);
+    const ids = cards.flatMap((c) => (c.id ? [c.id] : []));
+    setRemoved((s) => new Set([...s, ...keys]));
+    pick(null);
+    if (demo || !ids.length) return;
     try {
-      await deleteAxis(supabase, card.id);
+      await deleteAxes(supabase, ids);
+      toast.success(`已刪除 ${ids.length} 份`, trash ? { action: { label: "復原", onClick: () => void restore(ids) } } : undefined);
+      router.refresh(); // 「最近刪除」多了這幾份
     } catch (err) {
-      setRemoved((s) => {
-        const n = new Set(s);
-        n.delete(card.key);
-        return n;
-      });
+      unhide(keys);
       toast.error("刪除失敗", { description: errText(err) });
     }
   };
 
-  const mineOps = tab === "mine" ? { onRename: rename, onDelete: remove } : {};
+  const mineOps = tab === "mine" && !selecting ? { onRename: rename, onDelete: (c: AxisCardData) => void remove([c]) } : {};
+  const selectOf = (c: AxisCardData) => {
+    if (!selecting) return undefined;
+    const on = picked.has(c.key);
+    return {
+      on,
+      onToggle: () => {
+        const n = new Set(picked);
+        if (on) n.delete(c.key);
+        else n.add(c.key);
+        pick(n);
+      },
+    };
+  };
+  // 看得到的才算 (選了之後改篩選 / 換頁, 看不到的不會被一起刪掉)
+  const onPage = rows.flatMap((g) => [g.top, ...g.others]);
+  const chosen = selecting ? onPage.filter((c) => picked.has(c.key)) : [];
 
   return (
     <div className="axis-ui">
@@ -230,7 +275,10 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: own
               type="button"
               role="tab"
               aria-selected={tab === k}
-              onClick={() => setTab(k)}
+              onClick={() => {
+                pick(null);
+                setTab(k);
+              }}
               className={cn(
                 "-mb-px flex h-11 items-center gap-1.5 whitespace-nowrap border-b-2 text-[15px] transition-colors duration-150",
                 tab === k ? "border-foreground font-semibold" : "border-transparent text-(--ax-sub) hover:text-foreground",
@@ -257,14 +305,50 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: own
       <div ref={listRef} role="tabpanel" className="scroll-mt-14">
         {/* 排序 + 頁碼: 黏在站名列 (h-14) 下面, 捲到哪裡都換得了頁 */}
         <div className="sticky top-14 z-20 -mx-3 flex min-h-12 items-center gap-3 border-b border-(--ax-line) bg-background/90 px-3 py-1.5 backdrop-blur sm:mx-0 sm:px-0">
-          <div role="radiogroup" aria-label="排序" className={segTrack}>
-            {AXES_SORTS.map((k) => (
-              <button key={k} type="button" role="radio" aria-checked={filter.sort === k} onClick={() => setFilter({ ...filter, sort: k })} className={cn(segItem(filter.sort === k), "flex-none whitespace-nowrap px-2.5 text-xs")}>
-                {sortLabel(k, filter)}
+          {selecting ? (
+            <>
+              <button type="button" className={barBtn} onClick={() => pick(null)}>取消</button>
+              <button type="button" className={barBtn} onClick={() => pick(new Set(chosen.length === onPage.length ? [] : onPage.map((c) => c.key)))}>
+                {onPage.length > 0 && chosen.length === onPage.length ? "全不選" : "全選"}
               </button>
-            ))}
-          </div>
-          <Stepper total={groups.length} page={page} onPage={goPage} />
+              <span className="ml-auto text-xs tabular-nums text-(--ax-sub)">已選 {chosen.length} 份</span>
+              <button
+                type="button"
+                disabled={!chosen.length}
+                onClick={() => (armed ? void remove(chosen) : setArmed(true))}
+                className={cn(barBtn, "bg-(--ax-foe)/10 text-(--ax-foe) hover:bg-(--ax-foe)/20")}
+              >
+                {armed ? "再按一次刪除" : "刪除"}
+              </button>
+            </>
+          ) : (
+            <>
+              <div role="radiogroup" aria-label="排序" className={segTrack}>
+                {AXES_SORTS.map((k) => (
+                  <button key={k} type="button" role="radio" aria-checked={filter.sort === k} onClick={() => setFilter({ ...filter, sort: k })} className={cn(segItem(filter.sort === k), "flex-none whitespace-nowrap px-2.5 text-xs")}>
+                    {sortLabel(k, filter)}
+                  </button>
+                ))}
+              </div>
+              {tab === "mine" && (
+                <div className="flex items-center gap-1 sm:gap-1.5">
+                  {rows.length > 0 && (
+                    <button type="button" title="選取" aria-label="選取" className={barBtn} onClick={() => pick(new Set())}>
+                      <ListChecks className="size-4" />
+                      <span className="max-sm:hidden">選取</span>
+                    </button>
+                  )}
+                  {!!trash?.length && (
+                    <button type="button" title="最近刪除" aria-label="最近刪除" className={barBtn} onClick={() => setTrashOpen(true)}>
+                      <Trash2 className="size-4" />
+                      <span className="max-sm:hidden">最近刪除</span>
+                    </button>
+                  )}
+                </div>
+              )}
+              <Stepper total={groups.length} page={page} onPage={goPage} />
+            </>
+          )}
         </div>
         {rows.length ? (
           <ul className="divide-y divide-(--ax-line)">
@@ -276,12 +360,12 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: own
                     <span className="tabular-nums text-(--ax-faint)">{modes.get(c.label.mode)}</span>
                   </li>
                 )}
-                <AxisRow card={c} byId={byId} open={openSet.has(openToken(c))} onToggle={toggle} versions={others.length ? { n: others.length, open: versSet.has(token), onToggle: () => toggleVers(token) } : undefined} {...mineOps} />
-                {others.length > 0 && versSet.has(token) && (
+                <AxisRow card={c} byId={byId} select={selectOf(c)} open={!selecting && openSet.has(openToken(c))} onToggle={selecting ? undefined : toggle} versions={others.length ? { n: others.length, open: versSet.has(token), onToggle: () => toggleVers(token) } : undefined} {...mineOps} />
+                {others.length > 0 && (selecting || versSet.has(token)) && (
                   <li className="ax-expand-in border-(--ax-line) max-sm:-mx-2 max-sm:rounded-lg max-sm:bg-(--ax-fill) max-sm:px-2 sm:ml-4 sm:border-l-2 sm:pl-4">
                     <ul className="divide-y divide-(--ax-line)">
                       {others.map((v) => (
-                        <AxisRow key={v.key} card={v} byId={byId} open={openSet.has(openToken(v))} onToggle={toggle} dated {...mineOps} />
+                        <AxisRow key={v.key} card={v} byId={byId} select={selectOf(v)} open={!selecting && openSet.has(openToken(v))} onToggle={selecting ? undefined : toggle} dated {...mineOps} />
                       ))}
                     </ul>
                   </li>
@@ -296,12 +380,14 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: own
       </div>
 
       <StagePickerPanel open={pickerOpen} onClose={() => setPickerOpen(false)} onPick={onPick} trainerNames={trainerNames} />
-
+      {trash && <TrashDialog open={trashOpen} onOpenChange={setTrashOpen} cards={trash} byId={byId} busy={busy} onRestore={(id) => void restore([id])} />}
     </div>
   );
 }
 
 const TABS: readonly (readonly [HomeSection, string])[] = [["mine", "我的軸"], ["shared", "道館分享"], ["videos", "影片軸"]];
+
+const barBtn = "inline-flex h-8 shrink-0 items-center gap-1 rounded-lg bg-(--ax-fill-2) px-2.5 text-xs font-medium transition-colors duration-150 hover:bg-(--ax-fill-3) disabled:opacity-35 pointer-coarse:h-10";
 
 /** 清單上面的頁碼: 21–40 / 78 ‹ › (只有一頁不畫) */
 function Stepper({ total, page, onPage }: { total: number; page: number; onPage: (n: number) => void }) {

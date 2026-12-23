@@ -968,6 +968,16 @@ export type Database = {
         }[];
       };
       /** 0091 有連結就能看的軸 (免登入; 不含 user_id) —— visibility 不是 link 回 null */
+      /** 0096 我的最近刪除 (30 天內; 新的在前) */
+      my_axis_trash: {
+        Args: Record<string, never>;
+        Returns: { id: string; title: string | null; dc_id: string; stage: number; doc: Json; score: number | null; stats: Json | null; deleted_at: string }[];
+      };
+      /** 0096 還原自己刪掉的一份 (不是自己的 / 過期 = false) */
+      restore_axis: {
+        Args: { p_id: string };
+        Returns: boolean;
+      };
       snapshot_axis: {
         Args: { p_id: string };
         Returns: boolean;

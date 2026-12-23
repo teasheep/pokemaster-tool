@@ -9,7 +9,7 @@
 //     點標題 / 整列照舊是進排軸頁; 展開的那一塊疊在整列連結上面 (z-10), 點表格不會跳頁
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, Link2, Lock, MoreHorizontal, Play, RefreshCw, Users } from "lucide-react";
+import { Check, ChevronDown, Link2, Lock, MoreHorizontal, Play, RefreshCw, Users } from "lucide-react";
 
 import { MemberAvatar, memberLabel } from "@/components/gym/member-card";
 import { TypeIcon } from "@/components/sync-pair-badges";
@@ -61,6 +61,7 @@ export function AxisRow({
   onToggle,
   versions,
   dated = false,
+  select,
 }: {
   card: AxisCardData;
   byId: Map<string, ClientPairRecord>;
@@ -74,6 +75,8 @@ export function AxisRow({
   versions?: { n: number; open: boolean; onToggle: () => void };
   /** 寫最後改的時間 (攤開的其他版本: 光看標題分不出差在哪) */
   dated?: boolean;
+  /** 選取中: 整列 = 勾 / 不勾 (不進排軸頁), 選單與看影片收起來 */
+  select?: { on: boolean; onToggle: () => void };
 }) {
   const { label } = card;
   const href = card.id ? `/axes/${card.id}` : card.videoId ? videoAxisPath(card.videoId) : null;
@@ -112,7 +115,13 @@ export function AxisRow({
     >
       {/* 弱點屬性 (認不出來的關卡不畫圓, 位置留著) */}
       <span className={cn("grid size-8 place-items-center rounded-full max-lg:row-span-2 max-lg:row-start-1", ty && "bg-(--ax-fill-2)")} title={stageLine}>
-        {ty ? <TypeIcon type={ty} className="size-5" /> : null}
+        {select ? (
+          <span aria-hidden className={cn("grid size-5 place-items-center rounded-full border transition-colors duration-150", select.on ? "border-foreground bg-foreground text-background" : "border-foreground/30")}>
+            {select.on && <Check className="size-3.5" />}
+          </span>
+        ) : ty ? (
+          <TypeIcon type={ty} className="size-5" />
+        ) : null}
       </span>
 
       {/* 桌機: 三對在標題前面; 手機: 在標題下面那一行 */}
@@ -127,6 +136,16 @@ export function AxisRow({
               if (t !== null && t !== card.title) onRename(card, t);
             }}
           />
+        ) : select ? (
+          <button
+            type="button"
+            role="checkbox"
+            aria-checked={select.on}
+            onClick={select.onToggle}
+            className="stretch block max-w-full truncate text-left text-sm font-semibold leading-5 after:absolute after:-inset-x-2 after:inset-y-0.5 after:rounded-lg focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
+          >
+            {title}
+          </button>
         ) : href ? (
           <Link
             href={href}
@@ -150,7 +169,7 @@ export function AxisRow({
             {who && <span className="ml-auto flex min-w-0 pl-1.5 lg:hidden">{who}</span>}
           </span>
         )}
-        {versions && (
+        {versions && !select && (
           <button
             type="button"
             aria-expanded={versions.open}
@@ -195,7 +214,7 @@ export function AxisRow({
             <Vis className="size-3.5" aria-label={VISIBILITY_LABELS[card.visibility]} />
           </span>
         ) : null}
-        {card.videoUrl ? (
+        {card.videoUrl && !select ? (
           <a
             href={card.videoUrl}
             target="_blank"
