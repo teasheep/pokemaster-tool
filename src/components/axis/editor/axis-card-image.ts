@@ -19,6 +19,7 @@ import { chanceName, chanceShown, critRunKey, critRuns, legacyForced } from "@/l
 import type { AxisDoc } from "@/lib/axis/doc";
 import type { Chance, Cmd, EnginePair, EngineResult, EngineStageInfo, FlatGear, GearPiece, PairState, PotentialGroup, Row } from "@/lib/axis/engine-types";
 import { effectiveGearSet, flatCells, GEAR_VALUES, SET_SLOTS, TYPE_GEAR_STATS } from "@/lib/axis/gear-set";
+import { hpPctShown } from "@/lib/axis/hp";
 import { playedMove } from "@/lib/axis/pair-move";
 import { procsOf, zeroHit } from "@/lib/axis/row-hints";
 import type { AxisVisibility } from "@/lib/axis/rows";
@@ -1003,7 +1004,7 @@ function drawOpening(ctx: CanvasRenderingContext2D, m: Model, img: Img, y0: numb
   let maxH = 0;
   // 名字 (訓練家 & 寶可夢) 一行放不下就分兩行; 有一隻兩行, 三隻的 HP 條一起往下 (對齊)
   const heads = o.foes.map((fo) => {
-    const hpTxt = fo.fainted ? "倒下" : fo.pct != null ? `${Math.max(1, Math.round(fo.pct * 100))}%` : "";
+    const hpTxt = fo.fainted ? "倒下" : fo.pct != null ? `${hpPctShown(fo.pct * 100)}%` : "";
     const hpW = width(ctx, hpTxt, font(12, 700));
     const posW = fo.pos ? width(ctx, fo.pos, font(11, 500)) + 4 : 0;
     const room = colW - posW - hpW - 6;

@@ -5,6 +5,7 @@
 //   這裡的值域跟它逐字對齊 (tests/axis-carry.test.ts 釘住); 引擎會再洗一次, 這裡洗是為了「沒設定 = null」不留空物件
 //   這個檔不可以標 "use client" (測試與 server 都會 import)
 import type { CarryStat, GymCarry } from "./engine-types";
+import { hpPctShown } from "./hp";
 
 /** 畫面上給調的能力 (遊戲能力變化的順序); 要害階段 (ct) 引擎收, 但那是敵方打我方的要害, 不影響這邊的分數 → 不給調 */
 export const CARRY_STATS: readonly (readonly [CarryStat, string])[] = [
@@ -70,7 +71,7 @@ export function toggleStatus(cur: string[] | undefined, s: string): string[] {
 }
 
 /** HP: 0 = 已經倒下 (接力時上一位打倒的那隻) */
-const hpText = (hp: number) => (Math.round(hp) <= 0 ? "倒下" : `${Math.round(hp)}%`);
+const hpText = (hp: number) => (hp <= 0 ? "倒下" : `${hpPctShown(hp)}%`);
 
 const statusLabel = (s: string) => CARRY_CRIT.find(([k]) => k === s)?.[1] ?? s;
 

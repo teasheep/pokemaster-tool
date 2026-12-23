@@ -15,6 +15,7 @@ import { TYPE_LABELS } from "@/data/sync-pairs";
 import { CARRY_AILMENTS, CARRY_CRIT, CARRY_HINDRANCES, CARRY_STATS, CARRY_TYPE_ZH, cleanFoeCarry, foeCarryParts, setFoeCarry, toggleStatus } from "@/lib/axis/carry";
 import { battleIconSrc } from "@/lib/axis/status-icons";
 import type { CarryStat, GymCarry } from "@/lib/axis/engine-types";
+import { hpPctShown } from "@/lib/axis/hp";
 import { cn } from "@/lib/utils";
 import { AxisDialog } from "../dialog";
 import { typeOfId } from "../team/team-state";
@@ -91,12 +92,12 @@ export function OpeningDialog({ open, onOpenChange, foes, carry, cheer, types, e
         <Block title="HP">
           <div className="flex items-center gap-3">
             <input
-              type="range" min={0} max={100} step={1} value={Math.round(cur.hpPct ?? 100)}
+              type="range" min={0} max={100} step={1} value={hpPctShown(cur.hpPct ?? 100)}
               onChange={(e) => put({ ...cur, hpPct: Number(e.target.value) })}
               aria-label="HP %"
               className="h-2 min-w-0 flex-1 accent-foreground"
             />
-            <span className="w-12 shrink-0 text-right text-sm font-semibold tabular-nums">{Math.round(cur.hpPct ?? 100) <= 0 ? "倒下" : `${Math.round(cur.hpPct ?? 100)}%`}</span>
+            <span className="w-12 shrink-0 text-right text-sm font-semibold tabular-nums">{(cur.hpPct ?? 100) <= 0 ? "倒下" : `${hpPctShown(cur.hpPct ?? 100)}%`}</span>
           </div>
         </Block>
 
@@ -229,7 +230,7 @@ export function CarrySummary({ carry, cheer, foes, className }: { carry: GymCarr
     <span className={cn("flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1", className)}>
       {cheer && <Megaphone className="size-3.5 shrink-0" aria-label="聲援" />}
       {list.map(({ x, i, c }) => {
-        const down = c.hpPct != null && Math.round(c.hpPct) <= 0;
+        const down = c.hpPct != null && c.hpPct <= 0;
         const items = down ? [] : carryItems(c, `o${i}`);
         return (
           <span key={i} className="inline-flex min-w-0 flex-wrap items-center gap-1.5">
@@ -237,7 +238,7 @@ export function CarrySummary({ carry, cheer, foes, className }: { carry: GymCarr
             {down ? (
               <StatusBadge it={statusItem("倒下")} size={15} />
             ) : (
-              hp && <span className="font-semibold tabular-nums">{Math.round(c.hpPct ?? 100)}%</span>
+              hp && <span className="font-semibold tabular-nums">{hpPctShown(c.hpPct ?? 100)}%</span>
             )}
             {items.map((it) => (
               <StatusBadge key={it.key} it={it} size={16} />

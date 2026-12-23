@@ -21,6 +21,7 @@ import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } f
 import { Crosshair } from "lucide-react";
 import type { AxisMode } from "@/lib/axis/doc";
 import type { Avail, EffectWindow, EngineResult, GymCarry, StatKey } from "@/lib/axis/engine-types";
+import { hpLeftShown, hpPctShown } from "@/lib/axis/hp";
 import { ALL_TYPES, TYPE_LABELS } from "@/data/sync-pairs";
 import type { SyncPairType } from "@/lib/supabase/types";
 import { cn } from "@/lib/utils";
@@ -504,7 +505,7 @@ function AimMark({ on, className }: { on: boolean; className?: string }) {
   );
 }
 
-const hpText = (hp: FoeHp) => (hp.inf ? "∞" : hp.fainted ? "倒下" : `${Math.max(1, Math.round(hp.pct * 100))}%`);
+const hpText = (hp: FoeHp) => (hp.inf ? "∞" : hp.fainted ? "倒下" : `${hpLeftShown(hp.left, hp.full)}%`);
 
 /** 對手的 HP 條: 上一招打掉的那一段 (淡紅) 在底下, 現在的血量蓋在上面 —— 遊戲裡扣血那一下的樣子 */
 function HpBar({ hp, className }: { hp: FoeHp; className?: string }) {
@@ -548,6 +549,6 @@ export function AllyHp({ live, k }: { live: LiveState | null; k: number }) {
   const hp = live?.allyHp?.[k];
   if (hp == null) return null;
   return (
-    <HpMeter pct={hp / 100} text={hp <= 0 ? "倒下" : `${Math.max(1, Math.round(hp))}%`} faint={hp <= 0} className="mx-0.5 h-3.5 lg:h-4" title={`HP ${Math.round(hp)}%`} />
+    <HpMeter pct={hp / 100} text={hp <= 0 ? "倒下" : `${hpPctShown(hp)}%`} faint={hp <= 0} className="mx-0.5 h-3.5 lg:h-4" title={`HP ${hpPctShown(hp)}%`} />
   );
 }

@@ -58,7 +58,7 @@ describe("排軸頁 12/14", () => {
     expect(css).toContain(".ax-keys { margin-inline: 0.125rem; }");
     expect(css).toContain(".ax-keys > .ax-key { height: var(--ax-key); border-radius: 10px; padding: 7px 10px; }");
     expect(css).not.toMatch(/border-radius: 9999px; flex-direction: column|clip-path: none|repeat\(2, var\(--d\)\)/);
-    expect(read("src/components/axis/editor/live-state.tsx")).toContain('<HpMeter pct={hp / 100} text={hp <= 0 ? "倒下" : `${Math.max(1, Math.round(hp))}%`} faint={hp <= 0} className="mx-0.5 h-3.5 lg:h-4"');
+    expect(read("src/components/axis/editor/live-state.tsx")).toContain('<HpMeter pct={hp / 100} text={hp <= 0 ? "倒下" : `${hpPctShown(hp)}%`} faint={hp <= 0} className="mx-0.5 h-3.5 lg:h-4"');
     expect(loading).toContain("lg:h-(--ax-key) lg:rounded-[10px]");
     expect(loading).not.toContain("lg:rounded-full");
   });
