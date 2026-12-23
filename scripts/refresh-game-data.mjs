@@ -28,6 +28,8 @@ if (!args.includes("--no-fetch")) {
 if (!(await node("scripts/build-game-data.mjs"))) stop("產生失敗");
 if (!(await Promise.all(["scripts/build-gvg-rules.mjs", "scripts/build-potentials.mjs", "scripts/build-skill-gear.mjs"].map((f) => node(f)))).every(Boolean)) stop("產生失敗");
 
+if (!(await node("scripts/fetch-foe-images.mjs"))) stop("對手的圖不齊, 畫面會是空的");
+
 // 引擎不在這個 repo: 旁邊有的電腦才跑
 const engine = fs.existsSync(path.join(ENGINE, "scripts/refresh.mjs"));
 if (engine) {

@@ -22,6 +22,7 @@
     "data:facets": "node scripts/patch-upstream-facets.mjs",
     "data:names": "node scripts/normalize-pair-names.mjs",
     "data:refresh": "node scripts/refresh-game-data.mjs",
+    "data:foes": "node scripts/fetch-foe-images.mjs",
     "data:fetch": "node scripts/fetch-game-source.mjs",
     "data:build": "node scripts/refresh-game-data.mjs --no-fetch",
     "deploy:cf": "node scripts/deploy-cloudflare.mjs",

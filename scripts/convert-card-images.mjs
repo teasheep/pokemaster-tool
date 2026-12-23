@@ -37,6 +37,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { cpus } from "node:os";
 
+import { foeImageIds } from "./lib-foe-images.mjs";
 import sharp from "sharp";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -70,6 +71,10 @@ function catalogImageNames() {
     console.warn("⚠ catalog 沒有 trainerId/pokemonId, 這次不做 catalog 過濾");
     return null;
   }
+  // 關卡的對手也用同一批圖 (圖鑑沒有的寶可夢 / 通用訓練家): 少了這段, 牠們的 .webp 會被當成孤兒清掉
+  const foes = foeImageIds();
+  for (const id of foes.pokemon.keys()) pokemon.add(`${id}_128.png`);
+  for (const id of foes.trainer) trainer.add(`${id}_128.png`);
   return { trainer, pokemon };
 }
 const CATALOG_NAMES = verifyOnly ? null : catalogImageNames();
