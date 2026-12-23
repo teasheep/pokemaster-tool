@@ -189,8 +189,6 @@ type Props = {
   eager?: boolean;
   /** 延遲載圖的 IntersectionObserver root — 卡片在自己捲的框裡時要給那個框 */
   scrollRoot?: Element | null;
-  /** 唯讀卡也不裁左下角的寶數六角 (排軸頁; 12/14 使用者:「很多地方拍組的寶數也就是左下角會被切到 都要修」) —— 六角貼著左下緣, 外圈會超出畫布 */
-  bleed?: boolean;
 };
 
 export const SyncPairCard = memo(function SyncPairCard({
@@ -215,7 +213,6 @@ export const SyncPairCard = memo(function SyncPairCard({
   onPromote,
   eager = false,
   scrollRoot,
-  bleed = false,
 }: Props) {
   const handleClick = onClick ?? (onSelect ? () => onSelect(pair.pairId) : undefined);
   const promoteBind = usePromoteGesture(onPromote);
@@ -346,12 +343,12 @@ export const SyncPairCard = memo(function SyncPairCard({
       aria-label={cardLabel}
       className={cn(
         "group relative inline-block rounded-xl",
-        // 左下角的計數放大時會超出 128×128 的畫布 (六角本來就貼著左下緣),
-        // overflow-hidden 會把放大的那一圈切掉一角, 很難看
-        // (2026-09-10 使用者:「六角有變好, 但左下會被裁掉」)。
-        // 只有真的可點的卡才放行 —— 其餘維持原本的裁切, 免得哪天有東西不小心漏出來。
+        // ⚠ **卡片一律不裁, 沒有例外也沒有開關** (2026-12-23 使用者:「左下會被裁掉 可以不要再有類似的問題嗎」)。
+        // 寶數六角貼著左下緣、外圈超出 128×128 的畫布, 而這一層的圓角是固定 12px —— 裁的話卡越小左下角缺越多。
+        // 以前預設裁、要不裁的地方自己傳 bleed, 於是每多一個畫面就再壞一次 (09-10 / 12-14 / 12-23)。
         // hover 時抬到上層, 免得溢出的那一角被右邊/下面那張卡蓋住。
-        onCountClick ? "overflow-visible hover:z-20" : bleed ? "overflow-visible" : "overflow-hidden",
+        "overflow-visible",
+        onCountClick && "hover:z-20",
         promoteBind?.className,
         // 點擊回饋: hover 微放大提亮, 按下時縮一下 (唯讀卡不給, 避免誤導可點)
         interactive &&
@@ -378,13 +375,12 @@ export const SyncPairCard = memo(function SyncPairCard({
           // max-w-full + h-auto: 外框比 dim 窄時跟著縮 (等比例, viewBox 是正方形)。
           // ⚠ 少了它, 手機卡牆的格子 (一列四張 = 88px, 360 寬的手機 81px) 裡塞的是 96px 的 svg,
           // 每張卡右緣被切掉 8-15px, 可點的卡則是溢出去壓在下一張底下 (2026-11-05 量到的)
-          "block h-auto max-w-full transition-[filter,opacity] duration-300 ease-out motion-reduce:transition-none",
+          "block h-auto max-w-full overflow-visible transition-[filter,opacity] duration-300 ease-out motion-reduce:transition-none",
           // ⚠ **最外層的 <svg> 自己也會裁**: UA 樣式表對 outermost svg 是 overflow:hidden,
           // 所以只在外面那顆 div/button 開 overflow-visible 沒有用 —— 放大的六角超出
           // viewBox (0 0 128 128) 的那一圈還是會被 SVG viewport 切掉
           // (2026-09-10 使用者連續回報兩次「左下會被裁掉」, 第一次只改了外層)。
-          // 兩層都要開才看得到完整的六角。
-          (onCountClick || bleed) && "overflow-visible"
+          // 兩層都要開才看得到完整的六角 (overflow-visible 寫在上面那一串裡)。
         )}
         style={owned ? undefined : { filter: "grayscale(1) brightness(0.55)", opacity: 0.6 }}
       >

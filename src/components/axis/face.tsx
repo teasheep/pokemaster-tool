@@ -62,7 +62,6 @@ export function PairCard({ rec, build, eager = false, className }: {
         showName={false}
         size="lg"
         eager={eager}
-        bleed
         // svg 自己帶 width={192} (size lg): 比 192 寬的格子 (桌機出招鍵上的大卡) 也要撐滿, 比較窄的照舊靠 max-w-full 縮
         className="block size-full [&>svg]:w-full"
       />

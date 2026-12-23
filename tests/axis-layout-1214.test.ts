@@ -42,13 +42,7 @@ describe("排軸頁 12/14", () => {
     expect(editor).not.toContain("useImportMine");
     expect(read("src/components/axis/team/team-builder.tsx")).toContain("export function useImportMine");
   });
-  it("寶數六角不被裁: 排軸頁的卡一律 bleed (唯讀卡也開 overflow-visible, 外框與 svg 兩層)", () => {
-    expect(read("src/components/axis/face.tsx")).toMatch(/<SyncPairCard[\s\S]{0,400}\n\s*bleed\n/);
-    expect(read("src/components/axis/team/pick-pair.tsx")).toContain("awakenable={c.hasAwakening} bleed ");
-    const card = read("src/components/sync-pair-card.tsx");
-    expect(card).toContain('bleed ? "overflow-visible" : "overflow-hidden"');
-    expect(card).toContain('(onCountClick || bleed) && "overflow-visible"');
-  });
+  // (寶數六角不被裁 → tests/card-clip.test.ts, 2026-12-23 起全站的卡都不裁, 沒有開關)
   // 第二輪 (同一天): 「左右對調更好看一點欸」「左邊剩1/3呢」「招式改成圓形 像遊戲那樣」「icon上的數字可以再小一點」「定好 一排就是四個狀態 icon」「敵人跟我們都一樣」
   //   「順序也要參考遊戲中的 應該是異常妨礙會再前面 然後是能力上升下降 然後是其他」「點拍組 … 把它弄成一整個點了都會跳 modal」
   it("桌機: 左 2/5 = 對手 + 出招鍵, 右 3/5 = 出招列表 (1/3 太擠); 骨架同構", () => {

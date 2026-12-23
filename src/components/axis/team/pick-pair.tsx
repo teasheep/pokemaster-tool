@@ -254,7 +254,7 @@ function Picker({
                           className="group/card flex w-full flex-col items-center gap-1 rounded-xl text-center outline-none focus-visible:ring-2 focus-visible:ring-foreground/40"
                         >
                           <span className={cn("relative block w-full max-w-24 rounded-xl transition-[transform,box-shadow] duration-200 ease-(--ax-ease) group-hover/card:-translate-y-0.5 group-active/card:scale-[0.96]", at != null && "shadow-[0_0_0_2px_var(--card),0_0_0_4px_var(--foreground)]")}>
-                            <SyncPairCard pair={c} size="sm" showName={false} potential={g > 0 ? Math.min(g, 5) : null} superAwakening={g > 5 ? g - 5 : 0} awakenable={c.hasAwakening} bleed className="w-full" />
+                            <SyncPairCard pair={c} size="sm" showName={false} potential={g > 0 ? Math.min(g, 5) : null} superAwakening={g > 5 ? g - 5 : 0} awakenable={c.hasAwakening} className="w-full" />
                             {at != null && (
                               <span className="absolute -right-1.5 -top-1.5 grid size-5 animate-fade-in place-items-center rounded-full bg-foreground text-[11px] font-semibold tabular-nums text-background">{at + 1}</span>
                             )}
