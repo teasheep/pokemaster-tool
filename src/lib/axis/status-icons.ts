@@ -26,8 +26,8 @@ export const ICON_OF: Record<string, string> = {
   物理招式爆擊狀態: "break_physical", 特殊招式爆擊狀態: "break_special", 拍組招式爆擊狀態: "break_sync",
   // 「>」下次招式威力增強 (遊戲裡是「>」+ 圖案, 層數寫在右上方)
   下次物理招式威力增強: "boost_physical", 下次特殊招式威力增強: "boost_special", 下次拍組招式威力增強: "boost_sync",
-  // 裝備的條件詞條「物理 / 特殊拍組招式威力提升N%」(gear-set.ts FLAT_WHEN): 攻擊 / 特攻的圖
-  物理: "stat_atk", 特殊: "stat_spa",
+  // 裝備的條件詞條「物理 / 特殊拍組招式威力提升N%」(gear-set.ts FLAT_WHEN): 物理 / 特殊威力增強的圖 (12/23 使用者)
+  物理: "boost_physical", 特殊: "boost_special",
   // 「擊中要害時招式威力提升N%」
   要害: "stat_crit",
   // 「無傷時招式威力提升N%」= 自己 HP 全滿 (遊戲沒有圖, make-effect-icons.mjs 補的滿滿的愛心)

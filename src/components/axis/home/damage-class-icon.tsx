@@ -1,11 +1,11 @@
 // 排軸清單: 這份軸是物攻 / 特攻 / 混合 (12/19 使用者:「在展開前幫我加個物攻/特攻/混和 的 icon」)
-//   圖 = 遊戲的攻擊 / 特攻能力圖 (status-icons.ts 的 ICON_OF 物理 / 特殊 同一組, 裝備條件詞條也是這兩張); 混合 = 兩張疊在一起
+//   圖 = 遊戲的「物理 / 特殊招式威力增強」(紅爆炸 / 藍漩渦, status-icons.ts 的 ICON_OF 物理 / 特殊 同一組; 12/23 使用者:「改成物增特增的 icon」); 混合 = 兩張疊在一起
 //   判斷只有一支: damage-split.ts 的 damageClass (少的那一邊 < 1/3 = 算多的那一邊)
 import { DAMAGE_CLASS_LABELS, type DamageClass } from "@/lib/axis/damage-split";
 import { battleIconSrc } from "@/lib/axis/status-icons";
 import { cn } from "@/lib/utils";
 
-const FILES: Record<DamageClass, readonly string[]> = { physical: ["stat_atk"], special: ["stat_spa"], mixed: ["stat_atk", "stat_spa"] };
+const FILES: Record<DamageClass, readonly string[]> = { physical: ["boost_physical"], special: ["boost_special"], mixed: ["boost_physical", "boost_special"] };
 
 export function DamageClassIcon({ cls, className }: { cls: DamageClass; className?: string }) {
   const label = DAMAGE_CLASS_LABELS[cls];

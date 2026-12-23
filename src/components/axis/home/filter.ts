@@ -10,7 +10,7 @@
 //     還沒算過明細的軸 (stats = null) 選了傷害就不列 (展開它一次就算好了)
 //   ⚠ 這個檔不可以標 "use client": server 的 app/axes/page.tsx 用 parseAxesFilter 讀網址的初始值
 import { ALL_TYPES, TYPE_LABELS } from "@/data/sync-pairs";
-import { damageClass, DAMAGE_CLASSES, type DamageClass } from "@/lib/axis/damage-split";
+import { DAMAGE_CLASS_LABELS, damageClass, DAMAGE_CLASSES, type DamageClass } from "@/lib/axis/damage-split";
 import type { AxisMode } from "@/lib/axis/doc";
 import { roundLabel } from "@/lib/gym/types";
 import { shortId } from "@/lib/url-params";
@@ -22,6 +22,10 @@ import { PICK_MODES, type PickMode } from "./stage-text";
 
 export type AxesSort = "new" | "score";
 export const AXES_SORTS: readonly AxesSort[] = ["new", "score"];
+
+const SORT_LABEL: Record<AxesSort, string> = { new: "最新", score: "分數" };
+/** 選了物理 / 特殊時「分數」排的是那一類的傷害 (sortValue) */
+export const sortLabel = (k: AxesSort, f: AxesFilter) => (k === "score" && (f.dmg === "physical" || f.dmg === "special") ? `${DAMAGE_CLASS_LABELS[f.dmg]}傷害` : SORT_LABEL[k]);
 
 export type AxesFilter = {
   mode: PickMode | null;
@@ -182,6 +186,13 @@ export function groupByMode<T extends AxisCardData>(cards: readonly T[]): { mode
   return MODE_ORDER.map((mode) => ({ mode, cards: cards.filter((c) => c.label.mode === mode) })).filter((g) => g.cards.length);
 }
 
+/** 一條清單: 照種類排好 (groupByMode 的順序), 種類之間不混 —— 一份清單只有一組頁碼 */
+export const orderByMode = <T extends AxisCardData>(cards: readonly T[]): T[] => groupByMode(cards).flatMap((g) => g.cards);
+
+/** 篩選面板裡選了幾項 (種類 / 搜尋在外面看得到, 不算) */
+export const panelCount = (f: AxesFilter) =>
+  [f.type, f.dmg, f.mode && f.period, f.mode && f.stage != null, f.round, f.tix, f.own].filter(Boolean).length + f.pairs.length;
+
 export type PeriodOption = { key: string; label: string; n: number };
 export type StageOption = { key: number; label: string; n: number };
 export type PairOption = { pairId: string; n: number };
@@ -308,8 +319,8 @@ export function axesFacets(cards: readonly AxisCardData[], f: AxesFilter, text: 
 
 // ── 展開的那幾列 / 第幾頁 (2026-12-19; 也進網址: AGENTS「決定畫面長什麼樣的 client 狀態一律同步進網址」) ──
 //   open = 展開的列 (軸 = id 前 8 碼, 影片軸 = v.<影片軸 id>), 逗號分隔
-//   pg   = 每一塊每一段在第幾頁 (<塊>.<種類>.<頁>, 第 1 頁不寫; 換篩選就回到第 1 頁)
-export const PAGE_SIZE = 30;
+//   tab  = 哪一份清單 (我的軸不寫) / pg = 第幾頁 (第 1 頁不寫; 換篩選 / 換清單就回到第 1 頁) / fp = 篩選面板開著
+export const PAGE_SIZE = 20;
 const OPEN_MAX = 20;
 export const openToken = (c: Pick<AxisCardData, "id" | "videoId">) => (c.id ? shortId(c.id) : `v.${c.videoId}`);
 export function parseOpen(raw: Raw): string[] {
@@ -319,21 +330,7 @@ export const serializeOpen = (xs: readonly string[]) => (xs.length ? xs.slice(0,
 
 export type HomeSection = "mine" | "shared" | "videos";
 const SECTIONS: readonly HomeSection[] = ["mine", "shared", "videos"];
-/** 「哪一塊.哪一種」→ 第幾頁 (1 起算; 1 不存) */
-export type Pages = Readonly<Record<string, number>>;
-export const pageKeyOf = (section: HomeSection, mode: AxisMode) => `${section}.${mode}`;
-export function parsePages(raw: Raw): Pages {
-  const out: Record<string, number> = {};
-  for (const x of (first(raw) ?? "").split(",")) {
-    const m = /^(\w+)\.(\w+)\.(\d{1,3})$/.exec(x);
-    if (!m || !SECTIONS.includes(m[1] as HomeSection) || !MODE_ORDER.includes(m[2] as AxisMode) || +m[3] < 2) continue;
-    out[`${m[1]}.${m[2]}`] = +m[3];
-  }
-  return out;
-}
-export function serializePages(p: Pages): string | null {
-  const xs = Object.entries(p).filter(([, n]) => n > 1).map(([k, n]) => `${k}.${n}`);
-  return xs.length ? xs.join(",") : null;
-}
+export const parseTab = (raw: Raw): HomeSection => SECTIONS.find((s) => s === first(raw)) ?? "mine";
+export const parsePage = (raw: Raw): number => (/^[1-9]\d{0,2}$/.test(first(raw) ?? "") ? Number(first(raw)) : 1);
 /** 第幾頁 (超過最後一頁 = 最後一頁; 篩選變少時不會停在空白頁) */
 export const clampPage = (n: number | undefined, total: number) => Math.min(Math.max(1, n ?? 1), Math.max(1, Math.ceil(total / PAGE_SIZE)));

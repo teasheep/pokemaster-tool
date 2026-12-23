@@ -1,7 +1,9 @@
 "use client";
 
 // 排軸工具首頁 (mango, 2026-12-10; 規格 C:\code\team\axis-tool\SPEC.md)
-//   三塊: 我的軸 (可以改名 / 刪) / 道館成員分享的軸 / 影片軸 (只收有公開影片的)
+//   2026-12-23 使用者:「排軸首頁還是太亂了」「那個分頁的位置 如果不往下滑 完全不會發現」→ 三塊疊在一起改成三個分頁籤 (一次一份清單),
+//     頁碼放清單上面那一條 (捲動時黏在站名列下面), 底下另外一份; 種類以外的篩選收進面板 (axes-filter-bar.tsx)
+//   三份清單: 我的軸 (可以改名 / 刪) / 道館成員分享的軸 / 影片軸 (只收有公開影片的)
 //   2026-12-12 使用者:「不喜歡現在這樣的卡片式 去參考 poma 的一列一列的方式」→ 每一塊是一張清單 (一份軸一列, 列與列之間細線), 不是卡片格
 //   「新增軸」= 我的軸標題右邊那一顆 → 選關卡側板 (?new=1) → createAxis (只有自己看得到) → /axes/<id>
 //   影片軸: 點了 = 打開唯讀的那一份 (/axes/v-<id>); 要改 = 在那一頁「存到我的軸」。12/23 前點了直接複製一份, 使用者以為在看影片軸卻改得動
@@ -10,9 +12,9 @@
 //   2026-12-14 使用者:「篩選要做得好一點 … 之後會有很~多的軸」→ 拍組 / 只看我有的 / 輪 / 券 / 排序; 一塊太長只先畫 PAGE 份 (「再顯示」)
 //   同一天「道館賽分數不要跟傷害戰分數混在一起」→ 每一塊照種類分段 (只有一種就不分), 排序只在同一段裡
 //   2026-12-19 使用者:「把軸展開 然後跟點進去 有一點分別」→ 分數那一格展開傷害明細 (axis-breakdown.tsx; 展開的列進網址 open=);
-//     「之後軸也會越來越多 可能要考慮分頁問題」→「再顯示」換成分頁 (一段 30 份, 第幾頁進網址 pg=; 換篩選回到第 1 頁)
+//     「之後軸也會越來越多 可能要考慮分頁問題」→ 一頁 PAGE_SIZE 份, 第幾頁進網址 pg=; 換篩選 / 換分頁籤回到第 1 頁
 //   ?import=<…> (MCP 給 AI 的「在排軸工具打開」, lib/axis/import-link.ts): 跳一個「建立」→ createAxis (只有自己看得到) → /axes/<id>; 取消 = 只拿掉網址那一段
-import { startTransition, useDeferredValue, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { Fragment, startTransition, useDeferredValue, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -22,16 +24,18 @@ import { createAxis, deleteAxis, updateAxis } from "@/lib/axis/rows";
 import { pairName } from "@/lib/pairs/name";
 import type { ClientPairRecord } from "@/lib/pairs/types";
 import { createClient } from "@/lib/supabase/client";
+import { rememberAxesUrl } from "@/lib/axis/nav";
 import { useUrlState } from "@/lib/use-url-state";
 
 import { AxisDialog } from "../dialog";
+import { segItem, segTrack } from "../ui";
 import { StagePickerPanel, type PickedStage } from "../stage-picker";
 import { AxisRow } from "./axis-card";
 import { AxesFilterBar } from "./axes-filter-bar";
 import type { AxisCardData } from "./card-data";
 import {
-  axesFacets, cardText, clampPage, EMPTY_AXES_FILTER, filterAxes, groupByMode, hasAxesFilter, openToken, PAGE_SIZE, pageKeyOf, serializeAxesFilter, serializeOpen, serializePages, sortAxes,
-  type AxesFilter, type HomeSection, type Pages,
+  axesFacets, AXES_SORTS, cardText, clampPage, EMPTY_AXES_FILTER, filterAxes, groupByMode, hasAxesFilter, openToken, orderByMode, PAGE_SIZE, serializeAxesFilter, serializeOpen, sortAxes, sortLabel,
+  type AxesFilter, type HomeSection,
 } from "./filter";
 import { cn } from "@/lib/utils";
 import { defaultTitle, MODE_LABEL, type TrainerNames } from "./stage-text";
@@ -51,8 +55,10 @@ export type AxesHomeProps = {
   initialFilter?: AxesFilter;
   /** 網址帶的展開列 (?open=, parseOpen) */
   initialOpen?: string[];
-  /** 網址帶的第幾頁 (?pg=, parsePages) */
-  initialPages?: Pages;
+  /** 網址帶的哪一份清單 / 第幾頁 / 篩選面板開著 (?tab= &pg= &fp=) */
+  initialTab?: HomeSection;
+  initialPage?: number;
+  initialPanel?: boolean;
   /** 本機看版面用的假資料: 新增 / 複製 / 改名 / 刪除都不寫資料庫 */
   demo?: boolean;
   /** 網址帶進來的一份軸 (?import=, load-home.ts 解好、照我的軸那一列畫) */
@@ -64,7 +70,7 @@ const errText = (err: unknown) => String((err as Error)?.message ?? err);
 /** 這個分頁看過的清單 (bfcacheId): 再看到同一個 = 按上一頁 / 下一頁回來的 */
 const seenLists = new Set<string>();
 
-export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: ownedIds = [], trainerNames, hasGym, initialNew, initialFilter = EMPTY_AXES_FILTER, initialOpen = [], initialPages = {}, demo, imported = null }: AxesHomeProps) {
+export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: ownedIds = [], trainerNames, hasGym, initialNew, initialFilter = EMPTY_AXES_FILTER, initialOpen = [], initialTab = "mine", initialPage = 1, initialPanel = false, demo, imported = null }: AxesHomeProps) {
   const [pickerOpen, setPickerOpen] = useState(initialNew);
   const [importOpen, setImportOpen] = useState(!!imported);
   const [importing, startImport] = useTransition();
@@ -81,11 +87,18 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: own
     const t = openToken(c);
     setOpenRows((xs) => (xs.includes(t) ? xs.filter((x) => x !== t) : [...xs, t]));
   };
-  const filterKey = JSON.stringify(serializeAxesFilter(filter));
-  const [pg, setPg] = useState<{ key: string; pages: Pages }>({ key: filterKey, pages: initialPages });
-  const pages = pg.key === filterKey ? pg.pages : {};
-  const setPage = (k: string, n: number) => setPg({ key: filterKey, pages: { ...pages, [k]: n } });
-  useUrlState({ new: pickerOpen ? "1" : null, ...serializeAxesFilter({ ...filter, q: urlQ }), open: serializeOpen(openRows), pg: serializePages(pages) });
+  const [tab, setTab] = useState<HomeSection>(initialTab === "shared" && !hasGym ? "mine" : initialTab);
+  const [panel, setPanel] = useState(initialPanel);
+  // 第幾頁: 記著是哪一份清單、哪一組篩選的 (換了就回到第 1 頁)
+  const listKey = `${tab} ${JSON.stringify(serializeAxesFilter(filter))}`;
+  const [pg, setPg] = useState({ key: listKey, page: initialPage });
+  const wantPage = pg.key === listKey ? pg.page : 1;
+  useUrlState({
+    new: pickerOpen ? "1" : null, ...serializeAxesFilter({ ...filter, q: urlQ }), open: serializeOpen(openRows),
+    tab: tab === "mine" ? null : tab, pg: wantPage > 1 ? String(wantPage) : null, fp: panel ? "1" : null,
+  });
+  // 排軸頁的「返回」回到這一份清單 (分頁籤 / 篩選 / 第幾頁都在); 要排在 useUrlState 後面
+  useEffect(() => rememberAxesUrl(window.location.search));
   const byId = useMemo(() => new Map(catalog.map((p) => [p.pairId, p])), [catalog]);
   const owned = useMemo(() => new Set(ownedIds), [ownedIds]);
   const supabase = useMemo(() => createClient(), []);
@@ -110,28 +123,35 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: own
     [serverMine, removed, titles],
   );
 
-  // 篩選: 三塊吃同一組; 打字時輸入框先動, 清單晚一個 frame 跟上 (影片軸一多, 一列三張卡面)
-  const all = useMemo(() => [...mine, ...(hasGym ? shared : []), ...videos], [mine, shared, videos, hasGym]);
+  // 篩選三份清單共用; 打字時輸入框先動, 清單晚一個 frame 跟上 (影片軸一多, 一列三張卡面)
+  const lists = useMemo(() => ({ mine, shared: hasGym ? shared : [], videos }), [mine, shared, videos, hasGym]);
   const text = useMemo(() => {
     const nameOf = (id: string) => {
       const r = byId.get(id);
       return r ? pairName(r) : null;
     };
-    return new Map(all.map((c) => [c.key, cardText(c, nameOf)]));
-  }, [all, byId]);
+    return new Map(Object.values(lists).flat().map((c) => [c.key, cardText(c, nameOf)]));
+  }, [lists, byId]);
   const shown = useDeferredValue(filter);
-  const facets = useMemo(() => axesFacets(all, shown, text, owned), [all, shown, text, owned]);
-  const filtering = hasAxesFilter(shown);
-  // 排序看當下篩選什麼 (12/19): 選了物理 / 特殊 = 「分數」照那一類的傷害
-  const mineShown = useMemo(() => sortAxes(filterAxes(mine, shown, text, owned), shown.sort, shown.dmg), [mine, shown, text, owned]);
-  const sharedShown = useMemo(() => sortAxes(filterAxes(shared, shown, text, owned), shown.sort, shown.dmg), [shared, shown, text, owned]);
-  const videosShown = useMemo(() => sortAxes(filterAxes(videos, shown, text, owned), shown.sort, shown.dmg), [videos, shown, text, owned]);
-  const openSet = useMemo(() => new Set(openRows), [openRows]);
-  const groups = (section: HomeSection, cards: AxisCardData[], row: (c: AxisCardData) => React.ReactNode) => (
-    <Groups section={section} cards={cards} pages={pages} onPage={setPage} row={row} />
+  // 每個選項的數字只算現在這一份清單
+  const facets = useMemo(() => axesFacets(lists[tab], shown, text, owned), [lists, tab, shown, text, owned]);
+  const hits = useMemo(
+    () => ({ mine: filterAxes(lists.mine, shown, text, owned), shared: filterAxes(lists.shared, shown, text, owned), videos: filterAxes(lists.videos, shown, text, owned) }),
+    [lists, shown, text, owned],
   );
-  const rowProps = (c: AxisCardData) => ({ open: openSet.has(openToken(c)), onToggle: toggle });
-  const emptyText = (total: number) => (total && filtering ? "無符合項目" : "尚無");
+  // 排序看當下篩選什麼 (12/19): 選了物理 / 特殊 = 「分數」照那一類的傷害; 種類之間不混 (12/14)
+  const cards = useMemo(() => orderByMode(sortAxes(hits[tab], shown.sort, shown.dmg)), [hits, tab, shown]);
+  const modes = useMemo(() => new Map(groupByMode(cards).map((g) => [g.mode, g.cards.length])), [cards]);
+  const openSet = useMemo(() => new Set(openRows), [openRows]);
+  const page = clampPage(wantPage, cards.length);
+  const rows = cards.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const listRef = useRef<HTMLDivElement>(null);
+  const goPage = (n: number) => {
+    setPg({ key: listKey, page: n });
+    // 換頁從這一頁的開頭看起
+    const el = listRef.current;
+    if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: "start" });
+  };
 
   /** 建好了 → 進排軸頁。在 transition 裡跳 = 按鈕一路轉圈到新頁面畫出來 (中間不能再按, 不會建兩份);
    *  先把 ?new=1 拿掉 —— 從排軸頁按上一頁回來是清單, 不是又開著的選關卡側板 (篩選留著, 回來還是篩過的那一份) */
@@ -216,55 +236,78 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: own
   };
 
   return (
-    <div className="axis-ui space-y-8">
-      <AxesFilterBar filter={filter} onChange={setFilter} facets={facets} byId={byId} className="mb-5" />
+    <div className="axis-ui">
+      <div className="mb-3 flex items-center gap-4 border-b border-foreground/15">
+        <div role="tablist" aria-label="排軸清單" className="flex min-w-0 gap-4 sm:gap-6">
+          {TABS.filter(([k]) => k !== "shared" || hasGym).map(([k, label]) => (
+            <button
+              key={k}
+              type="button"
+              role="tab"
+              aria-selected={tab === k}
+              onClick={() => setTab(k)}
+              className={cn(
+                "-mb-px flex h-11 items-center gap-1.5 whitespace-nowrap border-b-2 text-[15px] transition-colors duration-150",
+                tab === k ? "border-foreground font-semibold" : "border-transparent text-(--ax-sub) hover:text-foreground",
+              )}
+            >
+              {label}
+              <span className="text-xs font-normal tabular-nums text-(--ax-sub)">{hits[k].length}</span>
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          aria-label="新增軸"
+          onClick={() => setPickerOpen(true)}
+          className="ml-auto inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-foreground px-2.5 text-xs font-medium text-background transition-[opacity,scale] duration-150 hover:opacity-90 active:scale-95 sm:pr-3.5 pointer-coarse:h-10"
+        >
+          <Plus className="size-4" />
+          <span className="max-sm:sr-only">新增軸</span>
+        </button>
+      </div>
 
-      <Section
-        title="我的軸"
-        count={mineShown.length}
-        action={
-          <button
-            type="button"
-            onClick={() => setPickerOpen(true)}
-            className="inline-flex h-8 items-center gap-1 rounded-full bg-foreground pl-2.5 pr-3.5 text-xs font-medium text-background transition-[opacity,scale] duration-150 hover:opacity-90 active:scale-95 pointer-coarse:h-10"
-          >
-            <Plus className="size-4" />
-            新增軸
-          </button>
-        }
-      >
-        {mineShown.length ? (
-          groups("mine", mineShown, (c) => <AxisRow key={c.key} card={c} byId={byId} onRename={rename} onDelete={remove} {...rowProps(c)} />)
+      <AxesFilterBar filter={filter} onChange={setFilter} facets={facets} byId={byId} panel={panel} onPanel={setPanel} />
+
+      <div ref={listRef} role="tabpanel" className="scroll-mt-14">
+        {/* 排序 + 頁碼: 黏在站名列 (h-14) 下面, 捲到哪裡都換得了頁 */}
+        <div className="sticky top-14 z-20 -mx-3 flex min-h-12 items-center gap-3 border-b border-(--ax-line) bg-background/90 px-3 py-1.5 backdrop-blur sm:mx-0 sm:px-0">
+          <div role="radiogroup" aria-label="排序" className={segTrack}>
+            {AXES_SORTS.map((k) => (
+              <button key={k} type="button" role="radio" aria-checked={filter.sort === k} onClick={() => setFilter({ ...filter, sort: k })} className={cn(segItem(filter.sort === k), "flex-none whitespace-nowrap px-2.5 text-xs")}>
+                {sortLabel(k, filter)}
+              </button>
+            ))}
+          </div>
+          <Stepper total={cards.length} page={page} onPage={goPage} />
+        </div>
+        {rows.length ? (
+          <ul className="divide-y divide-(--ax-line)">
+            {rows.map((c, i) => (
+              <Fragment key={c.key}>
+                {modes.size > 1 && c.label.mode !== rows[i - 1]?.label.mode && (
+                  <li className="flex h-9 items-end gap-1.5 pb-1.5 text-xs font-medium text-(--ax-sub)">
+                    <h2>{MODE_LABEL[c.label.mode]}</h2>
+                    <span className="tabular-nums text-(--ax-faint)">{modes.get(c.label.mode)}</span>
+                  </li>
+                )}
+                <AxisRow card={c} byId={byId} open={openSet.has(openToken(c))} onToggle={toggle} {...(tab === "mine" ? { onRename: rename, onDelete: remove } : {})} />
+              </Fragment>
+            ))}
+          </ul>
         ) : (
-          <Empty>{emptyText(mine.length)}</Empty>
+          <p className="py-10 text-center text-sm text-(--ax-sub)">{lists[tab].length && hasAxesFilter(shown) ? "無符合項目" : "尚無排軸"}</p>
         )}
-      </Section>
-
-      {hasGym ? (
-        <Section title="道館成員分享的軸" count={sharedShown.length}>
-          {sharedShown.length ? (
-            groups("shared", sharedShown, (c) => <AxisRow key={c.key} card={c} byId={byId} {...rowProps(c)} />)
-          ) : (
-            <Empty>{emptyText(shared.length)}</Empty>
-          )}
-        </Section>
-      ) : null}
-
-      <Section title="影片軸" count={videosShown.length}>
-        {videosShown.length ? (
-          groups("videos", videosShown, (c) => <AxisRow key={c.key} card={c} byId={byId} {...rowProps(c)} />)
-        ) : (
-          <Empty>{emptyText(videos.length)}</Empty>
-        )}
-      </Section>
+        <Pager total={cards.length} page={page} onPage={goPage} />
+      </div>
 
       <StagePickerPanel open={pickerOpen} onClose={() => setPickerOpen(false)} onPick={onPick} trainerNames={trainerNames} />
 
       {imported && (
         <AxisDialog open={importOpen} onOpenChange={(o) => (o ? setImportOpen(true) : dropImport())} title="建立排軸">
-          <List>
+          <ul>
             <AxisRow card={imported.card} byId={byId} />
-          </List>
+          </ul>
           <div className="mt-4 flex justify-end gap-2">
             <button type="button" onClick={dropImport} disabled={importing} className="h-9 rounded-full px-4 text-sm text-(--ax-sub) transition-colors hover:bg-(--ax-fill) disabled:opacity-50">
               取消
@@ -284,58 +327,25 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: own
   );
 }
 
-/** 一塊: 標題 + 幾份 (+ 右邊的動作) + 一條線 (pomatools 清單的段頭) */
-function Section({ title, count, action, children }: { title: string; count: number; action?: React.ReactNode; children: React.ReactNode }) {
-  return (
-    <section>
-      <div className="flex h-10 items-center gap-2 border-b border-foreground/15">
-        <h2 className="text-[15px] font-semibold">{title}</h2>
-        {count > 0 ? <span className="rounded-full bg-(--ax-fill-2) px-1.5 py-0.5 text-[11px] leading-none tabular-nums text-(--ax-sub)">{count}</span> : null}
-        {action ? <span className="ml-auto">{action}</span> : null}
-      </div>
-      {children}
-    </section>
-  );
-}
+const TABS: readonly (readonly [HomeSection, string])[] = [["mine", "我的軸"], ["shared", "道館分享"], ["videos", "影片軸"]];
 
-/** 一塊裡照種類分段 (道館戰 / 傷害挑戰 / 激鬥訓練; 只有一種就不寫段頭): 道館戰的分數是打倒分數、其他是傷害, 不排在一起
- *  一段超過 PAGE_SIZE 份 = 分頁 (12/19 使用者:「之後軸也會越來越多 可能要考慮分頁問題」; 第幾頁進網址) */
-function Groups({ section, cards, pages, onPage, row }: { section: HomeSection; cards: AxisCardData[]; pages: Pages; onPage: (key: string, n: number) => void; row: (c: AxisCardData) => React.ReactNode }) {
-  const groups = groupByMode(cards);
+/** 清單上面的頁碼: 21–40 / 78 ‹ › (只有一頁不畫) */
+function Stepper({ total, page, onPage }: { total: number; page: number; onPage: (n: number) => void }) {
+  const last = Math.ceil(total / PAGE_SIZE);
+  if (last <= 1) return null;
+  const btn = "grid size-8 place-items-center rounded-lg bg-(--ax-fill-2) transition-colors duration-150 hover:bg-(--ax-fill-3) disabled:opacity-35 pointer-coarse:size-10";
   return (
-    <div className="space-y-3">
-      {groups.map((g) => {
-        const k = pageKeyOf(section, g.mode);
-        const n = clampPage(pages[k], g.cards.length);
-        return (
-          <GroupBlock key={g.mode} title={groups.length > 1 ? MODE_LABEL[g.mode] : null} total={g.cards.length} page={n} onPage={(p) => onPage(k, p)}>
-            {g.cards.slice((n - 1) * PAGE_SIZE, n * PAGE_SIZE).map(row)}
-          </GroupBlock>
-        );
-      })}
-    </div>
-  );
-}
-
-function GroupBlock({ title, total, page, onPage, children }: { title: string | null; total: number; page: number; onPage: (n: number) => void; children: React.ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const go = (n: number) => {
-    onPage(n);
-    // 換頁時這一段的開頭捲進畫面 (在下面那一排按的, 不然新的一頁從中間開始看)
-    const el = ref.current;
-    if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: "start" });
-  };
-  return (
-    <div ref={ref} className="scroll-mt-20">
-      {title && (
-        <h3 className="flex h-8 items-end gap-1.5 pb-1 text-xs font-medium text-(--ax-sub)">
-          {title}
-          <span className="tabular-nums text-(--ax-faint)">{total}</span>
-        </h3>
-      )}
-      <List>{children}</List>
-      <Pager total={total} page={page} onPage={go} />
-    </div>
+    <nav aria-label="頁碼" className="ml-auto flex items-center gap-1.5">
+      <span className="mr-1 text-xs tabular-nums text-(--ax-sub)">
+        <b className="font-semibold text-foreground">{(page - 1) * PAGE_SIZE + 1}–{Math.min(total, page * PAGE_SIZE)}</b> / {total}
+      </span>
+      <button type="button" aria-label="上一頁" disabled={page <= 1} onClick={() => onPage(page - 1)} className={btn}>
+        <ChevronLeft className="size-4" />
+      </button>
+      <button type="button" aria-label="下一頁" disabled={page >= last} onClick={() => onPage(page + 1)} className={btn}>
+        <ChevronRight className="size-4" />
+      </button>
+    </nav>
   );
 }
 
@@ -366,16 +376,7 @@ function Pager({ total, page, onPage }: { total: number; page: number; onPage: (
       <button type="button" aria-label="下一頁" disabled={page >= last} onClick={() => onPage(page + 1)} className={cn(btn, "text-(--ax-sub) hover:bg-(--ax-fill) disabled:opacity-30 disabled:hover:bg-transparent")}>
         <ChevronRight className="size-4" />
       </button>
-      <span className="ml-2 text-[11px] tabular-nums text-(--ax-faint)">{total}</span>
     </nav>
   );
 }
 
-/** 清單: 一份軸一列, 列與列之間一條細線 */
-function List({ children }: { children: React.ReactNode }) {
-  return <ul className="divide-y divide-(--ax-line)">{children}</ul>;
-}
-
-function Empty({ children }: { children: React.ReactNode }) {
-  return <p className="py-6 text-center text-xs text-(--ax-sub)">{children}</p>;
-}

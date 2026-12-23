@@ -2,15 +2,17 @@
 
 // 排軸工具首頁的篩選列 (mango 2026-12-13; 使用者:「排軸工具進去的地方要做篩選」) —— 純邏輯在 filter.ts
 //   照 pomatools 的清單 (版本活動日程: 種類一排單選 + 搜尋框), 長相用排軸頁既有的零件 (components/axis/ui.ts, filters.tsx):
-//   1. 種類 = 分段 (全部 / 道館戰 / 傷害挑戰 / 激鬥訓練) + 搜尋 (拍組名字 · 標題 · 誰的 · 關卡 · 屬性) + 排序 (最新 / 分數)
+//   12/23 使用者:「排軸首頁還是太亂了」→ 外面只留一行: 種類分段 + 搜尋 + 「篩選」鈕; 下面 2-5 收進面板 (按了才展開, 網址 fp=1), 收著時選了的列成一排可以拿掉的 chip。排序搬到清單上面那一條
+//   1. 種類 = 分段 (全部 / 道館戰 / 傷害挑戰 / 激鬥訓練) + 搜尋 (拍組名字 · 標題 · 誰的 · 關卡 · 屬性)
 //   2. 弱點屬性 = 挑拍組那一排 (圖 + 幾份, 0 的淡掉)
-//   3. 拍組 = 「只看我有的」+ 一排卡面 (這幾份軸裡有誰, 底下幾份; 點了 = 隊伍裡要有牠, 最多三對) —— 12/14 使用者「做更多類型的篩選」
+//   3. 拍組 = 「只看我持有的」+ 一排卡面 (這幾份軸裡有誰, 底下幾份; 點了 = 隊伍裡要有牠, 最多三對) —— 12/14 使用者「做更多類型的篩選」
 //   4. 選了種類才有: 期別 (只有一期就不畫) → 第幾關 → 道館戰的輪 → 券, 都是 chip + 幾份
 //   5. 傷害 = 物理 / 特殊 / 混合 (12/19 使用者:「讓物理特殊也變成可以篩選的狀態」; 還沒有明細的軸不算進任何一類, 三類都是 0 就不畫); 選了物理 / 特殊, 排序的「分數」換成那一類的傷害
 //   手機: 分段整條、搜尋整條, 其他各一排橫捲 (撐到螢幕邊, PageShell 手機留白 px-3; 網址帶進來選好的那一顆捲進畫面)
 import { useEffect, useRef } from "react";
-import { X } from "lucide-react";
+import { SlidersHorizontal, X } from "lucide-react";
 
+import { TYPE_LABELS } from "@/data/sync-pairs";
 import { pairName } from "@/lib/pairs/name";
 import type { ClientPairRecord } from "@/lib/pairs/types";
 import { cn } from "@/lib/utils";
@@ -21,29 +23,29 @@ import { chip, segItem, segTrack } from "../ui";
 import { DAMAGE_CLASS_LABELS, DAMAGE_CLASSES } from "@/lib/axis/damage-split";
 
 import { DamageClassIcon } from "./damage-class-icon";
-import { AXES_SORTS, EMPTY_AXES_FILTER, hasAxesFilter, MAX_FILTER_PAIRS, type AxesFacets, type AxesFilter, type AxesSort } from "./filter";
+import { EMPTY_AXES_FILTER, hasAxesFilter, MAX_FILTER_PAIRS, panelCount, type AxesFacets, type AxesFilter } from "./filter";
 import { MODE_LABEL, PICK_MODES, type PickMode } from "./stage-text";
 
 const count = (on: boolean) => cn("text-[11px] tabular-nums", on ? "opacity-70" : "text-(--ax-sub)");
 /** 期別 / 關 / 清除: 排軸頁的 chip; 觸控 44px 時字跟著放大 (跟站上 PairFilterBar 的 chip 一樣), 不然是一顆胖膠囊裝小字 */
 const filterChip = (on: boolean, dim = false) => cn(chip(on), "shrink-0 pointer-coarse:h-11 pointer-coarse:px-3 pointer-coarse:text-sm", dim && "opacity-35");
-const SORT_LABEL: Record<AxesSort, string> = { new: "最新", score: "分數" };
-/** 選了物理 / 特殊時「分數」排的是那一類的傷害 (filter.ts 的 sortValue) */
-const sortLabel = (k: AxesSort, f: AxesFilter) => (k === "score" && (f.dmg === "physical" || f.dmg === "special") ? `${DAMAGE_CLASS_LABELS[f.dmg]}傷害` : SORT_LABEL[k]);
 
 export function AxesFilterBar({
   filter,
   onChange,
   facets,
   byId,
-  className,
+  panel,
+  onPanel,
 }: {
   filter: AxesFilter;
   onChange: (f: AxesFilter) => void;
   facets: AxesFacets;
   /** 拍組那一排的卡面 (首頁那一份圖鑑子集) */
   byId: ReadonlyMap<string, ClientPairRecord>;
-  className?: string;
+  /** 篩選面板開著 */
+  panel: boolean;
+  onPanel: (open: boolean) => void;
 }) {
   const set = (patch: Partial<AxesFilter>) => onChange({ ...filter, ...patch });
   const modes: (PickMode | null)[] = [null, ...PICK_MODES];
@@ -52,10 +54,27 @@ export function AxesFilterBar({
     if (!on && filter.pairs.length >= MAX_FILTER_PAIRS) return;
     set({ pairs: on ? filter.pairs.filter((x) => x !== id) : [...filter.pairs, id] });
   };
+  const picked = panelCount(filter);
+  const nameOf = (id: string) => {
+    const rec = byId.get(id);
+    return rec ? pairName(rec) : id;
+  };
+  const labelOf = (xs: readonly { key: string | number; label: string }[], k: string | number) => xs.find((x) => x.key === k)?.label ?? String(k);
+  // 收著時: 選了什麼 (點了 = 拿掉)
+  const active: { key: string; label: string; off: Partial<AxesFilter> }[] = [
+    ...(filter.type ? [{ key: "type", label: TYPE_LABELS[filter.type], off: { type: null } }] : []),
+    ...(filter.dmg ? [{ key: "dmg", label: DAMAGE_CLASS_LABELS[filter.dmg], off: { dmg: null } }] : []),
+    ...(filter.own ? [{ key: "own", label: "只看我持有的", off: { own: false } }] : []),
+    ...filter.pairs.map((id) => ({ key: id, label: nameOf(id), off: { pairs: filter.pairs.filter((x) => x !== id) } })),
+    ...(filter.mode && filter.period ? [{ key: "period", label: labelOf(facets.periods, filter.period), off: { period: null, stage: null, round: null, tix: null } }] : []),
+    ...(filter.mode && filter.stage != null ? [{ key: "stage", label: labelOf(facets.stages, filter.stage), off: { stage: null } }] : []),
+    ...(filter.round != null ? [{ key: "round", label: labelOf(facets.rounds, filter.round), off: { round: null, tix: null } }] : []),
+    ...(filter.tix != null ? [{ key: "tix", label: `${filter.tix} 張`, off: { tix: null } }] : []),
+  ];
   const full = filter.pairs.length >= MAX_FILTER_PAIRS;
 
   return (
-    <div className={cn("space-y-2", className)}>
+    <div className="mb-2 space-y-2">
       <div className="flex flex-wrap items-center gap-2">
         <div role="radiogroup" aria-label="種類" className={cn(segTrack, "max-sm:w-full")}>
           {modes.map((m) => {
@@ -78,21 +97,37 @@ export function AxesFilterBar({
           })}
         </div>
         <SearchBox value={filter.q} onChange={(q) => set({ q })} placeholder="拍組、標題、作者" className="min-w-0 flex-1 sm:max-w-72" />
-        {hasAxesFilter(filter) && (
-          // 清除不動排序
-          <button type="button" onClick={() => onChange({ ...EMPTY_AXES_FILTER, sort: filter.sort })} className={cn(filterChip(false), "pl-2 pointer-coarse:pl-2.5")}>
-            <X className="size-3.5" />
-            清除
-          </button>
-        )}
-        <div role="radiogroup" aria-label="排序" className={cn(segTrack, "ml-auto")}>
-          {AXES_SORTS.map((k) => (
-            <button key={k} type="button" role="radio" aria-checked={filter.sort === k} onClick={() => set({ sort: k })} className={cn(segItem(filter.sort === k), "flex-none px-2.5 text-xs")}>
-              {sortLabel(k, filter)}
+        <button
+          type="button"
+          aria-expanded={panel}
+          aria-controls="axes-filter-panel"
+          onClick={() => onPanel(!panel)}
+          className={cn(
+            "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg px-3 text-sm transition-colors duration-150 pointer-coarse:h-11",
+            panel ? "bg-foreground text-background" : "bg-(--ax-fill-2) hover:bg-(--ax-fill-3)",
+          )}
+        >
+          <SlidersHorizontal className="size-4" />
+          篩選
+          {picked > 0 && <span className="text-xs font-semibold tabular-nums">{picked}</span>}
+        </button>
+      </div>
+
+      {(hasAxesFilter(filter) && (active.length > 0 || filter.mode || filter.q.trim())) && (
+        <div className="flex flex-wrap items-center gap-1">
+          {!panel && active.map((a) => (
+            <button key={a.key} type="button" aria-label={`移除 ${a.label}`} onClick={() => set(a.off)} className={cn(filterChip(true), "max-w-full")}>
+              <span className="truncate">{a.label}</span>
+              <X className="size-3.5 shrink-0" />
             </button>
           ))}
+          {/* 清除不動排序 */}
+          <button type="button" onClick={() => onChange({ ...EMPTY_AXES_FILTER, sort: filter.sort })} className={filterChip(false)}>清除</button>
         </div>
-      </div>
+      )}
+
+      {panel && (
+      <div id="axes-filter-panel" className="animate-fade-in space-y-3 rounded-xl bg-(--ax-fill) px-3 py-3 max-sm:-mx-3 max-sm:rounded-none">
 
       <TypeCountRow
         value={filter.type ?? "all"}
@@ -122,7 +157,7 @@ export function AxesFilterBar({
         <ChipRow label="拍組" active={filter.pairs.join(",") + (filter.own ? "+own" : "")} scroll>
           {facets.own != null && (
             <button type="button" aria-pressed={filter.own} onClick={() => set({ own: !filter.own })} className={cn(filterChip(filter.own, !filter.own && !facets.own), "self-center")}>
-              只看我有的
+              只看我持有的
               <span className={count(filter.own)}>{facets.own}</span>
             </button>
           )}
@@ -206,6 +241,8 @@ export function AxesFilterBar({
             );
           })}
         </ChipRow>
+      )}
+      </div>
       )}
     </div>
   );

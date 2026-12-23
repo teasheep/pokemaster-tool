@@ -73,8 +73,8 @@ function Hero() {
     <div className="flex shrink-0 flex-col lg:col-span-2 lg:row-start-1">
       <header className="shrink-0 border-b border-(--ax-line) px-1 pb-2 lg:px-0 lg:pb-2.5">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 lg:flex-nowrap lg:gap-4">
-          {/* 手機的「‹」(訪客沒有) */}
-          <span className={cn("-ml-1.5 -mr-2 h-10 w-6 shrink-0 sm:hidden", GUEST.hidden)} />
+          {/* 返回 (手機只有「‹」; 訪客沒有) */}
+          <span className={cn("-ml-1.5 -mr-2 h-10 w-6 shrink-0 sm:mr-0 sm:h-8 sm:w-[66px] sm:rounded-lg sm:bg-(--ax-fill-2) lg:ml-0", GUEST.hidden)} />
           <Sk className="size-10 shrink-0 rounded-2xl" />
           <div className="min-w-0 flex-1 lg:w-52 lg:flex-none xl:w-60">
             <div className="flex h-3.5 items-center">

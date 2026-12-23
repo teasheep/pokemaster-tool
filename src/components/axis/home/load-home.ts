@@ -3,7 +3,7 @@ import "server-only";
 // 排軸工具首頁的資料 (mango, 2026-12-10): 我的軸 / 道館成員分享的軸 (axes 表) + 影片軸 (引擎的軸庫)
 //   axes 表一律走 lib/axis/rows.ts 的 listAxes (gym 的; 首頁與排軸頁共用一份查詢, 不另寫)
 //   一律不丟例外 —— 引擎沒開 / 表讀不到時, 那一塊空著, 頁面照樣畫得出來
-import type { AxisDoc } from "@/lib/axis/doc";
+import { modeOf, type AxisDoc } from "@/lib/axis/doc";
 import type { EngineStages, VideoAxis } from "@/lib/axis/engine-types";
 import { engine } from "@/lib/axis/engine";
 import { listAxes, type AxisRow } from "@/lib/axis/rows";
@@ -83,7 +83,8 @@ export async function loadAxesHome(userId: string, { demo = false, importDoc = n
     score: r.score,
     stats: r.stats,
     date: r.updatedAt,
-    gap: listGap(r.doc.videoScore, r.score),
+    // 道館戰不比: 影片上的是打倒分數 (100,000), 存的是傷害 —— 單位不同 (12/23 使用者看到 +15866.7%)
+    gap: modeOf(r.dcId) === "gvg" ? null : listGap(r.doc.videoScore, r.score),
     faces: docFaces(r.doc),
     author: r.mine ? null : r.author,
     channel: null,

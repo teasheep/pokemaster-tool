@@ -85,7 +85,7 @@ describe("手機的排軸頁不畫站名列 (gym 12/13: 站名不帶資訊, 出�
   });
   it("關卡那一行: 左邊「‹」回排軸工具, 右邊是同一個頭像選單 (compact), 兩個都只在手機", () => {
     const ed = read("src/components/axis/editor/axis-editor.tsx");
-    expect(ed).toMatch(/<Link href="\/axes" title="排軸工具" aria-label="排軸工具" className="[^"]*sm:hidden"/);
+    expect(ed).toMatch(/href="\/axes"\s+aria-label="返回"/); // 12/23 起桌機也有
     expect(ed).toMatch(/<span className="[^"]*sm:hidden">\s*<UserMenu email=\{email\} compact \/>/);
     expect(read("src/components/user-menu.tsx")).toContain("export function UserMenu({ email, compact }");
     expect(read("src/app/axes/[id]/page.tsx")).toContain('email={user ? (user.email ?? "") : null}');

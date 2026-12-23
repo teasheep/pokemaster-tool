@@ -11,6 +11,7 @@ import {
   filterAxes,
   groupByMode,
   hasAxesFilter,
+  orderByMode,
   parseAxesFilter,
   serializeAxesFilter,
   sortAxes,
@@ -389,5 +390,26 @@ describe("首頁篩選 (12/14): 輪 / 券 / 拍組 / 只看我有的 / 排序 / 
       ["dc", ["c"]],
       ["strong", ["d", "e"]],
     ]);
+  });
+});
+
+describe("首頁重排 (2026-12-23 使用者:「排軸首頁還是太亂了」「那個分頁的位置 如果不往下滑 完全不會發現」)", () => {
+  const home = fs.readFileSync("src/components/axis/home/axes-home.tsx", "utf8").replace(/\r\n/g, "\n");
+  it("一次一份清單, 頁碼在清單上面而且黏著", () => {
+    expect(home).toContain('role="tablist"');
+    expect(home).not.toMatch(/<Section\b/);
+    expect(home).toMatch(/sticky top-14[\s\S]*?<Stepper[\s\S]*?rows\.map/);
+  });
+  it("種類之間照樣不混 (12/14), 只是排成一條", () => {
+    const xs = [["a", "dc"], ["b", "gvg"], ["c", "dc"], ["d", "strong"]].map(([key, mode]) => ({ key, label: { mode } })) as never[];
+    expect(orderByMode(xs).map((c: { key: string }) => c.key)).toEqual(["b", "a", "c", "d"]);
+  });
+  it("道館戰不標跟影片差幾 % (影片是打倒分數、存的是傷害: +15866.7%)", () => {
+    expect(fs.readFileSync("src/components/axis/home/load-home.ts", "utf8")).toContain('modeOf(r.dcId) === "gvg" ? null : listGap(');
+  });
+  it("排軸頁的返回: 桌機也有, 回到剛剛那一份清單", () => {
+    const ed = fs.readFileSync("src/components/axis/editor/axis-editor.tsx", "utf8");
+    expect(ed).toMatch(/aria-label="返回"[\s\S]{0,260}readAxesUrl\(\)/);
+    expect(home.indexOf("rememberAxesUrl(window")).toBeGreaterThan(home.indexOf("  useUrlState({"));
   });
 });

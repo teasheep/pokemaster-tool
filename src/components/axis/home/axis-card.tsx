@@ -92,7 +92,8 @@ export function AxisRow({
       className={cn(
         "group relative isolate grid grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-x-3 py-2.5 transition-opacity duration-150",
         "before:absolute before:-inset-x-2 before:inset-y-0.5 before:-z-10 before:rounded-lg before:transition-colors before:duration-150 before:content-[''] hover:before:bg-(--ax-fill) has-[a.stretch:active,button.stretch:active]:before:bg-(--ax-fill-2)",
-        "sm:grid-cols-[2rem_auto_minmax(0,1fr)_minmax(0,11rem)_9.5rem_auto] sm:gap-x-5",
+        "sm:gap-x-5",
+        card.kind === "mine" ? "sm:grid-cols-[2rem_auto_minmax(0,1fr)_9.5rem_auto]" : "sm:grid-cols-[2rem_auto_minmax(0,1fr)_minmax(0,11rem)_9.5rem_auto]",
       )}
     >
       {/* 弱點屬性 */}
@@ -139,7 +140,7 @@ export function AxisRow({
         </span>
       </span>
 
-      <span className="min-w-0 text-xs text-(--ax-sub) max-sm:hidden">{who}</span>
+      {card.kind !== "mine" && <span className="min-w-0 text-xs text-(--ax-sub) max-sm:hidden">{who}</span>}
 
       {/* 分數 (完整數字); 可以展開的 = 分數 + ⌄ 是一顆鈕 (展開傷害明細) */}
       {onToggle ? (
@@ -199,7 +200,7 @@ function Score({ card }: { card: AxisCardData }) {
   return (
     <>
       <span className="block text-[15px] font-semibold leading-5 tabular-nums">
-        {card.score != null ? card.score.toLocaleString("en-US") : <span className="text-sm font-normal text-(--ax-faint)">—</span>}
+        {card.score != null ? <>{card.score.toLocaleString("en-US")}{card.kind === "video" && card.label.mode === "gvg" && <span className="ml-0.5 text-xs font-medium text-(--ax-sub)">分</span>}</> : <span className="text-sm font-normal text-(--ax-faint)">—</span>}
       </span>
       {card.gap != null && <span className="block text-[11px] font-medium leading-tight text-amber-800 dark:text-amber-300">{gapText(card.gap)}</span>}
     </>

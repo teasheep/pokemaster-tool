@@ -29,6 +29,7 @@ import { defaultOrders, followsVideoEnemy, modeOf, type AxisDoc, type AxisPair }
 import type { Cmd, EnginePair, EngineResult, EngineStageInfo } from "@/lib/axis/engine-types";
 import { createAxis, deleteAxis, saveAxisStats, setAxisShares, updateAxis, VISIBILITY_LABELS, type AxisRow } from "@/lib/axis/rows";
 import { damageSplit } from "@/lib/axis/damage-split";
+import { readAxesUrl } from "@/lib/axis/nav";
 import { listVersions, snapshotAxis, type AxisVersion } from "@/lib/axis/history";
 import { insertCmd, removePair, replacePair } from "@/lib/axis/spans";
 import { alignResult, alignScript, optimisticAvail, pendingBefore } from "@/lib/axis/stale";
@@ -554,8 +555,18 @@ export function AxisEditor({
           // 手機: 站名列收起來了 (globals.css 的 data-hide-site-header) → 「‹」回排軸工具 + 右邊的頭像選單; 訪客照舊有站名列 (登入鈕的保底入口)
           lead={
             loggedIn && (
-              <Link href="/axes" title="排軸工具" aria-label="排軸工具" className="-ml-1.5 -mr-2 grid h-10 w-6 shrink-0 place-items-center rounded-lg text-(--ax-sub) transition-colors hover:text-foreground sm:hidden">
-                <ChevronLeft className="size-5" />
+              <Link
+                href="/axes"
+                aria-label="返回"
+                onClick={(e) => {
+                  if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+                  e.preventDefault();
+                  router.push(readAxesUrl());
+                }}
+                className="-ml-1.5 -mr-2 flex h-10 shrink-0 items-center justify-center rounded-lg text-(--ax-sub) transition-colors hover:text-foreground max-sm:w-6 sm:mr-0 sm:h-8 sm:gap-0.5 sm:bg-(--ax-fill-2) sm:pl-1.5 sm:pr-2.5 sm:text-sm sm:hover:bg-(--ax-fill-3) lg:ml-0"
+              >
+                <ChevronLeft className="size-5 sm:size-4" />
+                <span className="max-sm:hidden">返回</span>
               </Link>
             )
           }

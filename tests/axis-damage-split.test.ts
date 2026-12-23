@@ -9,7 +9,7 @@ import type { EngineResult, Row } from "@/lib/axis/engine-types";
 import { ICON_OF } from "@/lib/axis/status-icons";
 import type { AxisCardData } from "@/components/axis/home/card-data";
 import {
-  clampPage, EMPTY_AXES_FILTER, filterAxes, openToken, PAGE_SIZE, parseAxesFilter, parseOpen, parsePages, serializeAxesFilter, serializeOpen, serializePages, sortAxes, sortValue,
+  clampPage, EMPTY_AXES_FILTER, filterAxes, openToken, PAGE_SIZE, parseAxesFilter, parseOpen, parsePage, parseTab, serializeAxesFilter, serializeOpen, sortAxes, sortValue,
 } from "@/components/axis/home/filter";
 
 const row = (o: Partial<Row> & { actor: number; per: number[] }): Row =>
@@ -77,11 +77,11 @@ describe("damageClass / readStats", () => {
     expect(damageClass(mk(0, 0))).toBeNull();
     expect(damageClass(null)).toBeNull();
   });
-  it("清單那一列 (展開鈕前面) / 篩選 / 明細的 物攻 / 特攻 / 混合 圖 = 遊戲的攻擊 / 特攻圖, 跟 ICON_OF 的物理 / 特殊同一組", () => {
+  it("清單那一列 (展開鈕前面) / 篩選 / 明細的 物攻 / 特攻 / 混合 圖 = 遊戲的物理 / 特殊威力增強圖 (12/23 使用者), 跟 ICON_OF 的物理 / 特殊同一組", () => {
     const icon = fs.readFileSync("src/components/axis/home/damage-class-icon.tsx", "utf8");
     expect(icon).toMatch(new RegExp(`physical: \\["${ICON_OF["物理"]}"\\]`));
     expect(icon).toMatch(new RegExp(`special: \\["${ICON_OF["特殊"]}"\\]`));
-    expect(icon).toMatch(/mixed: \["stat_atk", "stat_spa"\]/);
+    expect(icon).toMatch(/mixed: \["boost_physical", "boost_special"\]/);
     const row = fs.readFileSync("src/components/axis/home/axis-card.tsx", "utf8");
     expect(row).toMatch(/const cls = damageClass\(load\.stats\)/);
     expect(row.indexOf("<DamageClassIcon")).toBeLessThan(row.indexOf("<ChevronDown"));
@@ -136,8 +136,8 @@ describe("清單的傷害篩選與排序", () => {
     expect(toks).toEqual(["1234abcd", "v.guRIVFTm6I0"]);
     expect(parseOpen(serializeOpen(toks)!)).toEqual(toks);
     expect(parseOpen("<script>,1234abcd")).toEqual(["1234abcd"]);
-    expect(serializePages({ "mine.dc": 1, "videos.strong": 3 })).toBe("videos.strong.3");
-    expect(parsePages("videos.strong.3,mine.dc.1,bad.dc.2,mine.nope.2")).toEqual({ "videos.strong": 3 });
+    expect(["3", "0", "-1", "abc", "1234", undefined].map(parsePage)).toEqual([3, 1, 1, 1, 1, 1]);
+    expect(["videos", "shared", "nope", undefined].map(parseTab)).toEqual(["videos", "shared", "mine", "mine"]);
     expect(clampPage(9, PAGE_SIZE * 2 + 1)).toBe(3);
     expect(clampPage(undefined, 0)).toBe(1);
   });

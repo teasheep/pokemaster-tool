@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import { AxesHome } from "@/components/axis/home/axes-home";
-import { parseAxesFilter, parseOpen, parsePages } from "@/components/axis/home/filter";
+import { parseAxesFilter, parseOpen, parsePage, parseTab } from "@/components/axis/home/filter";
 import { loadAxesHome } from "@/components/axis/home/load-home";
 import { PageHeading, PageShell } from "@/components/page-shell";
 import { decodeImport } from "@/lib/axis/import-link";
@@ -14,18 +14,18 @@ export const dynamic = "force-dynamic";
 
 /**
  * 排軸工具首頁 (2026-12-10 使用者定案, 規格 C:\code\team\axis-tool\SPEC.md) —— mango
- *   三塊: 我的軸 / 道館成員分享的軸 / 影片軸 + 「新增軸」(選關卡: 道館戰 / 傷害挑戰 / 激鬥訓練)
+ *   三個分頁籤: 我的軸 / 道館分享 / 影片軸 + 「新增軸」(選關卡: 道館戰 / 傷害挑戰 / 激鬥訓練)
  *   新增 = 選好關卡 → 建一份只有自己看得到的軸 → 進 /axes/<id> (gym 的排軸頁)
  *   ?new=1 = 選關卡側板開著; ?demo=1 (只有本機 next dev) = 我的軸 / 道館的軸換成假資料看版面
  *   篩選 (2026-12-13): ?mode= 種類 / type= 弱點屬性 / period= 期別 / stage= 第幾關 / q= 搜尋 (home/filter.ts; 沒選的不寫)
  *     12/14 加: round= 道館戰的輪 / tix= 券 / pairs= 隊伍裡要有的拍組 (逗號) / own=1 只看我有的 / sort=score 分數排序
- *   12/19 加: dmg= 物理 / 特殊 / 混合 / open= 展開的列 (軸 id 前 8 碼 · v.<影片軸>) / pg= 第幾頁 (<塊>.<種類>.<頁>)
+ *   12/19 加: dmg= 物理 / 特殊 / 混合 / open= 展開的列 (軸 id 前 8 碼 · v.<影片軸>) / pg= 第幾頁; 12/23: tab= 哪一份清單 (我的軸 / 道館分享 / 影片軸) / fp=1 篩選面板開著
  *   ?import=<…> = 一份軸整份在網址裡 (MCP 給 AI 的「在排軸工具打開」, lib/axis/import-link.ts): 問一次「建立」才存成自己的軸
  */
 export default async function AxesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ new?: string; demo?: string; mode?: string; type?: string; period?: string; stage?: string; q?: string; round?: string; tix?: string; pairs?: string; own?: string; dmg?: string; sort?: string; open?: string; pg?: string; import?: string }>;
+  searchParams: Promise<{ new?: string; demo?: string; mode?: string; type?: string; period?: string; stage?: string; q?: string; round?: string; tix?: string; pairs?: string; own?: string; dmg?: string; sort?: string; open?: string; tab?: string; pg?: string; fp?: string; import?: string }>;
 }) {
   const [user, sp] = await Promise.all([getSessionUser(), searchParams]);
   // 沒登入: 帶著那一份軸去登入, 回來照樣問要不要建立
@@ -36,7 +36,7 @@ export default async function AxesPage({
     <main className="flex-1">
       <PageShell width="wide">
         <PageHeading title="排軸工具" />
-        <AxesHome {...data} initialNew={sp.new === "1"} initialFilter={parseAxesFilter(sp)} initialOpen={parseOpen(sp.open)} initialPages={parsePages(sp.pg)} demo={demo} />
+        <AxesHome {...data} initialNew={sp.new === "1"} initialFilter={parseAxesFilter(sp)} initialOpen={parseOpen(sp.open)} initialTab={parseTab(sp.tab)} initialPage={parsePage(sp.pg)} initialPanel={sp.fp === "1"} demo={demo} />
       </PageShell>
     </main>
   );
