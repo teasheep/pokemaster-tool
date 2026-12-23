@@ -16,13 +16,14 @@
 // 讀 .game-source/ (npm run data:fetch 下載的那一份), 自己不連網。
 import fs from "node:fs";
 import path from "node:path";
-import { ROOT, STAMP, bry as bryFile, bryRows as bry, ids, poma, sourceHash } from "./lib-game-source.mjs";
+import { HELD_COOKIES, ROOT, SKIPPED, STAMP, bry as bryFile, bryRows as bry, ids, inCatalog, opensAt, poma, sourceHash } from "./lib-game-source.mjs";
 
 const OUT = path.join(ROOT, "src/data/game");
 const zh = poma("locales/zh");
 const moveDb = poma("core/move_database");
-const pairIds = ids("pairs");
-const raw = new Map(pairIds.map((id) => [id, poma(`pairs/${id}`)]));
+// 圖鑑沒有的拍組整對跳過 (招式 / 被動 / 石盤都不帶); 圖鑑補上之後重跑就自己進來
+const allIds = ids("pairs"), pairIds = allIds.filter(inCatalog), skipped = allIds.filter((id) => !inCatalog(id));
+const raw0 = (id) => poma(`pairs/${id}`), raw = new Map(pairIds.map((id) => [id, raw0(id)]));
 
 // ── 招式 ──
 const moves = {};
@@ -94,6 +95,15 @@ function siteOf(id, p) {
 
 // ── 拍組 ──
 const PICKS_FORM = /變成\S+?形態直到對戰結束|讓自己的招式變化成其他招式/;
+// 石盤格的開放時間: 還沒到的多記一欄, 讀的時候 (lib/game/data.ts) 跟現在比, 到了自己出現。AbilityPanel 沒有的格子是上線很久的舊拍組
+const openOf = new Map(); // 格號 → 毫秒 (同一格好幾筆 = 最早的); null = 時間表沒有
+for (const c of bry("AbilityPanel")) {
+  const id = String(c.cellId), t = opensAt(c.scheduleId), old = openOf.get(id);
+  openOf.set(id, old != null && t != null ? Math.min(old, t) : (old ?? t));
+}
+const NOW = Date.now(), taipei = (ms) => `${new Date(ms + 8 * 3600e3).toISOString().slice(0, 16)}+08:00`;
+/** [] = 開放中; ["2026-12-25T14:00+08:00"] = 那時候才開放; [null] = 不知道哪天 (當作還沒開放) */
+const lockOf = (cellId) => { const t = openOf.get(String(cellId)); return t === undefined || (t !== null && t <= NOW) ? [] : [t === null ? null : taipei(t)]; };
 const inDb = (ids) => ids.map(String).filter((id) => moveDb[id]);
 const pairs = {}, grids = {};
 // 上游還沒拿掉的舊格子 (同一格換過內容, 舊的那一筆還在)
@@ -146,8 +156,8 @@ for (const [id, p] of raw) {
     const kind = KIND[c.originalColor ?? c.color] ?? "other";
     if (c.passive) keepPassive(c.passive);
     if (c.move) keepMove(c.move);
-    // [格號, x, y, 能量, 要幾寶, 種類, 名稱, 被動 id, 招式 id]
-    return [+c.cellId, c.x, c.y, c.energy, c.level ?? 1, kind, cellName(c, kind), c.passive ? +c.passive : 0, c.move ? +c.move : 0];
+    // [格號, x, y, 能量, 要幾寶, 種類, 名稱, 被動 id, 招式 id, 開放時間 (還沒開放的才有)]
+    return [+c.cellId, c.x, c.y, c.energy, c.level ?? 1, kind, cellName(c, kind), c.passive ? +c.passive : 0, c.move ? +c.move : 0, ...lockOf(c.cellId)];
   });
 }
 
@@ -218,5 +228,12 @@ const out = {
 };
 for (const [f, s] of Object.entries(out)) { JSON.parse(s); fs.writeFileSync(path.join(OUT, f), s); console.log(`${f.padEnd(24)} ${(s.length / 1024).toFixed(0)} KB`); }
 console.log(`拍組 ${pairIds.length} · 招式 ${Object.keys(moves).length} · 被動 ${Object.keys(passives).length} · 激鬥 ${strong.length} 期 · 每週 ${weekly.length} 關 · 道館戰 ${gym.length} 回`);
+const held = Object.entries(HELD_COOKIES);
+fs.writeFileSync(SKIPPED, `{"pairs":${JSON.stringify(skipped)},"cookies":${JSON.stringify(held.map(([id]) => id))}}\n`);
+if (skipped.length) console.log(`跳過 ${skipped.length} 對 (圖鑑還沒有, 補上之後重跑就會進來): ${skipped.map((id) => { const p = raw0(id); return `${id} ${zh[`trainer_name_${p.trainer.actor}`] ?? ""} & ${zh[`pokemon_name_${p.pokemon[0].name}`] ?? ""}`; }).join(" / ")}`);
+if (held.length) console.log(`先不收的專用潛能餅乾 ${held.length} (查不到開放日): ${held.map(([id, name]) => `${id} ${name}`).join(" / ")}`);
+const locks = {};
+for (const [id, cs] of Object.entries(grids)) for (const c of cs) if (c.length > 9) { const k = c[9] ?? "時間表沒有日期"; ((locks[k] ??= {})[id] ??= []).push(c[0]); }
+for (const [when, by] of Object.entries(locks).sort()) console.log(`還沒開放的石盤格 ${when}: ${Object.entries(by).map(([id, cs]) => `${pairs[id].name} ${cs.length} 格`).join(" / ")}`);
 // 這一批資料出自哪一版原始檔 (計算引擎建置與 tests/game-data-engine.test.ts 對這個)
 fs.writeFileSync(STAMP, JSON.stringify({ hash: sourceHash() }) + "\n");

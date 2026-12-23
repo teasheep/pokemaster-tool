@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { loadGamePairs, loadGrids, loadGymFoes, loadMoves, TARGET_ZH } from "@/lib/game/data";
+import { loadGamePairs, loadGrids, loadGymFoes, loadMoves, lockedCells, TARGET_ZH, type GameCell } from "@/lib/game/data";
 import { gridBoard } from "@/lib/game/grid";
 import { gameStageInfo, gameStages } from "@/lib/game/stages";
 import rules from "@/data/gvg-stage-rules.json";
@@ -40,6 +40,28 @@ describe("公開的遊戲資料", () => {
     expect(await n(1)).toBeLessThan(await n(5));
     await expect(gameStageInfo("gvg-999-1-1-3", 0)).rejects.toThrow();
     await expect(gameStageInfo("cyc-1", 0)).rejects.toThrow();
+  });
+  it("還沒開放的石盤格: 時間沒到不出現, 到了自己出現; 沒有日期的一直不出現", async () => {
+    const all = JSON.parse(fs.readFileSync("src/data/game/grids.json", "utf8")) as Record<string, GameCell[]>;
+    const gated = Object.entries(all).flatMap(([id, cs]) => cs.filter((c) => c.length > 9).map((c) => ({ id, cell: c[0], at: c[9] })));
+    for (const g of gated) if (g.at !== null) expect(g.at).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d\+08:00$/);
+    const has = async (id: string, cell: number, now: number) => (await gridBoard(id, 5, null, now)).cells.some((c) => c.cellId === String(cell));
+    // 每一個開放時間各挑一格 (全部都開放之後這裡是空的, 不算錯)
+    for (const g of [...new Map(gated.map((x) => [x.at, x])).values()]) {
+      const t = g.at ? Date.parse(g.at) : Date.parse("2099-01-01");
+      expect(await has(g.id, g.cell, t - 1000)).toBe(false);
+      expect(await has(g.id, g.cell, t)).toBe(g.at !== null);
+      expect((await lockedCells(g.id, t - 1000)).has(String(g.cell))).toBe(true);
+    }
+    for (const cs of Object.values(await loadGrids(0))) expect(cs.some((c) => c.length > 9)).toBe(false);
+  });
+  it("圖鑑沒有的拍組不收 (跳過了哪幾對寫在 skipped.json)", async () => {
+    const catalog = new Set((JSON.parse(fs.readFileSync("src/data/pomatools-pairs.json", "utf8")).records as { pairId: string }[]).map((r) => r.pairId));
+    const pairs = await loadGamePairs(), gear = JSON.parse(fs.readFileSync("src/data/skill-gear.json", "utf8")).pairs as Record<string, unknown>;
+    expect(Object.entries(pairs).filter(([id, p]) => !catalog.has(p.site ?? id)).map(([id]) => id)).toEqual([]);
+    const skipped = (JSON.parse(fs.readFileSync("src/data/game/skipped.json", "utf8")) as { pairs: string[] }).pairs;
+    // 圖鑑補上了就要重跑 npm run data:build
+    expect(skipped.filter((id) => catalog.has(id) || pairs[id] || gear[id])).toEqual([]);
   });
   it("只給 server 端用: 標 use client 的檔案不可以 import lib/game 或 data/game", () => {
     const bad = files("src").filter((f) => { const s = fs.readFileSync(f, "utf8"); return /^["']use client["']/m.test(s) && /^import (?!type)[^;]*["']@\/(lib|data)\/game\//m.test(s); });

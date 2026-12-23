@@ -20,7 +20,7 @@
 //             (與 pomatools /data/potential/cookies.json 逐種比對)
 import fs from "node:fs";
 import path from "node:path";
-import { bryRows, poma } from "./lib-game-source.mjs";
+import { bryRows, HELD_COOKIES, inCatalog, poma } from "./lib-game-source.mjs";
 
 const POMA = "https://www.pomatools.site";
 const OUT = path.join(process.cwd(), "src/data/pair-potentials.json");
@@ -56,7 +56,7 @@ function kindOf(label) {
 // ── 特殊潛能: 每個拍組各自的餅乾 ──
 const pairs = {};
 for (const it of items) {
-  if (it.trainerId === "-1") continue;
+  if (it.trainerId === "-1" || !inCatalog(it.trainerId) || HELD_COOKIES[it.itemId]) continue; // 還不收的: lib-game-source.mjs
   const code = it.potentialItemName || it.itemId;
   const rawLabel = zh[`lucky_${code}`];
   if (typeof rawLabel !== "string") throw new Error(`語系檔沒有餅乾 ${code} 的名字`);

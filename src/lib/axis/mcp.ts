@@ -9,7 +9,7 @@
 //   ⚠ 這個檔不可以標 "use client"
 import { gvgId } from "@/components/axis/home/stage-text";
 import { TYPE_LABELS } from "@/data/sync-pairs";
-import { TARGET_ZH } from "@/lib/game/data";
+import { lockedCells, TARGET_ZH } from "@/lib/game/data";
 import { findEffect, gameId, pairDetail, ROLE_ZH } from "@/lib/game/detail";
 import { gymRounds, stagePassives } from "@/lib/game/stages";
 import { pairName } from "@/lib/pairs/name";
@@ -306,7 +306,11 @@ async function teamIn(raw: unknown, deps: McpDeps): Promise<TeamIn[]> {
     const id = await playable(String(o?.id ?? ""), known);
     const out: TeamIn = { id };
     if (o && o.potential !== undefined) out.potential = o.potential == null ? null : Number(o.potential);
-    if (o && Array.isArray(o.grid)) out.grid = o.grid.slice(0, 200).map(String);
+    if (o && Array.isArray(o.grid)) {
+      out.grid = o.grid.slice(0, 200).map(String);
+      const lock = await lockedCells(id), bad = out.grid.filter((c) => lock.has(c));
+      if (bad.length) throw new Error(`尚未開放的石盤格: ${bad.join(", ")}`);
+    }
     if (o?.state && typeof o.state === "object") {
       const st = stateIn(o.state as Args);
       if (Object.keys(st).length) out.state = st;

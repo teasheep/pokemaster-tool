@@ -15,6 +15,7 @@ import { generalPotentials, loadPotentials } from "@/lib/pairs/potentials";
 
 const ROOT = path.resolve(process.env.ENGINE_ROOT ?? "../poma-sim");
 const here = fs.existsSync(path.join(ROOT, "data/raw/pomatools/pairs")) && fs.existsSync(path.join(ROOT, "lab/run.mjs"));
+const SKIP = JSON.parse(fs.readFileSync("src/data/game/skipped.json", "utf8")) as { pairs: string[]; cookies: string[] };
 type Any = Record<string, never> & { [k: string]: unknown };
 type Lab = { labTeam(dc: string, stage: number, team: unknown[]): Any[]; labStageInfo(dc: string, stage: number): Any };
 const load = (p: string) => import(/* @vite-ignore */ pathToFileURL(path.join(ROOT, p)).href);
@@ -40,7 +41,11 @@ describe.skipIf(!here)("公開的遊戲資料 = 引擎看到的", () => {
   beforeAll(async () => {
     lab = (await load("lab/run.mjs")) as unknown as Lab;
     api = (await load("web/api.mjs")) as typeof api;
-    ids = api.pairIds().map(String);
+    // 只少比這次跳過的那幾對 (圖鑑還沒有, scripts/build-game-data.mjs 印出來的那份), 其他一對都不能少
+    const all = api.pairIds().map(String);
+    ids = all.filter((id) => !SKIP.pairs.includes(id));
+    expect(all.filter((id) => !ids.includes(id)).sort()).toEqual([...SKIP.pairs].sort());
+    expect(ids.slice().sort()).toEqual(Object.keys(await loadGamePairs()).sort());
   }, 60_000);
 
   // 名稱不比: 引擎用上游的短名 (「赤紅」), 站上用全名 (「美極套裝赤紅」); 命中率引擎沒有給出來

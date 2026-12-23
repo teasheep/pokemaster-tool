@@ -21,8 +21,8 @@ export function autoLit(cells: GameCell[], bonusLevel: number): Set<number> {
 }
 
 /** bonusLevel 1..10 (超覺醒 6..10 的石盤跟寶5 一樣), syncGrid 0..5 (沒給 = 寶數允許的最高段; 段數 ≤ 寶數) */
-export async function gridBoard(id: string, bonusLevel: number, syncGrid: number | null = null): Promise<GridBoard> {
-  const [pairs, grids, passives] = await Promise.all([loadGamePairs(), loadGrids(), loadPassives()]);
+export async function gridBoard(id: string, bonusLevel: number, syncGrid: number | null = null, now = Date.now()): Promise<GridBoard> {
+  const [pairs, grids, passives] = await Promise.all([loadGamePairs(), loadGrids(now), loadPassives()]);
   const cells = grids[id];
   if (!cells) throw new Error("沒有這一對拍組");
   const lv = Math.min(5, Math.max(1, bonusLevel)), academy = !!pairs[id].academy;

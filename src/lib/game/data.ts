@@ -25,8 +25,8 @@ export type GamePair = {
 export type ThemeBonus = { hp?: number; atk?: number; type?: number; spe?: number };
 /** 變了形態之後跟原本不一樣的地方; mega 超級進化 / change 換形態 / max 極巨化 / sync 拍招之後 / primal 原始回歸 / tera 太晶化; scale = 六項能力值的 % */
 export type GameForm = { kind: "mega" | "change" | "max" | "sync" | "primal" | "tera"; name: string; type?: number; weak?: number; scale?: number[]; gained?: number[]; lost?: number[]; moves?: number[]; sync?: number };
-/** [格號, x, y, 能量, 要幾寶, 種類, 名稱, 被動 id, 招式 id] (沒有 = 0) */
-export type GameCell = [number, number, number, number, number, string, string, number, number];
+/** [格號, x, y, 能量, 要幾寶, 種類, 名稱, 被動 id, 招式 id, 開放時間] (沒有 = 0; 開放時間只有還沒開放的才有, null = 不知道哪天) */
+export type GameCell = [number, number, number, number, number, string, string, number, number, (string | null)?];
 export type GameFoe = { monster: string; trainer: string; name: string; weak: number; moves: { id: number; uses: number | null }[]; passives: number[]; /** 拍招; 上游沒有名字的 (-1) = 有拍招但不知道是哪一招 */ sync: number | null };
 export type GameChallenge = { id: string; title: string; start: string; end: string; stages: { theme: string; foes: GameFoe[] }[] };
 export type GymFoes = { id: string; nth: number; start: string; end: string; stages: { foes: (GameFoe & { trainerName: string; pokemon: string })[]; scores: (number | null)[]; /** 每一輪另外加上的被動 (輪 → 三隻) */ added: number[][][] }[] };
@@ -37,7 +37,17 @@ const lazy = <T>(load: () => Promise<unknown>) => {
 };
 export const loadMoves = lazy<Record<string, GameMove>>(() => import("@/data/game/moves.json"));
 export const loadGamePairs = lazy<Record<string, GamePair>>(() => import("@/data/game/pairs.json"));
-export const loadGrids = lazy<Record<string, GameCell[]>>(() => import("@/data/game/grids.json"));
+const loadAllCells = lazy<Record<string, GameCell[]>>(() => import("@/data/game/grids.json"));
+const locked = (c: GameCell, now: number) => c.length > 9 && !(c[9] && Date.parse(c[9]) <= now);
+/** 每一對的石盤, **只有現在已經開放的格子** (時間到了自己出現, 不用重新部署) —— 畫面 / 能量 / MCP 都從這裡拿 */
+export async function loadGrids(now = Date.now()): Promise<Record<string, GameCell[]>> {
+  const all = await loadAllCells();
+  return { ...all, ...Object.fromEntries(Object.entries(all).filter(([, cs]) => cs.some((c) => locked(c, now))).map(([id, cs]) => [id, cs.filter((c) => !locked(c, now))])) };
+}
+/** 這一對還沒開放的格號 */
+export async function lockedCells(id: string, now = Date.now()): Promise<Set<string>> {
+  return new Set(((await loadAllCells())[id] ?? []).filter((c) => locked(c, now)).map((c) => String(c[0])));
+}
 /** 被動 id → [名稱, 說明] */
 export const loadPassives = lazy<Record<string, [string, string]>>(() => import("@/data/game/passives.json"));
 /** 主題 id → 名稱 */

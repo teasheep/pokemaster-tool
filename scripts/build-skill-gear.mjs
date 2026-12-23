@@ -15,7 +15,7 @@
 //   拍組的主題  www.pomatools.site /data/sync_meta_list.json 的 meta.themes (引擎吃的是同一份: pairs/<id>.json 的 themes[].tag)
 import fs from "node:fs";
 import path from "node:path";
-import { bryRows, poma } from "./lib-game-source.mjs";
+import { bryRows, inCatalog, poma } from "./lib-game-source.mjs";
 
 const OUT = path.join(process.cwd(), "src/data/skill-gear.json");
 
@@ -83,7 +83,7 @@ const pairs = {};
 for (const row of Object.values(meta)) {
   const m = row.meta ?? row;
   const ts = (m.themes ?? []).map(Number).filter((t) => pool.has(t));
-  if (m.id && ts.length) pairs[m.id] = ts;
+  if (m.id && ts.length && inCatalog(m.id)) pairs[m.id] = ts;
 }
 if (Object.keys(pairs).length < 600) throw new Error(`拍組的主題只有 ${Object.keys(pairs).length} 筆, 上游格式可能改了`);
 

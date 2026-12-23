@@ -16,7 +16,7 @@ export const STAMP = path.join(ROOT, "src/data/game/source.json");
 export const BRY_FILES = [
   "AbilityPanel", "Ability", "Banner", "Battle", "BattleChampionRule", "BattleChampionTheme", "BattleNpcUnit", "BattleParameter", "ChallengeToStrongTrainerQuestGroup", "ChampionBattleQuest", "CyclicRankingEvent", "CyclicRankingQuestGroup",
   "DamageChallengeBattle", "DamageChallengeQuestSetting", "DeckItem", "DeckItemParam", "EnemyOverwriteParameter", "GvGBoss", "GvGBossRound", "GvGEnemyOverwrite",
-  "Monster", "MonsterBase", "Move", "PassioTower", "PassioTowerQuest", "PassiveDefaultLevel", "PassiveSkillChild", "PassiveSkillElement", "PotentialItem", "PotentialLot",
+  "Monster", "MonsterBase", "Move", "PassioTower", "PassioTowerQuest", "PassiveDefaultLevel", "PassiveSkillChild", "PassiveSkillElement", "PotentialItem", "PotentialLot", "Schedule",
   "SkillDeckItemConditionTeamSkillTagLot", "SkillDeckItemEffect", "SkillDeckItemEffectLot", "SkillDeckItemLotParamCoefficient", "SkillDeckItemParamLot",
   "StoryQuest", "StoryQuestDetail", "TeamSkillGrowth", "TeamSkillTag", "Trainer", "TrainerBase", "TrainerExRole", "TrainerSpecialAwaking",
   ...["banner_text", "story_quest_name", "champion_battle_rule"].map((f) => `lsd/${f}_zh-TW`), "lsd/banner_text_ja", "lsd/story_quest_name_ja",
@@ -35,6 +35,29 @@ export const bry = (rel) => load(path.join(BRY_DIR, `${rel}.json`));
 export const bryRows = (rel) => rowsOf(bry(rel));
 /** pairs / dc / gvg 底下有哪些 id */
 export const ids = (dir) => fs.readdirSync(path.join(POMA_DIR, dir)).filter((f) => /^\d+\.json$/.test(f)).map((f) => f.slice(0, -5)).sort((a, b) => (a.length - b.length) || (a < b ? -1 : 1));
+
+// ── 還不收的東西 (2026-12-23: 上游的遊戲資料比圖鑑早到, 新拍組 / 新石盤格還沒開放就先出現在畫面上) ──
+/** 這次跳過了什麼 (進 git): 跟引擎逐欄比對的測試只排除這裡列的 */
+export const SKIPPED = path.join(ROOT, "src/data/game/skipped.json");
+let catalogIds;
+/** 站上圖鑑有沒有這一對; 沒有 = 整對先不收, 圖鑑補上之後重跑就自己進來 (主角的拍組 18xxx 在圖鑑是 player-*, 各支腳本自己對) */
+export const inCatalog = (id) => {
+  catalogIds ??= new Set(JSON.parse(fs.readFileSync(path.join(ROOT, "src/data/pomatools-pairs.json"), "utf8")).records.map((r) => r.pairId));
+  return String(id).startsWith("18") || catalogIds.has(String(id));
+};
+/** 先不收的專用潛能餅乾 (PotentialItem 的 itemId)。原始檔沒有開放日, 而且編號夾在還沒上架的新拍組中間 (540000000704–710) = 多半也還沒開放。
+ *  下次更新時看遊戲裡有沒有了, 有就從這裡拿掉再 npm run data:build */
+export const HELD_COOKIES = {
+  540000000705: "辛俐 & 雄偉牙",
+  540000000707: "鎯琊 & 胡帕",
+  540000000710: "古魯夏 & 浩大鯨 (2024 年那一對)",
+};
+let starts;
+/** 時間表上的開放時間 (毫秒); 時間表沒有這一筆 = null = 當作還沒開放, 不從名稱猜 */
+export const opensAt = (scheduleId) => {
+  starts ??= new Map(bryRows("Schedule").map((x) => [x.scheduleId, Number(x.startDate) * 1000]));
+  return starts.get(scheduleId) ?? null;
+};
 
 /** 原始檔的版本: 會用到的每一個檔的內容雜湊 */
 export function sourceHash() {

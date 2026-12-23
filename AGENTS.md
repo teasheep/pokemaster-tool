@@ -119,6 +119,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   **更新 = `npm run data:refresh` 一個指令** (2026-12-22 使用者:「遊戲資料只剩一份要做 整個流程要讓它順起來」): 抓原始檔 → 產生 (game / gvg-stage-rules / pair-potentials / skill-gear 四份) →
   旁邊有引擎就重產它的關卡檔 + 影片軸回歸 + 引擎測試 → 兩邊逐欄比對; 任何一步不對就停。不抓只重產 = `npm run data:build`。**沒有只更新其中一份的指令**, 不要加回來。
   **原始檔只有一份**: `.game-source/` (不進 git; 引擎的 `data/raw/{brybry,pomatools}` 是指過來的 junction, ⚠ 只能 rmdir), 會上網抓它的只有 `scripts/fetch-game-source.mjs`, 讀一律走 `scripts/lib-game-source.mjs`。
+  **還沒上市的不顯示** (2026-12-23): 圖鑑沒有的拍組整對跳過、查不到開放日的專用潛能先不收 (`lib-game-source.mjs` 的 `inCatalog` / `HELD_COOKIES`, 跳過了哪些印出來也寫在 `skipped.json`; 圖鑑補上後重跑就進來, `HELD_COOKIES` 要自己拿掉);
+  石盤格的開放日 = 時間表 (`Schedule`), 還沒到的多記一欄, 讀的時候 (`loadGrids`) 跟現在比 = 到了自己出現, 不用部署; 時間表沒有的當作還沒開放, 不從編號猜。引擎用同一條規則。
   上游欄位改名 / 列數大減會停下來不換 (讀那一欄的程式會靜靜拿到空值) → 先改程式再 `npm run data:refresh -- --accept`。
   讀法 `src/lib/game/` (關卡 `stages.ts` / 一對拍組 `pairs.ts` / 全部資料 `detail.ts` / 能力值 `stats.ts` / 石盤 `grid.ts`); 潛能 = `pair-potentials.json`、裝備 = `skill-gear.json`、道館每輪規則與 HP = `gvg-stage-rules.json` —— **一種資料只有一份**, 不要再抄一份到別處。
   還要問引擎的只有四件: 算一份軸 (run) / 預設石盤 (team 的 grid) / 影片軸 (videos) / 哪些沒模擬 (gaps, warnings)。
