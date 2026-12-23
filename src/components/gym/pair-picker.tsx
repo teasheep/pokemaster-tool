@@ -378,7 +378,8 @@ export function PairPicker({
   return (
     <div ref={rootRef} className={cn("space-y-3", compact && "relative")}>
       {/* 已選的位置 — 卡片夠大, 圖不壓縮 */}
-      <div className="grid grid-cols-3 gap-3">
+      {/* 關卡的必要拍組 (最多 10 組): 固定卡寬一排放滿 (12/23 L61) */}
+      <div className={cn("grid gap-3", inlinePanel ? "grid-cols-3 sm:grid-cols-[repeat(auto-fill,7rem)]" : "grid-cols-3")}>
         {Array.from({ length: shownSlots }).map((_, i) => {
           const p = picked[i];
           const rec = p ? pairById.get(p.pairId) : undefined;

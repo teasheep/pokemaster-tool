@@ -73,6 +73,7 @@ import {
   roundLabel,
   type BattleStatus,
 } from "@/lib/gym/types";
+import { formatDateRange, formatShortDateTime } from "@/lib/gym/pairs-updated";
 import { spentByMember } from "@/lib/gym/tickets";
 import type { BattleLogRole, Database, SyncPairType } from "@/lib/supabase/types";
 
@@ -538,10 +539,11 @@ export function BattleClient({
                   switchingBattle ? " opacity-60" : ""
                 }`}
               >
-                {/* 直接給內容 (跟選單裡那一項同一個元件): 不給的話 Radix 要等選單 mount 之後才把那一項的字搬進來,
+                {/* 直接給內容: 不給的話 Radix 要等選單 mount 之後才把那一項的字搬進來,
                     SSR 那一刻這顆是空的 → hydration 之後變寬, 旁邊的狀態 / 日期往右挪 (CLS 0.0005, 2026-12-13 量到) */}
                 <SelectValue>
-                  {currentOption ? <BattleOptionText battle={currentOption} /> : undefined}
+                  {/* 狀態旁邊就有一顆, 這裡只寫名字 (12/23 L17: 「進行中」並排兩次) */}
+                  {currentOption?.name}
                 </SelectValue>
               </SelectTrigger>
               <SelectContent>
@@ -607,7 +609,7 @@ export function BattleClient({
           </span>
         ) : dates.startsOn ? (
           <span className="text-xs tabular-nums text-muted-foreground">
-            {dates.startsOn} ~ {dates.endsOn ?? "?"}
+            {formatDateRange(dates.startsOn, dates.endsOn)}
           </span>
         ) : null}
 
@@ -647,9 +649,9 @@ export function BattleClient({
           >
             <Ticket className="mr-1 h-3.5 w-3.5 max-[400px]:hidden" />
             挑戰券
-            {/* 手機把「我還剩幾張」直接寫在鈕上 — 最高頻的疑問 */}
+            {/* 「我還剩幾張」直接寫在鈕上 — 最高頻的疑問 (12/23 起桌機也有) */}
             {myTicket ? (
-              <span className="tabular-nums text-muted-foreground sm:hidden">
+              <span className="tabular-nums text-muted-foreground">
                 {myTicket.remaining}/{myTicket.cap}
               </span>
             ) : null}
@@ -664,6 +666,13 @@ export function BattleClient({
             <Swords className="mr-1 h-3.5 w-3.5 max-[400px]:hidden" />
             對戰紀錄
           </Button>
+          {/* 桌機: 手機是底下常駐的那一條, 同一個側板 */}
+          {canReportRun ? (
+            <Button size="sm" className="hidden h-7 sm:inline-flex" onClick={() => setRunSheetOpen(true)}>
+              <Swords className="mr-1 h-3.5 w-3.5" />
+              我要出刀
+            </Button>
+          ) : null}
           {/* 刪除賽事 — 建錯場終於有出口 (之前只能求腳本); 連鎖刪關卡/紀錄/券數 */}
           {viewer.isAdmin ? (
             <AlertDialog>
@@ -899,6 +908,8 @@ function TicketRail({
         }),
     [members, ticketByMember, spent, viewer.memberId]
   );
+  /** 點了名字、正在改上限的那一位 */
+  const [capFor, setCapFor] = useState<string | null>(null);
   const issued = rows.filter((r) => r.remaining !== null).length;
 
   /** delta 調剩餘, capDelta 調上限 — DB 端原子運算, row 不存在以 30/30 建立 */
@@ -925,9 +936,7 @@ function TicketRail({
     const used = list.reduce((a, r) => a + r.used, 0);
     const left = list.reduce((a, r) => a + (r.remaining ?? 0), 0);
     const cap = list.reduce((a, r) => a + (r.cap ?? 0), 0);
-    const now = new Intl.DateTimeFormat("zh-TW", {
-      timeZone: "Asia/Taipei", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false,
-    }).format(new Date());
+    const now = formatShortDateTime(new Date().toISOString());
     const text = [
       `${battleName} 挑戰券（${now}）`,
       `${list.length} 人｜已用 ${used} 張｜剩 ${left} / ${cap}`,
@@ -972,7 +981,7 @@ function TicketRail({
     "hover:bg-accent hover:text-foreground active:bg-accent/70 disabled:pointer-events-none " +
     "disabled:opacity-25 pointer-coarse:w-11 pointer-coarse:min-h-11";
   const capBtn =
-    "flex h-5 w-5 items-center justify-center rounded-md border text-[11px] leading-none max-sm:text-xs " +
+    "flex h-7 w-7 items-center justify-center rounded-md border text-[11px] leading-none max-sm:text-xs " +
     "text-muted-foreground transition-colors hover:bg-accent hover:text-foreground " +
     "disabled:pointer-events-none disabled:opacity-25 pointer-coarse:h-11 pointer-coarse:w-11";
 
@@ -999,14 +1008,21 @@ function TicketRail({
               }`}
             >
               <MemberAvatar member={member} size="sm" className="h-7 w-7" />
-              <span className="min-w-0 flex-1">
+              <button
+                type="button"
+                disabled={!editable || remaining === null}
+                aria-expanded={editable && remaining !== null ? capFor === member.id : undefined}
+                title={editable && remaining !== null ? "調整上限" : undefined}
+                onClick={() => setCapFor((c) => (c === member.id ? null : member.id))}
+                className="min-w-0 flex-1 rounded text-left disabled:cursor-default pointer-coarse:min-h-11"
+              >
                 <span className="block truncate text-sm font-medium sm:text-xs">
                   {memberLabel(member)}
                 </span>
                 <span className="block text-[11px] tabular-nums text-muted-foreground max-sm:text-xs">
                   已使用 {used} 張
                 </span>
-              </span>
+              </button>
               {remaining === null ? (
                 editable ? (
                   <Button
@@ -1054,7 +1070,8 @@ function TicketRail({
                       ＋
                     </button>
                   </span>
-                  {/* 上限 (分母) 微調 — 模擬用: 中途加入 / 未使用完畢 */}
+                  {/* 上限 (分母) 微調 — 很少用, 點名字才出現 (12/23 L20) */}
+                  {capFor === member.id ? (
                   <span className="flex items-center gap-1 text-[10px] text-muted-foreground max-sm:text-xs">
                     上限
                     <button
@@ -1074,6 +1091,7 @@ function TicketRail({
                       ＋
                     </button>
                   </span>
+                  ) : null}
                 </span>
               )}
             </div>
@@ -1300,9 +1318,7 @@ function BattleLogsCard({
               新增紀錄
             </Button>
           </div>
-        ) : (
-          <p className="text-sm text-muted-foreground">加入道館並綁定成員後才能新增紀錄。</p>
-        )}
+        ) : null}
 
         <DeleteLogDialog
           open={target !== null}
@@ -1317,8 +1333,42 @@ function BattleLogsCard({
           <p className="text-sm text-muted-foreground">尚無對戰紀錄。</p>
         ) : (
           <div className="space-y-1">
-            {/* 表格呈現 — 欄位對齊比一行到底好讀; 窄螢幕在自己的容器內橫向捲動 */}
-            <div className="overflow-x-auto rounded-lg border">
+            {/* 手機: 一筆兩行 (表格要橫捲, 關卡 / 輪次 / 張數全在畫面外, 12/23 L19) */}
+            <ul className="divide-y rounded-lg border sm:hidden">
+              {shown.map((log) => {
+                const m = memberById.get(log.member_id);
+                const stage = stageOf(log.stage_id);
+                return (
+                  <li key={log.id} className="flex items-center gap-2 py-2 pl-2.5 pr-1">
+                    {m ? <MemberAvatar member={m} size="sm" className="h-7 w-7" /> : null}
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium">{m ? memberLabel(m) : "?"}</p>
+                      <p className="flex flex-wrap items-center gap-x-2 text-xs tabular-nums text-muted-foreground">
+                        {stage ? (
+                          <span className="inline-flex items-center gap-1 text-foreground">
+                            <TypeIcon type={stage.weak_type} className="h-3.5 w-3.5" />
+                            {TYPE_LABELS[stage.weak_type]}
+                          </span>
+                        ) : null}
+                        {log.round !== null ? <span className="text-foreground">{roundLabel(log.round)}</span> : null}
+                        <span className={cn(isDebuffRole(log.role) && "text-sky-700 dark:text-sky-300")}>{BATTLE_ROLE_LABELS[log.role]}</span>
+                        <span>{formatShortDateTime(log.created_at)}</span>
+                      </p>
+                    </div>
+                    <span className="shrink-0 text-sm font-semibold tabular-nums">{log.tickets_used} 張</span>
+                    {viewer.isAdmin || log.member_id === viewer.memberId ? (
+                      <Button variant="ghost" size="icon" className="h-11 w-11 shrink-0 text-muted-foreground" onClick={() => setTarget(log)} aria-label="刪除紀錄">
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    ) : (
+                      <span className="w-1.5" />
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+            {/* 桌機: 表格 — 欄位對齊比一行到底好讀 */}
+            <div className="overflow-x-auto rounded-lg border max-sm:hidden">
               <table className="w-full min-w-[36rem] text-sm">
                 <thead>
                   <tr className="border-b bg-muted/50 text-left text-xs text-muted-foreground">
@@ -1337,12 +1387,7 @@ function BattleLogsCard({
                     const m = memberById.get(log.member_id);
                     const stage = stageOf(log.stage_id);
                     const rLabel = log.round !== null ? roundLabel(log.round) : null;
-                    const when = new Date(log.created_at).toLocaleString("zh-TW", {
-                      month: "numeric",
-                      day: "numeric",
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    });
+                    const when = formatShortDateTime(log.created_at);
                     return (
                       <tr
                         key={log.id}

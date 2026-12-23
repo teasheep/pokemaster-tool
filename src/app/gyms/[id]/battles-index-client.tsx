@@ -17,6 +17,7 @@ import type { BattleStatus, SyncPairType } from "@/lib/supabase/types";
 import { createClient } from "@/lib/supabase/client";
 import { useUrlState } from "@/lib/use-url-state";
 import { resolveShortIds, serializeShortIds } from "@/lib/url-params";
+import { formatDateRange } from "@/lib/gym/pairs-updated";
 import { cn } from "@/lib/utils";
 
 export type BattleListItem = {
@@ -47,18 +48,6 @@ const STATUS_STYLE: Record<BattleStatus, string> = {
   active: "bg-amber-500/20 text-amber-700 dark:text-amber-300",
   finished: "bg-muted text-muted-foreground",
 };
-
-function fmtRange(startsOn: string | null, endsOn: string | null): string {
-  // 日期以台北時間解讀 (DB 存台北零點 = UTC 前一日 16:00, 直接用 UTC 會少一天)
-  const f = (iso: string) =>
-    new Date(iso).toLocaleDateString("zh-TW", {
-      timeZone: "Asia/Taipei",
-      month: "numeric",
-      day: "numeric",
-    });
-  if (!startsOn && !endsOn) return "";
-  return `${startsOn ? f(startsOn) : "?"} – ${endsOn ? f(endsOn) : "?"}`;
-}
 
 export function BattlesIndexClient({
   gymId,
@@ -122,7 +111,7 @@ export function BattlesIndexClient({
     <div className="space-y-3">
       {battles.map((b, bi) => {
         const open = expanded.has(b.id);
-        const range = fmtRange(b.startsOn, b.endsOn);
+        const range = formatDateRange(b.startsOn, b.endsOn);
         return (
           <div
             key={b.id}
@@ -207,11 +196,7 @@ export function BattlesIndexClient({
                   >
                     <Link href={`/gyms/${gymId}/battles/${b.id}`}>
                       <Swords className="mr-1 h-4 w-4" />
-                      {b.status === "active"
-                        ? "進入看板"
-                        : b.status === "planning"
-                          ? "進入籌備"
-                          : "看完整紀錄"}
+                      看板
                     </Link>
                   </Button>
                   {b.totals && (

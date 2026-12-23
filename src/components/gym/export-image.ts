@@ -5,25 +5,26 @@
 import { avatarText, nameHue, type MemberCardData } from "@/components/gym/member-card";
 import type { SyncPairType } from "@/lib/supabase/types";
 
+/** 匯出圖的屬性色 = 畫面上 TYPE_COLORS 那一組底色 (Tailwind 的 hex; 12/23 L59: 原本是另一套, 地面 / 岩石對不上) */
 export const TYPE_HEX: Record<SyncPairType, string> = {
-  normal: "#a8a878",
-  fire: "#f08030",
-  water: "#6890f0",
-  electric: "#f8d030",
-  grass: "#78c850",
-  ice: "#98d8d8",
-  fighting: "#c03028",
-  poison: "#a040a0",
-  ground: "#e0c068",
-  flying: "#a890f0",
-  psychic: "#f85888",
-  bug: "#a8b820",
-  rock: "#b8a038",
-  ghost: "#705898",
-  dragon: "#7038f8",
-  dark: "#705848",
-  steel: "#b8b8d0",
-  fairy: "#ee99ac",
+  normal: "#a8a29e",
+  fire: "#f97316",
+  water: "#3b82f6",
+  electric: "#facc15",
+  grass: "#22c55e",
+  ice: "#22d3ee",
+  fighting: "#b91c1c",
+  poison: "#a855f7",
+  ground: "#b45309",
+  flying: "#38bdf8",
+  psychic: "#ec4899",
+  bug: "#84cc16",
+  rock: "#57534e",
+  ghost: "#4f46e5",
+  dragon: "#6d28d9",
+  dark: "#3f3f46",
+  steel: "#64748b",
+  fairy: "#f9a8d4",
 };
 export const FONT = '"Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif';
 

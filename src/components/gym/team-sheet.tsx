@@ -195,7 +195,8 @@ export function TeamPairs({
   const empty = Math.max(0, slots - pairs.length);
   return (
     // 窄螢幕 (360px) 放不下 3 張卡 → 橫向捲動, 不裁掉第三隻
-    <div className="flex gap-2 overflow-x-auto">
+    // slots=0 (關卡的必要拍組, 最多 10 組) = 換行全部攤開 (12/23 L16: 右邊被切掉沒有提示)
+    <div className={cn("flex gap-2", slots === 0 ? "min-w-0 flex-wrap" : "overflow-x-auto")}>
       {[...pairs]
         .sort((a, b) => a.slot - b.slot)
         .map((tp) => {
@@ -296,7 +297,7 @@ export function TeamFitRows({
         onClick={() => setMode((m) => (m === "pinned" ? "closed" : "pinned"))}
         aria-expanded={open}
         title="符合 / 寶數不足 — 展開看名單"
-        className="flex items-center gap-3 rounded-full border px-2.5 py-1 text-xs tabular-nums transition-colors hover:bg-accent pointer-coarse:min-h-11 pointer-coarse:px-3"
+        className="flex min-h-7 items-center gap-3 rounded-full border px-2.5 text-xs tabular-nums transition-colors hover:bg-accent pointer-coarse:min-h-11 pointer-coarse:px-3"
       >
         {shown.map((r) => (
           <span key={r.key} title={r.hint} className="inline-flex items-center gap-1">
@@ -858,7 +859,7 @@ export function TeamLibrary({
                                 key={`${t.id}-note-${t.note ?? ""}`}
                                 defaultValue={t.note ?? ""}
                                 maxLength={120}
-                                placeholder="＋ 說明 (例: 先降抗再開場地)"
+                                placeholder="＋ 說明"
                                 onBlur={(e) => {
                                   const v = e.target.value.trim() || null;
                                   if (v !== t.note) void patchTeam(t.id, { note: v });

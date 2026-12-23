@@ -57,3 +57,24 @@ export function formatTaipeiDateTime(iso: string | null | undefined): string | n
   const d = new Date(t + TAIPEI_OFFSET_MS);
   return `${d.getUTCFullYear()}/${pad(d.getUTCMonth() + 1)}/${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
 }
+
+// 站上的日期只有這幾種寫法 (2026-12-23 L32: 原本五種): 2026/12/19 · 2026/12/19 – 12/29 · 12/23 09:30 · 2026/12/23 09:30
+/** 日期 (台北): 2026/12/19; 純日期字串 ("2026-12-19") 照字面, 不換時區 */
+export function formatTaipeiDate(iso: string | null | undefined): string | null {
+  const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso ?? "");
+  if (day) return `${day[1]}/${day[2]}/${day[3]}`;
+  return formatTaipeiDateTime(iso)?.slice(0, 10) ?? null;
+}
+
+/** 這幾天: 2026/12/19 – 12/29 (跨年才再寫一次年) */
+export function formatDateRange(from: string | null | undefined, to: string | null | undefined): string {
+  const a = formatTaipeiDate(from);
+  const b = formatTaipeiDate(to);
+  if (!a && !b) return "";
+  return `${a ?? "?"} – ${a && b && a.slice(0, 5) === b.slice(0, 5) ? b.slice(5) : (b ?? "?")}`;
+}
+
+/** 列表裡的時間 (台北): 12/23 09:30 */
+export function formatShortDateTime(iso: string | null | undefined): string {
+  return formatTaipeiDateTime(iso)?.slice(5) ?? "";
+}

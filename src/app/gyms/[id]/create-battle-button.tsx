@@ -35,13 +35,17 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 
+/** 最新的一回排第一而且預選 (12/23 L58); 「先不套用」照舊留著 */
+const NEWEST = BATTLE_TEMPLATES[BATTLE_TEMPLATES.length - 1]!;
+const NEWEST_FIRST = [...BATTLE_TEMPLATES].reverse();
+
 export function CreateBattleButton({ gymId }: { gymId: string }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [name, setName] = useState("");
+  const [name, setName] = useState(templateBattleName(NEWEST));
   /** 選了模板但名稱是自己打的 → 不要覆蓋他 */
   const [nameTouched, setNameTouched] = useState(false);
-  const [templateId, setTemplateId] = useState<string | null>(null);
+  const [templateId, setTemplateId] = useState<string | null>(NEWEST.id);
   const [busy, setBusy] = useState(false);
 
   const template = battleTemplate(templateId);
@@ -96,9 +100,9 @@ export function CreateBattleButton({ gymId }: { gymId: string }) {
       }
 
       setOpen(false);
-      setName("");
+      setName(templateBattleName(NEWEST));
       setNameTouched(false);
-      setTemplateId(null);
+      setTemplateId(NEWEST.id);
       router.push(`/gyms/${gymId}/battles/${data.id}`);
       router.refresh();
     } finally {
@@ -117,9 +121,7 @@ export function CreateBattleButton({ gymId }: { gymId: string }) {
       <DialogContent>
         <DialogHeader>
           <DialogTitle>建立賽事</DialogTitle>
-          <DialogDescription>
-            一回帕希歐道館對戰。選一個模板就會把 8 關的弱點屬性填好, 看板上也會列出每一輪的館主被動、限制與對手 HP。
-          </DialogDescription>
+          <DialogDescription className="sr-only">選模板與賽事名稱</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-2">
@@ -127,7 +129,7 @@ export function CreateBattleButton({ gymId }: { gymId: string }) {
           <div className="grid gap-1.5" data-tour="battle-template">
             {/* 四個選項的結構完全一樣 (第一行標題 + 第二行細節), 所以三個模板的
                 屬性列一定對得齊 —— 名字長短不同也不會把 icon 推到不同的位置。 */}
-            {BATTLE_TEMPLATES.map((t) => (
+            {NEWEST_FIRST.map((t) => (
               <button
                 key={t.id}
                 type="button"
@@ -160,11 +162,6 @@ export function CreateBattleButton({ gymId }: { gymId: string }) {
                       </span>
                     );
                   })}
-                  {templateStageRules(t) ? (
-                    <span className="ml-1 text-[11px] text-muted-foreground max-sm:text-xs">
-                      含每輪規則
-                    </span>
-                  ) : null}
                 </span>
               </button>
             ))}
@@ -178,9 +175,6 @@ export function CreateBattleButton({ gymId }: { gymId: string }) {
               )}
             >
               <span className="text-sm font-medium">先不套用</span>
-              <span className="text-xs text-muted-foreground">
-                8 關都是「{TYPE_LABELS.normal}」, 建立後在賽事頁自己選
-              </span>
             </button>
           </div>
         </div>
@@ -194,7 +188,7 @@ export function CreateBattleButton({ gymId }: { gymId: string }) {
               setName(e.target.value);
               setNameTouched(true);
             }}
-            placeholder="例: 第3回 城都館主"
+            placeholder="第3回 城都館主"
             maxLength={50}
           />
         </div>

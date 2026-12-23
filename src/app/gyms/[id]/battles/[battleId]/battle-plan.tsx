@@ -899,7 +899,7 @@ export function BattlePlan({
     const images = await loadImages(urls);
     const withLeader = stages.map((s) => {
       const l = leaders?.byType.get(s.weak_type);
-      return { ...s, leader: l ? `${l.leader}＆${l.pokemon}` : undefined };
+      return { ...s, leader: l ? `${l.leader} & ${l.pokemon}` : undefined };
     });
     // 分頁的圖: 標題寫分頁名、副標寫是誰什麼時候加的 —— 貼到賴群時不會被當成正式那張
     const draftName = active ? tabName(active) : "";
@@ -1005,12 +1005,12 @@ export function BattlePlan({
             />
             <button
               type="button"
-              title={confirmDelete === row.id ? "再按一次刪除 (欄位裡已經有人)" : "刪除欄位"}
+              title={confirmDelete === row.id ? "再按一次刪除" : "刪除欄位"}
               aria-label="刪除欄位"
               onClick={() => void deleteField(row.id)}
               onBlur={() => setConfirmDelete((c) => (c === row.id ? null : c))}
               className={cn(
-                "relative rounded-full p-1 text-muted-foreground hover:bg-accent hover:text-destructive",
+                "relative inline-flex min-h-7 min-w-7 items-center justify-center rounded-full p-1 text-muted-foreground hover:bg-accent hover:text-destructive",
                 confirmDelete === row.id &&
                   "bg-destructive px-2 text-xs text-white hover:bg-destructive hover:text-white",
                 COARSE_HIT_AREA,
@@ -1180,7 +1180,7 @@ export function BattlePlan({
                       </Badge>
                       {lead ? (
                         <span className="truncate text-sm font-medium">
-                          {lead.leader}＆{lead.pokemon}
+                          {lead.leader} & {lead.pokemon}
                         </span>
                       ) : null}
                     </div>
@@ -1247,7 +1247,7 @@ export function BattlePlan({
             value={editCell.text}
             maxLength={60}
             rows={3}
-            placeholder="例：備用"
+            placeholder="備用"
             onChange={(e) => setCellText(editing!.rowId, editing!.cellKey, e.target.value)}
             onBlur={(e) => void saveCellText(editing!.rowId, editing!.cellKey, e.target.value)}
             className="w-full rounded-md border bg-transparent px-3 py-2 text-sm"

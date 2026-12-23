@@ -56,6 +56,7 @@ import {
 } from "./activity-filters";
 import type { ClientPairRecord } from "@/lib/pairs/types";
 import { useUrlState } from "@/lib/use-url-state";
+import { formatShortDateTime } from "@/lib/gym/pairs-updated";
 import { cn } from "@/lib/utils";
 
 
@@ -331,14 +332,7 @@ export function ActivityClient({
     [rows, showNoop]
   );
 
-  const fmt = (iso: string) =>
-    new Date(iso).toLocaleString("zh-TW", {
-      timeZone: "Asia/Taipei",
-      month: "numeric",
-      day: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
+  const fmt = formatShortDateTime;
 
   const chip = (active: boolean) =>
     cn(

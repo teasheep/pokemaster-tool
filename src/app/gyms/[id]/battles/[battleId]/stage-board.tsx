@@ -12,7 +12,6 @@ import { ChevronDown, Layers, Plus, Swords, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { DeleteLogDialog } from "./delete-log-dialog";
-import { Badge } from "@/components/ui/badge";
 import { Button, COARSE_HIT_AREA } from "@/components/ui/button";
 import {
   Select,
@@ -188,7 +187,7 @@ export function StageBoard(props: StageBoardProps) {
       {stages.length > 0 ? (
         <div className="sm:hidden">
           <p className="mb-1 text-xs text-muted-foreground">
-            本輪 {roundLabel(round)} — 點屬性跳到該關 (✓ = 我出過)
+            本輪 {roundLabel(round)}
           </p>
           {/* 4 × 2 格子, 不是左右滑 (2026-09-28 使用者:「左右滑還是有點難用, 也會跟
               scrollbar 重疊」) —— 8 關一次看完, 跟「我要出刀」側板選關卡的格子同一種排法 */}
@@ -654,13 +653,11 @@ function StageCard({
       className="scroll-mt-[9.5rem] overflow-hidden rounded-xl border transition-shadow hover:shadow-sm sm:scroll-mt-24"
     >
       {/* 標題列 */}
-      <div className={`flex flex-wrap items-center gap-2 px-3 py-2 ${TYPE_COLORS[stage.weak_type]}`}>
-        {/* 關卡沒有順序概念 — 標屬性, 不標第幾關 */}
-        <Badge variant="outline" className="gap-1 bg-background/70">
-          <TypeIcon type={stage.weak_type} className="h-4 w-4" />
-          {TYPE_LABELS[stage.weak_type]}
-        </Badge>
-        {/* 道館只有屬性, 不另外命名 */}
+      <div className={`flex items-center gap-2 px-3 py-2 ${TYPE_COLORS[stage.weak_type]}`}>
+        {/* 放不下就在這一塊裡換行, 收合鈕固定在最右邊 (12/23 L55) */}
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+        {/* 關卡沒有順序概念 — 標屬性 (= 弱點), 不標第幾關; 只寫一次 (12/23 L54) */}
+        <TypeIcon type={stage.weak_type} className="h-5 w-5" />
         {isAdmin ? (
           <Select
             value={stage.weak_type}
@@ -668,25 +665,26 @@ function StageCard({
           >
             <SelectTrigger
               size="sm"
-              className="h-7 w-[110px] bg-background/70"
+              aria-label="弱點屬性"
+              className="h-7 w-[84px] bg-background/70"
             >
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               {ALL_TYPES.map((t) => (
                 <SelectItem key={t} value={t}>
-                  弱點 {TYPE_LABELS[t]}
+                  {TYPE_LABELS[t]}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
         ) : (
-          <span className="inline-flex items-center gap-1 text-sm">弱點 {TYPE_LABELS[stage.weak_type]}</span>
+          <span className="text-sm font-medium">{TYPE_LABELS[stage.weak_type]}</span>
         )}
         {/* 認得出是哪一回時, 標出這一關的館主 (與遊戲裡看到的對得上) */}
         {templateStage ? (
           <span className="text-sm font-medium">
-            {templateStage.leader}＆{templateStage.pokemon}
+            {templateStage.leader} & {templateStage.pokemon}
           </span>
         ) : null}
         {/* 本輪進度為主 (缺人一眼看得出), 全期累計退為 tooltip */}
@@ -710,6 +708,7 @@ function StageCard({
                   roundProgress.state === "done" ? " ✓" : ""
                 }`}
         </span>
+        </div>
         {/* 收合這一關 — 命中區用 COARSE_HIT_AREA 往外擴, 標題列在手機上不會因此變高 */}
         <button
           type="button"
@@ -762,10 +761,10 @@ function StageCard({
             </span>
             <button
               onClick={() => setTeamSheetOpen(true)}
-              className="ml-auto inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs transition-colors hover:bg-accent active:scale-95 pointer-coarse:min-h-11 pointer-coarse:px-3"
+              className="ml-auto inline-flex min-h-7 items-center gap-1 rounded-full border px-2.5 text-xs transition-colors hover:bg-accent active:scale-95 pointer-coarse:min-h-11 pointer-coarse:px-3"
             >
               <Layers className="h-3 w-3" />
-              {stageTeamList.length > 0 ? "編輯隊伍" : "選隊伍"}
+              {!isAdmin ? "看隊伍" : stageTeamList.length > 0 ? "編輯隊伍" : "選隊伍"}
             </button>
           </div>
 
@@ -776,9 +775,7 @@ function StageCard({
               className="flex w-full items-center justify-center gap-1.5 rounded-lg border-2 border-dashed py-3 text-xs text-muted-foreground transition-all hover:border-primary/50 hover:bg-accent/40 hover:text-foreground active:scale-[0.99]"
             >
               <Layers className="h-4 w-4" />
-              {isAdmin
-                ? "從隊伍庫挑選 (降抗 / 物攻 / 特攻 / 磨隊)"
-                : "尚未設定隊伍 — 查看隊伍庫"}
+              {isAdmin ? "選隊伍" : "隊伍庫"}
             </button>
           ) : (
             <div className="space-y-2.5">
@@ -853,13 +850,15 @@ function StageCard({
               onClick={() => setShowAllRounds(true)}
               className="w-full rounded-md px-1.5 py-1 text-left text-xs text-muted-foreground transition-colors hover:bg-accent/50 pointer-coarse:min-h-11"
             >
-              前 {hiddenRounds} 輪已完成 ✓ 共 {hiddenTickets} 張
-              {unloggedHidden.length > 0 ? (
-                <span className="font-medium text-amber-700 dark:text-amber-300">
-                  ・{roundListLabel(unloggedHidden)} 沒有紀錄
-                </span>
-              ) : null}{" "}
-              <span className="whitespace-nowrap">— 點開查看</span>
+              <span className="flex items-center gap-1">
+                <ChevronDown className="h-3.5 w-3.5 shrink-0" />
+                {roundListLabel(allRounds.filter((r) => !visibleRounds.includes(r)))} · {hiddenTickets} 張
+                {unloggedHidden.length > 0 ? (
+                  <span className="font-medium text-amber-700 dark:text-amber-300" title={roundListLabel(unloggedHidden)}>
+                    · 缺 {unloggedHidden.length} 輪
+                  </span>
+                ) : null}
+              </span>
             </button>
           ) : null}
           {showAllRounds && allRounds.length > 3 ? (
@@ -867,7 +866,7 @@ function StageCard({
               onClick={() => setShowAllRounds(false)}
               className="w-full rounded-md px-1.5 py-1 text-left text-xs text-muted-foreground transition-colors hover:bg-accent/50 pointer-coarse:min-h-11"
             >
-              收合已完成的輪次
+              收合
             </button>
           ) : null}
           {shownRounds.map((r) => {
@@ -1041,8 +1040,7 @@ function StageCard({
               className="flex w-full items-center gap-1 rounded-md px-1.5 py-1 text-left text-xs text-muted-foreground transition-colors hover:bg-accent/50 pointer-coarse:min-h-11"
             >
               <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", showFuture && "rotate-180")} />
-              {showFuture ? "收合" : "展開"} {roundLabel(futureRounds[0]!)}–
-              {roundLabel(futureRounds[futureRounds.length - 1]!)}
+              {showFuture ? "收合" : "展開"} {roundListLabel(futureRounds)}
             </button>
           ) : null}
         </div>
@@ -1310,7 +1308,7 @@ function StageRequiredPairs({
           <button
             type="button"
             onClick={() => setEditing(true)}
-            className="ml-auto inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs transition-colors hover:bg-accent active:scale-95 pointer-coarse:min-h-11 pointer-coarse:px-3"
+            className="ml-auto inline-flex min-h-7 items-center gap-1 rounded-full border px-2.5 text-xs transition-colors hover:bg-accent active:scale-95 pointer-coarse:min-h-11 pointer-coarse:px-3"
           >
             <Layers className="h-3 w-3" />
             {picked.length > 0 ? "編輯拍組" : "選拍組"}
