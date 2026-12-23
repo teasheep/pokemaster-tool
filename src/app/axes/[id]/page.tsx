@@ -25,8 +25,8 @@ export const dynamic = "force-dynamic";
  *   ⚠ /axes 在 middleware 的 PUBLIC_ROUTES (有連結就能看要免登入) —— 這一頁自己擋: 讀不到就導去登入 / 顯示找不到
  *   第一次的計算在 server 端算好 (沒登入的人也看得到結果; 引擎的 /api/axis 要登入, 改了出招才由 client 重算)
  */
-export default async function AxisPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+export default async function AxisPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ edit?: string | string[] }> }) {
+  const [{ id }, { edit }] = await Promise.all([params, searchParams]);
   const user = await getSessionUser();
   const sb = await createClient();
   const found = await getAxis(sb, id, user?.id ?? null);
@@ -76,6 +76,7 @@ export default async function AxisPage({ params }: { params: Promise<{ id: strin
           gyms={gyms}
           loggedIn={!!user}
           email={user ? (user.email ?? "") : null}
+          startEditing={edit === "1"}
         />
       </PageShell>
     </main>

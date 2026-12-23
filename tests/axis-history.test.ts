@@ -36,15 +36,21 @@ describe("改了什麼 (axisDiff)", () => {
 describe("編輯前列的影響 (editImpact)", () => {
   it("影片軸才寫對手的出招, 寫得出幾動", () => {
     expect(editImpact(base).some((x) => x.strong)).toBe(false);
-    expect(editImpact(video).find((x) => x.strong)?.effect).toContain("2 動");
+    expect(editImpact(video).find((x) => x.strong)?.text).toContain("不再照影片");
   });
 });
 
 describe("排軸頁", () => {
   const ed = readFileSync("src/components/axis/editor/axis-editor.tsx", "utf8").replace(/\r\n/g, "\n");
   it("自己的軸打開是鎖著的 (還沒有出招的除外), 按開始編輯才能改", () => {
-    expect(ed).toContain("useState(row.mine && row.doc.script.length === 0)");
+    expect(ed).toContain("useState(row.mine && (startEditing || row.doc.script.length === 0))");
     expect(ed).toContain("const editable = row.mine && editing;");
+  });
+  it("另存一份來改 = 新的那一份直接可以改, 不再跳一次視窗", () => {
+    expect(ed).toContain('void fork(true);');
+    expect(ed).toContain('toEdit ? "?edit=1" : ""');
+    expect(ed).toContain("useUrlState({ edit: null })");
+    expect(readFileSync("src/app/axes/[id]/page.tsx", "utf8")).toContain('startEditing={edit === "1"}');
   });
   it("鎖回去之後還沒存的照樣會存 (自動存檔看是不是自己的, 不看鎖)", () => {
     expect(ed).toContain("if (!row.mine || !touched.current) return;");

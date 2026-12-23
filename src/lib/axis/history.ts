@@ -55,14 +55,14 @@ export function axisDiff(from: AxisDoc, to: AxisDoc): string[] {
   return out;
 }
 
-/** 編輯前列給人看的: 改什麼 → 連帶影響什麼 (照這一份軸真的有的東西列) */
-export type EditImpact = { edit: string; effect: string; strong?: boolean };
+/** 編輯前給人看的: 會連帶變的事, 一件一句講完 (照這一份軸真的有的東西列)
+ *  2026-12-23 使用者看「出招順序 → 後面每一招的時間…」那種兩欄表:「看不懂 在說啥」—— 不要拆回「A → B」; 理所當然的 (改練度 = 傷害會變) 不列 */
+export type EditImpact = { text: string; strong?: boolean };
 export function editImpact(doc: AxisDoc): EditImpact[] {
   const out: EditImpact[] = [];
-  if (doc.script.length) out.push({ edit: "出招順序", effect: "後面每一招的時間、效果、傷害" });
-  if (followsVideoEnemy(doc)) out.push({ edit: "任何一招", effect: `影片上的對手出招 ${doc.enemy!.length} 動改為自動`, strong: true });
-  if (doc.team.length) out.push({ edit: "練度、裝備", effect: "全部傷害" });
-  if (doc.team.length && doc.script.length) out.push({ edit: "換拍組", effect: "刪除那一對的出招" });
+  if (followsVideoEnemy(doc)) out.push({ text: "對手的出招現在是照影片排的。改了我方任何一招，對手就不再照影片，改由系統自動判斷。", strong: true });
+  if (doc.script.length) out.push({ text: "加一招、刪一招或換順序，後面每一招的時間和傷害都會跟著變。" });
+  if (doc.team.length && doc.script.length) out.push({ text: "換掉一對拍組，那一對排好的招會一起刪掉。" });
   return out;
 }
 

@@ -39,6 +39,7 @@ import { fxEvents, hasFx } from "@/lib/axis/fx";
 import { liveDerived } from "@/lib/axis/derived";
 import { effectiveGearSet, gearTotals, SET_SLOTS, whenText } from "@/lib/axis/gear-set";
 import { rowVideoOff } from "@/lib/axis/video-gap";
+import { useUrlState } from "@/lib/use-url-state";
 import { cn } from "@/lib/utils";
 import { UserMenu } from "@/components/user-menu";
 import { iconBtn } from "../ui";
@@ -62,7 +63,7 @@ const HISTORY = 100;
 type Meta = AxisMeta;
 
 export function AxisEditor({
-  row, stageLabel, hero, initial, gyms, loggedIn, email = null,
+  row, stageLabel, hero, initial, gyms, loggedIn, email = null, startEditing = false,
 }: {
   row: AxisRow;
   /** 關卡的預設標題 (沒取名字 = 這一句) */
@@ -73,11 +74,15 @@ export function AxisEditor({
   loggedIn: boolean;
   /** 已登入的信箱 (手機關卡那一行的頭像選單用; 訪客 = null) */
   email?: string | null;
+  /** 網址帶 ?edit=1: 從「另存一份來改」過來的, 剛剛已經看過確認視窗, 不要再鎖一次 */
+  startEditing?: boolean;
 }) {
   const router = useRouter();
   const sb = useMemo(() => createClient(), []);
   // 編輯鎖 (edit-gate.tsx): 自己的軸打開先鎖著, 確認一次之後隨便改; 還沒有出招的 (剛新增) 直接可以改
-  const [editing, setEditing] = useState(row.mine && row.doc.script.length === 0);
+  const [editing, setEditing] = useState(row.mine && (startEditing || row.doc.script.length === 0));
+  // ?edit=1 只用這一次: 留在網址上的話, 之後重新整理 / 貼連結都會直接是解鎖的
+  useUrlState({ edit: null });
   const editable = row.mine && editing;
   const [gateOpen, setGateOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -303,11 +308,13 @@ export function AxisEditor({
   }, [view, at, doc.script, behind, toOld, calcDoc.script.length]);
 
 
-  const fork = async () => {
+  /** toEdit = 從確認視窗按「另存一份來改」: 新的那一份直接可以改 (2026-12-23 使用者:「另存一份之後 應該就直接進入編輯模式吧 為什麼還要再跳一次」) */
+  const fork = async (toEdit = false) => {
     if (!loggedIn) return router.push(`/login?redirect=/axes/${row.id}`);
     try {
       const id = await createAxis(sb, doc, { title: `${meta.title || stageLabel}（複製）`, forkedFrom: row.id, videoUrl: meta.videoUrl });
-      router.push(`/axes/${id}`);
+      router.push(`/axes/${id}${toEdit ? "?edit=1" : ""}`);
+      if (toEdit) toast.success("已另存，現在改的是新的這一份");
     } catch (e) {
       toast.error(`存到我的軸失敗: ${String((e as Error)?.message ?? e)}`);
     }
@@ -625,7 +632,7 @@ export function AxisEditor({
               </button>
             ) : (
               // 12/15 使用者:「複製一份 這四個字也不太直觀」→ 講結果: 存進「我的軸」, 之後在那裡改
-              <Button size="sm" variant="outline" className="h-8 pointer-coarse:min-h-10" onClick={fork}>
+              <Button size="sm" variant="outline" className="h-8 pointer-coarse:min-h-10" onClick={() => void fork()}>
                 <CopyPlus className="mr-1 size-3.5" />
                 存到我的軸
               </Button>
@@ -839,7 +846,7 @@ export function AxisEditor({
           onConfirm={() => void startEdit()}
           onCopy={() => {
             setGateOpen(false);
-            void fork();
+            void fork(true);
           }}
         />
       )}

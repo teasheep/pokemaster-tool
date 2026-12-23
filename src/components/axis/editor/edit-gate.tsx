@@ -3,7 +3,7 @@
 // 編輯鎖 (2026-12-22 使用者:「讓使用者知道一編輯順序或什麼 就會影響到什麼 然後讓他們確定之後才能編輯 不然很容易不小心動到」
 //   「確認視窗跳了 點了以後 就可以無限編輯」): 自己的軸打開時先鎖著 → 編輯 → 這個視窗 (只跳這一次) → 之後隨便改, 完成 = 鎖回去
 //   只列這一份軸真的會動到的 (history.ts 的 editImpact); 不是每一招都問
-import { ArrowRight, Check, CopyPlus, History, Pencil, RefreshCw } from "lucide-react";
+import { Check, CopyPlus, History, Pencil, RefreshCw } from "lucide-react";
 
 import { AxisDialog } from "@/components/axis/dialog";
 import { Button } from "@/components/ui/button";
@@ -28,33 +28,24 @@ export function EditGateDialog({
   const items = editImpact(doc);
   return (
     <AxisDialog open={open} onOpenChange={onOpenChange} title="編輯這份軸">
-      <dl className="divide-y divide-(--ax-line) text-sm" data-axis="edit-impact">
+      <ul className="space-y-3 text-sm leading-relaxed" data-axis="edit-impact">
         {items.map((x) => (
-          <div key={x.edit} className="flex items-center gap-2 py-2.5">
-            <dt className="w-20 shrink-0 text-(--ax-sub)">{x.edit}</dt>
-            <ArrowRight aria-hidden className="size-3.5 shrink-0 text-(--ax-faint)" />
-            <dd className={cn("min-w-0", x.strong && "font-semibold text-(--ax-foe)")}>{x.effect}</dd>
-          </div>
+          <li key={x.text} className={cn(x.strong && "font-semibold text-(--ax-foe)")}>{x.text}</li>
         ))}
         {drift && (
-          <div className="flex items-center gap-2 py-2.5">
-            <dt className="w-20 shrink-0 text-(--ax-sub)">重算分數</dt>
-            <ArrowRight aria-hidden className="size-3.5 shrink-0 text-(--ax-faint)" />
-            <dd className="tabular-nums">
-              {wan(drift.from)} → <span className="font-semibold">{wan(drift.to)}</span>
-            </dd>
-          </div>
+          <li className="tabular-nums">
+            分數會重算：{wan(drift.from)} → <span className="font-semibold">{wan(drift.to)}</span>
+          </li>
         )}
-        <div className="flex items-center gap-2 py-2.5">
-          <dt className="w-20 shrink-0 text-(--ax-sub)">現在這一版</dt>
-          <History aria-hidden className="size-3.5 shrink-0 text-(--ax-faint)" />
-          <dd>留在歷史紀錄</dd>
-        </div>
-      </dl>
+        <li className="flex items-start gap-2 border-t border-(--ax-line) pt-3 text-(--ax-sub)">
+          <History aria-hidden className="mt-1 size-3.5 shrink-0" />
+          現在這一版會先存進歷史紀錄，改壞了可以還原。
+        </li>
+      </ul>
       <div className="mt-4 flex justify-end gap-2">
         <Button variant="outline" className="pointer-coarse:min-h-11" onClick={onCopy}>
           <CopyPlus className="mr-1 size-4" />
-          另存一份
+          另存一份來改
         </Button>
         <Button className="pointer-coarse:min-h-11" onClick={onConfirm} data-axis="edit-confirm">
           <Pencil className="mr-1 size-4" />
