@@ -283,13 +283,14 @@
    - 動效只回應操作 (按下 / 新的一招 / 選中 / 數字變了), 一律 --ax-ease 先快後慢; 開了「減少動態」只留淡入
    - 掛在 :root 不是 .axis-ui: modal (Radix portal) 掛在 body 底下, 吃不到 .axis-ui 的變數; 全部 --ax- 開頭, 別頁不會用到 */
 :root {
-  --ax-line: color-mix(in oklch, var(--foreground) 9%, transparent);
-  --ax-fill: color-mix(in oklch, var(--foreground) 4.5%, var(--card));
-  --ax-fill-2: color-mix(in oklch, var(--foreground) 8%, var(--card));
-  --ax-fill-3: color-mix(in oklch, var(--foreground) 12%, var(--card));
+  /* 混色一律 in oklab: oklch 會繞色相環 —— 深色的米白 (90) 混夜藍 (268) 會經過紅色, 灰底變咖啡色 (12/23 W47) */
+  --ax-line: color-mix(in oklab, var(--foreground) 9%, transparent);
+  --ax-fill: color-mix(in oklab, var(--foreground) 4.5%, var(--card));
+  --ax-fill-2: color-mix(in oklab, var(--foreground) 8%, var(--card));
+  --ax-fill-3: color-mix(in oklab, var(--foreground) 12%, var(--card));
   /* 次要字 62% (對紙色約 5:1), 時間這種第三級 46% */
-  --ax-sub: color-mix(in oklch, var(--foreground) 62%, var(--card));
-  --ax-faint: color-mix(in oklch, var(--foreground) 46%, var(--card));
+  --ax-sub: color-mix(in oklab, var(--foreground) 62%, var(--card));
+  --ax-faint: color-mix(in oklab, var(--foreground) 46%, var(--card));
   --ax-sync: oklch(0.8 0.15 78);
   --ax-sync-ink: oklch(0.52 0.12 62);
   --ax-sync-wash: oklch(0.8 0.15 78 / 0.16);
@@ -305,11 +306,11 @@
 }
 /* 排軸頁本身沒有卡片了 (2026-12-12 使用者:「整個畫面不需要再一層東西包著」): 頁面上的填色 / 次要字以頁面底色為準 */
 .axis-ui {
-  --ax-fill: color-mix(in oklch, var(--foreground) 4.5%, var(--background));
-  --ax-fill-2: color-mix(in oklch, var(--foreground) 8%, var(--background));
-  --ax-fill-3: color-mix(in oklch, var(--foreground) 12%, var(--background));
-  --ax-sub: color-mix(in oklch, var(--foreground) 62%, var(--background));
-  --ax-faint: color-mix(in oklch, var(--foreground) 46%, var(--background));
+  --ax-fill: color-mix(in oklab, var(--foreground) 4.5%, var(--background));
+  --ax-fill-2: color-mix(in oklab, var(--foreground) 8%, var(--background));
+  --ax-fill-3: color-mix(in oklab, var(--foreground) 12%, var(--background));
+  --ax-sub: color-mix(in oklab, var(--foreground) 62%, var(--background));
+  --ax-faint: color-mix(in oklab, var(--foreground) 46%, var(--background));
   /* 桌機重排 (2026-12-13 使用者「還是就不要那個區塊」「重新設計一下layout」): 右欄 = 對手 / 三對 (大卡) / 招式鍵, 跟著視窗高長大, 中間不留洞
      --ax-key 招式鍵的高 (battle-pad; 手機不吃, 照舊 h-12) / --ax-cap 三對的卡最大多大 (team-panel PairHead; 還會被欄寬與剩下的高度夾) =
      道館持有那邊卡牆的卡 (pair-type-grid sm:w-24 = 96px; 使用者「拍組圖太大 最大就跟道館持有那邊那麼大就可以了 再大就會很奇怪」) */
@@ -565,7 +566,7 @@ body:has([data-hide-site-footer]) [data-site-footer] { display: none; }
 @utility scroll-fade {
   scrollbar-width: thin;
   scrollbar-color: transparent transparent;
-  &:hover { scrollbar-color: color-mix(in oklch, var(--foreground) 20%, transparent) transparent; }
+  &:hover { scrollbar-color: color-mix(in oklab, var(--foreground) 20%, transparent) transparent; }
   @supports (animation-timeline: scroll()) {
     mask-image: linear-gradient(to bottom, #000 var(--ax-fade-inset, 0px), transparent var(--ax-fade-inset, 0px), #000 calc(var(--ax-fade-inset, 0px) + var(--ax-fade-t)), #000 calc(100% - var(--ax-fade-inset-b, 0px) - var(--ax-fade-b)), transparent calc(100% - var(--ax-fade-inset-b, 0px)), #000 calc(100% - var(--ax-fade-inset-b, 0px)));
     animation: ax-fade-t linear both, ax-fade-b linear both;

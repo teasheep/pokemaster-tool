@@ -64,6 +64,8 @@ export function MobileTabBar({ signedIn }: { signedIn: boolean }): React.ReactEl
   return (
     <nav
       aria-label="主導覽"
+      // 一打開就有視窗的頁 (/axes/new 挑拍組): 視窗會先替外面的東西標 aria-hidden, 這一列是後來才串流進來的 → 屬性對不上 (關掉視窗就會拿掉, 不影響)
+      suppressHydrationWarning
       className={cn(
         "fixed inset-x-0 bottom-0 z-40 sm:hidden",
         "border-t border-border/60 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80",
