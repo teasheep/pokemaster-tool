@@ -74,7 +74,7 @@ export function AxisEditor({
   loggedIn: boolean;
   /** 已登入的信箱 (手機關卡那一行的頭像選單用; 訪客 = null) */
   email?: string | null;
-  /** 網址帶 ?edit=1: 從「另存一份來改」過來的, 剛剛已經看過確認視窗, 不要再鎖一次 */
+  /** 網址帶 ?edit=1: 從「另存並編輯」過來的, 剛剛已經看過確認視窗, 不要再鎖一次 */
   startEditing?: boolean;
 }) {
   const router = useRouter();
@@ -308,13 +308,13 @@ export function AxisEditor({
   }, [view, at, doc.script, behind, toOld, calcDoc.script.length]);
 
 
-  /** toEdit = 從確認視窗按「另存一份來改」: 新的那一份直接可以改 (2026-12-23 使用者:「另存一份之後 應該就直接進入編輯模式吧 為什麼還要再跳一次」) */
+  /** toEdit = 從確認視窗按「另存並編輯」: 新的那一份直接可以改 (2026-12-23 使用者:「另存一份之後 應該就直接進入編輯模式吧 為什麼還要再跳一次」) */
   const fork = async (toEdit = false) => {
     if (!loggedIn) return router.push(`/login?redirect=/axes/${row.id}`);
     try {
       const id = await createAxis(sb, doc, { title: `${meta.title || stageLabel}（複製）`, forkedFrom: row.id, videoUrl: meta.videoUrl });
       router.push(`/axes/${id}${toEdit ? "?edit=1" : ""}`);
-      if (toEdit) toast.success("已另存，現在改的是新的這一份");
+      if (toEdit) toast.success("已另存，目前編輯的是新的排軸");
     } catch (e) {
       toast.error(`存到我的軸失敗: ${String((e as Error)?.message ?? e)}`);
     }

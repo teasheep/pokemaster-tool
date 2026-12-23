@@ -36,7 +36,7 @@ describe("改了什麼 (axisDiff)", () => {
 describe("編輯前列的影響 (editImpact)", () => {
   it("影片軸才寫對手的出招, 寫得出幾動", () => {
     expect(editImpact(base).some((x) => x.strong)).toBe(false);
-    expect(editImpact(video).find((x) => x.strong)?.text).toContain("不再照影片");
+    expect(editImpact(video).find((x) => x.strong)?.text).toContain("改為自動行動");
   });
 });
 

@@ -27,25 +27,25 @@ export function EditGateDialog({
 }) {
   const items = editImpact(doc);
   return (
-    <AxisDialog open={open} onOpenChange={onOpenChange} title="編輯這份軸">
+    <AxisDialog open={open} onOpenChange={onOpenChange} title="編輯排軸">
       <ul className="space-y-3 text-sm leading-relaxed" data-axis="edit-impact">
         {items.map((x) => (
           <li key={x.text} className={cn(x.strong && "font-semibold text-(--ax-foe)")}>{x.text}</li>
         ))}
         {drift && (
           <li className="tabular-nums">
-            分數會重算：{wan(drift.from)} → <span className="font-semibold">{wan(drift.to)}</span>
+            分數將重新計算：{wan(drift.from)} → <span className="font-semibold">{wan(drift.to)}</span>
           </li>
         )}
         <li className="flex items-start gap-2 border-t border-(--ax-line) pt-3 text-(--ax-sub)">
           <History aria-hidden className="mt-1 size-3.5 shrink-0" />
-          現在這一版會先存進歷史紀錄，改壞了可以還原。
+          目前版本將儲存至歷史紀錄，之後可還原。
         </li>
       </ul>
       <div className="mt-4 flex justify-end gap-2">
         <Button variant="outline" className="pointer-coarse:min-h-11" onClick={onCopy}>
           <CopyPlus className="mr-1 size-4" />
-          另存一份來改
+          另存並編輯
         </Button>
         <Button className="pointer-coarse:min-h-11" onClick={onConfirm} data-axis="edit-confirm">
           <Pencil className="mr-1 size-4" />
