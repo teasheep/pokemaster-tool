@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-import { chanceTarget, pickRunKey, pickRuns, screenOrder, setChances, toggleChance, type PickChance } from "@/lib/axis/chances";
+import { chanceTarget, pickRunKey, pickRuns, screenOrder, setChances, sharedFoeKeys, toggleChance, type PickChance } from "@/lib/axis/chances";
 import type { Chance } from "@/lib/axis/engine-types";
 
 const OPTS = ["攻擊 -1", "防禦 -1", "特攻 -1"];
@@ -18,6 +18,16 @@ describe("setChances: 一次寫好幾個 (整格改回預設 = 復原一步)", (
     const set = setChances(undefined, [[a, 2], [b, 1]]);
     expect(set).toEqual({ [a.id]: 2, [b.id]: 1 });
     expect(setChances(set, [[{ ...a, pick: 2, set: true }, 0], [{ ...b, pick: 1, set: true }, 0]])).toBeUndefined();
+  });
+  it("以前三隻共用一個的開關: 動到其中一隻就攤成一隻一個, 那一隻改回預設才改得回來", () => {
+    const st = (f: number): Chance => ({ ...pick("0", 0, 1, { set: true, def: 2 }), id: `status|1|randomStatus|畏縮/混亂/束縛|${f}#0`, target: f });
+    const old = "status|1|randomStatus|畏縮/混亂/束縛#0";
+    expect(sharedFoeKeys(st(1).id)?.old).toBe(old);
+    expect(setChances({ [old]: 1, x: true }, [[st(1), 2]])).toEqual({ x: true, [st(0).id]: 1, [st(2).id]: 1 });
+    expect(setChances({ [old]: 1, [st(2).id]: 0 }, [[st(0), 0]])).toEqual({ [st(0).id]: 0, [st(1).id]: 1, [st(2).id]: 0 });
+    expect(setChances({ [old]: 1 }, [0, 1, 2].map((f) => [st(f), 2]))).toBeUndefined();
+    // 只打到一隻 (沒有第幾隻那一段) 照舊
+    expect(setChances({ [old]: 1 }, [[{ ...st(0), id: old }, 2]])).toBeUndefined();
   });
   it("toggleChance 照舊 (是 / 否對調; 多選一 = 下一個)", () => {
     expect(toggleChance(undefined, flinch(0))).toEqual({ "proc|0|畏縮|0": true });

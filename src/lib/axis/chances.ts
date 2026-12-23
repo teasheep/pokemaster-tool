@@ -79,6 +79,14 @@ export const legacyCritId = (id: string): string | null => {
   return m ? `${m[1]!.slice(0, -"|hit".length)}#0` : null;
 };
 
+/** 一隻一個的事件 (`status|…|<第幾隻>#<第幾次>`; proc / rank 一樣) → 以前三隻共用的那個開關 (少「|<第幾隻>」那一段)。
+ *  引擎在那一隻沒有自己的值時照共用的 —— 所以動到其中一隻之前要先把共用的攤成一隻一個, 不然那一隻改回預設改不回來 */
+const PER_FOE = /^((?:status|proc|rank)\|.+)\|[012]#(\d+)$/;
+export function sharedFoeKeys(id: string): { old: string; each: string[] } | null {
+  const m = PER_FOE.exec(id);
+  return m ? { old: `${m[1]}#${m[2]}`, each: [0, 1, 2].map((f) => `${m[1]}|${f}#${m[2]}`) } : null;
+}
+
 /** 這個事件落在誰身上: 對手第幾隻 (0 中 / 1 右 / 2 左) 或我方第幾對 (ally); 不知道 = null
  *  有 target 以 target 為準; 多選一沒給 target 的照 id 最後那一段 (<第幾隻> / a<第幾對>, 可以帶 #第幾次) */
 export function chanceTarget(c: Chance): { at: number; ally: boolean } | null {
@@ -184,6 +192,11 @@ export function chanceShown(c: Chance): boolean {
 export function setChances(set: ChanceSet | undefined, picks: [Chance, boolean | number][]): ChanceSet | undefined {
   const next: ChanceSet = { ...(set ?? {}) };
   for (const [c, v] of picks) {
+    const shared = sharedFoeKeys(c.id);
+    if (shared && shared.old in next) {
+      for (const k of shared.each) next[k] ??= next[shared.old]!;
+      delete next[shared.old];
+    }
     if (v === c.def) delete next[c.id];
     else next[c.id] = v;
     // 逐段要害: 舊的整招開關一起拿掉 (呼叫端一次送那一格的每一段, 沒動的那幾段照現在的值寫)
