@@ -478,6 +478,7 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
               {/* 點開 = 那一列 + 細節一張卡 (同一塊底色; 底色放在裡面這一層 —— li 的 ax-row-flash 動畫最後把底色停在透明) */}
               <div className={cn(open && "rounded-xl bg-(--ax-fill-2)")}>
               <MoveLine
+                vtOk={doc.vtKind !== "press"}
                 zeroWhy={zeroWhy}
                 rarity={rarityOf(cmd.actor)}
                 cmd={cmd}
@@ -1329,10 +1330,12 @@ function VideoClock({ vt, rowMs, limit }: { vt: number; rowMs: number | null | u
 /** 我方的一招: 遊戲時間 / 頭像 / 招式 + 旁邊那一行 / 傷害
  *  toggles = 這一招的開關 (隨機的 + 跟引擎不一樣的效果), 跟場地 / 指令排在同一行 —— 2026-12-12 起不再另起一行 */
 function MoveLine({
-  cmd, r, pair, rec, rarity, ally, target, zeroWhy, limit, stale, open, maxDmg, toggles, onClick, onRemove, onDragStart, onInfo,
+  cmd, r, pair, rec, rarity, ally, target, zeroWhy, limit, stale, open, maxDmg, toggles, vtOk, onClick, onRemove, onDragStart, onInfo,
 }: {
   cmd: Cmd; r: Row | null; pair: EnginePair | undefined; rec: ClientPairRecord | undefined; rarity?: number; ally?: Ally; target?: React.ReactNode; zeroWhy?: string | null;
   limit: number; stale: boolean; open: boolean; maxDmg: number; toggles: React.ReactNode[];
+  /** 影片秒數可以拿來比 (doc.vtKind 不是 press) */
+  vtOk: boolean;
   /** 沒給 = 點開也沒有東西, 不是按鈕 (拖曳 / 右鍵說明 / × 照舊) */
   onClick?: () => void;
   onRemove?: () => void; onDragStart?: (e: React.PointerEvent<HTMLElement>) => void;
@@ -1364,7 +1367,7 @@ function MoveLine({
     >
       <span className="flex flex-col items-end text-[11px] tabular-nums leading-tight text-(--ax-faint)">
         {clockS(limit, r?.t ?? null)}
-        {cmd.vt != null && <VideoClock vt={cmd.vt} rowMs={pending ? undefined : r?.t ?? null} limit={limit} />}
+        {vtOk && cmd.vt != null && <VideoClock vt={cmd.vt} rowMs={pending ? undefined : r?.t ?? null} limit={limit} />}
       </span>
       <PairFace rec={rec} rarity={rarity} className={cn("size-6 lg:size-7", cmd.sync && "ring-2 ring-(--ax-sync) ring-offset-1 ring-offset-background")} />
       <span className="min-w-0">

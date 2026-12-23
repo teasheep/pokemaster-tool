@@ -62,6 +62,8 @@ export type AxisDoc = {
   openChances?: ChanceSet;
   /** 影片上的分數 (影片軸複製來的才有; 畫在總分旁邊, 差多少一眼看得到) —— 每一招影片上的秒數在 script[i].vt */
   videoScore?: number;
+  /** script[i].vt 是哪一種時間: act = 出手 / press = 按下去 (早幾秒, 不能拿來跟引擎的出手時間比, 也不能推對手排在哪); 沒寫 = 當作出手 */
+  vtKind?: "act" | "press";
   /** 影片軸: 練度每一項是影片看得到的 / 從傷害反推的 / 推定的 (lib/axis/derived.ts; gym 的腳本寫, 畫在 ⓘ 那個視窗) */
   derived?: AxisDerived;
 };
@@ -144,6 +146,7 @@ export function normalizeDoc(x: unknown): AxisDoc | null {
     ...(Object.keys(foeChances).length ? { foeChances } : {}),
     ...(openChances ? { openChances } : {}),
     ...(typeof d.videoScore === "number" && Number.isFinite(d.videoScore) && d.videoScore > 0 ? { videoScore: Math.round(d.videoScore) } : {}),
+    ...(d.vtKind === "act" || d.vtKind === "press" ? { vtKind: d.vtKind } : {}),
     ...(() => {
       const derived = cleanDerived(d.derived, team.length);
       return derived ? { derived } : {};
@@ -190,7 +193,7 @@ export function followsVideoEnemy(doc: Pick<AxisDoc, "enemy">): boolean {
  *  jVc 最後一招影片 173.7 秒, 照時間插 126.5, 照順序 166.5)。
  *  使用者上下移過 (12/13 拿掉「時機」改成上下移, foe-order.ts) = 照存的 after; 沒移過一律照 vt 重算 (sim 寫進 doc 的 after 有一份跟 vt 推的不一樣, 不默默換);
  *  有一招沒有 vt (自己插的 / 舊軸) 又沒移過 = 全部不帶, 引擎照舊照時間插。pinned 不送 */
-export function enemyForRun(doc: Pick<AxisDoc, "enemy" | "script">): EnemyCmd[] | undefined {
+export function enemyForRun(doc: Pick<AxisDoc, "enemy" | "script" | "vtKind">): EnemyCmd[] | undefined {
   if (!doc.enemy?.length) return undefined;
   const after = movedAfters(doc) ?? vtAfters(doc);
   return doc.enemy.map(({ after: _drop, pinned: _p, added: _a, ...e }, j) => (after ? { ...e, after: after[j]! } : e)); // eslint-disable-line @typescript-eslint/no-unused-vars

@@ -62,7 +62,8 @@ export const editsMove = (e: EnemyEdit | undefined): boolean => !!e && (e.moveId
 
 // ── 影片軸 ──
 /** 影片上每一動的 after 照影片秒數推 (我方每一招都有 vt 才推得出來): 影片上牠出手前我方已經按了幾招 − 1 */
-export function vtAfters(doc: Pick<AxisDoc, "enemy" | "script">): number[] | null {
+export function vtAfters(doc: Pick<AxisDoc, "enemy" | "script" | "vtKind">): number[] | null {
+  if (doc.vtKind === "press") return null; // 按下去的時間比出手早, 推出來會差一兩動 (這些軸的 after 都是影片工具存好的)
   const vts = doc.script.map((c) => c.vt);
   if (!doc.enemy?.length || !vts.length || vts.some((t) => t == null)) return null;
   return doc.enemy.map((e) => vts.filter((t) => t! < e.t).length - 1);

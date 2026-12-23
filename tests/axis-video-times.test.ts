@@ -140,3 +140,17 @@ describe("跟影片對不上 = 差超過 2 秒, 或引擎裡沒出手", () => {
     expect(readFileSync("src/components/axis/editor/stage-hero.tsx", "utf8")).toMatch(/影片 <span[^>]*>\{wan\(doc\.videoScore\)\}/);
   });
 });
+
+// 2026-12-23 engine 2e705ff7: 61 份影片軸的 vt 是「按下去」的時間, 拿去跟出手時間比 = 假的差距 (平均 9.2 秒, 跟按鍵時間比只差 3.2)
+describe("vtKind: 影片秒數是出手還是按下去", () => {
+  const base = { v: 1 as const, dcId: "8110", stage: 0, team: [], orders: [], spans: [], script: [{ actor: 0, moveId: 1, vt: 5 }], enemy: [{ t: 6, foe: 0, moveId: 2 }] };
+  it("留著; 看不懂的丟掉", () => {
+    expect(normalizeDoc({ ...base, vtKind: "press" })?.vtKind).toBe("press");
+    expect(normalizeDoc({ ...base, vtKind: "x" as never })).not.toHaveProperty("vtKind");
+  });
+  it("按下去的不拿來推對手排在哪, 畫面也不比", () => {
+    expect(enemyForRun({ ...base, vtKind: "act" })?.[0]).toHaveProperty("after", 0);
+    expect(enemyForRun({ ...base, vtKind: "press" })?.[0]).not.toHaveProperty("after");
+    expect(readFileSync("src/components/axis/editor/axis-list.tsx", "utf8")).toContain('vtOk={doc.vtKind !== "press"}');
+  });
+});
