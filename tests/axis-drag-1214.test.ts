@@ -82,7 +82,7 @@ describe("這份軸的資訊 = 標題旁邊一顆 ⓘ (12/14 「不要在佔用�
   it("下半部沒有那一行; 出招鍵上面那一條也沒有; 標題旁邊才有", () => {
     expect(editor).not.toContain("<AxisInfoBar");
     expect(info).not.toContain("export function AxisInfoBar");
-    expect(editor).toMatch(/info=\{<AxisInfoButton d=\{axisInfo\}/);
+    expect(editor).toMatch(/info=\{\s*(<>\s*)?<AxisInfoButton d=\{axisInfo\}/);
     expect(editor.match(/<AxisInfoButton/g)?.length).toBe(1);
     expect(hero).toMatch(/\{hero\.boss\}<\/h1>\s*\{info\}/);
   });
