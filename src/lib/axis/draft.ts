@@ -5,8 +5,20 @@ import { normalizeDoc, type AxisDoc } from "./doc";
 
 type Store = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
-const keyOf = (id: string) => `pm-gym:axis-unsaved:v2:${id}`;
-const local = (): Store | null => {
+//   key 帶使用者 id: 同一台裝置換帳號, 看不到別人沒存的 (12/23 L72); 登出不清 —— 同一個人登回來還在
+const PREFIX = "pm-gym:axis-unsaved:v3:";
+const keyOf = (id: string) => `${PREFIX}${id}`;
+/** 這個帳號的這一份叫什麼 */
+export const draftId = (userId: string, axis: string) => `${userId}:${axis}`;
+/** 以前沒帶使用者 id 的那幾格: 分不出是誰的, 誰都不給看, 直接清掉 */
+const OLD = /^pm-gym:axis-(draft:v1|unsaved:v2):/;
+export function dropOldDrafts(store: (Store & Pick<Storage, "key" | "length">) | null = local()) {
+  try {
+    const keys = Array.from({ length: store?.length ?? 0 }, (_, i) => store!.key(i));
+    for (const k of keys) if (k && OLD.test(k)) store!.removeItem(k);
+  } catch {}
+}
+const local = (): Storage | null => {
   try {
     return window.localStorage;
   } catch {

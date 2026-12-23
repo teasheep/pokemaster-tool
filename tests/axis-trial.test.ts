@@ -17,7 +17,7 @@ describe("有沒存的: 標出來 / 還原 / 離開時問一次", () => {
     expect(ed).toContain("edit(() => base);");
   });
   it("存的是畫面上這一份; 改過的不問「已有一份」(開啟舊的會把剛改的丟掉)", () => {
-    expect(ed).toContain("createAxis(sb, docRef.current,");
+    expect(ed).toContain("const d = docRef.current;\n      const id = await createAxis(sb, d,");
     expect(ed).toContain('!again && !dirty && row.id.startsWith("v:")');
   });
   it("離開才提示, 只有一句; 沒改過什麼都不掛", () => {

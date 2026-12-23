@@ -93,6 +93,7 @@ export default async function AxisPage({ params, searchParams }: { params: Promi
           email={user ? (user.email ?? "") : null}
           me={me}
           start={start}
+          userId={user?.id ?? null}
           // 新的軸一關一格; AI 給的那一份自己一格 (不蓋掉同一關排到一半的)
           unsavedKey={draft ? (start ? `new:import:${imp!.slice(-32)}` : `new:${draft.dcId}:${draft.stage}`) : null}
         />

@@ -28,7 +28,7 @@ import { Button } from "@/components/ui/button";
 import { defaultOrders, followsVideoEnemy, modeOf, type AxisDoc, type AxisPair } from "@/lib/axis/doc";
 import type { Cmd, EnginePair, EngineResult, EngineStageInfo } from "@/lib/axis/engine-types";
 import { createAxis, deleteAxis, DRAFT_ID, myCopyOf, saveAxisStats, setAxisShares, updateAxis, VISIBILITY_LABELS, type AxisRow } from "@/lib/axis/rows";
-import { clearDraft, readDraft, writeDraft } from "@/lib/axis/draft";
+import { clearDraft, draftId, dropOldDrafts, readDraft, writeDraft } from "@/lib/axis/draft";
 import { damageSplit } from "@/lib/axis/damage-split";
 import { readAxesUrl } from "@/lib/axis/nav";
 import { listVersions, snapshotAxis, type AxisVersion } from "@/lib/axis/history";
@@ -66,7 +66,7 @@ const HISTORY = 100;
 type Meta = AxisMeta;
 
 export function AxisEditor({
-  row, stageLabel, hero, initial, gyms, loggedIn, email = null, me = null, start = null, unsavedKey = null,
+  row, stageLabel, hero, initial, gyms, loggedIn, email = null, me = null, start = null, unsavedKey = null, userId = null,
 }: {
   row: AxisRow;
   /** 關卡的預設標題 (沒取名字 = 這一句) */
@@ -83,6 +83,8 @@ export function AxisEditor({
   start?: AxisDoc | null;
   /** 沒存的那一份在瀏覽器裡叫什麼 (新的軸一關一格; 沒給 = 軸的 id) */
   unsavedKey?: string | null;
+  /** 登入的人 (沒存的那一份照帳號分開留) */
+  userId?: string | null;
 }) {
   const router = useRouter();
   // 新增軸還沒有資料庫那一列 (axisId = null), 按儲存才建檔
@@ -254,6 +256,8 @@ export function AxisEditor({
         window.history.replaceState(null, "", `/axes/${id}`);
       }
       clearDraft(draftKey);
+      // 還在存的時候又改了: 那幾招還沒存, 保險留著 (L71)
+      if (docRef.current !== d) writeDraft(draftId(userId ?? "", id), docRef.current);
       setBase(d);
       return id;
     } catch (e) {
@@ -314,18 +318,19 @@ export function AxisEditor({
   }, []);
 
   // 沒存的那一份留在這台瀏覽器 (lib/axis/draft.ts): 分頁被收掉 / 當機之後再打開還在; 當成一步修改, 還原 ↺ 就丟掉
-  const draftKey = axisId ?? unsavedKey ?? row.id;
+  const draftKey = draftId(userId ?? "", axisId ?? unsavedKey ?? row.id);
   const loaded = useRef(false);
   useEffect(() => {
     if (!editable || loaded.current) return;
     loaded.current = true;
-    const d = readDraft(unsavedKey ?? row.id);
+    dropOldDrafts();
+    const d = readDraft(draftId(userId ?? "", unsavedKey ?? row.id));
     if (!d) return;
     queueMicrotask(() => {
       edit(() => d);
       if (d.team.length) setPickSlot(null);
     });
-  }, [editable, edit, row.id, unsavedKey]);
+  }, [editable, edit, row.id, unsavedKey, userId]);
   useEffect(() => {
     if (!docTouched.current) return;
     if (dirty) writeDraft(draftKey, doc);
@@ -379,8 +384,11 @@ export function AxisEditor({
   const saveCopy = async (): Promise<string | null> => {
     setSaving(true);
     try {
-      const id = await createAxis(sb, docRef.current, { title: row.id.startsWith("v:") ? meta.title : `${meta.title || stageLabel}（複製）`, forkedFrom: axisId, videoUrl: meta.videoUrl });
+      const d = docRef.current;
+      const id = await createAxis(sb, d, { title: row.id.startsWith("v:") ? meta.title : `${meta.title || stageLabel}（複製）`, forkedFrom: axisId, videoUrl: meta.videoUrl });
       clearDraft(draftKey);
+      // 還在存的時候又改了: 帶到新的那一份 (打開就是「未儲存」), 不要跟著換頁不見
+      if (docRef.current !== d) writeDraft(draftId(userId ?? "", id), docRef.current);
       toast.success("已存到我的軸");
       return id;
     } catch (e) {
