@@ -19,6 +19,7 @@ import { emptyDoc, normalizeDoc, type AxisDoc, type AxisPair } from "./doc";
 import type { AxisEngine } from "./engine";
 import { chanceName, chanceShown, chanceTarget, possibleChances } from "./chances";
 import type { Chance, ChanceSet, Cmd, EnginePair, EngineResult, EngineStage, PairState } from "./engine-types";
+import { moveIn } from "./pair-move";
 import { effectiveGearSet, FLAT_MAX, normalizeGearSet, SET_SLOTS, TYPE_GEAR_STATS } from "./gear-set";
 import { encodeImport } from "./import-link";
 import { GEAR_COND_ZH, GEAR_MAX, GEAR_ON_ZH, GEAR_SLOT_ZH, GEAR_STAT_ZH, loadSkillGear } from "./skill-gear";
@@ -360,7 +361,7 @@ function runSummary(res: EngineResult, info: EnginePair[], script: Cmd[]) {
     if (!p) return "?";
     if (c.sync) return `拍組招式「${p.sync.name}」`;
     const id = c.release ?? c.moveId;
-    return p.moves.find((m) => +m.moveId === +(id ?? -1))?.name ?? String(id);
+    return moveIn(p, id)?.name ?? String(id);
   };
   const steps = res.rows.map((r) => ({ r, chances: chanceList(possibleChances(r.chances ?? [], script[r.i] ?? {}, info[r.actor]), info) }));
   const foes = res.enemyRows?.filter((f) => !f.removed && !f.cancel).map((f) => ({ f, chances: chanceList(f.chances, info) }));

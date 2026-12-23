@@ -37,6 +37,7 @@ import { addAiFoe, addVideoFoe, editsMove, moveAiFoeAdd, moveVideoFoe, removeAiF
 import type { CancelRow, Chance, Cmd, EffectWindow, EnemyEdit, EnemyRow, EnginePair, EngineResult, EngineStageInfo, FoeMoves, FoeRow, Row, Span } from "@/lib/axis/engine-types";
 import { chanceName, chanceShown, chanceSource, critRunKey, critRuns, groupAllTargets, legacyForced, pickCounts, pickRunKey, pickRuns, screenOrder, setChances, setCmdChances, setFoeChances, setOpenChances, type ChanceGroup, type CritChance, type PickChance, possibleChances } from "@/lib/axis/chances";
 import { colId, columnsOf, covers, effectiveSpans, isPinned, moveCmd, paint, patchCmd, removeCmd, resetEffect, type SpanCol } from "@/lib/axis/spans";
+import { moveIn } from "@/lib/axis/pair-move";
 import { fxText, fxWhy, paraHint, procsOf, skipView, usesEffect, zeroHit, type ParaHint, type Proc } from "@/lib/axis/row-hints";
 import { battleIconSrc, effectIconFile, iconFileOf } from "@/lib/axis/status-icons";
 import { aimable, nextTarget, SCREEN_ORDER } from "@/lib/axis/target";
@@ -222,7 +223,7 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
   const infoFor = (i: number) => {
     const cmd = doc.script[i];
     const pair = cmd ? pairs[cmd.actor] : undefined;
-    const m = !cmd || !pair ? null : cmd.sync ? ("sync" as const) : pair.moves.find((x) => x.moveId === cmd.moveId);
+    const m = !cmd || !pair ? null : cmd.sync ? ("sync" as const) : moveIn(pair, cmd.moveId);
     if (!cmd || !pair || !m) return undefined;
     const r = rowsByI.get(i) ?? null;
     const typeId = m === "sync" ? r?.avail?.syncType?.[cmd.actor] : r?.avail?.moves?.[cmd.actor]?.[m.moveId]?.type;
@@ -283,7 +284,7 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
     const pair = pairs[cmd.actor];
     // 新引擎 (chance: "majority"): 每一個機率事件一顆開關, 預設 = 機率大的那一邊 (2026-12-12 使用者); 舊的強制旗標另外一顆「改回照機率」
     if (r?.chances) {
-      const procs = procsOf(r, cmd.sync ? pair?.sync.desc : pair?.moves.find((m) => m.moveId === cmd.moveId)?.desc);
+      const procs = procsOf(r, cmd.sync ? pair?.sync.desc : moveIn(pair, cmd.moveId)?.desc);
       return [
         ...force,
         ...legacyToggles(cmd, procs, editable, size, (p) => edit((d) => patchCmd(d, i, p))),
@@ -303,7 +304,7 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
       cmd,
       r,
       pair,
-      procs: procsOf(r, cmd.sync ? pair?.sync.desc : pair?.moves.find((m) => m.moveId === cmd.moveId)?.desc),
+      procs: procsOf(r, cmd.sync ? pair?.sync.desc : moveIn(pair, cmd.moveId)?.desc),
       para,
       paraWhy: paraWhyOf(para, nFoes, limit),
       editable,
@@ -1155,7 +1156,7 @@ function randomToggles({ cmd, r, pair, procs, para, paraWhy, editable, onPatch, 
   /** 點開的那一招: 要害另外是三段切換 */
   noCrit?: boolean;
 }): React.ReactNode[] {
-  const move = cmd.sync ? null : pair?.moves.find((m) => m.moveId === cmd.moveId);
+  const move = cmd.sync ? null : moveIn(pair, cmd.moveId);
   const odds = critOdds(r);
   const out: React.ReactNode[] = [];
   if (!noCrit && !cmd.sync && (move?.power ?? 0) > 0 && (odds != null || cmd.crit != null))
@@ -1218,7 +1219,7 @@ type Ally = { name: string; face: React.ReactNode };
 /** 打 0 的原因 (引擎 rows[i].zero; rule = 那一輪的規則 zeroRules) */
 const ZERO_WHY: Record<Exclude<NonNullable<Row["zero"]>, "rule">, string> = { type: "非弱點屬性", miss: "未命中", charge: "蓄力", down: "對手已倒下" };
 function moveTexts(cmd: Cmd, r: Row | null, pair: EnginePair | undefined, ally?: Ally, zeroWhy?: string | null, target?: React.ReactNode) {
-  const move = cmd.sync ? null : pair?.moves.find((m) => m.moveId === cmd.moveId);
+  const move = cmd.sync ? null : moveIn(pair, cmd.moveId);
   const name = cmd.sync ? pair?.sync.name || "拍招" : move?.name ?? `招式 ${cmd.moveId ?? "?"}`;
   const fx = r?.fx ?? [];
   // 麻痺不能動的那一招引擎記 miss: 不再寫「沒打中」, 後面的麻痺圖 + 沒動已經講了原因 (跟 mango 的匯出圖卡同一套)
@@ -1337,7 +1338,7 @@ function MoveLine({
 }) {
   const { name, meta, zeroTitle } = moveTexts(cmd, r, pair, ally, zeroWhy, target);
   // 還沒算到 (剛按的那一招): 有威力的招幾乎都會有一行開關 (要害…), 先把那一行的高度留著, 結果回來時這一列不會長高、下面不會被推
-  const power = cmd.sync ? 1 : (pair?.moves.find((m) => m.moveId === cmd.moveId)?.power ?? 0);
+  const power = cmd.sync ? 1 : (moveIn(pair, cmd.moveId)?.power ?? 0);
   const pending = stale && !r;
   return (
     <div
@@ -1684,7 +1685,7 @@ function AddFoe({ nFoes, foeNames, moves, onAdd }: {
 
 /** 點開那一招要畫哪幾區 (效果 / 隨機的開關另外算) —— RowDetail 與「點不點得開」(canOpen) 同一份 */
 function detailParts(cmd: Cmd, r: Row | null, pair: EnginePair | undefined, nFoes: number, downFoes: number[], nTeam: number) {
-  const move = cmd.sync ? null : pair?.moves.find((m) => m.moveId === cmd.moveId);
+  const move = cmd.sync ? null : moveIn(pair, cmd.moveId);
   const odds = critOdds(r);
   // 打誰: 開場就倒下的那隻 (道館戰接力) 不給選; 已經選了的照樣列 (才改得回來)
   const targets = (nFoes === 3 ? [...SCREEN_ORDER] : Array.from({ length: nFoes }, (_, f) => f)).filter((f) => !downFoes.includes(f) || (cmd.target ?? 0) === f);

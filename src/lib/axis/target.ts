@@ -3,6 +3,7 @@
 //   cmd.target = 0..2 (中 / 右 / 左, 跟 FOE_POS 同一套); 0 不存 (= 預設)。全體招式 / 給隊友的招不吃目標。
 //   這個檔不可以標 "use client" (測試直接 import; 圖卡也可能用)
 import type { Cmd, EnginePair } from "./engine-types";
+import { moveIn } from "./pair-move";
 
 /** 遊戲畫面上由左到右 = 左 / 中 / 右 → foe 編號 (FOE_POS: 0 中 / 1 右 / 2 左) */
 export const SCREEN_ORDER = [2, 0, 1] as const;
@@ -16,7 +17,7 @@ export function aimable(cmd: Cmd, pair: EnginePair | undefined): boolean {
     if (t != null && t !== "") return Number(t) === 2;
     return !/(對手|敵方)全體|全體對手/.test(pair.sync.desc ?? "");
   }
-  const m = pair.moves.find((x) => x.moveId === cmd.moveId);
+  const m = moveIn(pair, cmd.moveId);
   return !!m && !m.ally && Number(m.target) === 2;
 }
 

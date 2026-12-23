@@ -19,6 +19,7 @@ import { chanceName, chanceShown, critRunKey, critRuns, legacyForced } from "@/l
 import type { AxisDoc } from "@/lib/axis/doc";
 import type { Chance, Cmd, EnginePair, EngineResult, EngineStageInfo, FlatGear, GearPiece, PairState, PotentialGroup, Row } from "@/lib/axis/engine-types";
 import { effectiveGearSet, flatCells, SET_SLOTS, TYPE_GEAR_STATS } from "@/lib/axis/gear-set";
+import { moveIn } from "@/lib/axis/pair-move";
 import { procsOf, zeroHit } from "@/lib/axis/row-hints";
 import type { AxisVisibility } from "@/lib/axis/rows";
 import { GEAR_ICON, GEAR_STAT_ZH, loadSkillGear, typeGearIcon, type SkillGearData } from "@/lib/axis/skill-gear";
@@ -488,7 +489,7 @@ type MetaCtx = { foeTag: (t: number | undefined) => Tag | null };
 function metaOf(cmd: Cmd, r: Row | null, input: AxisCardInput, mc: MetaCtx): Chip[] {
   const out: Chip[] = [];
   const pair = input.pairs[cmd.actor];
-  const move = cmd.sync ? null : pair?.moves.find((m) => m.moveId === cmd.moveId);
+  const move = cmd.sync ? null : moveIn(pair, cmd.moveId);
   for (const f of r?.fx ?? []) {
     if (f.op === "keep") continue; // 原本剩得比較久 = 這一招沒改到場地, 不畫
     const ic = namedIcon(f.name);
@@ -1254,7 +1255,7 @@ function moveXs(c: MoveCols) {
 }
 const moveName = (m: Model, it: MeItem) => {
   const pair = m.input.pairs[it.cmd.actor];
-  return it.cmd.sync ? pair?.sync.name || "拍招" : pair?.moves.find((mv) => mv.moveId === it.cmd.moveId)?.name ?? `招式 ${it.cmd.moveId ?? "?"}`;
+  return it.cmd.sync ? pair?.sync.name || "拍招" : moveIn(pair, it.cmd.moveId)?.name ?? `招式 ${it.cmd.moveId ?? "?"}`;
 };
 /** 一招一列的排法: 招式名寫完整 (12/15 使用者:「名稱要寫完整」), 一行放不下就換行, 後面發生的小圖接在最後一行後面 (再放不下就自己一行) */
 function moveRow(ctx: CanvasRenderingContext2D, m: Model, c: MoveCols, it: MeItem) {

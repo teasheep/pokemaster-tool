@@ -36,10 +36,13 @@ export async function gamePair(ask: TeamAsk, grid: string[], learned?: number[])
     list.push(...learn.slice(0, Math.max(0, 4 - list.length)).map((c) => ({ id: c[8] })));
   }
   const sync = moves[p.sync];
+  const known = new Set([...list.map((m) => m.id), ...(p.max ?? [])]);
+  const formMoves = [...new Set((p.forms ?? []).flatMap((f) => f.moves ?? []))].filter((id) => !known.has(id) && moves[id]).map((id) => moveOf(id, moves[id]));
   return {
     id: ask.id, name: p.name, role: p.role, state: { ...defaultState(p), ...ask.state }, potential: ask.potential !== undefined ? ask.potential : defaultPotential(p),
     grid, special: specialPotentials(pot, ask.id),
     sync: { name: sync.name, typeId: sync.type || null, target: String(sync.target), desc: sync.desc, category: sync.category },
     moves: [...list.map((m) => moveOf(m.id, moves[m.id], m)), ...(p.max ?? []).map((id) => moveOf(id, moves[id], { max: true }))],
+    ...(formMoves.length ? { formMoves } : {}),
   };
 }

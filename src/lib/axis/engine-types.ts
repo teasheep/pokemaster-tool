@@ -23,6 +23,8 @@ export type PotentialGroup = { key: string; label: string; cookie: string; optio
 export type EnginePair = {
   id: string; name: string; role: number; state: PairState; potential: number | null;
   grid: string[]; gridFrom: string; sync: { name: string; typeId: number | null; desc: string; target?: string; category?: EngineMove["category"] }; moves: EngineMove[];
+  /** 換形態才有、不在 moves 裡的招 (只拿來查名字 / 威力 / 打誰, 不畫成出招鍵) —— 查招式一律走 pair-move.ts 的 moveIn */
+  formMoves?: EngineMove[];
   /** 引擎還沒模擬的句子 */
   gaps?: { kind: string; name: string; text: string }[];
   special?: SpecialPotentials;

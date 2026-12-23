@@ -44,7 +44,8 @@ describe.skipIf(!here)("公開的遊戲資料 = 引擎看到的", () => {
   }, 60_000);
 
   // 名稱不比: 引擎用上游的短名 (「赤紅」), 站上用全名 (「美極套裝赤紅」); 命中率引擎沒有給出來
-  const mine = (e: Any) => ({ ...e, name: undefined, moves: (e.moves as Any[]).map((m) => ({ ...m, acc: undefined })) });
+  //   formMoves 是站上多給的 (引擎的清單沒有)
+  const mine = (e: Any) => ({ ...e, name: undefined, formMoves: undefined, moves: (e.moves as Any[]).map((m) => ({ ...m, acc: undefined })) });
   // 引擎把這兩招 (解除我方的異常狀態) 當成不用選人; 遊戲裡要選一位隊友 (目標代號 0)
   const CURE = new Set([18501, 19090]);
   it("每一對的招式 / 拍招 / 練度 / 潛能", async () => {
