@@ -57,7 +57,7 @@ describe("出招改了, 釘過的區間跟著位置挪", () => {
   const doc = (spans: Span[]): AxisDoc => ({ ...emptyDoc("8110", 0), team: [{ id: "a", state: null, grid: null, gear: null }], script: Array.from({ length: 4 }, () => ({ actor: 0, moveId: 1 })), spans, enemy: [{ t: 1, foe: 0 }] });
   const z = (from: number, to: number): Span => ({ effect: "zone", value: "龍之領域", from, to });
 
-  it("插在中間: 後面的往後挪; 影片的敵方出招拿掉", () => {
+  it("插在中間: 後面的往後挪; 影片的敵方出招推不出位置 (一招秒數都沒有) 才拿掉", () => {
     const d = insertCmd(doc([z(0, 1), z(3, 3)]), 2, { actor: 0, moveId: 2 });
     expect(d.spans.map((s) => [s.from, s.to])).toEqual([[0, 1], [4, 4]]);
     expect(d.enemy).toBeUndefined();

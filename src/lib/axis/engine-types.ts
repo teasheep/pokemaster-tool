@@ -219,6 +219,9 @@ export type EnemyRow = {
   after?: number; pinned?: true;
   /** added = 使用者多加的一動 (id = FoeAdd.id; 改不了招, 沒有 chances) / removed = 拿掉的那一格 (畫面上不畫) */
   added?: true; removed?: true; id?: string;
+  /** 影片軸改過出招 (body.enemyFollow) 才有: v = 照影片的那幾動, doc.enemy 的第幾筆 (n 是 null, 要改就動那一筆); 沒有 v = 引擎接著排的, 跟 AI 軸一樣改
+   *  revived = 影片上被異常擋下、現在那個異常不在了 → 照排的招出手 */
+  v?: number; revived?: true;
   avail: { moves: number[]; para: boolean; flinch: boolean };
   /** 那一格的機率事件 (麻痺沒動 / 命中 / 追加效果; chance: "majority" 才有) */
   chances?: Chance[];

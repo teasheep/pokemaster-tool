@@ -69,17 +69,70 @@ export function vtAfters(doc: Pick<AxisDoc, "enemy" | "script" | "vtKind">): num
   return doc.enemy.map((e) => vts.filter((t) => t! < e.t).length - 1);
 }
 /** 使用者移過 (有一筆 pinned) 而且每一筆都存了 after = 照存的; 沒移過就不看存的 (sim 直接寫進 doc 的 after 跟 vt 推的有一份不一樣, 不能默默換掉既有的分數) */
-export function movedAfters(doc: Pick<AxisDoc, "enemy">): number[] | null {
+export function movedAfters(doc: Pick<AxisDoc, "enemy" | "enemyEdited">): number[] | null {
   const e = doc.enemy;
-  if (!e?.length || !e.some((x) => x.pinned) || !e.every((x) => Number.isInteger(x.after) && x.after! >= -1)) return null;
+  if (!e?.length || !(doc.enemyEdited || e.some((x) => x.pinned)) || !e.every((x) => Number.isInteger(x.after) && x.after! >= -1)) return null;
   return e.map((x) => x.after!);
+}
+
+/** 影片上這一動原本的位置: 牠出手前影片上我方出了幾招 → 接在現在的第幾招後面。每一招都有秒數時 = vtAfters; 改過出招也推得出來 (自己加的那幾招沒有秒數, 不算)。
+ *  秒數是「按下去」的 / 一招秒數都沒有 = null (推不出來) */
+export function homeAfter(doc: Pick<AxisDoc, "script" | "vtKind">, t: number): number | null {
+  if (doc.vtKind === "press") return null;
+  const at = doc.script.flatMap((c, i) => (c.vt == null ? [] : [i]));
+  if (!at.length) return null;
+  const k = doc.script.filter((c) => c.vt != null && c.vt < t).length;
+  return k ? at[k - 1]! : -1;
+}
+
+/** 我方加 / 刪 / 移 / 改一招之前: 把每一動的位置存下來 (之後 shiftFoeAfter 才有東西可以挪), 並標成改過 —— 12/23 使用者:「有影片就照影片」。
+ *  位置推不出來 (沒有秒數也沒存過) = null, 呼叫端照舊拿掉 */
+export function keepEnemy(doc: AxisDoc): AxisDoc | null {
+  const list = doc.enemy;
+  if (!list?.length) return null;
+  const stored = list.every((e) => Number.isInteger(e.after) && e.after! >= -1) ? list.map((e) => e.after!) : null;
+  let prev = -1;
+  const guess = list.map((e) => homeAfter(doc, e.t));
+  const at = movedAfters(doc) ?? vtAfters(doc) ?? stored ?? (guess.some((a) => a == null) ? null : guess.map((a) => (prev = Math.max(prev, a!))));
+  if (!at) return null;
+  // 照 after 由小到大 (引擎的 enemyFollow 要求; 同一段裡先後不變)
+  const enemy = list.map((e, j) => ({ e: { ...e, after: at[j]! }, j })).sort((a, b) => a.e.after - b.e.after || a.j - b.j).map((x) => x.e);
+  const out: AxisDoc = { ...doc, enemy, enemyEdited: true };
+  if (!doc.enemyEdited) {
+    // 第一次改: 以前留下來的「改 AI 的那幾格」一直沒有作用 (有影片以影片為準), 不可以突然生效
+    delete out.enemyEdit;
+    delete out.foeAdds;
+    delete out.foeChances;
+  }
+  return out;
+}
+
+/** 影片照到我方第幾招 (最後一招有影片秒數的; 都沒有 = −1), 之後由引擎接著排 —— 送引擎的 enemyFollow。沒改過出招 / 不是影片軸 = null (不送) */
+export function enemyFollowOf(doc: Pick<AxisDoc, "enemy" | "enemyEdited" | "script">): number | null {
+  if (!doc.enemyEdited || !doc.enemy?.length) return null;
+  return doc.script.reduce((last, c, i) => (c.vt != null ? i : last), -1);
+}
+/** 引擎回的 v (照影片的第幾筆) → doc.enemy 的第幾筆: 沒寫是哪一招的那幾筆 (影片只看得出「畏縮」) 引擎收不進去, 它數的是剩下的 ——
+ *  直接拿 v 當位置的話, 按 × 會刪到前一動 (12/23 eT_1uwfmyHU 實測) */
+export const sentFoes = (doc: Pick<AxisDoc, "enemy">): number[] => (doc.enemy ?? []).flatMap((e, j) => (e.sync || (e.moveId ?? 0) > 0 ? [j] : []));
+/** 這份軸有沒有「引擎排的對手行動」可以改 (AI 軸, 或影片軸改過出招之後接著排的那幾動) */
+export const hasAiFoes = (doc: Pick<AxisDoc, "enemy" | "enemyEdited">): boolean => !doc.enemy?.length || !!doc.enemyEdited;
+/** 引擎從哪裡開始接著排: 我方第幾招之後 (影片那一串整個走完才接手, 所以也要看最後一動擺在哪); 沒改過出招的影片軸 / AI 軸 = null */
+export function takeoverAt(doc: Pick<AxisDoc, "enemy" | "enemyEdited" | "script">): number | null {
+  const last = enemyFollowOf(doc);
+  return last == null ? null : Math.max(last, ...doc.enemy!.map((e) => e.after ?? -1));
+}
+/** 加一動對手, 落在我方第 after 招之後: 照影片的那一段放 doc.enemy, 引擎接著排的那一段 (與 AI 軸) 放 foeAdds */
+export function addFoe(doc: AxisDoc, e: Omit<EnemyCmd, "after" | "pinned" | "added"> & { moveId: number }, after: number, shown: (number | null)[]): AxisDoc {
+  const from = takeoverAt(doc);
+  return !doc.enemy?.length || (from != null && after > from) ? addAiFoe(doc, e.foe, e.moveId, after) : addVideoFoe(doc, e, after, shown);
 }
 
 /** 引擎回的影片敵方出招 (result.foes, 照時間) 對回 doc.enemy 的第幾筆: 同一隻的第 k 次 = 那一隻在 doc.enemy 裡的第 k 筆 (陣列順序)
  *  —— 被畏縮 / 睡眠取消的那一次引擎會重新預約同一筆 (不在 foes 裡、也不吃掉那一筆); 倒下 / 時間到之後的那幾筆不回, 每一隻都只少在後面 */
 export function videoFoeIndex(doc: Pick<AxisDoc, "enemy">, foes: { foe: number }[]): (number | null)[] {
   const per = new Map<number, number[]>();
-  (doc.enemy ?? []).forEach((e, j) => per.set(e.foe, [...(per.get(e.foe) ?? []), j]));
+  for (const j of sentFoes(doc)) per.set(doc.enemy![j]!.foe, [...(per.get(doc.enemy![j]!.foe) ?? []), j]);
   const seen = new Map<number, number>();
   return foes.map((f) => {
     const k = seen.get(f.foe) ?? 0;
@@ -102,16 +155,17 @@ export function moveVideoFoe(doc: AxisDoc, j: number, after: number, shown: (num
     .map((x) => x.e);
   return { ...doc, enemy };
 }
-/** 影片的第 j 動改回照影片 (照 vt 推的位置, 那一段裡照影片的時間插回去; 都改回去了 = 整份拿掉存的 after, 回到沒移過) */
+/** 影片的第 j 動改得回照影片嗎 (秒數是「按下去」的推不出原本的位置 —— 以前按了會把整份的位置一起洗掉) */
+export const canResetFoe = (doc: AxisDoc, j: number): boolean => !!doc.enemy?.[j]?.pinned && !doc.enemy[j]!.added && homeAfter(doc, doc.enemy[j]!.t) != null;
+/** 影片的第 j 動改回照影片 (照秒數推的位置, 那一段裡照影片的時間插回去; 我方沒改過而且都改回去了 = 整份拿掉存的 after, 回到沒移過) */
 export function resetVideoFoe(doc: AxisDoc, j: number): AxisDoc {
   const list = doc.enemy;
-  if (!list?.[j]?.pinned) return doc;
+  if (!list || !canResetFoe(doc, j)) return doc;
   const strip = ({ after: _a, pinned: _p, ...e }: EnemyCmd): EnemyCmd => e; // eslint-disable-line @typescript-eslint/no-unused-vars
   const rest = list.some((e, k) => k !== j && e.pinned);
-  const vt = vtAfters(doc);
-  if (!rest || !vt) return { ...doc, enemy: list.map(strip) };
+  if (!doc.enemyEdited && !rest) return { ...doc, enemy: list.map(strip) };
   const { pinned: _p, ...me } = list[j]!; // eslint-disable-line @typescript-eslint/no-unused-vars
-  const back: EnemyCmd = { ...me, after: vt[j]! };
+  const back: EnemyCmd = { ...me, after: homeAfter(doc, me.t)! };
   const rest2 = list.filter((_, k) => k !== j);
   let at = rest2.findIndex((e) => e.after! > back.after! || (e.after === back.after && e.t > back.t));
   if (at < 0) at = rest2.length;
@@ -129,6 +183,25 @@ export function addVideoFoe(doc: AxisDoc, e: Omit<EnemyCmd, "after" | "pinned" |
     .sort((a, b) => a.x.after! - b.x.after! || a.k - b.k)
     .map((o) => o.x);
   return { ...doc, enemy };
+}
+/** 拖曳「引擎接著排的」那幾動: 本來的那一格最早只能到接手那一刻 (再往前引擎不理); 多加的那一動拖進照影片的那一段 = 換到 doc.enemy */
+export function dragAiFoe(doc: AxisDoc, foe: number, n: number, to: number): AxisDoc {
+  return setFoeAfter(doc, foe, n, Math.max(to, takeoverAt(doc) ?? -1));
+}
+export function dragAddedFoe(doc: AxisDoc, id: string, to: number, sync: boolean): AxisDoc {
+  const from = takeoverAt(doc), a = doc.foeAdds?.find((x) => x.id === id);
+  if (!a || from == null || to > from) return moveAiFoeAdd(doc, id, to);
+  const t = Math.max(0, ...doc.enemy!.filter((e) => e.after! <= to).map((e) => e.t + 0.1));
+  return addVideoFoe(removeAiFoeAdd(doc, id), { t, foe: a.foe, moveId: a.moveId, ...(sync ? { sync: true } : {}) }, to, []);
+}
+/** 拖曳照影片的那幾動: 影片上的留在 doc.enemy (拖到後面 = 引擎晚一點才接手); 自己加的拖到接手之後 = 換到 foeAdds */
+export function dragVideoFoe(doc: AxisDoc, j: number, to: number, shown: (number | null)[]): AxisDoc {
+  const e = doc.enemy?.[j];
+  if (e?.added && e.moveId != null) {
+    const rest = removeVideoFoe(doc, j), from = takeoverAt(rest);
+    if (from != null && to > from) return addAiFoe(rest, e.foe, e.moveId, to);
+  }
+  return moveVideoFoe(doc, j, to, shown);
 }
 /** 影片軸: 拿掉第 j 動 (其他每一筆的位置照舊: 移過的照存的 after, 沒移過的照影片秒數) */
 export function removeVideoFoe(doc: AxisDoc, j: number): AxisDoc {

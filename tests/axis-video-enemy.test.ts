@@ -33,7 +33,8 @@ describe("送不送影片的敵方出招", () => {
     const editor = readFileSync("src/components/axis/editor/axis-editor.tsx", "utf8");
     const list = readFileSync("src/components/axis/editor/axis-list.tsx", "utf8");
     expect(editor).toMatch(/videoEnemy: followsVideoEnemy\(doc\)/);
-    expect(list).toMatch(/editable=\{editable && !followsVideoEnemy\(doc\)\}/);
+    // 影片軸改過出招之後, 引擎接著排的那幾動也改得動 (照影片的那幾動沒有 avail, 本來就點不開)
+    expect(list).toMatch(/editable=\{editable && hasAiFoes\(doc\)\}/);
     expect(editor + list).not.toMatch(/doc\.enemy\?\.length/);
   });
 });

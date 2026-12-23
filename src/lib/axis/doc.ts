@@ -50,8 +50,10 @@ export type AxisDoc = {
   /** 道館戰: 上一位留下的狀態 + 聲援 */
   carry?: GymCarry[] | null;
   cheer?: boolean;
-  /** 影片上敵方的出招 (從影片軸複製來、出招還沒改過才有; 改了出招就拿掉 = 敵方照 AI —— sim 網站同一條規則) */
+  /** 影片上敵方的出招 (從影片軸複製來才有)。我方加 / 刪 / 移 / 改一招照樣留著 (12/23 使用者:「有影片就照影片」), 只有換掉 / 拿掉一對拍組才拿掉 = 敵方照 AI */
   enemy?: EnemyCmd[];
+  /** 影片軸的我方出招改過了 (spans.ts keepEnemy): 對手的位置照 enemy[].after 存的, 影片的用完後由引擎接著排; 沒改過的不帶 */
+  enemyEdited?: true;
   /** 使用者改過的敵方出手 (第幾隻的第幾次改成什麼 / 麻痺沒動); 跟 enemy (影片) 不會同時有 —— 有影片時以影片為準 */
   enemyEdit?: EnemyEdit[];
   /** 使用者多加的對手行動 (AI 軸; 有影片時不送 —— 影片軸加的一動在 enemy 裡, added) */
@@ -140,7 +142,7 @@ export function normalizeDoc(x: unknown): AxisDoc | null {
     v: 1, dcId: d.dcId, stage: d.stage!, team: team.map((p) => ({ id: String(p.id), state: p.state ?? null, ...potentialOf(p.potential), grid: Array.isArray(p.grid) ? p.grid.map(String) : null })),
     orders: Array.isArray(d.orders) && d.orders.length === team.length ? d.orders.map(Number) : [], ...(gearSet ? { gearSet } : {}), script, spans,
     ...(d.carry !== undefined ? { carry: d.carry } : {}), ...(d.cheer ? { cheer: true } : {}),
-    ...(Array.isArray(d.enemy) && d.enemy.length ? { enemy: d.enemy.filter((e): e is EnemyCmd => !!e && Number.isFinite(e.t) && Number.isInteger(e.foe)).slice(0, 300).map(cleanEnemy) } : {}),
+    ...(Array.isArray(d.enemy) && d.enemy.length ? { enemy: d.enemy.filter((e): e is EnemyCmd => !!e && Number.isFinite(e.t) && Number.isInteger(e.foe)).slice(0, 300).map(cleanEnemy), ...(d.enemyEdited === true ? { enemyEdited: true as const } : {}) } : {}),
     ...(enemyEdit.length ? { enemyEdit } : {}),
     ...(foeAdds.length ? { foeAdds } : {}),
     ...(Object.keys(foeChances).length ? { foeChances } : {}),
@@ -191,9 +193,9 @@ export function followsVideoEnemy(doc: Pick<AxisDoc, "enemy">): boolean {
 /** 送給引擎的敵方出招 (影片軸): 每一招都有影片秒數 (vt) 才帶 `after` = 影片上牠出手前我方已經按了幾招 − 1 (−1 = 我方還沒動)
  *  —— 引擎照順序插 (敵方那一動佔時間), 不帶就是「到時間插進去、不佔時間」, 我方的招越排越快 (sim kwp2 / 8r22, 引擎 2ed35677:
  *  jVc 最後一招影片 173.7 秒, 照時間插 126.5, 照順序 166.5)。
- *  使用者上下移過 (12/13 拿掉「時機」改成上下移, foe-order.ts) = 照存的 after; 沒移過一律照 vt 重算 (sim 寫進 doc 的 after 有一份跟 vt 推的不一樣, 不默默換);
+ *  使用者上下移過 (12/13 拿掉「時機」改成上下移, foe-order.ts) / 我方出招改過 (enemyEdited) = 照存的 after; 沒移過一律照 vt 重算 (sim 寫進 doc 的 after 有一份跟 vt 推的不一樣, 不默默換);
  *  有一招沒有 vt (自己插的 / 舊軸) 又沒移過 = 全部不帶, 引擎照舊照時間插。pinned 不送 */
-export function enemyForRun(doc: Pick<AxisDoc, "enemy" | "script" | "vtKind">): EnemyCmd[] | undefined {
+export function enemyForRun(doc: Pick<AxisDoc, "enemy" | "enemyEdited" | "script" | "vtKind">): EnemyCmd[] | undefined {
   if (!doc.enemy?.length) return undefined;
   const after = movedAfters(doc) ?? vtAfters(doc);
   return doc.enemy.map(({ after: _drop, pinned: _p, added: _a, ...e }, j) => (after ? { ...e, after: after[j]! } : e)); // eslint-disable-line @typescript-eslint/no-unused-vars

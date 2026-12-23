@@ -65,7 +65,7 @@ describe("畫面", () => {
   });
   it("影片軸 (與 AI 軸, tests/axis-foe-add-remove.test.ts) 可以加對手的一動 (這一關牠會的招 + 拍招)", () => {
     expect(list).toMatch(/\{editable && \(\s*<AddFoe/);
-    expect(list).toContain("followsVideoEnemy(d) ? addVideoFoe(d, ");
+    expect(list).toContain("edit((d) => addFoe(d, "); // 放 doc.enemy 還是 foeAdds: foe-order.ts addFoe (axis-foe-order.test.ts)
     expect(list).toMatch(/function AddFoe\([\s\S]{0,2200}fm\?\.moves\.map[\s\S]{0,400}fm\?\.sync/);
   });
   it("拍招 = 遊戲的拍招圖示 + 淺淺的金色底; 出招鍵的拍招六角放大", () => {

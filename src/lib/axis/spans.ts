@@ -8,7 +8,7 @@
 // 這個檔不可以標 "use client"
 import type { AxisDoc } from "./doc";
 import type { Cmd, Span } from "./engine-types";
-import { shiftFoeAfter } from "./foe-order";
+import { keepEnemy, shiftFoeAfter } from "./foe-order";
 
 /** 一欄 = 一個效果的一種值 (例: 領域 = 龍之領域 / EX 大地領域 是兩欄) */
 export type SpanCol = { id: string; effect: string; value: Span["value"]; ex: boolean; label: string; lane: "field" | "circle" | "foe" | "ally" | "other" };
@@ -88,35 +88,36 @@ export function paint(user: Span[], engine: Span[], col: SpanCol, a: number, b: 
 export const resetEffect = (user: Span[], effect: string) => user.filter((s) => s.effect !== effect);
 
 // ── 出招 ──
-/** 出招一改, 影片上的敵方出招就對不上了 → 拿掉 (敵方改照 AI) */
-function dropEnemy(doc: AxisDoc): Omit<AxisDoc, "enemy"> {
+/** 影片上的敵方出招拿掉 (敵方改照 AI) —— 換掉 / 拿掉一對拍組才會: 那已經不是影片那一隊了 */
+function dropEnemy(doc: AxisDoc): AxisDoc {
   const rest: AxisDoc = { ...doc };
   delete rest.enemy;
+  delete rest.enemyEdited;
   return rest;
 }
-//   出招一改: 區間跟著位置挪 (效果是看時間的, 位置 ≈ 時間); 影片上的敵方出招拿掉 (對不上了, 敵方改照 AI —— sim 網站同一條規則)
+/** 加 / 刪 / 移 / 改一招: 影片上的敵方出招留著 (12/23 使用者:「有影片就照影片」; 以前整串丟掉改照 AI, 改一招時間就比影片快 7–11 秒) */
+const keep = (doc: AxisDoc): AxisDoc => (doc.enemy ? (keepEnemy(doc) ?? dropEnemy(doc)) : doc);
+//   出招一改: 區間與敵方的位置跟著挪 (效果是看時間的, 位置 ≈ 時間)
 
 /** 在第 k 招前面插一招 (k = 長度 = 加在最後); 加在最後時, 一路蓋到最後一招的效果會延伸到新的這一招 */
 export function insertCmd(doc: AxisDoc, k: number, cmd: Cmd): AxisDoc {
   const n = doc.script.length, at = Math.max(0, Math.min(n, k));
-  doc = shiftFoeAfter(doc, { insert: at }); // 對手的招移過的位置跟著挪 (foe-order.ts)
+  doc = shiftFoeAfter(keep(doc), { insert: at }); // 對手的招移過的位置跟著挪 (foe-order.ts)
   const spans = doc.spans.map((s) =>
     at === n ? (s.to === n - 1 ? { ...s, to: n } : s) : { ...s, from: s.from >= at ? s.from + 1 : s.from, to: s.to >= at ? s.to + 1 : s.to },
   );
-  const rest = dropEnemy(doc);
-  return { ...rest, script: [...doc.script.slice(0, at), cmd, ...doc.script.slice(at)], spans };
+  return { ...doc, script: [...doc.script.slice(0, at), cmd, ...doc.script.slice(at)], spans };
 }
 
 export function removeCmd(doc: AxisDoc, k: number): AxisDoc {
   if (k < 0 || k >= doc.script.length) return doc;
-  doc = shiftFoeAfter(doc, { remove: k });
+  doc = shiftFoeAfter(keep(doc), { remove: k });
   const n = doc.script.length - 1;
   const spans = doc.spans
     .map((s) => ({ ...s, from: s.from > k ? s.from - 1 : s.from, to: s.to >= k ? s.to - 1 : s.to }))
     .filter((s) => s.to >= s.from && n > 0)
     .map((s) => ({ ...s, to: Math.min(s.to, n - 1) }));
-  const rest = dropEnemy(doc);
-  return { ...rest, script: doc.script.filter((_, i) => i !== k), spans };
+  return { ...doc, script: doc.script.filter((_, i) => i !== k), spans };
 }
 
 /** 換位置 (a → b); 區間照位置不動 */
@@ -126,8 +127,7 @@ export function moveCmd(doc: AxisDoc, a: number, b: number): AxisDoc {
   const s = [...doc.script];
   const [c] = s.splice(a, 1);
   s.splice(b, 0, c);
-  const rest = dropEnemy(doc);
-  return { ...rest, script: s };
+  return { ...keep(doc), script: s };
 }
 
 /** 改一招的旗標 (undefined = 拿掉那個旗標) */
@@ -138,20 +138,19 @@ export function patchCmd(doc: AxisDoc, k: number, patch: Partial<Record<keyof Cm
     if (v === undefined || v === null || (v === false && key !== "crit")) delete c[key];
     else c[key] = v;
   }
-  const rest = dropEnemy(doc);
-  return { ...rest, script: doc.script.map((x, i) => (i === k ? (c as Cmd) : x)) };
+  return { ...keep(doc), script: doc.script.map((x, i) => (i === k ? (c as Cmd) : x)) };
 }
 
 /** 換掉一對: 招式不一樣了, 那一對原本的出招拿掉 (位置與其他人的出招不動) */
 export function replacePair(doc: AxisDoc, k: number, id: string): AxisDoc {
-  let d: AxisDoc = doc;
+  let d: AxisDoc = dropEnemy(doc);
   for (let i = d.script.length - 1; i >= 0; i--) if (d.script[i].actor === k) d = removeCmd(d, i);
   return { ...d, team: d.team.map((p, i) => (i === k ? { id, state: null, grid: null, gear: null } : p)) };
 }
 
 /** 拿掉一對: 那一對的出招一起拿掉 (拿掉 = 後面的人往前補, actor 跟著改) */
 export function removePair(doc: AxisDoc, k: number): AxisDoc {
-  let d: AxisDoc = doc;
+  let d: AxisDoc = dropEnemy(doc);
   for (let i = d.script.length - 1; i >= 0; i--) if (d.script[i].actor === k) d = removeCmd(d, i);
   return {
     ...d,

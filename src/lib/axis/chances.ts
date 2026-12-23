@@ -217,7 +217,7 @@ export function setOpenChances(doc: AxisDoc, set: ChanceSet | undefined): AxisDo
   if (!set) delete out.openChances;
   return out;
 }
-/** 我方那一招的開關寫回 doc —— 跟 patchCmd 不一樣: 不拿掉影片的敵方出招 (改的是「這次算不算中」, 不是出招順序) */
+/** 我方那一招的開關寫回 doc —— 跟 patchCmd 不一樣: 不標成「改過出招」(改的是「這次算不算中」, 不是出招順序) */
 export function setCmdChances(doc: AxisDoc, i: number, set: ChanceSet | undefined): AxisDoc {
   if (i < 0 || i >= doc.script.length) return doc;
   return {

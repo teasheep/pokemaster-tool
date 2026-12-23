@@ -323,7 +323,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   同一招打同一隻的那幾段收成一格 (`critRuns` / `CritCell`, 跟 `PickRun` 同一個樣子) = 要害圖 + 幾段有要害 (1/5), 點開一段一顆開關; 不寫字。
   寫逐段的值時 `setChances` 拿掉舊的整招開關 (`crit|…|<敵人>#0`, 引擎沒有逐段覆寫時照它套到每一段 —— 不拿掉的話改回預設改不回來); 圖卡 = 每一段都有一顆圖 / 只有幾段 圖 + 1/5。舊引擎 (沒有 hit) 照舊一顆開關。
   改過的存 `script[i].chances` / `doc.foeChances["隻:次"]` / `doc.openChances` (key = 引擎給的 id 原封不動), **改回預設 = 把那一鍵拿掉** (`lib/axis/chances.ts`, 不可以標 use client)。
-  改機率走 `setCmdChances` 不走 `patchCmd` —— 後者會拿掉影片的敵方出招 (那是給改出招用的)。舊的 `crit` / `procs` / `paraSkip` 引擎照舊當「強制」, 畫成一顆琥珀點的開關, 點了 = 拿掉旗標回到照機率。
+  改機率走 `setCmdChances` 不走 `patchCmd` —— 後者會把影片軸標成「改過出招」(那是給改出招用的)。舊的 `crit` / `procs` / `paraSkip` 引擎照舊當「強制」, 畫成一顆琥珀點的開關, 點了 = 拿掉旗標回到照機率。
   敵方那一格有麻痺的開關時, 選單不再給一次「麻痺沒動」(一件事一條路)。總分區間用引擎的 `result.lo` / `hi`。
   「傷害怎麼算的」收在 `<details>` 裡, 不要攤開。
   **不可能發生的不給開關** (12/13 使用者:「為什麼瞪眼有要害阿??該改的要改喔」): 變化招式 (威力 0 / category status) 的要害由 `possibleChances` 拿掉 (引擎 sim 也在修, 畫面再擋一層);
@@ -402,7 +402,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   **AI 軸也可以** (sim 892d73a8 enemyEdit 的 add / remove): ＋ 對手 = `doc.foeAdds` ({foe, moveId, after, id}, 送引擎時併進 enemyEdit 的 `add: true`, `enemyEditForRun`),
   × = 多加的那一筆整筆拿掉 / AI 本來的那一格 `enemyEdit {foe, n, remove: true}` (那一格整格不動; 列表上不畫 `removed` 那一列, 要改回 = 復原)。
   多加的一動 n 是 null, 一律用 id 認 (key `a<id>`); 拖曳 = 改那一筆的 after; 我方插 / 刪一招照 `shiftFoeAfter` 一起挪。不要再把 AI 軸的加減做成送 enemy (引擎會當成影片重現)。
-  ⚠ 影片軸改我方的招 (插 / 刪 / 拖) 照舊會拿掉影片的敵方出招 (spans.ts dropEnemy, 跟 sim 網站同一條), 拖之前要知道。
+  **影片軸改我方的招 (加 / 刪 / 拖 / 改), 對手照舊照影片** (2026-12-23 使用者, 回答「有 3 支道館戰影片軸, 改掉一招後時間會比影片快 7–11 秒」:「反正有影片就照影片」):
+  改之前先把每一動的位置存下來再跟著挪 (`foe-order.ts` 的 `keepEnemy`, 標 `doc.enemyEdited`), 影片的用完後由引擎接著排 (送引擎的 `enemyFollow` = 影片照到我方第幾招; 沒改過的不帶, 跟以前一模一樣);
+  接著排的那幾動跟 AI 軸一樣改 (`enemyEdit` / `foeAdds`), 界線看 `takeoverAt`, 拖過界就換邊。只有換掉 / 拿掉一對拍組才整串丟掉。不要改回「改一招就改照 AI」。
   拍招: 出招鍵的六角放大 (桌機 `--g: 16px; --r: 29px`), 列表的拍招 = **遊戲的拍招圖示** (`/reference/ui/sync_icon.webp`, 不要再畫自己的六角) + 淺淺的金色底 (`bg-(--ax-sync)/12`)。
   **這份軸的資訊 (作者 / 影片 / 敵方照影片 / 備註 / 登入) = 標題旁邊一顆 ⓘ → modal, 標題叫「資訊」** (「不要在佔用下半部的空間」; 影片軸的標題 = 作者 + 日期 (`videoTitle`), 影片原標題放這裡, 影片軸不寫「敵方照影片」): 左下那一行 (AxisInfoBar) 與出招鍵上面那顆都拿掉。`tests/axis-drag-1214.test.ts`。
   **不要把時間軸 / 直的效果欄長回來** (使用者否決過)。九件事:

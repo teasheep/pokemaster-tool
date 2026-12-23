@@ -51,11 +51,11 @@ describe("出招列表", () => {
   it("拿掉的那一格不畫; 多加的一動用 id 認 (n 是 null)", () => {
     expect(list).toContain("if (e.removed) continue;");
     expect(list).toContain("key: `a${e.id}`");
-    expect(list).toContain("result.enemyRows.filter((e) => !e.removed).map((e) => (e.added ? `a${e.id}` : `e${e.foe}:${e.n}`))");
+    expect(list).toContain("result.enemyRows.filter((e) => !e.removed).map((e) => (e.v != null ? `v${sent[e.v] ?? `?${e.v}`}` : e.added ? `a${e.id}` : `e${e.foe}:${e.n}`))");
   });
   it("＋ 對手: 影片軸 / AI 軸都有 (AI 軸寫 foeAdds)", () => {
     expect(list).not.toContain("{editable && followsVideoEnemy(doc) && (\n          <AddFoe");
-    expect(list).toContain("addAiFoe(d, foe, m.moveId, n - 1)");
+    expect(list).toContain("edit((d) => addFoe(d, ");
     expect(list).toContain("onRemove={editable ? foeRemover(x) : undefined}");
   });
 });

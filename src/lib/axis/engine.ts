@@ -8,6 +8,7 @@
 import type { AxisDoc } from "./doc";
 import { CALC_FAIL } from "./calc-error";
 import { defaultOrders, enemyForRun, followsVideoEnemy, forceOf } from "./doc";
+import { enemyFollowOf } from "./foe-order";
 import { effectiveGearSet, gearSetBody } from "./gear-set";
 import { gridBoard } from "@/lib/game/grid";
 import { gamePair, type TeamAsk } from "@/lib/game/pairs";
@@ -41,7 +42,7 @@ export type EngineRunBody = {
   /** 整隊一套 (sim eae7b432 checkTeamGear): 三對都穿這一套; { flat } = 直接填的數值 (poma-sim checkFlatGear); 沒給 = 引擎的舊預設 (每一對自己屬性 ★3) */
   teamGear?: Record<GearSlot, unknown> | { flat: { atk: number; spa: number; move: number; sync: number; when?: FlatWhen[] } };
   team: { id: string; state: EnginePair["state"] & { targetOrder?: number }; potential: number | null; grid: string[]; noGrid: boolean }[];
-  script: AxisDoc["script"]; carry?: AxisDoc["carry"]; cheer?: boolean; enemy?: AxisDoc["enemy"]; enemyEdit?: EnemyEditBody[]; spans?: AxisDoc["spans"]; mult?: boolean; range?: boolean;
+  script: AxisDoc["script"]; carry?: AxisDoc["carry"]; cheer?: boolean; enemy?: AxisDoc["enemy"]; enemyFollow?: number; enemyEdit?: EnemyEditBody[]; spans?: AxisDoc["spans"]; mult?: boolean; range?: boolean;
   /** 機率事件: "majority" = 機率大的那一邊當預設 + 逐項開關 (sim c42a7589); 沒帶 = 舊的累加器 */
   chance?: "majority"; foeChances?: AxisDoc["foeChances"]; openChances?: AxisDoc["openChances"];
   /** 骰子浮動 (要害 / 降對手能力 / 隨機挑能力 全好 ~ 全壞) 另外算 → result.dice + rows[i].dice; 舊引擎不認 = 沒有這兩欄 */
@@ -121,7 +122,7 @@ export function enemyEditForRun(doc: Pick<AxisDoc, "enemyEdit" | "foeAdds">): { 
 export function toRunBody(doc: AxisDoc, pairs: EnginePair[], weak: number | null): EngineRunBody | null {
   if (!doc.team.length || pairs.length !== doc.team.length || pairs.some((p, k) => p.id !== doc.team[k].id)) return null;
   const orders = doc.orders.length === doc.team.length ? doc.orders : defaultOrders(doc.team.length);
-  const set = effectiveGearSet(doc.gearSet, weak);
+  const set = effectiveGearSet(doc.gearSet, weak), follow = enemyFollowOf(doc);
   return {
     dcId: doc.dcId, stage: doc.stage,
     ...(set ? { teamGear: gearSetBody(set) } : {}),
@@ -136,7 +137,8 @@ export function toRunBody(doc: AxisDoc, pairs: EnginePair[], weak: number | null
     //   enemy 每個模式都送 (引擎 checkLab 收; 自訂關卡自己丟), 跟畫面的「敵方照影片」同一條 followsVideoEnemy
     //   每一招都有 vt 的影片軸另外帶 after (照順序插, enemyForRun); target 整筆帶過去
     //   多加的一動 (foeAdds) 併進 enemyEdit 的 add (sim 892d73a8)
-    ...(followsVideoEnemy(doc) ? { enemy: enemyForRun(doc) } : enemyEditForRun(doc)),
+    //   影片軸改過我方的出招: 另外帶 enemyFollow (影片照到第幾招, 之後引擎接著排), 接著排的那幾動改了什麼也一起送
+    ...(followsVideoEnemy(doc) ? { enemy: enemyForRun(doc), ...(follow != null ? { enemyFollow: follow, ...enemyEditForRun(doc) } : {}) } : enemyEditForRun(doc)),
     ...(doc.spans.length ? { spans: doc.spans } : {}),
     mult: true,
     // 機率一律「過半預設發生 + 逐項開關」(2026-12-12 使用者:「不要幫使用者判斷機率的東西 超過50%就預設中 低於50%就預設不中 但都要有開關讓使用者開」)

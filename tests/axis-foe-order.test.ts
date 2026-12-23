@@ -7,8 +7,8 @@ import { describe, expect, it } from "vitest";
 import { emptyDoc, enemyForRun, normalizeDoc, type AxisDoc } from "@/lib/axis/doc";
 import { toRunBody } from "@/lib/axis/engine";
 import type { EnginePair } from "@/lib/axis/engine-types";
-import { editsMove, moveVideoFoe, movedAfters, resetVideoFoe, setFoeAfter, shiftFoeAfter, videoFoeIndex, vtAfters } from "@/lib/axis/foe-order";
-import { insertCmd, moveCmd, removeCmd } from "@/lib/axis/spans";
+import { addFoe, addVideoFoe, canResetFoe, dragAddedFoe, dragAiFoe, dragVideoFoe, editsMove, enemyFollowOf, sentFoes, takeoverAt, moveVideoFoe, movedAfters, removeVideoFoe, resetVideoFoe, setFoeAfter, shiftFoeAfter, videoFoeIndex, vtAfters } from "@/lib/axis/foe-order";
+import { insertCmd, moveCmd, patchCmd, removeCmd, removePair, replacePair } from "@/lib/axis/spans";
 
 const base = emptyDoc("gvg-8110-4-4-2", 0);
 const four = [0, 1, 2, 0].map((actor) => ({ actor, moveId: 1 }));
@@ -135,5 +135,103 @@ describe("畫面: 拿掉「時機」, 對手那一列上下移 = 拖曳 (12/14 �
   it("引擎有給 after 就照它擺 (不自己比時間); 移過的畫琥珀點", () => {
     expect(list).toContain("er.every((e) => Number.isInteger(e.after))");
     expect(foeLine).toContain('{it.pinned && <span className="size-1.5 shrink-0 rounded-full bg-amber-500" aria-label="已移動" />}');
+  });
+});
+
+describe("影片軸改我方的出招: 對手照影片 (12/23 使用者:「有影片就照影片」)", () => {
+  // 影片: 我方 10 / 20 / 40 秒三招; 對手 5 (開場) / 25 / 30 (第 2 招後) / 50 秒 (第 3 招後)
+  const v: AxisDoc = {
+    ...base, vtKind: "act", team: [{ id: "a", state: null, grid: null }, { id: "b", state: null, grid: null }],
+    script: [{ actor: 0, moveId: 1, vt: 10 }, { actor: 1, moveId: 2, vt: 20 }, { actor: 0, moveId: 3, vt: 40 }],
+    enemy: [{ t: 5, foe: 0, moveId: 1 }, { t: 25, foe: 1, moveId: 2 }, { t: 30, foe: 0, moveId: 3 }, { t: 50, foe: 1, sync: true }],
+  };
+  const at = (d: AxisDoc) => enemyForRun(d)?.map((e) => e.after);
+  const cmd = { actor: 1, moveId: 9 };
+  it("沒改過 = 不標、送出去的跟以前一樣", () => {
+    expect(at(v)).toEqual([-1, 1, 1, 2]);
+    expect(normalizeDoc(v)!.enemyEdited).toBeUndefined();
+  });
+  it("加 / 刪 / 移 / 改一招: 一動都不少, 位置跟著挪", () => {
+    expect(at(insertCmd(v, 1, cmd))).toEqual([-1, 2, 2, 3]);
+    expect(at(insertCmd(v, 3, cmd))).toEqual([-1, 1, 1, 2]); // 加在最後: 對手的排在它前面
+    expect(at(removeCmd(v, 0))).toEqual([-1, 0, 0, 1]);
+    expect(at(removeCmd(v, 1))).toEqual([-1, 0, 0, 1]);
+    expect(at(moveCmd(v, 0, 2))).toEqual([-1, 1, 1, 2]);
+    expect(at(patchCmd(v, 1, { target: 2 }))).toEqual([-1, 1, 1, 2]);
+    for (const d of [insertCmd(v, 1, cmd), removeCmd(v, 0), moveCmd(v, 0, 2), patchCmd(v, 1, { target: 2 })]) expect(d.enemyEdited).toBe(true);
+    let d = v;
+    for (let i = 0; i < 3; i++) d = removeCmd(d, 0);
+    expect(at(d)).toEqual([-1, -1, -1, -1]);
+  });
+  it("連改好幾次, 存檔重開 (normalizeDoc) 送出去的一模一樣", () => {
+    const d = moveCmd(removeCmd(insertCmd(insertCmd(v, 0, cmd), 4, cmd), 2), 0, 2);
+    const again = normalizeDoc(JSON.parse(JSON.stringify(d)))!;
+    expect(again.enemyEdited).toBe(true);
+    expect(enemyForRun(again)).toEqual(enemyForRun(d));
+    expect(enemyForRun(d)!.every((e) => !("enemyEdited" in e) && !("pinned" in e))).toBe(true);
+  });
+  it("使用者加的 / 拿掉的 / 移過的留著, 位置一起挪", () => {
+    const mine = addVideoFoe(removeVideoFoe(moveVideoFoe(v, 1, 0, []), 0), { t: 41, foe: 2, moveId: 7 }, 2, []);
+    const d = insertCmd(mine, 0, cmd);
+    expect(d.enemy!.map((e) => [e.t, e.after, !!e.pinned, !!e.added])).toEqual(mine.enemy!.map((e) => [e.t, e.after! + 1, !!e.pinned, !!e.added]));
+    expect(normalizeDoc(d)!.enemy).toEqual(d.enemy);
+  });
+  it("改過之後按「照影片」: 只動那一筆, 回到影片上的位置 (算上自己加的招)", () => {
+    const d = insertCmd(v, 1, cmd); // 對手 25 秒那一動: 影片第 2 招後 = 現在第 3 招後 (序號 2)
+    const m = moveVideoFoe(d, 1, 0, []);
+    const r = resetVideoFoe(m, m.enemy!.findIndex((e) => e.t === 25));
+    expect(r.enemy).toEqual(d.enemy);
+    expect(r.enemyEdited).toBe(true);
+  });
+  it("秒數是「按下去」的: 推不出原本的位置 = 沒有「照影片」, 不會把整份位置洗掉", () => {
+    const p: AxisDoc = { ...v, vtKind: "press", enemy: v.enemy!.map((e, k) => ({ ...e, after: [-1, 1, 1, 2][k], pinned: true as const })) };
+    expect(canResetFoe(p, 1)).toBe(false);
+    expect(resetVideoFoe(p, 1)).toBe(p);
+    expect(at(insertCmd(p, 1, cmd))).toEqual([-1, 2, 2, 3]);
+  });
+  const pairs = v.team.map((p) => ({ id: p.id, state: {}, potential: null, grid: [], moves: [] })) as unknown as EnginePair[];
+  it("送引擎: 沒改過 = 沒有 enemyFollow, 也不送改 AI 的那幾格; 改過 = 影片照到第幾招 + 接著排的改了什麼", () => {
+    const old: AxisDoc = { ...v, enemyEdit: [{ foe: 0, n: 0, after: 1 }], foeAdds: [{ foe: 0, moveId: 1, after: 0, id: "a1" }] };
+    const b = toRunBody(old, pairs, null)!;
+    expect("enemyFollow" in b || "enemyEdit" in b).toBe(false);
+    // 以前留下來的那幾格不可以因為改了一招突然生效
+    expect(toRunBody(patchCmd(old, 0, { target: 1 }), pairs, null)!.enemyEdit).toBeUndefined();
+    const two = insertCmd(insertCmd(v, 3, cmd), 4, cmd);
+    const c = toRunBody({ ...two, enemyEdit: [{ foe: 0, n: 0, moveId: 5 }], foeAdds: [{ foe: 1, moveId: 7, after: 4, id: "a1" }] }, pairs, null)!;
+    expect(c.enemyFollow).toBe(2);
+    expect(c.enemyEdit).toEqual([{ foe: 0, n: 0, moveId: 5 }, { foe: 1, add: true, moveId: 7, after: 4, id: "a1" }]);
+    expect(c.enemy!.map((e) => e.after)).toEqual([-1, 1, 1, 2]);
+    expect(enemyFollowOf({ ...two, script: two.script.map((x) => ({ actor: x.actor, moveId: x.moveId })) })).toBe(-1);
+  });
+  it("＋ 對手與拖曳: 照影片的那一段放 enemy, 引擎接手之後放 foeAdds, 拖過界就換邊", () => {
+    const d = insertCmd(insertCmd(v, 3, cmd), 4, cmd); // 影片照到序號 2, 後面兩招自己加的
+    expect(takeoverAt(d)).toBe(2);
+    const late = addFoe(d, { t: 60, foe: 0, moveId: 8 }, 4, []);
+    expect(late.foeAdds).toEqual([{ foe: 0, moveId: 8, after: 4, id: "a1" }]);
+    const early = dragAddedFoe(late, "a1", 0, false);
+    expect(early.foeAdds).toBeUndefined();
+    expect(early.enemy!.map((e) => [e.moveId ?? "拍", e.after, !!e.added])).toEqual([[1, -1, false], [8, 0, true], [2, 1, false], [3, 1, false], ["拍", 2, false]]);
+    expect(dragVideoFoe(early, 1, 4, []).foeAdds).toEqual([{ foe: 0, moveId: 8, after: 4, id: "a1" }]);
+    // 影片上的那一動拖到後面: 還是照影片那一套, 接手的地方跟著延後
+    const far = dragVideoFoe(d, 3, 3, []);
+    expect([far.foeAdds, takeoverAt(far)]).toEqual([undefined, 3]);
+    expect(addFoe(far, { t: 60, foe: 0, moveId: 8 }, 3, []).foeAdds).toBeUndefined();
+    // 引擎接著排的那一格不能拖進照影片的那一段
+    expect(dragAiFoe(d, 0, 0, 0).enemyEdit).toEqual([{ foe: 0, n: 0, after: 2 }]);
+    // 沒改過出招的影片軸 / AI 軸照舊
+    expect(addFoe(v, { t: 60, foe: 0, moveId: 8 }, 2, []).foeAdds).toBeUndefined();
+    expect(dragAiFoe({ ...base, script: four }, 0, 0, 0).enemyEdit).toEqual([{ foe: 0, n: 0, after: 0 }]);
+  });
+  it("引擎的 v 數的是收得進去的那幾筆: 沒寫是哪一招的 (只看得出畏縮) 跳過, 按 × 才不會刪到前一動", () => {
+    const d: AxisDoc = { ...v, enemy: [{ t: 1, foe: 0, after: 0 }, { t: 2, foe: 1, moveId: 5, after: 1 }, { t: 3, foe: 0, sync: true, after: 2 }] };
+    expect(sentFoes(d)).toEqual([1, 2]);
+    expect(sentFoes({})).toEqual([]);
+    expect(videoFoeIndex(d, [{ foe: 1 }, { foe: 0 }])).toEqual([1, 2]);
+  });
+  it("換掉 / 拿掉一對 = 不是影片那一隊了, 對手改照 AI", () => {
+    for (const d of [replacePair(v, 0, "z"), removePair(v, 1)]) {
+      expect(d.enemy).toBeUndefined();
+      expect(d.enemyEdited).toBeUndefined();
+    }
   });
 });

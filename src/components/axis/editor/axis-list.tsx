@@ -33,7 +33,7 @@ import { Popover } from "radix-ui";
 import { ArrowRight, ChevronDown, Clapperboard, Dices, Hourglass, Plus, RotateCcw, RotateCw, X } from "lucide-react";
 
 import { followsVideoEnemy, forceOf, noShow, setForce, type AxisDoc } from "@/lib/axis/doc";
-import { addAiFoe, addVideoFoe, editsMove, moveAiFoeAdd, moveVideoFoe, removeAiFoe, removeAiFoeAdd, removeVideoFoe, resetVideoFoe, setFoeAfter, videoFoeIndex } from "@/lib/axis/foe-order";
+import { addFoe, canResetFoe, dragAddedFoe, dragAiFoe, dragVideoFoe, editsMove, hasAiFoes, removeAiFoe, removeAiFoeAdd, removeVideoFoe, resetVideoFoe, sentFoes, videoFoeIndex } from "@/lib/axis/foe-order";
 import type { CancelRow, Chance, Cmd, EffectWindow, EnemyEdit, EnemyRow, EnginePair, EngineResult, EngineStageInfo, FoeMoves, FoeRow, Row, Span } from "@/lib/axis/engine-types";
 import { chanceName, chanceShown, chanceSource, critRunKey, critRuns, groupAllTargets, legacyForced, pickCounts, pickRunKey, pickRuns, screenOrder, setChances, setCmdChances, setFoeChances, setOpenChances, type ChanceGroup, type CritChance, type PickChance, possibleChances } from "@/lib/axis/chances";
 import { colId, columnsOf, covers, effectiveSpans, isPinned, moveCmd, paint, patchCmd, removeCmd, resetEffect, type SpanCol } from "@/lib/axis/spans";
@@ -128,10 +128,16 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
     const foes: Exclude<Item, { kind: "me" }>[] = [];
     const er = result?.enemyRows;
     if (er?.length) {
+      const sent = sentFoes(doc);
       for (const e of er) {
         // 拿掉的那一格不畫 (要改回 = 復原); 多加的一動用 id 認 (n 是 null), 改不了招
         if (e.removed) continue;
-        if (e.added) foes.push({ kind: "foe", key: `a${e.id}`, t: e.t, foe: e.foe, name: e.name, sync: !!e.sync, enemy: null, skipped: e.skipped ?? null, after: e.after, pinned: true, addId: e.id });
+        // 影片軸改過出招: 照影片的那幾動 (v = doc.enemy 的第幾筆) 照影片軸那一套改, 後面引擎接著排的跟 AI 軸一樣
+        if (e.v != null) {
+          const vj = sent[e.v] ?? null;
+          foes.push({ kind: "foe", key: `v${vj ?? `?${e.v}`}`, t: e.t, foe: e.foe, name: e.name, sync: !!e.sync, enemy: null, skipped: e.skipped ?? null, after: e.after, vj, pinned: vj != null && !!doc.enemy?.[vj]?.pinned });
+        }
+        else if (e.added) foes.push({ kind: "foe", key: `a${e.id}`, t: e.t, foe: e.foe, name: e.name, sync: !!e.sync, enemy: null, skipped: e.skipped ?? null, after: e.after, pinned: true, addId: e.id });
         else foes.push({ kind: "foe", key: `e${e.foe}:${e.n}`, t: e.t, foe: e.foe, n: e.n, name: e.name, sync: !!e.sync, enemy: e.avail ? e : null, skipped: e.skipped ?? null, chances: e.chances, after: e.after, pinned: !!e.pinned });
       }
     } else {
@@ -317,16 +323,16 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
   //   AI 軸寫 enemyEdit 的 after (對手之間的先後是輪序, 不給換 —— 引擎 7e64b713); 影片軸改 doc.enemy 的 after (第一次移 = 整份補上)
   const foeMover = (x: Extract<Item, { kind: "foe" }>): ((to: number) => void) | undefined => {
     const e = x.enemy;
-    if (e) return (to) => edit((d) => setFoeAfter(d, e.foe, e.n, to));
+    if (e) return (to) => edit((d) => dragAiFoe(d, e.foe, e.n, to));
     const id = x.addId;
-    if (id) return (to) => edit((d) => moveAiFoeAdd(d, id, to));
+    if (id) return (to) => edit((d) => dragAddedFoe(d, id, to, x.sync));
     if (x.vj == null) return undefined;
     const vj = x.vj;
     return (to) =>
       edit((d) => {
         const shown = (d.enemy ?? []).map(() => null as number | null);
         for (const it of items) if (it.kind === "foe" && it.vj != null) shown[it.vj] = gapOf.get(it.key) ?? null;
-        return moveVideoFoe(d, vj, to, shown);
+        return dragVideoFoe(d, vj, to, shown);
       });
   };
   // 拿掉對手的一動 (那一列的 ×): 影片軸 = 從 doc.enemy 拿掉; AI 軸 = 多加的那一動整筆拿掉 / AI 本來的那一格 enemyEdit remove (12/14)
@@ -335,7 +341,7 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
     const id = x.addId;
     if (id) return () => edit((d) => removeAiFoeAdd(d, id));
     const e = x.enemy;
-    if (e && !followsVideoEnemy(doc)) return () => edit((d) => removeAiFoe(d, e.foe, e.n));
+    if (e && hasAiFoes(doc)) return () => edit((d) => removeAiFoe(d, e.foe, e.n));
     return undefined;
   };
   // 引擎判沒出手 (時間到 / 沒有出手) 或因為「當作有出手」才算的那一招: 一顆碼錶開關 (亮 = 當作有出手, 引擎照樣算傷害)
@@ -438,11 +444,11 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
               foeName={foeNames[x.foe] ?? ""}
               names={info?.foeMoves?.[x.foe]?.moves ?? []}
               edits={doc.enemyEdit ?? []}
-              editable={editable && !followsVideoEnemy(doc)}
+              editable={editable && hasAiFoes(doc)}
               onEdit={(e) => onDoc((d) => setEnemyEdit(d, e))}
               open={openFoe === x.key}
               onOpen={(o) => setOpenFoe(o ? x.key : null)}
-              onReset={editable && x.vj != null && x.pinned && !doc.enemy?.[x.vj]?.added ? () => edit((d) => resetVideoFoe(d, x.vj!)) : undefined}
+              onReset={editable && x.vj != null && canResetFoe(doc, x.vj) ? () => edit((d) => resetVideoFoe(d, x.vj!)) : undefined}
               onRemove={editable ? foeRemover(x) : undefined}
               onDragStart={editable && foeMover(x) ? (e) => dragStart(e, { kind: "foe", key: x.key, gap: gapOf.get(x.key) ?? -1 }) : undefined}
               chanceEditable={editable}
@@ -536,7 +542,7 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
             foeNames={foeNames}
             moves={info?.foeMoves}
             onAdd={(foe, m) =>
-              edit((d) => (followsVideoEnemy(d) ? addVideoFoe(d, { t: (rowsByI.get(n - 1)?.t ?? 0) / 1000 + 0.1, foe, ...m }, n - 1, shownOf(d)) : addAiFoe(d, foe, m.moveId, n - 1)))
+              edit((d) => addFoe(d, { t: (rowsByI.get(n - 1)?.t ?? 0) / 1000 + 0.1, foe, ...m }, n - 1, shownOf(d)))
             }
           />
         )}
@@ -1449,7 +1455,8 @@ function nearMiss(ws: EffectWindow[] | undefined, hit: number): { gap: number; l
 const FRESH = "animate-[fade-in_0.24s_ease-out_both]";
 /** 敵方那幾列的 key (跟 items 裡的同一套) */
 function foeKeysOf(result: EngineResult | null, doc: AxisDoc): string[] {
-  if (result?.enemyRows?.length) return result.enemyRows.filter((e) => !e.removed).map((e) => (e.added ? `a${e.id}` : `e${e.foe}:${e.n}`));
+  const sent = sentFoes(doc);
+  if (result?.enemyRows?.length) return result.enemyRows.filter((e) => !e.removed).map((e) => (e.v != null ? `v${sent[e.v] ?? `?${e.v}`}` : e.added ? `a${e.id}` : `e${e.foe}:${e.n}`));
   const fr = result?.foes ?? [];
   const vIdx = followsVideoEnemy(doc) ? videoFoeIndex(doc, fr) : [];
   return [...fr.map((_, k) => (vIdx[k] != null ? `v${vIdx[k]}` : `f${k}`)), ...(result?.cancels ?? []).map((_, k) => `c${k}`)];
