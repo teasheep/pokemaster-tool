@@ -310,7 +310,7 @@ function SkillPicker({ skills, slot, value, onPick, onClose }: {
           {value != null && (
             <li>
               <button type="button" onClick={() => onPick(null)} className="flex w-full items-center gap-1.5 rounded-lg px-2.5 py-2 text-left text-sm text-(--ax-sub) hover:bg-(--ax-fill-2)">
-                <X className="size-4" />拿掉這個詞條
+                <X className="size-4" />移除詞條
               </button>
             </li>
           )}

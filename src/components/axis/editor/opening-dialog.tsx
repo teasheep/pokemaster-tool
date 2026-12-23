@@ -62,7 +62,7 @@ export function OpeningDialog({ open, onOpenChange, foes, carry, cheer, types, e
           {editable && any && (
             <button type="button" onClick={() => onChange(null, false)}
               className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-(--ax-sub) hover:bg-(--ax-fill-3) hover:text-foreground pointer-coarse:min-h-11">
-              <RotateCcw className="size-3.5" />全部清除
+              <RotateCcw className="size-3.5" />清除
             </button>
           )}
         </div>

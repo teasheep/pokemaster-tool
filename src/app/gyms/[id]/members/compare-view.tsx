@@ -700,7 +700,7 @@ export function CompareView({
               <span className="whitespace-nowrap">拍組</span>
             </Chip>
             {pairRecs.map((p) => (
-              <Chip key={p.pairId} active onClick={() => togglePair(p.pairId)} title={`拿掉 ${pairName(p)}`}>
+              <Chip key={p.pairId} active onClick={() => togglePair(p.pairId)} title={`移除 ${pairName(p)}`}>
                 <TypeIcon type={p.type as SyncPairType} className="h-5 w-5" />
                 <span className="max-w-40 truncate whitespace-nowrap">{pairName(p)}</span>
                 <X className="h-3.5 w-3.5 opacity-60" />

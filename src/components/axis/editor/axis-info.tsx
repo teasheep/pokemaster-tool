@@ -135,7 +135,7 @@ export function AxisInfoBody({ d, className }: { d: AxisInfoData; className?: st
       {d.videoEnemy && (
         <div className={row}>
           <Clapperboard className={cn(NOTE_ICON, "mx-1 text-(--ax-sub)")} />
-          敵方依影片
+          對手依影片
         </div>
       )}
       {d.note && (

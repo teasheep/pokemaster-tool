@@ -72,8 +72,8 @@ export function PairDialog({ open, onOpenChange, tab, onTab, ...p }: PairSetting
             <span className="mt-1 flex h-4 items-center"><GridPower st={state} /></span>
             {editable && (
               <div className="-ml-2 mt-0.5 flex gap-0.5">
-                <HeadAct onClick={p.onReplace}><Repeat className="size-3.5" />換一對</HeadAct>
-                <HeadAct onClick={p.onRemove} danger><Trash2 className="size-3.5" />拿掉</HeadAct>
+                <HeadAct onClick={p.onReplace}><Repeat className="size-3.5" />更換拍組</HeadAct>
+                <HeadAct onClick={p.onRemove} danger><Trash2 className="size-3.5" />移除</HeadAct>
               </div>
             )}
           </div>

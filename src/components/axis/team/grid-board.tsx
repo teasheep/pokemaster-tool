@@ -144,7 +144,7 @@ export function GridBoardView({ cells, picked, off = NONE, bonusLevel, cap, edit
           {editable && (picked.length || off.length) ? (
             <button type="button" onClick={() => { onChange([], []); setWhy(null); }}
               className="rounded-md px-2 py-1 hover:bg-(--ax-fill-3) hover:text-foreground pointer-coarse:min-h-11">
-              清空
+              清除
             </button>
           ) : null}
         </div>
@@ -152,7 +152,7 @@ export function GridBoardView({ cells, picked, off = NONE, bonusLevel, cap, edit
         {!atBottom && <div className={cn("min-h-[3.25rem] rounded-md px-2.5 py-1.5 text-xs", (why || cur) && "border")}>{info}</div>}
         {editable && bad.size ? (
           <Button variant="outline" size="sm" className="w-full text-destructive pointer-coarse:min-h-11" onClick={() => onChange(fixGrid(cells, picked, { bonusLevel, cap, off }), off)}>
-            拿掉點不到的 {bad.size} 格
+            移除點不到的 {bad.size} 格
           </Button>
         ) : null}
       </div>

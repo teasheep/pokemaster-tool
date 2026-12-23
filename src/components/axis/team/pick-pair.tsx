@@ -3,7 +3,7 @@
 // 排軸頁: 挑拍組 (點了空的拍組格 / 一對的設定裡「換一對」)
 //   2026-12-12 使用者:「那個挑隊伍的UI也不太合理 看看這個 pomadb.com/tower … 至少UI簡潔 一層一層的順序合理」→ 一層一層:
 //   1. 最上面 = 這一隊的三格, 現在要填 (或要換) 的那一格是黑框; 點別格 = 改填那一格; 格子右上角的 × = 拿掉那一對
-//   2. 篩選: 屬性 (預設 = 這一關的弱點) / 體系 / 名字 / 只看我有的
+//   2. 篩選: 屬性 (預設 = 這一關的弱點) / 體系 / 名字 / 只看我持有的
 //   3. 卡片: 左下角 = 我收藏裡的寶數 (跟 /pairs 卡牆同一顆六角); 已經在隊伍裡的卡右上角寫第幾格, 再點一次 = 拿掉
 //   點卡 = 放進黑框那一格 (那一格彈一下), 黑框自動跳到下一個空格; 加滿三對 / 換完那一對就關掉
 //   排序: 我有的在前 (寶數高的先), 其餘新的在前 —— 排軸大多是拿自己的拍組在排
@@ -51,7 +51,7 @@ export function PickPairDialog({
 }) {
   const open = slot != null;
   return (
-    <AxisDialog open={open} onOpenChange={(o) => !o && onClose()} title={slot === "add" ? "挑拍組" : "換一對"} className="sm:max-w-3xl">
+    <AxisDialog open={open} onOpenChange={(o) => !o && onClose()} title={slot === "add" ? "選擇拍組" : "更換拍組"} className="sm:max-w-3xl">
       {/* 每次打開重新來 (框在哪一格 / 篩選 都回到預設) */}
       {open && <Picker key={String(slot)} slot={slot} onClose={onClose} team={team} weakType={weakType} onPick={onPick} onRemove={onRemove} />}
     </AxisDialog>
@@ -111,7 +111,7 @@ function Picker({
   const groups: { label: string | null; list: ClientPairRecord[] }[] =
     ownedCount > 0 && ownedCount < results.length
       ? [
-          { label: "我有的", list: results.slice(0, ownedCount) },
+          { label: "我持有的", list: results.slice(0, ownedCount) },
           { label: "其他", list: results.slice(ownedCount) },
         ]
       : [{ label: null, list: results }];
@@ -172,7 +172,7 @@ function Picker({
                   {rec ? (
                     <span className="line-clamp-2 font-medium">{pairName(rec)}</span>
                   ) : (
-                    <span className={on ? "font-medium text-foreground" : "text-(--ax-faint)"}>{on ? "挑一對" : "空"}</span>
+                    <span className={on ? "font-medium text-foreground" : "text-(--ax-faint)"}>{on ? "選擇拍組" : "空"}</span>
                   )}
                 </span>
               </button>
@@ -210,7 +210,7 @@ function Picker({
           />
           {grades && grades.size > 0 && (
             <button type="button" className={cn(chip(mine), "h-9 shrink-0 px-3 pointer-coarse:h-11")} aria-pressed={mine} onClick={() => setMine((m) => !m)}>
-              只看我有的
+              只看我持有的
             </button>
           )}
         </div>
@@ -273,7 +273,7 @@ function Picker({
             沒有符合的拍組
             {(type !== "all" || role || mine) && (
               <button type="button" className="ml-2 underline underline-offset-4 hover:text-foreground" onClick={() => { setType("all"); setRole(null); setMine(false); }}>
-                清掉篩選
+                清除篩選
               </button>
             )}
           </p>

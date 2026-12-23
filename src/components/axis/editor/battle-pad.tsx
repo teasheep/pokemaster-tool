@@ -222,7 +222,7 @@ export function BattlePad({
         !readOnly && (
           <button type="button" onClick={() => onEmpty(0)} className="flex h-[5.75rem] w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-foreground/15 text-sm text-(--ax-sub) transition-colors duration-150 hover:bg-(--ax-fill) hover:text-foreground">
             <Plus className="size-4" />
-            先挑拍組
+            選擇拍組
           </button>
         )
       )}

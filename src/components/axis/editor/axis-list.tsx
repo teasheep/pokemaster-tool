@@ -1484,7 +1484,7 @@ function FoeGroup({ items, limit, pos, edits, fresh, hold, onRelease, children }
         <span className="text-right text-[11px] tabular-nums text-(--ax-faint)">{clockS(limit, items[0]!.t)}</span>
         <FoeTick />
         <span className="flex min-w-0 items-center gap-2">
-          <span className="shrink-0 tabular-nums text-(--ax-sub)" aria-label={`敵方 ${items.length} 次行動`}>×{items.length}</span>
+          <span className="shrink-0 tabular-nums text-(--ax-sub)" aria-label={`對手行動 ×${items.length}`}>×{items.length}</span>
           <span className="flex min-w-0 items-center gap-1.5 overflow-hidden whitespace-nowrap text-(--ax-foe)">
             {items.map((x) => (
               <span key={x.key} className="inline-flex shrink-0 items-center gap-0.5">
@@ -1513,7 +1513,7 @@ const FOE_ROW = "my-1.5 rounded-xl bg-(--ax-foe)/[0.06]";
 /** 敵方那一列在頭像那一欄的記號: 磚紅的小菱形 */
 function FoeTick() {
   return (
-    <span className="grid place-items-center" aria-label="敵方">
+    <span className="grid place-items-center" aria-label="對手">
       <span className="size-[7px] rotate-45 rounded-[1.5px] bg-(--ax-foe)" />
     </span>
   );
