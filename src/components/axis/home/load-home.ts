@@ -3,7 +3,7 @@ import "server-only";
 // 排軸工具首頁的資料 (mango, 2026-12-10): 我的軸 / 道館成員分享的軸 (axes 表) + 影片軸 (引擎的軸庫)
 //   axes 表一律走 lib/axis/rows.ts 的 listAxes (gym 的; 首頁與排軸頁共用一份查詢, 不另寫)
 //   一律不丟例外 —— 引擎沒開 / 表讀不到時, 那一塊空著, 頁面照樣畫得出來
-import { modeOf, type AxisDoc } from "@/lib/axis/doc";
+import { modeOf } from "@/lib/axis/doc";
 import type { EngineStages, VideoAxis } from "@/lib/axis/engine-types";
 import { engine } from "@/lib/axis/engine";
 import { listAxes, videoTitle, type AxisRow } from "@/lib/axis/rows";
@@ -34,13 +34,10 @@ export type AxesHomeData = {
   owned: string[];
   /** 現在的引擎版本碼 (存的分數是舊版算的 = 首頁重算一次比對); 舊引擎沒給 = null */
   engine: string | null;
-  /** 網址帶進來的一份軸 (/axes?import=…, MCP 給的「在排軸工具打開」): 首頁問一次要不要建立 */
-  imported: { card: AxisCardData; doc: AxisDoc } | null;
 };
 
-/** @param demo 本機看版面: 我的軸 / 道館的軸換成 demo.ts 的假資料 (影片軸照樣是引擎的)
- *  @param importDoc 網址帶進來的一份軸 (lib/axis/import-link.ts 解好的): 卡片照「我的軸」那一列畫 */
-export async function loadAxesHome(userId: string, { demo = false, importDoc = null }: { demo?: boolean; importDoc?: AxisDoc | null } = {}): Promise<AxesHomeData> {
+/** @param demo 本機看版面: 我的軸 / 道館的軸換成 demo.ts 的假資料 (影片軸照樣是引擎的) */
+export async function loadAxesHome(userId: string, { demo = false }: { demo?: boolean } = {}): Promise<AxesHomeData> {
   const supabase = await createClient();
   const [eng, real, gyms, fullCatalog, mineIds] = await Promise.all([
     engine()
@@ -123,18 +120,7 @@ export async function loadAxesHome(userId: string, { demo = false, importDoc = n
     videoUrl: v.source.url,
   }));
 
-  const imported: AxesHomeData["imported"] = importDoc
-    ? {
-        doc: importDoc,
-        card: {
-          key: "import", kind: "mine", id: null, videoId: null, dcId: importDoc.dcId, stage: importDoc.stage,
-          label: stageText(importDoc.dcId, importDoc.stage, sf, trainerNames, videoDcs), title: "", score: null, stats: null, date: null,
-          faces: docFaces(importDoc), author: null, channel: null, visibility: "private", gymName: null, videoUrl: null,
-        },
-      }
-    : null;
-
-  const used = new Set([...mine, ...shared, ...videos, ...(imported ? [imported.card] : [])].flatMap((c) => c.faces.map((f) => f.pairId)));
+  const used = new Set([...mine, ...shared, ...videos].flatMap((c) => c.faces.map((f) => f.pairId)));
   return {
     mine,
     shared,
@@ -144,7 +130,6 @@ export async function loadAxesHome(userId: string, { demo = false, importDoc = n
     trainerNames,
     hasGym: gyms.length > 0 || demo,
     engine: eng.vids?.engine ?? null,
-    imported,
   };
 }
 

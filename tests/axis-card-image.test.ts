@@ -194,10 +194,10 @@ describe("兩欄 (12/15 使用者:「出招固定在右邊 資訊固定在左邊
 describe("別人的軸右上角那一顆 (12/15 使用者:「複製一份的按鈕會被右邊裁切到」「複製一份 這四個字也不太直觀」)", () => {
   const editor = readFileSync("src/components/axis/editor/axis-editor.tsx", "utf8").replace(/\r\n/g, "\n");
   const hero = readFileSync("src/components/axis/editor/stage-hero.tsx", "utf8");
-  it("叫「存到我的軸」; 只有最右邊是分享圖示時才往外推 (有框的鈕推出去會被切掉右邊框)", () => {
+  it("叫「存到我的軸」; 最右邊一律是有框的鈕 (儲存 / 存到我的軸), 不往外推 (推出去會被切掉右邊框)", () => {
     expect(editor).toMatch(/存到我的軸\n\s*<\/Button>/);
     expect(editor).not.toMatch(/>\s*複製一份\s*</);
-    expect(editor).toMatch(/cn\("flex items-center gap-0\.5", row\.mine && "-mr-1\.5"\)/);
+    expect(editor).not.toContain("-mr-1.5\")");
     expect(hero).toMatch(/\{action && <div className="shrink-0 max-sm:order-2">\{action\}<\/div>\}/);
   });
 });

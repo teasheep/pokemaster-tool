@@ -1,4 +1,4 @@
-// 編輯鎖 + 歷史紀錄 (2026-12-22 使用者:「不然很容易不小心動到 最好加個歷史紀錄功能」「點了以後 就可以無限編輯」)
+// 儲存 + 歷史紀錄 (2026-12-22 使用者:「不然很容易不小心動到 最好加個歷史紀錄功能」「點了以後 就可以無限編輯」)
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
@@ -34,9 +34,9 @@ describe("改了什麼 (axisDiff)", () => {
   });
 });
 
-describe("改得動的只有自己的軸 (2026-12-23 使用者:「影片軸跟道館軸 我應該動不了才對」「現在跳視窗正確」)", () => {
+describe("影片軸不屬於任何人", () => {
   const read = (f: string) => readFileSync(f, "utf8");
-  it("影片軸點開 = 唯讀的那一份, 不是默默複製", () => {
+  it("點開 = 那一份, 不是默默複製", () => {
     const home = read("src/components/axis/home/axes-home.tsx");
     expect(home).not.toMatch(/docFromVideo\(|onFork/);
     expect(read("src/components/axis/home/axis-card.tsx")).toContain("videoAxisPath(card.videoId)");
@@ -44,43 +44,32 @@ describe("改得動的只有自己的軸 (2026-12-23 使用者:「影片軸跟�
     expect(row).toMatchObject({ id: "v:abc", mine: false, videoUrl: "u", author: { displayName: "頻道" } });
     expect(videoAxisPath("a-B_1")).toBe("/axes/v-a-B_1");
   });
-  it("自己的軸按編輯 = 跳一次視窗, 只有一句", () => {
-    expect(read("src/components/axis/editor/axis-editor.tsx")).toContain("onEdit={() => setGateOpen(true)}");
-    const gate = read("src/components/axis/editor/edit-gate.tsx");
-    expect(gate).toContain("變更出招後，對手的招式將由系統重新安排。");
-    const dlg = gate.slice(gate.indexOf("export function EditGateDialog"), gate.indexOf("export function SavedCopyDialog"));
-    expect(dlg.match(/<p /g)).toHaveLength(1);
-    expect(gate).not.toContain("<li");
-  });
 });
 
-describe("排軸頁", () => {
+describe("排軸頁: 打開就能改, 按儲存才存 (2026-12-23 使用者:「反正不幫他存 或要存 要離開的時候提示他 那他就應該要可以隨便改」「一起改 該推翻的東西就要推翻」)", () => {
   const ed = readFileSync("src/components/axis/editor/axis-editor.tsx", "utf8").replace(/\r\n/g, "\n");
-  it("自己的軸打開是鎖著的 (還沒有出招的除外), 按開始編輯才能改", () => {
-    expect(ed).toContain("useState(row.mine && (startEditing || row.doc.script.length === 0))");
-    expect(ed).toContain("const editable = row.mine ? editing : loggedIn;");
+  const save = ed.slice(ed.indexOf("const saveMine ="), ed.indexOf("const settled ="));
+  it("沒有編輯鎖 / 編輯前的視窗 / ?edit=1", () => {
+    expect(ed).toContain("const editable = loggedIn;");
+    expect(ed + readFileSync("src/components/axis/editor/save-bar.tsx", "utf8")).not.toMatch(/setEditing|EditGate|EditToggle|edit=1|將由系統重新安排/);
   });
-  it("另存一份來改 = 新的那一份直接可以改, 不再跳一次視窗", () => {
-    expect(ed).toContain('void fork();');
-    expect(ed).toContain('router.push(`/axes/${id}?edit=1`)');
-    expect(ed).toContain('guard.go({ href: `/axes/${id}?edit=1` })');
-    expect(ed).toContain("useUrlState({ edit: null })");
-    expect(readFileSync("src/app/axes/[id]/page.tsx", "utf8")).toContain('startEditing={edit === "1"}');
+  it("寫入出招只有一條路 = 按儲存 (沒有計時器自己存)", () => {
+    expect(ed.match(/updateAxis\(sb/g)).toHaveLength(2);
+    expect(save).toContain("updateAxis(sb, id, { doc: d,");
+    expect(ed).toContain("updateAxis(sb, axisId, { title: meta.title, visibility: meta.visibility, note: meta.note, videoUrl: meta.videoUrl })");
   });
-  it("鎖回去之後還沒存的照樣會存 (自動存檔看是不是自己的, 不看鎖)", () => {
-    expect(ed).toContain("if (!row.mine || !touched.current) return;");
+  it("改之前那一版先進歷史再蓋掉", () => {
+    expect(save.indexOf("snapshotAxis")).toBeGreaterThan(0);
+    expect(save.indexOf("snapshotAxis")).toBeLessThan(save.indexOf("updateAxis"));
   });
-  it("只改名稱 / 分享不送 doc 與分數", () => {
-    expect(ed).toContain("...(docTouched.current ? { doc, score, engine: fp");
+  it("還原歷史 = 放回畫面, 不寫資料庫", () => {
+    const r = ed.slice(ed.indexOf("const restore ="), ed.indexOf("const customTitle"));
+    expect(r).toContain("edit(() => v.doc)");
+    expect(r).not.toMatch(/Axis\(sb/);
   });
-  it("引擎更新過、分數不一樣時不自動蓋掉存的分數 (排軸頁與清單的明細都是)", () => {
-    expect(ed).toContain("row.score !== Math.round(score)) return;");
+  it("存著的分數跟重算的不一樣 = 等使用者按重算, 不自動蓋掉 (排軸頁與清單的明細都是)", () => {
+    expect(ed).toContain("if (savedScore != null && savedScore !== score) return;");
     expect(readFileSync("src/app/api/axis/[op]/route.ts", "utf8")).toContain("row.score == null || row.score === Math.round(out.score");
-  });
-  it("還原之前先留現在這一版, 留不成就不還原", () => {
-    const r = ed.slice(ed.indexOf("const restore = async"), ed.indexOf("已還原"));
-    expect(r.indexOf("snapshotAxis")).toBeGreaterThan(0);
-    expect(r.indexOf("snapshotAxis")).toBeLessThan(r.indexOf("edit(() => v.doc)"));
   });
 });
 

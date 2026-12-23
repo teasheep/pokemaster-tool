@@ -1,5 +1,5 @@
 // 避免帳號底下堆廢棄的軸 (2026-12-23 使用者:「就是現在的模式 其他使用者帳號底下也會出現或塞一大堆的廢棄軸」→「很棒 照你的走」)
-//   1. 選完關卡是草稿 (/axes/new), 排了第一招才建檔   3. 同一關同一隊收成一列
+//   1. 選完關卡是草稿 (/axes/new), 按儲存才建檔   3. 同一關同一隊收成一列
 import fs from "node:fs";
 import { describe, expect, it } from "vitest";
 
@@ -17,7 +17,7 @@ const card = (key: string, o: Partial<AxisCardData> = {}, ids = ["1", "2", "3"])
   };
 };
 
-describe("草稿: 排了第一招才建檔", () => {
+describe("新的軸: 按儲存才建檔", () => {
   it("網址帶關卡; 看不懂的網址 = null", () => {
     expect(draftPath("gvg-8110-4-14-3", 0)).toBe(`/axes/${DRAFT_ID}?dc=gvg-8110-4-14-3&s=0`);
     const r = draftRow("gvg-8110-4-14-3", "0")!;
@@ -26,14 +26,15 @@ describe("草稿: 排了第一招才建檔", () => {
   });
   it("首頁選完關卡不寫資料庫", () => {
     const src = read("src/components/axis/home/axes-home.tsx");
-    const pick = src.slice(src.indexOf("const onPick ="), src.indexOf("const dropImport"));
+    const pick = src.slice(src.indexOf("const onPick ="), src.indexOf("const rename ="));
     expect(pick).toContain("open(draftPath(s.dcId, s.stage))");
     expect(pick).not.toContain("createAxis");
   });
-  it("排軸頁: 沒有出招不建檔, 連按好幾招只建一份", () => {
+  it("排軸頁: 建檔只有一條路 = 按儲存", () => {
     const ed = read("src/components/axis/editor/axis-editor.tsx");
-    expect(ed).toContain('if (fresh && !doc.script.length) return setSave("draft");');
-    expect(ed).toContain("creating.current ??= createAxis(");
+    const save = ed.slice(ed.indexOf("const saveMine ="), ed.indexOf("const settled ="));
+    expect(save).toContain("createAxis(sb, d, { title: stageLabel })");
+    expect(ed.match(/createAxis\(sb/g)).toHaveLength(2); // 儲存 / 存到我的軸
   });
 });
 

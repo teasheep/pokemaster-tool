@@ -5,7 +5,7 @@
 //     頁碼放清單上面那一條 (捲動時黏在站名列下面), 底下另外一份; 種類以外的篩選收進面板 (axes-filter-bar.tsx)
 //   三份清單: 我的軸 (可以改名 / 刪) / 道館成員分享的軸 / 影片軸 (只收有公開影片的)
 //   2026-12-12 使用者:「不喜歡現在這樣的卡片式 去參考 poma 的一列一列的方式」→ 每一塊是一張清單 (一份軸一列, 列與列之間細線), 不是卡片格
-//   「新增軸」= 我的軸標題右邊那一顆 → 選關卡側板 (?new=1) → /axes/new 的草稿, 排了第一招才建檔 (12/23 使用者:「很棒 照你的走」; 之前一選關卡就建, 帳號底下塞滿空的軸)
+//   「新增軸」= 我的軸標題右邊那一顆 → 選關卡側板 (?new=1) → /axes/new, 按儲存才建檔 (12/23 使用者:「很棒 照你的走」; 之前一選關卡就建, 帳號底下塞滿空的軸)
 //   同一關同一隊收成一列 (filter.ts 的 groupVersions): 顯示分數最高的, 「另有 N 個版本」點開才列其他的; 數字 / 頁碼都照收過的列數
 //   影片軸: 點了 = 打開那一份 (/axes/v-<id>, 改了不會存); 要改 = 在那一頁「存到我的軸」。12/23 前點了直接複製一份, 使用者以為在看影片軸卻改得動
 //   寫入一律走 lib/axis/rows.ts (gym 的), 不另寫查詢
@@ -14,21 +14,18 @@
 //   同一天「道館賽分數不要跟傷害戰分數混在一起」→ 每一塊照種類分段 (只有一種就不分), 排序只在同一段裡
 //   2026-12-19 使用者:「把軸展開 然後跟點進去 有一點分別」→ 分數那一格展開傷害明細 (axis-breakdown.tsx; 展開的列進網址 open=);
 //     「之後軸也會越來越多 可能要考慮分頁問題」→ 一頁 PAGE_SIZE 份, 第幾頁進網址 pg=; 換篩選 / 換分頁籤回到第 1 頁
-//   ?import=<…> (MCP 給 AI 的「在排軸工具打開」, lib/axis/import-link.ts): 跳一個「建立」→ createAxis (只有自己看得到) → /axes/<id>; 取消 = 只拿掉網址那一段
-import { Fragment, startTransition, useDeferredValue, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { Fragment, startTransition, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { toast } from "sonner";
 
-import type { AxisDoc } from "@/lib/axis/doc";
-import { createAxis, deleteAxis, draftPath, updateAxis } from "@/lib/axis/rows";
+import { deleteAxis, draftPath, updateAxis } from "@/lib/axis/rows";
 import { pairName } from "@/lib/pairs/name";
 import type { ClientPairRecord } from "@/lib/pairs/types";
 import { createClient } from "@/lib/supabase/client";
 import { rememberAxesUrl } from "@/lib/axis/nav";
 import { useUrlState } from "@/lib/use-url-state";
 
-import { AxisDialog } from "../dialog";
 import { segItem, segTrack } from "../ui";
 import { StagePickerPanel, type PickedStage } from "../stage-picker";
 import { AxisRow } from "./axis-card";
@@ -40,7 +37,7 @@ import {
   type AxesFilter, type HomeSection,
 } from "./filter";
 import { cn } from "@/lib/utils";
-import { defaultTitle, MODE_LABEL, type TrainerNames } from "./stage-text";
+import { MODE_LABEL, type TrainerNames } from "./stage-text";
 
 export type AxesHomeProps = {
   mine: AxisCardData[];
@@ -67,8 +64,6 @@ export type AxesHomeProps = {
   demo?: boolean;
   /** 現在的引擎版本碼 */
   engine?: string | null;
-  /** 網址帶進來的一份軸 (?import=, load-home.ts 解好、照我的軸那一列畫) */
-  imported?: { card: AxisCardData; doc: AxisDoc } | null;
 };
 
 const errText = (err: unknown) => String((err as Error)?.message ?? err);
@@ -76,10 +71,8 @@ const errText = (err: unknown) => String((err as Error)?.message ?? err);
 /** 這個分頁看過的清單 (bfcacheId): 再看到同一個 = 按上一頁 / 下一頁回來的 */
 const seenLists = new Set<string>();
 
-export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: ownedIds = [], trainerNames, hasGym, initialNew, initialFilter = EMPTY_AXES_FILTER, initialOpen = [], initialVersions = [], initialTab = "mine", initialPage = 1, initialPanel = false, demo, engine = null, imported = null }: AxesHomeProps) {
+export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: ownedIds = [], trainerNames, hasGym, initialNew, initialFilter = EMPTY_AXES_FILTER, initialOpen = [], initialVersions = [], initialTab = "mine", initialPage = 1, initialPanel = false, demo, engine = null }: AxesHomeProps) {
   const [pickerOpen, setPickerOpen] = useState(initialNew);
-  const [importOpen, setImportOpen] = useState(!!imported);
-  const [importing, startImport] = useTransition();
   const [filter, setFilter] = useState(initialFilter);
   // 搜尋打字時網址晚一點才寫 (每寫一次 Next 就重算一次路由狀態); 其他篩選點了就寫
   const [urlQ, setUrlQ] = useState(initialFilter.q);
@@ -190,30 +183,6 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: own
       return;
     }
     open(draftPath(s.dcId, s.stage));
-  };
-
-  /** 網址帶進來的那一份: 建立 = 存成自己的軸 (只有自己看得到) 再進排軸頁; 取消 = 拿掉網址那一段 (重新整理不會再問) */
-  const dropImport = () => {
-    setImportOpen(false);
-    const sp = new URLSearchParams(window.location.search);
-    if (!sp.has("import")) return;
-    sp.delete("import");
-    const qs = sp.toString();
-    window.history.replaceState(null, "", qs ? `${window.location.pathname}?${qs}` : window.location.pathname);
-  };
-  const onImport = () => {
-    if (!imported || importing) return;
-    startImport(async () => {
-      if (demo) {
-        toast(defaultTitle(imported.card.label), { description: `${imported.doc.team.length} 對 · ${imported.doc.script.length} 招` });
-        return;
-      }
-      try {
-        open(`/axes/${await createAxis(supabase, imported.doc, { title: defaultTitle(imported.card.label) })}`);
-      } catch (err) {
-        toast.error("建立失敗", { description: errText(err) });
-      }
-    });
   };
 
   // 改名 / 刪除: 畫面先變, 失敗才改回來 (只有自己的軸, RLS 也只讓本人改)
@@ -328,26 +297,6 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: own
 
       <StagePickerPanel open={pickerOpen} onClose={() => setPickerOpen(false)} onPick={onPick} trainerNames={trainerNames} />
 
-      {imported && (
-        <AxisDialog open={importOpen} onOpenChange={(o) => (o ? setImportOpen(true) : dropImport())} title="建立排軸">
-          <ul>
-            <AxisRow card={imported.card} byId={byId} />
-          </ul>
-          <div className="mt-4 flex justify-end gap-2">
-            <button type="button" onClick={dropImport} disabled={importing} className="h-9 rounded-full px-4 text-sm text-(--ax-sub) transition-colors hover:bg-(--ax-fill) disabled:opacity-50">
-              取消
-            </button>
-            <button
-              type="button"
-              onClick={onImport}
-              disabled={importing}
-              className="h-9 rounded-full bg-foreground px-4 text-sm font-medium text-background transition-[opacity,scale] duration-150 hover:opacity-90 active:scale-95 disabled:opacity-60"
-            >
-              建立
-            </button>
-          </div>
-        </AxisDialog>
-      )}
     </div>
   );
 }

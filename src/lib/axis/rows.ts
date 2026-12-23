@@ -122,7 +122,7 @@ export function videoRow(v: VideoAxis): AxisRow | null {
   };
 }
 
-/** 新增軸的草稿 /axes/new?dc=&s= : 還沒有資料庫那一列, 排了第一招才建檔 (2026-12-23 使用者:「其他使用者帳號底下也會出現或塞一大堆的廢棄軸」) */
+/** 新增軸的草稿 /axes/new?dc=&s= : 還沒有資料庫那一列, 按儲存才建檔 (2026-12-23 使用者:「其他使用者帳號底下也會出現或塞一大堆的廢棄軸」) */
 export const DRAFT_ID = "new";
 export const draftPath = (dcId: string, stage: number) => `/axes/${DRAFT_ID}?dc=${encodeURIComponent(dcId)}&s=${stage}`;
 /** 網址上的關卡 → 草稿的一列 (看不懂的網址 = null) */

@@ -4,7 +4,7 @@
 //   - 七支, 全部唯讀: 活動清單 / 關卡 / 找拍組 / 一對拍組的全部資料 / 排軸用的招式與預設練度 / 裝備 / 跑一份軸;
 //     遊戲資料一律讀 lib/game (src/data/game, npm run data:refresh), 不要在這裡抄第二份;
 //     **不給** 推薦隊伍 / 排行 / 算好的打法 (使用者:「我們算好的隊伍、排行、推薦出招都不准出現」—— sim 的 get_plan 不搬)
-//   - 回傳帶 open_url (/axes?import=…, lib/axis/import-link.ts): 使用者在瀏覽器打開、按「建立」才存成自己的軸; MCP 本身不寫任何東西
+//   - 回傳帶 open_url (/axes?import=…, lib/axis/import-link.ts): 使用者在瀏覽器打開、按「儲存」才存成自己的軸; MCP 本身不寫任何東西
 //   - 授權 = 「資料連線」那把個人金鑰 (route.ts 擋); 這個檔不知道是誰, 依賴 (引擎 / 圖鑑) 從外面給 —— 測試換成假的
 //   ⚠ 這個檔不可以標 "use client"
 import { gvgId } from "@/components/axis/home/stage-text";
@@ -51,7 +51,7 @@ export const MCP_INSTRUCTIONS = `寶可夢大師 EX 的排軸工具 (道館戰 /
 招式的 power 是寶1 的威力 (寶數每多 1 級 +5%, 寶5 = ×1.2; 超覺醒再加)。招式、被動、數值一律以這裡回的遊戲資料為準, 不要憑記憶補。
 裝備一隊共用三件 (手繩 / 領巾 / 胸針); 沒給 gear = 這一關弱點屬性的 ★3 屬性裝備三件 (跟排軸工具的預設一樣), 技能裝備的主題 / 能力值 / 詞條用 get_gear 查。
 機率事件 (命中 / 要害 / 追加效果) 一律「機率過半的算發生」; 分數給區間 (score_range), 回答時請講區間; dice_range = 要害 / 降對手能力 / 隨機挑能力這些骰子全好 ~ 全壞時的分數 (不改出招, 只讓傷害浮動)。時間一律是戰鬥秒 (遊戲計時器)。
-simulate 與 get_stage 回傳的 open_url 是「在排軸工具打開」的連結: 給使用者點, 他在網站上按建立就會存成自己的軸, 可以接著一招一招微調。`;
+simulate 與 get_stage 回傳的 open_url 是「在排軸工具打開」的連結: 給使用者點, 他在網站上按儲存就會存成自己的軸, 可以接著一招一招微調。`;
 
 const S = { type: "string" } as const, I = { type: "integer" } as const, B = { type: "boolean" } as const;
 const stageArgs = {

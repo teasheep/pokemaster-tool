@@ -195,11 +195,10 @@ describe("在排軸工具打開的連結 (import-link)", () => {
   it("讀不懂的一律 null (不丟例外)", async () => {
     for (const bad of [null, "", "zzzz", "!!", "a".repeat(IMPORT_MAX + 1)]) expect(await decodeImport(bad)).toBeNull();
   });
-  it("首頁問一次「建立」才寫 (createAxis 只在按下去之後), 取消只拿掉網址那一段", () => {
-    const src = read("src/components/axis/home/axes-home.tsx");
-    expect(src).toMatch(/const onImport = \(\) => \{[\s\S]*?createAxis\(supabase, imported\.doc/);
-    expect(src).toMatch(/const dropImport = \(\) => \{[\s\S]*?sp\.delete\("import"\)/);
-    expect(read("src/app/axes/page.tsx")).toMatch(/decodeImport\(sp\.import\)/);
+  it("打開 = 還沒存的一份, 按儲存才寫 (2026-12-23 「建立」視窗拿掉); 舊的 /axes?import= 照樣通", () => {
+    expect(read("src/app/axes/page.tsx")).toContain("if (sp.import) redirect(importPath(sp.import));");
+    expect(read("src/app/axes/[id]/page.tsx")).toContain("await decodeImport(imp)");
+    expect(read("src/components/axis/home/axes-home.tsx")).not.toContain("createAxis");
   });
 });
 

@@ -1,15 +1,11 @@
-// 還沒存完就離開的那一份 (2026-12-23): 改完 0.7 秒才存檔, 重新整理 / 關分頁時送出的請求會被瀏覽器中斷,
-//   就算送得到, 重新整理的那一頁也可能比存檔先讀到舊的 → 離開的當下同步留一份在這台瀏覽器, 下次打開補存。
-//   只收「離開之後資料庫沒有再存過」的 (at > updated_at): 之後在別台裝置改過的話, 以資料庫為準
+// 排軸頁還沒按儲存的那一份, 留在這台瀏覽器 (2026-12-23 內容不再自己存之後的保險: 手機會不經提示就把分頁收掉、電腦突然關機) ——
+//   一份軸一格; 再打開 = 還在畫面上、照樣標「未儲存」(不跳「要不要恢復」), 儲存 / 還原 / 選了不儲存就清掉
+//   不看資料庫是不是比較新: 別台裝置存過的那一版本來就還在 (還原 ↺ 看得到, 蓋掉之前也會進歷史)
 import { normalizeDoc, type AxisDoc } from "./doc";
-import type { AxisShare, AxisVisibility } from "./rows";
 
-export type DraftMeta = { title: string; visibility: AxisVisibility; shares: AxisShare[]; note: string; videoUrl: string | null };
-/** doc = null: 只改了名稱 / 分享, 出招沒動 */
-export type AxisDraft = { at: number; doc: AxisDoc | null; meta: DraftMeta };
 type Store = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
-const keyOf = (id: string) => `pm-gym:axis-draft:v1:${id}`;
+const keyOf = (id: string) => `pm-gym:axis-unsaved:v2:${id}`;
 const local = (): Store | null => {
   try {
     return window.localStorage;
@@ -18,11 +14,11 @@ const local = (): Store | null => {
   }
 };
 
-export function writeDraft(id: string, d: AxisDraft, store: Store | null = local()) {
+export function writeDraft(id: string, doc: AxisDoc, store: Store | null = local()) {
   try {
-    store?.setItem(keyOf(id), JSON.stringify(d));
+    store?.setItem(keyOf(id), JSON.stringify(doc));
   } catch {
-    // 容量滿了 / 隱私模式: 留不了就算了, 存檔請求照樣有送
+    // 容量滿了 / 隱私模式: 留不了就算了, 離開前照樣會提示
   }
 }
 
@@ -32,15 +28,11 @@ export function clearDraft(id: string, store: Store | null = local()) {
   } catch {}
 }
 
-/** 讀一次就拿掉; 比資料庫舊的 / 讀不懂的 = null */
-export function takeDraft(id: string, updatedAt: string, store: Store | null = local()): AxisDraft | null {
+/** 讀不懂的 = null */
+export function readDraft(id: string, store: Store | null = local()): AxisDoc | null {
   try {
     const raw = store?.getItem(keyOf(id));
-    if (!raw) return null;
-    clearDraft(id, store);
-    const d = JSON.parse(raw) as AxisDraft;
-    if (!d.meta || !(d.at > Date.parse(updatedAt))) return null;
-    return { ...d, doc: d.doc ? normalizeDoc(d.doc) : null };
+    return raw ? normalizeDoc(JSON.parse(raw)) : null;
   } catch {
     return null;
   }

@@ -13,7 +13,7 @@
 //   顯示的都是「下一招要接的那個位置」的狀態 (引擎的 avail, sim-ntd7): 倒數 / 槽 / 剩幾次 / 能不能按 (遊戲裡不可能的一律擋, 點了說為什麼)
 //   計量槽不夠不擋 (遊戲裡就是等槽滿再按, 引擎也是等), 只把那幾格畫成空心
 //   長按 (滑鼠: 右鍵) = 看招式說明; 點 = 打進軸裡
-//   readOnly (自己的還沒按編輯 / 訪客): 只有頭像 + 狀態圖, 沒有出招鍵
+//   readOnly (訪客): 只有頭像 + 狀態圖, 沒有出招鍵
 //   2026-12-12 使用者:「AI 味很重」「icon 大小的調度 操作的流暢度」「一點點的高級動效」→
 //     頭像 = 整組拍組的卡面 (第三輪; 上午那版的訓練家胸像被否決); 招式鍵 = 墨色 8% 的實心塊, 按下去縮一點 + 漣漪; 拍招剛好了亮一下 (只播那一次);
 //     上面那一條: 復原 / 重做 · 我方場地圖 (手機只畫圖) · 隊伍 · 存檔狀態 (圖示);
@@ -33,7 +33,7 @@
 //       招式 = 遊戲的屬性色 (MOVE_TYPE_HEX: 一般灰 / 格鬥橘 / 龍藍綠…); 用完 / 不能按 = 暗的藍灰 (遊戲的「0/1」); 計量槽不夠 = 同一個顏色暗一階 (遊戲也是)
 //       計量槽格子 = 遊戲的青色小格; 拍招六角 = 遊戲那一顆: 還沒好 = 深色金屬六角 + 屬性圖 + 倒數數字掛在六角下緣 (白字深描邊), 好了 = 彩虹六角 + 亮黃外圈
 import { useId, useRef, useState } from "react";
-import { ChevronDown, Loader2, Plus, Redo2, RotateCcw, TriangleAlert, Undo2 } from "lucide-react";
+import { ChevronDown, Plus, Redo2, RotateCcw, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 
 import type { AxisDoc } from "@/lib/axis/doc";
@@ -97,9 +97,9 @@ export function BattlePad({
   onUndo: () => void;
   onRedo: () => void;
   save: SaveState;
-  /** 試排過: 還原成原本那一份 */
+  /** 有沒存的: 還原成存著的 / 原本那一份 */
   onReset?: () => void;
-  /** 自己的還沒按編輯 / 訪客: 只看隊伍, 沒有出招鍵 */
+  /** 訪客: 只看隊伍, 沒有出招鍵 */
   readOnly?: boolean;
   /** 點頭像 = 開那一對的設定 */
   onOpenPair?: (k: number) => void;
@@ -160,7 +160,7 @@ export function BattlePad({
           )}
           <span className="ml-auto flex shrink-0 items-center gap-0.5">
             {tools}
-            <SaveMark save={save} className="lg:hidden" />
+            <SaveMark save={save} className="max-sm:hidden lg:hidden" />
             {onReset && <ResetButton onReset={onReset} className="lg:hidden" />}
             {doc.team.length > 0 && (
               <button
@@ -603,10 +603,10 @@ function GaugeBar({ gauge, cap, className }: { gauge: number | null; cap: number
   );
 }
 
-/** draft = 新增的軸還沒有出招, 還沒有存檔; trial = 別人的軸 / 影片軸改過了 (不會存) */
-export type SaveState = "saved" | "saving" | "error" | "draft" | "trial";
+/** dirty = 自己的軸 (或新的軸) 有沒存的; trial = 別人的軸 / 影片軸改過了 */
+export type SaveState = "saved" | "dirty" | "trial";
 
-/** 試排 → 回到原本那一份 */
+/** 回到存著的 / 原本那一份 */
 export function ResetButton({ onReset, className }: { onReset: () => void; className?: string }) {
   return (
     <button type="button" className={cn(iconBtn, className)} title="還原" aria-label="還原" data-axis="trial-reset" onClick={onReset}>
@@ -615,21 +615,13 @@ export function ResetButton({ onReset, className }: { onReset: () => void; class
   );
 }
 
-/** 存檔狀態 (圖示; 沒存到才寫字) */
+/** 有沒存的才標 */
 export function SaveMark({ save, className }: { save: SaveState; className?: string }) {
-  if (save === "trial") return <span className={cn("px-1 text-[11px] whitespace-nowrap text-amber-700 dark:text-amber-400", className)} title="試排中 · 未儲存">試排中<span className="max-sm:sr-only"> · 未儲存</span></span>;
-  if (save === "draft") return <span className={cn("px-1 text-[11px] whitespace-nowrap text-(--ax-sub)", className)}>未儲存</span>;
-  if (save === "error")
-    return (
-      <span className={cn("inline-flex items-center gap-1 px-1 text-[11px] font-medium text-destructive", className)}>
-        <TriangleAlert className="size-3.5" />儲存失敗
-      </span>
-    );
+  if (save === "saved") return null;
+  const text = save === "trial" ? "試排中 · 未儲存" : "未儲存";
   return (
-    // 存好了不畫 (12/23 W39: 跟「✓ 完成」兩個勾分不清); 桌機留著位置, 旁邊的鈕不會左右跳
-    <span className={cn("grid size-8 place-items-center text-(--ax-faint)", save === "saved" && "max-lg:hidden", className)} title={save === "saving" ? "儲存中…" : "已儲存"} aria-label={save === "saving" ? "儲存中" : "已儲存"} role="status">
-      {save === "saving" ? <Loader2 className="size-3.5 animate-spin" /> : null}
+    <span className={cn("px-1 text-[11px] whitespace-nowrap text-amber-700 dark:text-amber-400", className)} title={text}>
+      {save === "trial" ? <>試排中<span className="max-sm:sr-only"> · 未儲存</span></> : text}
     </span>
   );
 }
-

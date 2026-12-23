@@ -160,7 +160,7 @@ describe("存檔與補明細", () => {
   });
   it("排軸頁存檔帶 stats; 沒動過也補一次", () => {
     const ed = fs.readFileSync("src/components/axis/editor/axis-editor.tsx", "utf8");
-    expect(ed).toMatch(/updateAxis\(sb, id, \{[^}]*stats: JSON\.parse\(statsJson\)/);
-    expect(ed).toMatch(/saveAxisStats\(sb, row\.id/);
+    expect(ed).toContain("{ score, engine: fp, stats: JSON.parse(statsJson) }");
+    expect(ed).toMatch(/saveAxisStats\(sb, axisId/);
   });
 });

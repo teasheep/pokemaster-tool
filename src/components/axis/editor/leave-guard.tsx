@@ -1,11 +1,10 @@
 "use client";
 
-// 試排 (2026-12-23 使用者選「打開就能直接改」:「反正不幫他存 或要存 要離開的時候提示他 那他就應該要可以隨便改」) ——
-//   別人的軸 / 影片軸: 改的時候什麼都不問、不寫資料庫; 有改過、要離開時才提示一次。沒改過 = 什麼都不掛
+// 有沒存的要離開時問一次 (2026-12-23 使用者:「反正不幫他存 或要存 要離開的時候提示他 那他就應該要可以隨便改」); 沒改過 = 什麼都不掛
 //   站內的連結 / 上一頁 = 站上的視窗; 關分頁 / 重新整理 = 瀏覽器內建的 (文字改不了)
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CopyPlus } from "lucide-react";
+import { CopyPlus, Save } from "lucide-react";
 
 import { AxisDialog } from "@/components/axis/dialog";
 import { Button } from "@/components/ui/button";
@@ -89,15 +88,15 @@ export function useLeaveGuard(dirty: boolean) {
   return { leaving, cancel: () => setLeaving(null), go };
 }
 
-export function LeaveDialog({ open, saving, onOpenChange, onSave, onDiscard }: { open: boolean; saving: boolean; onOpenChange: (o: boolean) => void; onSave: () => void; onDiscard: () => void }) {
+export function LeaveDialog({ open, mine, saving, onOpenChange, onSave, onDiscard }: { open: boolean; mine: boolean; saving: boolean; onOpenChange: (o: boolean) => void; onSave: () => void; onDiscard: () => void }) {
   return (
     <AxisDialog open={open} onOpenChange={onOpenChange} title="離開排軸">
-      <p className="text-sm leading-relaxed">試排尚未儲存。</p>
+      <p className="text-sm leading-relaxed">{mine ? "變更尚未儲存。" : "試排尚未儲存。"}</p>
       <div className="mt-4 flex justify-end gap-2">
         <Button variant="outline" className="pointer-coarse:min-h-11" disabled={saving} onClick={onDiscard}>不儲存</Button>
         <Button className="pointer-coarse:min-h-11" disabled={saving} onClick={onSave}>
-          <CopyPlus className="mr-1 size-4" />
-          存到我的軸
+          {mine ? <Save className="mr-1 size-4" /> : <CopyPlus className="mr-1 size-4" />}
+          {mine ? "儲存" : "存到我的軸"}
         </Button>
       </div>
     </AxisDialog>

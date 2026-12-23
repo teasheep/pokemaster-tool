@@ -1,6 +1,6 @@
 // 「在排軸工具打開」的連結 (/axes?import=<…>): 一份軸整份塞進網址 —— MCP 的 simulate / get_stage 回給 AI 的那個連結
 //   2026-12-14 使用者:「線上的人用 mcp 然後用他們自己的 AI 去跑排軸」→ AI 排好的軸要回得到排軸工具
-//   MCP 本身只讀 (金鑰是「資料連線」那把唯讀金鑰): 連結不寫任何東西, 使用者在瀏覽器打開、按「建立」才存成自己的軸 (只有自己看得到)
+//   MCP 本身只讀 (金鑰是「資料連線」那把唯讀金鑰): 連結不寫任何東西, 使用者在瀏覽器打開、按「儲存」才存成自己的軸 (只有自己看得到)
 //   格式: deflate-raw 壓過的 JSON → base64url; 讀回來一律過 normalizeDoc (形狀不保證, 讀不懂的丟掉)
 //   ⚠ 這個檔不可以標 "use client": MCP 的 route 與 /axes 的 page.tsx (server) 都用它
 import { normalizeDoc, type AxisDoc } from "./doc";
@@ -21,6 +21,9 @@ async function pipe(bytes: Uint8Array, stream: CompressionStream | Decompression
   const out = new Response(new Blob([bytes as BlobPart]).stream().pipeThrough(stream));
   return new Uint8Array(await out.arrayBuffer());
 }
+
+/** 打開那一份的網址 (/axes?import= 也通, 轉過來) */
+export const importPath = (s: string) => `/axes/new?import=${s}`;
 
 /** 一份軸 → 網址參數 (太長 = null) */
 export async function encodeImport(doc: AxisDoc): Promise<string | null> {

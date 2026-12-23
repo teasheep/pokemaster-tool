@@ -8,8 +8,7 @@
 //   隊伍那一塊拆掉了 (使用者:「拍組相關的 就放下面跟招式部分結合」): 每一對的設定圖示 / 迎擊 / 打了幾成 / 這一刻的能力 = 出招鍵上那一對的 pairBar
 //     一對的設定 (PairDialog) / 挑拍組 (PickPairDialog) / 隊伍 (整隊裝備 + 帶入我的練度) 都是 modal, 由這裡開
 //   分享 = 最上面右上角那一顆開 modal (share-dialog.tsx); 道館戰的開場狀態 = HP 那一排右邊開 modal (opening-dialog.tsx)
-//   改了就重算 (/api/axis/run, 300ms 合併), 自己的軸自動存檔 (700ms 合併; 離開分頁前立刻存)
-//   別人的軸只能看, 想改就「存到我的軸」(= 複製一份)(使用者:「不要同時可以改的功能」)
+//   改了就重算 (/api/axis/run, 80ms 合併); 打開就能改, 不會自己存 —— 按儲存才寫 (別人的軸 = 存到我的軸, 新的一份), 有沒存的要離開時問一次
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -29,7 +28,7 @@ import { Button } from "@/components/ui/button";
 import { defaultOrders, followsVideoEnemy, modeOf, type AxisDoc, type AxisPair } from "@/lib/axis/doc";
 import type { Cmd, EnginePair, EngineResult, EngineStageInfo } from "@/lib/axis/engine-types";
 import { createAxis, deleteAxis, DRAFT_ID, myCopyOf, saveAxisStats, setAxisShares, updateAxis, VISIBILITY_LABELS, type AxisRow } from "@/lib/axis/rows";
-import { clearDraft, takeDraft, writeDraft, type AxisDraft } from "@/lib/axis/draft";
+import { clearDraft, readDraft, writeDraft } from "@/lib/axis/draft";
 import { damageSplit } from "@/lib/axis/damage-split";
 import { readAxesUrl } from "@/lib/axis/nav";
 import { listVersions, snapshotAxis, type AxisVersion } from "@/lib/axis/history";
@@ -42,7 +41,6 @@ import { fxEvents, hasFx } from "@/lib/axis/fx";
 import { liveDerived } from "@/lib/axis/derived";
 import { effectiveGearSet, gearTotals, SET_SLOTS, whenText } from "@/lib/axis/gear-set";
 import { rowVideoOff } from "@/lib/axis/video-gap";
-import { useUrlState } from "@/lib/use-url-state";
 import { cn } from "@/lib/utils";
 import { UserMenu } from "@/components/user-menu";
 import type { MemberCardData } from "@/components/gym/member-card";
@@ -52,7 +50,7 @@ import { BattlePad, pairFullName, ResetButton, SaveMark, type PadState, type Sav
 import { AllyHp, AllyStatus, FieldPills, FoeRow, liveStateAt } from "./live-state";
 import { AxisCardButton } from "./axis-card-button";
 import { AxisInfoButton, type AxisBuildInfo, type AxisInfoData } from "./axis-info";
-import { SavedCopyDialog, EditGateDialog, EditToggle, RecalcButton, type ScoreDrift } from "./edit-gate";
+import { RecalcButton, SaveButton, SavedCopyDialog, type ScoreDrift } from "./save-bar";
 import { playFx } from "./fx-play";
 import { HistoryDialog } from "./history-dialog";
 import { LeaveDialog, useLeaveGuard } from "./leave-guard";
@@ -68,7 +66,7 @@ const HISTORY = 100;
 type Meta = AxisMeta;
 
 export function AxisEditor({
-  row, stageLabel, hero, initial, gyms, loggedIn, email = null, me = null, startEditing = false,
+  row, stageLabel, hero, initial, gyms, loggedIn, email = null, me = null, start = null, unsavedKey = null,
 }: {
   row: AxisRow;
   /** 關卡的預設標題 (沒取名字 = 這一句) */
@@ -81,32 +79,28 @@ export function AxisEditor({
   email?: string | null;
   /** 名冊上的那一顆頭像 (手機的縮小版選單) */
   me?: MemberCardData | null;
-  /** 網址帶 ?edit=1: 從「存到我的軸」過來的, 直接是編輯中 */
-  startEditing?: boolean;
+  /** 網址帶進來的一份 (/axes/new?import=, MCP 的「在排軸工具打開」): 打開就是還沒存的 */
+  start?: AxisDoc | null;
+  /** 沒存的那一份在瀏覽器裡叫什麼 (新的軸一關一格; 沒給 = 軸的 id) */
+  unsavedKey?: string | null;
 }) {
   const router = useRouter();
-  // 新增軸是草稿: 還沒有資料庫那一列 (axisId = null), 排了第一招才建檔 (存檔那一段); 什麼都沒排就離開 = 不留東西
+  // 新增軸還沒有資料庫那一列 (axisId = null), 按儲存才建檔
   const isDraft = row.id === DRAFT_ID;
   const [axisId, setAxisId] = useState<string | null>(isDraft ? null : row.id);
-  const axisIdRef = useRef(axisId);
-  const creating = useRef<Promise<string> | null>(null);
   useEffect(() => {
     // 建檔之後網址換成 /axes/<id>; 離開再按上一頁, Next 留著的是空的草稿 → 整頁重讀那一份
     if (isDraft && window.location.pathname !== `/axes/${DRAFT_ID}`) window.location.reload();
   }, [isDraft]);
   const sb = useMemo(() => createClient(), []);
-  // 編輯鎖 (edit-gate.tsx): 自己的軸打開先鎖著, 確認一次之後隨便改; 還沒有出招的 (剛新增) 直接可以改
-  const [editing, setEditing] = useState(row.mine && (startEditing || row.doc.script.length === 0));
-  // ?edit=1 只用這一次: 留在網址上的話, 之後重新整理 / 貼連結都會直接是解鎖的
-  useUrlState({ edit: null });
-  // 別人的軸 / 影片軸: 打開就能改 (試排, 不會存); 訪客不行 —— 沒登入叫不了引擎, 改了也沒有數字
-  const editable = row.mine ? editing : loggedIn;
+  // 打開就能改, 不分是誰的; 訪客不行 —— 沒登入叫不了引擎, 改了也沒有數字
+  const editable = loggedIn;
   const [historyOpen, setHistoryOpen] = useState(false);
-  const [doc, setDoc] = useState<AxisDoc>(row.doc);
+  const [doc, setDoc] = useState<AxisDoc>(start ?? row.doc);
   const [sel, setSel] = useState<number | null>(null);
   /** 出招鍵現在展開哪一對 (手機只攤開這一對) */
   /** 挑拍組的 modal: "add" = 加 (連選到滿); 0..2 = 換掉那一對; null = 關著 */
-  const [pickSlot, setPickSlot] = useState<"add" | number | null>(row.mine && !row.doc.team.length && !row.doc.script.length ? "add" : null);
+  const [pickSlot, setPickSlot] = useState<"add" | number | null>(row.mine && !start && !row.doc.team.length ? "add" : null);
   /** 一對的設定 modal (關起來時 open = false, 內容留著讓關閉的動畫有東西畫) */
   const [pairDlg, setPairDlg] = useState<{ k: number; tab: PairTab; open: boolean } | null>(null);
   const [toolsOpen, setToolsOpen] = useState(false);
@@ -114,16 +108,13 @@ export function AxisEditor({
   const [flash, setFlash] = useState<{ i: number; n: number } | null>(null);
   // ── 復原 / 重做: 每一次修改都經過 edit() ──
   //   docRef 同步更新 → 同一個 tick 裡連續好幾次修改會一個接一個疊上去 (隊伍的「帶入我的練度」一次改三對), 而且只算一步
-  //   touched = 使用者動過 (沒動過就不重算、不存檔; 第一次的結果是 server 算好的)
-  const docRef = useRef(row.doc);
+  //   docTouched = 隊伍 / 出招動過 (沒動過就不重算; 第一次的結果是 server 算好的)
+  const docRef = useRef(start ?? row.doc);
   const hist = useRef<{ past: AxisDoc[]; future: AxisDoc[]; batching: boolean }>({ past: [], future: [], batching: false });
-  const touched = useRef(false);
-  /** 隊伍 / 出招真的改過 (只改名稱 / 分享時不送 doc 與分數 —— 不然改個標題就把分數換成新引擎的) */
   const docTouched = useRef(false);
   const [steps, setSteps] = useState({ undo: 0, redo: 0 });
   const apply = useCallback((n: AxisDoc) => {
     docRef.current = n;
-    touched.current = true;
     docTouched.current = true;
     setDoc(n);
     setSteps({ undo: hist.current.past.length, redo: hist.current.future.length });
@@ -175,11 +166,12 @@ export function AxisEditor({
   const [meta, setMeta] = useState<Meta>({ title: row.title, visibility: row.visibility, shares: row.shares, note: row.note, videoUrl: row.videoUrl });
   const [calc, setCalc] = useState<Computed>(initial);
   /** 這份結果是哪一份軸算出來的 (引擎還在算時, 舊結果照「哪一招還是同一招」對到現在的軸上: lib/axis/stale.ts) */
-  const [calcDoc, setCalcDoc] = useState<AxisDoc>(row.doc);
+  const [calcDoc, setCalcDoc] = useState<AxisDoc>(start ?? row.doc);
   const [computing, setComputing] = useState(false);
   const [info, setInfo] = useState<EngineStageInfo | null>(null);
+  const metaTouched = useRef(false);
   const changeMeta = (p: Partial<Meta>) => {
-    touched.current = true;
+    metaTouched.current = true;
     setMeta((m) => ({ ...m, ...p }));
   };
 
@@ -228,83 +220,89 @@ export function AxisEditor({
     };
   }, [doc.dcId, doc.stage, loggedIn]);
 
-  // ── 自動存檔 (只有自己的) ──
-  const [save, setSave] = useState<SaveState>(isDraft ? "draft" : "saved");
-  const pending = useRef<null | (() => Promise<void>)>(null);
-  /** 還沒確定存進去的那一份 (含正在送的); 離開時同步留在這台瀏覽器, 下次打開補存 (lib/axis/draft.ts) */
-  const unsaved = useRef<AxisDraft | null>(null);
-  const savedShares = useRef(JSON.stringify(row.shares));
-  const score = calc.result?.score ?? null;
+  // ── 儲存 (2026-12-23 使用者:「反正不幫他存 或要存 要離開的時候提示他 那他就應該要可以隨便改」「一起改 該推翻的東西就要推翻」) ──
+  //   打開就能改、內容不會自己存; 按儲存才寫 (自己的 = 蓋掉這一份, 改之前那一版進歷史 / 新的 = 這時才建檔 / 別人的 = 存到我的軸)
+  /** 存著的那一份 (新的軸 = 空的) */
+  const [base, setBase] = useState<AxisDoc>(row.doc);
+  const dirty = useMemo(() => doc !== base && JSON.stringify(doc) !== JSON.stringify(base), [doc, base]);
+  const guard = useLeaveGuard(dirty);
+  const [saving, setSaving] = useState(false);
+  const score = calc.result?.score == null ? null : Math.round(calc.result.score);
   const fp = calc.result?.engine ?? null;
-  // 傷害明細 (0094, 排軸清單展開那一列 + 物理 / 特殊篩選): 跟分數一起存; 用字串當依賴, 不然每算一次就多存一次
+  // 傷害明細 (0094, 排軸清單展開那一列 + 物理 / 特殊篩選): 跟分數一起存
   const statsJson = useMemo(() => JSON.stringify(damageSplit(calc.result, calc.pairs.length || doc.team.length)), [calc.result, calc.pairs.length, doc.team.length]);
+  /** 存著的那一份現在記的分數 */
+  const [savedScore, setSavedScore] = useState<number | null>(row.score);
+  /** 分數與明細已經補好的是哪一份 */
+  const statsOf = useRef<AxisDoc | null>(null);
+  const saveMine = async (): Promise<string | null> => {
+    const d = docRef.current;
+    const fresh = calcDoc === d && calc.result ? { score, engine: fp, stats: JSON.parse(statsJson) } : null; // 還在算 = 先存內容, 分數算好再補
+    setSaving(true);
+    try {
+      let id = axisId;
+      if (id) {
+        // 改之前那一版先進歷史; 留不成不擋存檔, 但要講
+        if (!(await snapshotAxis(sb, id))) toast.error("歷史紀錄儲存失敗");
+        await updateAxis(sb, id, { doc: d, ...(fresh ?? { score: null, engine: null, stats: null }) });
+        if (fresh) statsOf.current = d;
+        setSavedScore(fresh?.score ?? null);
+      } else {
+        id = await createAxis(sb, d, { title: stageLabel });
+        setMeta((m) => ({ ...m, title: m.title || stageLabel }));
+        setAxisId(id);
+        window.history.replaceState(null, "", `/axes/${id}`);
+      }
+      clearDraft(draftKey);
+      setBase(d);
+      return id;
+    } catch (e) {
+      toast.error("儲存失敗", { description: errText(e) });
+      return null;
+    } finally {
+      setSaving(false);
+    }
+  };
+  // 引擎更新過, 重算出來跟存的分數不一樣: 存的不自動換掉 (12/22 使用者: 確認過的軸分數不要自己變), 標題列一顆「重算」按了才換
+  const settled = row.mine && !!axisId && !dirty && !computing && calcDoc === doc;
+  const drift: ScoreDrift | null = settled && savedScore != null && score != null && savedScore !== score ? { from: savedScore, to: score } : null;
+  // 分數 / 明細不算內容, 照舊自己補 (0094 之前存的 / 按儲存時還沒算完的) —— updated_at 不動 (rows.ts saveAxisStats); 分數不一樣的等使用者按重算
   useEffect(() => {
-    if (!row.mine || !touched.current) return;
-    // 草稿: 還沒有出招就不建檔
-    const fresh = !axisIdRef.current && !creating.current;
-    if (fresh && !doc.script.length) return setSave("draft");
-    const draft: AxisDraft = { at: Date.now(), doc: docTouched.current ? doc : null, meta };
-    unsaved.current = draft;
+    if (!settled || !axisId || statsOf.current === doc || score == null || statsJson === "null") return;
+    if (savedScore != null && savedScore !== score) return;
+    if (doc === row.doc && row.stats && row.engine === fp && row.score === score) return;
+    statsOf.current = doc;
+    void saveAxisStats(sb, axisId, { stats: JSON.parse(statsJson), score, engine: fp }).then((ok) => ok && setSavedScore(score));
+  }, [settled, axisId, doc, score, savedScore, statsJson, fp, row, sb]);
+  const recalc = async () => {
+    if (!axisId) return;
+    await snapshotAxis(sb, axisId);
+    if (await saveAxisStats(sb, axisId, { stats: JSON.parse(statsJson), score, engine: fp })) setSavedScore(score);
+    else toast.error("儲存失敗");
+  };
+
+  // 名稱 / 分享不算內容: 在分享那個視窗裡改了就存 (0.7 秒合併, 離開前立刻送)
+  const pending = useRef<null | (() => Promise<void>)>(null);
+  const savedMeta = useRef(meta);
+  useEffect(() => {
+    if (!axisId || !metaTouched.current || meta === savedMeta.current) return;
     const run = async () => {
       pending.current = null;
-      setSave("saving");
       try {
-        if (!axisIdRef.current) {
-          creating.current ??= createAxis(sb, doc, { title: meta.title || stageLabel });
-          const made = await creating.current.catch((e: unknown) => {
-            creating.current = null; // 下一次修改再試
-            throw e;
-          });
-          axisIdRef.current = made;
-          setAxisId(made);
-          if (window.location.pathname === `/axes/${DRAFT_ID}`) window.history.replaceState(null, "", `/axes/${made}`);
-        }
-        const id = axisIdRef.current;
-        await updateAxis(sb, id, { title: meta.title || (isDraft ? stageLabel : ""), visibility: meta.visibility, note: meta.note, videoUrl: meta.videoUrl, ...(docTouched.current ? { doc, score, engine: fp, stats: JSON.parse(statsJson) } : {}) });
+        await updateAxis(sb, axisId, { title: meta.title, visibility: meta.visibility, note: meta.note, videoUrl: meta.videoUrl });
         // 分享到哪幾館另外一張表 (0092), 有改才送
-        const k = JSON.stringify(meta.shares);
-        if (k !== savedShares.current) {
-          await setAxisShares(sb, id, meta.shares);
-          savedShares.current = k;
-        }
-        if (unsaved.current === draft) {
-          unsaved.current = null;
-          clearDraft(id);
-        }
-        setSave("saved");
+        if (JSON.stringify(meta.shares) !== JSON.stringify(savedMeta.current.shares)) await setAxisShares(sb, axisId, meta.shares);
+        savedMeta.current = meta;
       } catch (e) {
-        setSave("error");
         toast.error("儲存失敗", { description: errText(e) });
       }
     };
     pending.current = run;
-    setSave("saving");
-    const t = setTimeout(run, fresh ? 0 : 700); // 第一招馬上建檔
+    const t = setTimeout(run, 700);
     return () => clearTimeout(t);
-  }, [doc, meta, score, fp, statsJson, row.mine, sb, isDraft, stageLabel]);
-  // 引擎更新過, 重算出來跟存的分數不一樣: 存的不自動換掉 (12/22 使用者: 確認過的軸分數不要自己變), 標題列一顆「重算」按了才換
-  const [accepted, setAccepted] = useState<number | null>(row.score);
-  const [firstScore] = useState(() => (initial.result?.score == null ? null : Math.round(initial.result.score)));
-  const drift: ScoreDrift | null = row.mine && !editing && doc === row.doc && accepted != null && firstScore != null && accepted !== firstScore ? { from: accepted, to: firstScore } : null;
-  // 沒動過也補一次明細: 這份軸還沒有 (0094 之前存的) —— 只寫 stats / score / engine, updated_at 不動 (rows.ts saveAxisStats); 分數不一樣的等使用者按重算
-  const statsSaved = useRef(false);
+  }, [axisId, meta, sb]);
   useEffect(() => {
-    if (!row.mine || isDraft || touched.current || statsSaved.current || !calc.result || statsJson === "null") return;
-    if (row.stats && row.engine === fp && row.score === score) return;
-    if (row.score != null && score != null && row.score !== Math.round(score)) return;
-    statsSaved.current = true;
-    void saveAxisStats(sb, row.id, { stats: JSON.parse(statsJson), score, engine: fp });
-  }, [row.mine, calc.result, statsJson, score, fp, row.stats, row.engine, row.score, sb, row.id, isDraft]);
-  const recalc = async () => {
-    await snapshotAxis(sb, row.id);
-    if (await saveAxisStats(sb, row.id, { stats: JSON.parse(statsJson), score, engine: fp })) setAccepted(firstScore);
-    else toast.error("儲存失敗");
-  };
-  useEffect(() => {
-    const flush = () => {
-      if (unsaved.current && axisIdRef.current) writeDraft(axisIdRef.current, { ...unsaved.current, at: Date.now() });
-      void pending.current?.();
-    };
+    const flush = () => void pending.current?.();
     const onHide = () => document.visibilityState === "hidden" && flush();
     document.addEventListener("visibilitychange", onHide);
     window.addEventListener("pagehide", flush);
@@ -314,17 +312,25 @@ export function AxisEditor({
       flush();
     };
   }, []);
-  // 上次離開時沒存完的那一份: 接回來 (當成一步修改, 復原得回去), 照一般的自動存檔存進去
+
+  // 沒存的那一份留在這台瀏覽器 (lib/axis/draft.ts): 分頁被收掉 / 當機之後再打開還在; 當成一步修改, 還原 ↺ 就丟掉
+  const draftKey = axisId ?? unsavedKey ?? row.id;
+  const loaded = useRef(false);
   useEffect(() => {
-    if (!row.mine || isDraft) return;
-    const d = takeDraft(row.id, row.updatedAt);
+    if (!editable || loaded.current) return;
+    loaded.current = true;
+    const d = readDraft(unsavedKey ?? row.id);
     if (!d) return;
     queueMicrotask(() => {
-      if (d.doc && JSON.stringify(d.doc) !== JSON.stringify(docRef.current)) edit(() => d.doc!);
-      touched.current = true;
-      setMeta({ ...d.meta });
+      edit(() => d);
+      if (d.team.length) setPickSlot(null);
     });
-  }, [row.id, row.mine, row.updatedAt, edit, isDraft]);
+  }, [editable, edit, row.id, unsavedKey]);
+  useEffect(() => {
+    if (!docTouched.current) return;
+    if (dirty) writeDraft(draftKey, doc);
+    else clearDraft(draftKey);
+  }, [doc, dirty, draftKey]);
 
   const pairsOk = calc.pairs.length === doc.team.length && calc.pairs.every((p, k) => p.id === doc.team[k].id);
   // 引擎還在算: 舊結果對到現在的軸 (沒動到的列照舊有數字, 新加 / 改過的那幾招 = 還沒算); 算完就是引擎的
@@ -360,60 +366,47 @@ export function AxisEditor({
   }, [view, at, doc.script, behind, toOld, calcDoc.script.length]);
 
 
-  /** 存到我的軸: 新的那一份直接是編輯中 (2026-12-23 使用者:「另存一份之後 應該就直接進入編輯模式吧」) */
   const [dupId, setDupId] = useState<string | null>(null);
-  // 試排: 別人的軸 / 影片軸改得動但不會存, 原本那一份不會被改到 (leave-guard.tsx)
-  const trial = !row.mine && doc !== row.doc;
-  const guard = useLeaveGuard(trial);
-  const [forking, setForking] = useState(false);
-  const mark: SaveState = row.mine ? save : trial ? "trial" : "saved";
-  /** 回到原本那一份 (對手也回到照影片); 當成一步, 復原得回來 */
-  const resetTrial = () => {
+  const mark: SaveState = !dirty ? "saved" : row.mine ? "dirty" : "trial";
+  /** 回到存著的那一份 (影片軸的對手也回到照影片); 當成一步, 復原得回來 */
+  const reset = () => {
     setSel(null);
-    edit(() => row.doc);
+    edit(() => base);
   };
-  /** 存一份 → 新的 id (沒存成 = null) */
-  const saveCopy = async () => {
-    setForking(true);
+  // 新的軸沒有「原本那一份」可以回
+  const onReset = dirty && (!row.mine || axisId) ? reset : undefined;
+  /** 別人的軸 / 影片軸: 存成自己的一份 (畫面上現在這一份) → 新的 id (沒存成 = null) */
+  const saveCopy = async (): Promise<string | null> => {
+    setSaving(true);
     try {
       const id = await createAxis(sb, docRef.current, { title: row.id.startsWith("v:") ? meta.title : `${meta.title || stageLabel}（複製）`, forkedFrom: axisId, videoUrl: meta.videoUrl });
+      clearDraft(draftKey);
       toast.success("已存到我的軸");
       return id;
     } catch (e) {
       toast.error("儲存失敗", { description: errText(e) });
       return null;
     } finally {
-      setForking(false);
+      setSaving(false);
     }
   };
   const fork = async (again = false) => {
     if (!loggedIn) return router.push(`/login?redirect=/axes/${row.id}`);
-    // 同一支影片已經存過: 先問, 不然清單上會堆好幾份一樣的 (試排過的不問 —— 開啟舊的那一份, 剛改的就沒了)
-    const had = !again && !trial && row.id.startsWith("v:") ? await myCopyOf(sb, row.id).catch(() => null) : null;
+    // 同一支影片已經存過: 先問, 不然清單上會堆好幾份一樣的 (改過的不問 —— 開啟舊的那一份, 剛改的就沒了)
+    const had = !again && !dirty && row.id.startsWith("v:") ? await myCopyOf(sb, row.id).catch(() => null) : null;
     if (had) return setDupId(had);
     const id = await saveCopy();
     if (!id) return;
-    if (trial) guard.go({ href: `/axes/${id}?edit=1` });
-    else router.push(`/axes/${id}?edit=1`);
+    if (dirty) guard.go({ href: `/axes/${id}` });
+    else router.push(`/axes/${id}`);
   };
 
-
-  // 開始編輯: 現在這一版先留進歷史紀錄 (留不成也照樣可以改, 但要講)
-  const [gateOpen, setGateOpen] = useState(false);
-  const startEdit = async () => {
-    setGateOpen(false);
-    setEditing(true);
-    if (axisId && !(await snapshotAxis(sb, axisId))) toast.error("歷史紀錄儲存失敗");
-  };
   const loadVersions = useCallback(() => (axisId ? listVersions(sb, axisId) : Promise.resolve([])), [sb, axisId]);
-  const restore = async (v: AxisVersion) => {
-    await pending.current?.(); // 還沒存的先存, 才留得到最後那幾下
-    if (!axisId || !(await snapshotAxis(sb, axisId))) return void toast.error("歷史紀錄儲存失敗，已取消還原");
+  /** 還原歷史 = 放回畫面, 一樣要按儲存才生效 */
+  const restore = (v: AxisVersion) => {
     setHistoryOpen(false);
     setSel(null);
-    setEditing(true);
     edit(() => v.doc);
-    toast.success("已還原");
   };
 
   const customTitle = meta.title.trim() && meta.title.trim() !== stageLabel ? meta.title.trim() : "";
@@ -651,16 +644,22 @@ export function AxisEditor({
             )
           }
           title={customTitle}
-          info={<AxisInfoButton d={axisInfo} className="-my-1.5 size-7 shrink-0 text-(--ax-sub) pointer-coarse:size-8" />}
+          info={
+            <>
+              <AxisInfoButton d={axisInfo} className="-my-1.5 size-7 shrink-0 text-(--ax-sub) pointer-coarse:size-8" />
+              {/* 手機: 標在標題旁邊 —— 出招鍵上面那一條放不下 (360 寬會把場地圖擠到剩半顆) */}
+              <SaveMark save={mark} className="shrink-0 sm:hidden" />
+            </>
+          }
           result={calc.result}
           error={calc.error}
           computing={behind}
           doc={doc}
           showHp={false}
           // 右上角: 匯出圖卡 (mango) + 分享 / 存到我的軸
-          //   最右邊是分享 (只有圖示) 才往外推 6px 對齊邊緣; 「存到我的軸」有框, 推出去會被外面那一塊 overflow 切掉右邊框 (12/15 使用者:「複製一份的按鈕會被右邊裁切到」)
+          //   最右邊一律是有框的鈕 (儲存 / 存到我的軸), 不往外推: 會被外面那一塊 overflow 切掉右邊框 (12/15 使用者:「複製一份的按鈕會被右邊裁切到」)
           action={
-            <span className={cn("flex items-center gap-0.5", row.mine && "-mr-1.5")}>
+            <span className="flex min-w-0 items-center gap-0.5">
             {/* 整隊裝備 (桌機): 原本在出招鍵上面那一條, 那一條只剩它 = 對手與三對中間一大塊空白 (12/14 使用者截圖打 X) → 搬上來 */}
             {doc.team.length > 0 && (
               <span className="mr-1.5 flex items-center border-r border-(--ax-line) pr-1.5 max-lg:hidden">
@@ -677,22 +676,11 @@ export function AxisEditor({
                   <Redo2 className="size-4" />
                 </button>
                 <SaveMark save={mark} />
-                {trial && <ResetButton onReset={resetTrial} />}
+                {onReset && <ResetButton onReset={onReset} />}
               </span>
             )}
             {drift && <RecalcButton drift={drift} onApply={() => void recalc()} />}
-            {/* 草稿還沒有存檔: 完成 / 歷史 / 分享等建檔了才有 */}
-            {row.mine && axisId && (
-              <EditToggle
-                editing={editing}
-                onEdit={() => setGateOpen(true)}
-                onDone={() => {
-                  void pending.current?.();
-                  setSel(null);
-                  setEditing(false);
-                }}
-              />
-            )}
+            {/* 新的軸還沒有存檔: 歷史 / 分享等建檔了才有 */}
             {row.mine && axisId && (
               <button type="button" className={cn(iconBtn, "max-lg:hidden")} title="歷史紀錄" aria-label="歷史紀錄" onClick={() => setHistoryOpen(true)}>
                 <History className="size-4" />
@@ -725,11 +713,12 @@ export function AxisEditor({
               </button>
             ) : (
               // 12/15 使用者:「複製一份 這四個字也不太直觀」→ 講結果: 存進「我的軸」, 之後在那裡改
-              <Button size="sm" variant="outline" className="h-8 pointer-coarse:min-h-10" disabled={forking} onClick={() => void fork()}>
+              <Button size="sm" variant="outline" className="h-8 pointer-coarse:min-h-10" disabled={saving} onClick={() => void fork()}>
                 <CopyPlus className="mr-1 size-3.5" />
                 存到我的軸
               </Button>
             )}
+            {row.mine && <SaveButton dirty={dirty} saving={saving} onSave={() => void saveMine()} />}
             </span>
           }
           // 手機: 站名列收起來了, 頭像選單 (同一個 UserMenu) 縮成這一顆
@@ -812,7 +801,7 @@ export function AxisEditor({
             onUndo={() => travel(-1)}
             onRedo={() => travel(1)}
             save={mark}
-            onReset={trial ? resetTrial : undefined}
+            onReset={onReset}
             readOnly={!editable}
             onOpenPair={(k) => openPair(k)}
             // 出招鍵上面那一條 (只有手機): 天氣 / 場地 / 領域 + 我方全體 (只有圖); 桌機兩層都在對手那一塊的左上角 (FoeRow)
@@ -850,7 +839,7 @@ export function AxisEditor({
               >
                 <Users className="size-3.5" />
                 {/* 手機選了某一招時上面那一條多一顆「第 N 招後」, 字拿掉免得場地圖被切掉 */}
-                <span className={cn((sel != null || trial) && "max-sm:sr-only")}>隊伍</span>
+                <span className={cn((sel != null || dirty) && "max-sm:sr-only")}>隊伍</span>
               </button>
               </>
             }
@@ -930,26 +919,19 @@ export function AxisEditor({
       <SavedCopyDialog open={dupId != null} onOpenChange={(o) => !o && setDupId(null)} onOpen={() => router.push(`/axes/${dupId}`)} onAgain={() => { setDupId(null); void fork(true); }} />
       <LeaveDialog
         open={guard.leaving != null}
-        saving={forking}
+        saving={saving}
+        mine={row.mine}
         onOpenChange={(o) => !o && guard.cancel()}
-        onDiscard={() => guard.leaving && guard.go(guard.leaving)}
+        onDiscard={() => {
+          clearDraft(draftKey);
+          if (guard.leaving) guard.go(guard.leaving);
+        }}
         onSave={async () => {
           const to = guard.leaving;
-          if (to && (await saveCopy())) guard.go(to);
+          if (to && (await (row.mine ? saveMine() : saveCopy()))) guard.go(to);
         }}
       />
-      {row.mine && (
-        <EditGateDialog
-          open={gateOpen}
-          onOpenChange={setGateOpen}
-          onConfirm={() => void startEdit()}
-          onCopy={() => {
-            setGateOpen(false);
-            void fork();
-          }}
-        />
-      )}
-      {row.mine && <HistoryDialog open={historyOpen} onOpenChange={setHistoryOpen} doc={doc} score={doc === row.doc ? accepted : score} load={loadVersions} onRestore={(v) => void restore(v)} />}
+      {row.mine && <HistoryDialog open={historyOpen} onOpenChange={setHistoryOpen} doc={base} score={savedScore} load={loadVersions} onRestore={restore} />}
       {row.mine && axisId && (
         <ShareDialog
           open={shareOpen}
@@ -962,7 +944,8 @@ export function AxisEditor({
           onDelete={async () => {
             pending.current = null;
             await deleteAxis(sb, axisId);
-            router.push("/axes");
+            clearDraft(draftKey);
+            guard.go({ href: "/axes" });
           }}
         />
       )}

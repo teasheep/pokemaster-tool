@@ -1,9 +1,7 @@
 "use client";
 
-// 編輯鎖 (2026-12-22 使用者:「讓使用者知道一編輯順序或什麼 就會影響到什麼 然後讓他們確定之後才能編輯 不然很容易不小心動到」
-//   「確認視窗跳了 點了以後 就可以無限編輯」): 自己的軸打開時先鎖著 → 編輯 → 這個視窗 (只跳這一次) → 之後隨便改, 完成 = 鎖回去
-//   視窗只有一句 (12/23 使用者:「其他文字全部拿掉」「現在跳視窗正確」); 不提影片 —— 這裡是自己的軸, 別人的 / 影片軸打開就能改但不會存 (leave-guard.tsx)
-import { Check, CopyPlus, Pencil, RefreshCw } from "lucide-react";
+// 排軸頁標題列: 儲存 / 重算, 還有「已有一份」那個視窗 (2026-12-23 編輯鎖與編輯前的確認視窗拿掉: 使用者「一起改 該推翻的東西就要推翻」)
+import { CopyPlus, Loader2, RefreshCw, Save } from "lucide-react";
 
 import { AxisDialog } from "@/components/axis/dialog";
 import { Button } from "@/components/ui/button";
@@ -11,24 +9,6 @@ import { wan } from "./format";
 
 /** 存的分數 → 用現在的引擎重算的 (沒有不一樣 = null) */
 export type ScoreDrift = { from: number; to: number };
-
-export function EditGateDialog({ open, onOpenChange, onConfirm, onCopy }: { open: boolean; onOpenChange: (o: boolean) => void; onConfirm: () => void; onCopy: () => void }) {
-  return (
-    <AxisDialog open={open} onOpenChange={onOpenChange} title="編輯排軸">
-      <p className="text-sm leading-relaxed" data-axis="edit-impact">變更出招後，對手的招式將由系統重新安排。</p>
-      <div className="mt-4 flex justify-end gap-2">
-        <Button variant="outline" className="pointer-coarse:min-h-11" onClick={onCopy}>
-          <CopyPlus className="mr-1 size-4" />
-          另存並編輯
-        </Button>
-        <Button className="pointer-coarse:min-h-11" onClick={onConfirm} data-axis="edit-confirm">
-          <Pencil className="mr-1 size-4" />
-          開始編輯
-        </Button>
-      </div>
-    </AxisDialog>
-  );
-}
 
 /** 同一支影片已經存過一份 (2026-12-23): 開啟那一份, 或還是再存一份 */
 export function SavedCopyDialog({ open, onOpenChange, onOpen, onAgain }: { open: boolean; onOpenChange: (o: boolean) => void; onOpen: () => void; onAgain: () => void }) {
@@ -46,18 +26,19 @@ export function SavedCopyDialog({ open, onOpenChange, onOpen, onAgain }: { open:
   );
 }
 
-/** 標題列: 編輯 / 完成 */
-export function EditToggle({ editing, onEdit, onDone }: { editing: boolean; onEdit: () => void; onDone: () => void }) {
+/** 自己的軸: 沒有要存的東西 = 灰的 */
+export function SaveButton({ dirty, saving, onSave }: { dirty: boolean; saving: boolean; onSave: () => void }) {
   return (
     <Button
       size="sm"
-      variant="outline"
-      data-axis="edit-toggle"
-      className="mr-1 h-8 px-2.5 pointer-coarse:min-h-10"
-      onClick={editing ? onDone : onEdit}
+      variant={dirty ? "default" : "outline"}
+      data-axis="save"
+      className="ml-1 h-8 px-2.5 pointer-coarse:min-h-10"
+      disabled={!dirty || saving}
+      onClick={onSave}
     >
-      {editing ? <Check className="mr-1 size-3.5" /> : <Pencil className="mr-1 size-3.5" />}
-      {editing ? "完成" : "編輯"}
+      {saving ? <Loader2 className="mr-1 size-3.5 animate-spin" /> : <Save className="mr-1 size-3.5" />}
+      儲存
     </Button>
   );
 }
