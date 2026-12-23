@@ -78,6 +78,7 @@ describe("排軸頁: 打開就能改, 按儲存才存 (2026-12-23 使用者:「�
     const route = readFileSync("src/app/api/axis/[op]/route.ts", "utf8");
     expect(route).toContain("if (row.mine && out.score != null) await saveAxisStats(sb, row.id, out, row.updatedAt);");
     expect(readFileSync("src/lib/axis/rows.ts", "utf8")).toContain('if (ifUpdatedAt) q = q.eq("updated_at", ifUpdatedAt);');
+    expect(ed).toContain("engine: fp }, savedAt.current)"); // 改了又復原 / 這一頁存過之後也要帶
   });
 });
 

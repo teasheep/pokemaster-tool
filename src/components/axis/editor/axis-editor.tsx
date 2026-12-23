@@ -30,7 +30,7 @@ import { CALC_FAIL, calcErrorText } from "@/lib/axis/calc-error";
 import { foeFullName } from "@/lib/axis/foe-name";
 import { defaultOrders, followsVideoEnemy, modeOf, type AxisDoc, type AxisPair } from "@/lib/axis/doc";
 import type { Cmd, EnginePair, EngineResult, EngineStageInfo } from "@/lib/axis/engine-types";
-import { createAxis, deleteAxis, DRAFT_ID, myCopyOf, saveAxisStats, setAxisShares, updateAxis, VISIBILITY_LABELS, type AxisRow } from "@/lib/axis/rows";
+import { axisUpdatedAt, createAxis, deleteAxis, DRAFT_ID, myCopyOf, saveAxisStats, setAxisShares, updateAxis, VISIBILITY_LABELS, type AxisRow } from "@/lib/axis/rows";
 import { clearDraft, draftId, dropOldDrafts, readDraft, writeDraft } from "@/lib/axis/draft";
 import { damageSplit } from "@/lib/axis/damage-split";
 import { readAxesUrl } from "@/lib/axis/nav";
@@ -238,6 +238,8 @@ export function AxisEditor({
   const statsJson = useMemo(() => JSON.stringify(damageSplit(calc.result, calc.pairs.length || doc.team.length)), [calc.result, calc.pairs.length, doc.team.length]);
   /** 存著的那一份現在記的分數 */
   const [savedScore, setSavedScore] = useState<number | null>(row.score);
+  /** 這一頁知道的最後一次存檔時間: 補分數時帶著, 別的分頁之後又存過新內容 = 對不上 = 不寫 (舊分數不可以配到新內容) */
+  const savedAt = useRef(row.updatedAt);
   /** 分數與明細已經補好的是哪一份 */
   const statsOf = useRef<AxisDoc | null>(null);
   const saveMine = async (): Promise<string | null> => {
@@ -249,11 +251,12 @@ export function AxisEditor({
       if (id) {
         // 改之前那一版先進歷史; 留不成不擋存檔, 但要講
         if (!(await snapshotAxis(sb, id))) toast.error("歷史紀錄儲存失敗");
-        await updateAxis(sb, id, { doc: d, ...(fresh ?? { score: null, engine: null, stats: null }) });
+        savedAt.current = await updateAxis(sb, id, { doc: d, ...(fresh ?? { score: null, engine: null, stats: null }) });
         if (fresh) statsOf.current = d;
         setSavedScore(fresh?.score ?? null);
       } else {
         id = await createAxis(sb, d, { title: stageLabel });
+        savedAt.current = await axisUpdatedAt(sb, id);
         setMeta((m) => ({ ...m, title: m.title || stageLabel }));
         setAxisId(id);
         window.history.replaceState(null, "", `/axes/${id}`);
@@ -277,8 +280,7 @@ export function AxisEditor({
     if (!settled || !axisId || statsOf.current === doc || score == null || statsJson === "null") return;
     if (doc === row.doc && row.stats && row.engine === fp && row.score === score) return;
     statsOf.current = doc;
-    // 還沒在這一頁存過 = 只在內容還是打開時那一份才寫 (別的分頁剛存了新內容的話, 舊分數不可以蓋上去)
-    void saveAxisStats(sb, axisId, { stats: JSON.parse(statsJson), score, engine: fp }, doc === row.doc ? row.updatedAt : undefined).then((ok) => ok && setSavedScore(score));
+    void saveAxisStats(sb, axisId, { stats: JSON.parse(statsJson), score, engine: fp }, savedAt.current).then((ok) => ok && setSavedScore(score));
   }, [settled, axisId, doc, score, statsJson, fp, row, sb]);
 
   // 名稱 / 分享不算內容: 在分享那個視窗裡改了就存 (0.7 秒合併, 離開前立刻送)
@@ -289,7 +291,10 @@ export function AxisEditor({
     const run = async () => {
       pending.current = null;
       try {
-        await updateAxis(sb, axisId, { title: meta.title, visibility: meta.visibility, note: meta.note, videoUrl: meta.videoUrl });
+        // 別的分頁存過新內容的話名稱照改, 但 savedAt 不往前推 (那份內容不是這一頁的, 這一頁的分數不可以配上去)
+        const same = (await axisUpdatedAt(sb, axisId)) === savedAt.current;
+        const at = await updateAxis(sb, axisId, { title: meta.title, visibility: meta.visibility, note: meta.note, videoUrl: meta.videoUrl });
+        if (same) savedAt.current = at;
         // 分享到哪幾館另外一張表 (0092), 有改才送
         if (JSON.stringify(meta.shares) !== JSON.stringify(savedMeta.current.shares)) await setAxisShares(sb, axisId, meta.shares);
         savedMeta.current = meta;

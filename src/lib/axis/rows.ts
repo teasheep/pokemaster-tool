@@ -154,8 +154,14 @@ export async function myCopyOf(sb: Db, forkedFrom: string): Promise<string | nul
   return data?.[0]?.id ?? null;
 }
 
-/** 改自己的軸 (只送改到的欄位) */
-export async function updateAxis(sb: Db, id: string, patch: Partial<{ title: string; doc: AxisDoc; visibility: AxisVisibility; note: string; videoUrl: string | null; score: number | null; engine: string | null; stats: AxisStats | null }>) {
+/** 這份軸最後一次存檔的時間 */
+export async function axisUpdatedAt(sb: Db, id: string): Promise<string> {
+  const { data } = await sb.from("axes").select("updated_at").eq("id", id).maybeSingle();
+  return data?.updated_at ?? "";
+}
+
+/** 改自己的軸 (只送改到的欄位) → 回存完的存檔時間 (補分數時帶著, saveAxisStats) */
+export async function updateAxis(sb: Db, id: string, patch: Partial<{ title: string; doc: AxisDoc; visibility: AxisVisibility; note: string; videoUrl: string | null; score: number | null; engine: string | null; stats: AxisStats | null }>): Promise<string> {
   const row: Database["public"]["Tables"]["axes"]["Update"] = {};
   if (patch.title !== undefined) row.title = patch.title.slice(0, 60);
   if (patch.doc !== undefined) { row.doc = patch.doc as unknown as Json; row.dc_id = patch.doc.dcId; row.stage = patch.doc.stage; }
@@ -165,13 +171,15 @@ export async function updateAxis(sb: Db, id: string, patch: Partial<{ title: str
   if (patch.score !== undefined) row.score = patch.score == null ? null : Math.round(patch.score);
   if (patch.engine !== undefined) row.engine = patch.engine;
   if (patch.stats !== undefined) row.stats = patch.stats as unknown as Json;
-  let { error } = await sb.from("axes").update(row).eq("id", id);
+  const send = () => sb.from("axes").update(row).eq("id", id).select("updated_at");
+  let { data, error } = await send();
   // 0094 還沒套 (stats 這一欄不存在): 不帶 stats 再送一次 —— 傷害明細只是清單用的, 存檔本身不能因為它失敗
   if (error && row.stats !== undefined && /stats/.test(error.message) && /column|schema cache/i.test(error.message)) {
     delete row.stats;
-    ({ error } = Object.keys(row).length ? await sb.from("axes").update(row).eq("id", id) : { error: null });
+    ({ data, error } = Object.keys(row).length ? await send() : { data: null, error: null });
   }
   if (error) throw new Error(error.message);
+  return data?.[0]?.updated_at ?? "";
 }
 
 /** 補傷害明細 (打開自己的軸 / 清單展開時現算): 只寫 stats / score / engine —— 0094 的 trigger 讓 updated_at 不動 (清單的「最新」不被洗掉)
