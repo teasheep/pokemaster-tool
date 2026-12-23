@@ -48,6 +48,8 @@ import { TYPE_COLORS, TYPE_LABELS } from "@/data/sync-pairs";
 import { matchTemplate } from "@/lib/gym/battle-templates";
 import { formatTaipeiDateTime } from "@/lib/gym/pairs-updated";
 import { GRADE_LABELS } from "@/lib/gym/types";
+import { useGymGear } from "@/lib/pairs/use-gear";
+import { GearLine } from "@/components/gear/gear-line";
 import { useCoalescedWrite } from "@/lib/pairs/use-coalesced-write";
 import { pairName } from "@/lib/pairs/name";
 import type { ClientPairRecord } from "@/lib/pairs/types";
@@ -794,6 +796,8 @@ export function BattlePlan({
     setConfirmDelete(null);
     setConfirmDeleteDraft(false);
   };
+  // 選人側板打開才讀全館的裝備 (寶數下面那一行)
+  const gear = useGymGear(gymId, editing !== null);
   const editRow = editing ? plan.rows.find((r) => r.id === editing.rowId) : undefined;
   const editStage = editing ? stages.find((s) => s.id === editing.cellKey) : undefined;
   const editCell = editRow?.cells[editing!.cellKey] ?? EMPTY_CELL;
@@ -1360,6 +1364,7 @@ export function BattlePlan({
                                   >
                                     {grade > 0 ? GRADE_LABELS[grade] : "未持有"}
                                   </span>
+                                  {grade > 0 ? <GearLine gear={gear.of(m.id, p.pairId)} /> : null}
                                 </span>
                               ))}
                             </span>

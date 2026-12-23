@@ -37,7 +37,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 - 技術: Next.js 16 App Router + Supabase (雲端) + @opennextjs/cloudflare + Tailwind 4 + vitest
 - **資訊架構 (使用者指定, 別改回去)**: 頂部只有兩個分頁 —
-  `/pairs` 拍組 (只有自己的資料) 與 `/gyms` 道館, 外加 `/resources` 我的背包 (道具 + 屬性資源方向)
+  `/pairs` 拍組 (只有自己的資料) 與 `/gyms` 道館, 外加 `/resources` 我的背包 (道具 + 裝備 + 屬性資源方向)
   與 `/axes` **排軸工具** (2026-12-10 使用者:「就長出新分頁 叫排軸工具」, 見下面「排軸工具」那條)。
   道館底下目前 4 個分頁 (使用者指定的順序, 2026-08-17 起成員與拍組排最前 = 根路徑預設頁),
   **分頁名 = 頁面 h1 = 該頁唯一職責, 三者要一起改**:
@@ -1088,6 +1088,18 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   按下去什麼都沒發生會被當成壞掉。唯讀 (`editable=false`) 時不顯示這顆。
   ⚠ **新增一條練度軸就要回來加一條**, 否則「全滿」會留下沒滿的欄位 (使用者 2026-09-10
   就抓到過一次: 第一版漏了 EX 體系與拍檔石盤)。
+- **裝備 (0098, 2026-12-23)**: 使用者:「最簡單的 招式+0~45% 拍招+0~45% 物攻白質 0~100 特攻白質 0~100 這樣子 然後可以選套用到哪些拍組 不用幫他們做媒合之類的」。
+  一套 = 名稱 (可不填) + 四個數字 + 套用的拍組; 在「我的背包」填 (`components/gear/gear-block.tsx`), 拍組側板可以換別套 / 不套。六件事:
+  1. **只有這四格** —— 不做三件 / 主題 / 詞條 / 媒合 / 分數 / 裝備庫; 石盤格子也不填。四格 = 排軸「填數值」的 `gearSet.flat`, 上限共用 `FLAT_MAX` (招式 + 拍招 ≤ 45, 各 100), 編輯畫面就是 `FlatEditor` 本人。
+  2. **跟帳號走, 沒有 member_pairs 鏡像** (鏡像對不上踩過三次, 見 0080): 兩張表 `user_gear_sets` / `user_gear_pairs` (主鍵 user_id + pair_id = 一隻只套一套, 套到別套 = 換過去)。
+     沒加入道館也能填。個人資料不進刪除封存。
+  3. **只有本人改得動** (管理員也不能代改); 道館看別人的走 `gym_pair_gear(p_gym)` —— 看得到的人 = is_gym_member, 列出來的人 = 正式成員 (顧問的不列, 0072)。
+     那支 RPC 用 GET (`{ get: true }`): 使用教學會把 POST 的 RPC 擋成錯誤。
+  4. 寶數下面那一行小字 (「招 9 拍 36 物攻 100」, 只寫不是 0 的) **只有一個元件** `GearLine`: 比較表精簡 / 卡片、排刀選人側板; 下載圖畫同一份 `gearParts`。排序不看裝備。
+     精簡表格裡要限寬 (`max-w-16 sm:max-w-28`): 表格是 w-max, 不限的話手機一屏放不下四組。
+  5. 沒套 = 空白, 不寫 0; 拍組變成未持有 = 套用的那一列留著、畫面不顯示 (跟練度同一條)。
+  6. 部署順序: 先套 0098 再上前端; 沒套也不會壞 (`gearMissing` = 整塊不畫)。
+  假資料預覽 (不碰資料庫) = 本機 `/pairs/gear-preview`; 乾跑 `scripts/dev/dryrun-0098.node.mjs` (加 `--local` = 記憶體裡的 Postgres, 不連線)。`tests/pair-gear.test.ts`。
 - **潛能 (最多 5 個) + 備註** (0076, 2026-09-29 使用者指定, 道館看得到、管理員可代改):
   資料 `src/data/pair-potentials.json` 由 `npm run data:build` 產生 —— 結構取自 brybry datamine
   (PotentialItem + PotentialLot), 與 www.pomatools.site 的 `luckCookies` **逐筆交叉驗證 505/505 一致**,

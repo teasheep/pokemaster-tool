@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { cn } from "@/lib/utils";
 
 export function AxisDialog({
-  open, onOpenChange, title, description, head, bar, foot, keepOpen = false, children, className,
+  open, onOpenChange, title, description, head, bar, foot, keepOpen = false, quietFocus = false, children, className,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -23,6 +23,8 @@ export function AxisDialog({
   foot?: React.ReactNode;
   /** 有還沒儲存的東西: 點到外面不關 (× / Esc / 取消照樣關) */
   keepOpen?: boolean;
+  /** 打開時不把游標放進第一個輸入框 (手機會直接跳出鍵盤) */
+  quietFocus?: boolean;
   children: React.ReactNode;
   className?: string;
 }) {
@@ -31,6 +33,7 @@ export function AxisDialog({
       <DialogContent
         ownLayout
         onInteractOutside={keepOpen ? (e) => e.preventDefault() : undefined}
+        onOpenAutoFocus={quietFocus ? (e) => { e.preventDefault(); (e.currentTarget as HTMLElement).focus(); } : undefined}
         className={cn(
           "flex max-h-[min(90dvh,56rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-lg",
           // 手機: 貼著底部、整個寬, 上面兩個角圓的

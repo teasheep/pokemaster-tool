@@ -98,6 +98,9 @@ import {
 import { pairComparator, pairName } from "@/lib/pairs/name";
 import { serializeCardInfo, type CardInfoKey, type PotentialData } from "@/lib/pairs/potentials";
 import type { ClientPairRecord } from "@/lib/pairs/types";
+import type { PairGearView } from "@/lib/pairs/gear";
+import { useGymGear } from "@/lib/pairs/use-gear";
+import { GearLine } from "@/components/gear/gear-line";
 import { createClient } from "@/lib/supabase/client";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import type { SyncPairType } from "@/lib/supabase/types";
@@ -133,8 +136,10 @@ const CELL_W = "w-20 sm:w-24";
 /** 第一張表的前幾列直接帶圖 (其餘捲到附近才載, 與卡牆同一套 IntersectionObserver) */
 const EAGER_ROWS = 3;
 
+type CompareItem = GridItem & { /** 裝備 (0098) */ gear?: PairGearView };
+
 /** 一格 = 這個人的這一張 (與成員卡牆的 items 逐欄相同); 他沒有就是灰卡 */
-function cellOf(type: SyncPairType, rec: ClientPairRecord, row: MemberPairRow | undefined): GridItem {
+function cellOf(type: SyncPairType, rec: ClientPairRecord, row: MemberPairRow | undefined, gear: PairGearView | undefined): CompareItem {
   if (!row) return { key: rec.pairId, type, pair: rec, owned: false, potential: 0 };
   const grade = row.grade;
   return {
@@ -151,6 +156,8 @@ function cellOf(type: SyncPairType, rec: ClientPairRecord, row: MemberPairRow | 
     level: row.level ?? 1,
     luckySkills: row.lucky_skills ?? [],
     notes: row.notes ?? null,
+    gear,
+    footer: gear ? <GearLine gear={gear} /> : undefined,
   };
 }
 
@@ -362,6 +369,7 @@ export function CompareView({
   const [rowsOf, setRowsOf] = useState<Map<string, Map<string, MemberPairRow>>>(() => new Map());
   const [failed, setFailed] = useState(false);
   const wantRows = types.length > 0 || pickedPairs.length > 0;
+  const gear = useGymGear(gymId, wantRows);
   const missing = useMemo(
     () => (wantRows ? picked.filter((id) => !rowsOf.has(id)) : []),
     [picked, rowsOf, wantRows],
@@ -413,7 +421,8 @@ export function CompareView({
   useEffect(() => {
     if (needFull) void onNeedFullCatalog();
   }, [needFull, onNeedFullCatalog]);
-  const loadingAny = missing.length > 0;
+  // 裝備跟寶數一起出現 (後到的話每一列都會長高一次); 裝備讀不到也算讀完, 不會擋住寶數
+  const loadingAny = missing.length > 0 || (wantRows && !gear.settled);
 
   /** 每個屬性要列哪幾組 (最新上架在前, 與卡牆預設排序一樣) —— 跟成員怎麼排無關, 先算 */
   const typeRows = useMemo(() => {
@@ -500,7 +509,7 @@ export function CompareView({
         // null = 那個人的練度還沒抓回來 (畫骨架)
         cells: cols.map((m) => {
           const mine = rowsOf.get(m.id);
-          return mine ? cellOf(rec.type as SyncPairType, rec, mine.get(rec.pairId)) : null;
+          return mine && !loadingAny ? cellOf(rec.type as SyncPairType, rec, mine.get(rec.pairId), gear.of(m.id, rec.pairId)) : null;
         }),
       })),
       // 每個人在這張表有幾組 (欄頭 / 列頭那顆頭像底下)
@@ -537,7 +546,7 @@ export function CompareView({
       out.push(build(g.type, g.type, recs, ordered.filter(ownsAny), ordered.filter((m) => !ownsAny(m))));
     }
     return out;
-  }, [activeSort, bySort, columns, gymSet, loadingAny, ordered, pairRecs, roster, rowsOf, scope, typeRows]);
+  }, [activeSort, bySort, columns, gear, gymSet, loadingAny, ordered, pairRecs, roster, rowsOf, scope, typeRows]);
 
   /**
    * 資源表: 一組道具一張 (欄 = 道具, 格子 = 數量), 投入屬性一張 (欄 = 想投入 / 已投入較多)。
@@ -613,6 +622,7 @@ export function CompareView({
             members: g.columns.map((m, mi) => ({
               em: em(m),
               grades: g.rows.map(({ cells }) => gradeOfCell(cells[mi] ?? null)),
+              gears: g.rows.map(({ cells }) => cells[mi]?.gear),
             })),
             restNote: restLine(g.rest, g.rows.length > 1, "沒有"),
             empty:
@@ -917,7 +927,7 @@ type CompareGroup = {
     starred: boolean;
     /** 這張表的人裡有幾個有這組 */
     holders: number;
-    cells: (GridItem | null)[];
+    cells: (CompareItem | null)[];
   }[];
   /** 這張表的人 (已經照排序排好) */
   columns: CompareMember[];
@@ -1321,13 +1331,17 @@ function gradeOfCell(item: GridItem | null): number {
  * 精簡的一格: 跟「全館拍組」側板的持有者 chip 同一顆 `GradeBadge` (寶1-5 / 超覺醒1-5);
  * 沒有就空著; 還沒抓回來是骨架。
  */
-function DenseCell({ item }: { item: GridItem | null }) {
+function DenseCell({ item }: { item: CompareItem | null }) {
   if (!item) return <Sk className="mx-auto h-5 w-10 rounded-md" />;
   if (!item.owned) return null;
   const grade = gradeOfCell(item);
   return (
-    <span data-compare-grade>
-      <GradeBadge grade={grade} />
+    <span className="flex flex-col items-center gap-0.5 py-0.5">
+      <span className="inline-flex" data-compare-grade>
+        <GradeBadge grade={grade} />
+      </span>
+      {/* 表格是 w-max: 不限寬的話這一行會把欄撐開, 手機一屏就放不下四組 */}
+      <GearLine gear={item.gear} className="max-w-16 sm:max-w-28" />
     </span>
   );
 }

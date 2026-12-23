@@ -3,7 +3,7 @@ import { CandyBarSkeleton, PageHeadingSkeleton, Sk, TypeFocusGridSkeleton } from
 
 /**
  * /resources 的載入骨架 — 版面對照 page.tsx + resources-client.tsx:
- *   標題 → 道具 → 想投入資源的屬性 → 已投入較多資源的屬性 (三張卡, 每張 rounded-xl border)。
+ *   標題 → 道具 → 裝備 → 想投入資源的屬性 → 已投入較多資源的屬性 (四張卡, 每張 rounded-xl border)。
  * 這頁的 page.tsx 自己包了 main + PageShell (道館子頁才是 layout 包), fallback 要跟著包同一層。
  *
  * 每張卡的標題列都是 text-base (行高 24px; 道具那一列是 22px 的背包圖 + 字) ——
@@ -42,6 +42,12 @@ export default function Loading() {
               </span>
             </div>
             <CandyBarSkeleton />
+          </section>
+
+          {/* 裝備 — 標題 + 一格 (GearBlock 讀取中 / 還沒有裝備時都是這個高度) */}
+          <section className="rounded-xl border bg-card p-3 sm:p-4">
+            <div className="flex h-6 items-center"><Sk className="h-4 w-8" /></div>
+            <Sk className="mt-3 h-14 rounded-lg" />
           </section>
 
           {/* 兩塊屬性 — 標題 (含灰色小字的括號) + 18 格 */}

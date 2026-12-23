@@ -63,6 +63,7 @@ import { buildMembersCsv, downloadCsv } from "@/lib/gym/export-csv";
 import { useUrlState } from "@/lib/use-url-state";
 import { COMPARE_ID, resolveCompareMembers, type CompareResKey } from "@/lib/gym/compare-params";
 import { CompareView, type CompareState } from "./compare-view";
+import { useGymGear, useMyGear } from "@/lib/pairs/use-gear";
 import type { CollectionEntry } from "@/lib/collection";
 import { cycleEntry, cyclePromotion, defaultEntry } from "@/lib/collection-entry";
 import { createClient } from "@/lib/supabase/client";
@@ -754,6 +755,7 @@ export function MembersClient({
                 memberName={memberLabel(selected)}
                 pairs={pairs}
                 canEdit={canEdit}
+                isSelf={selected.id === viewer.memberId}
                 catalog={catalogAll}
                 catalogIsFull={fullCatalog.records !== null}
                 fullCatalogLoading={fullCatalog.loading}
@@ -1445,6 +1447,7 @@ function PairsPanel({
   memberName,
   pairs,
   canEdit,
+  isSelf,
   catalog,
   catalogIsFull,
   fullCatalogLoading,
@@ -1465,6 +1468,8 @@ function PairsPanel({
   memberName: string;
   pairs: PairRow[];
   canEdit: boolean;
+  /** 這是我自己 —— 裝備只有本人改得動 */
+  isSelf: boolean;
   /** 圖鑑: 道館名單 ∪ 全館持有 的子集 (含這位成員持有的每一隻); 切「所有遊戲拍組」才補成整本 */
   catalog: ClientPairRecord[];
   catalogIsFull: boolean;
@@ -1588,6 +1593,9 @@ function PairsPanel({
    */
   const [stickyIds, setStickyIds] = useState<Set<string>>(() => new Set());
   const [panelPair, setPanelPair] = useState<ClientPairRecord | null>(null);
+  // 裝備 (0098): 自己的 = 換得了, 別人的 = 只看得到; 側板打開才讀
+  const myGear = useMyGear(isSelf && panelPair !== null);
+  const gymGear = useGymGear(gymId, !isSelf && panelPair !== null);
 
   /**
    * 「道館拍組」分頁 = **只有道館名單**, 與旁邊「全館拍組」那個同名分頁完全一樣的定義。
@@ -1959,6 +1967,7 @@ function PairsPanel({
               pair={panelPair}
               entry={entryOf(panelPair)}
                 editable={canEdit}
+              gear={isSelf ? { mine: myGear } : { view: gymGear.of(memberId, panelPair.pairId) }}
               /**
                * **只送使用者這次真的改動的欄位** —— 沒改的一律不傳 (RPC 的 null = 不要動)。
                *

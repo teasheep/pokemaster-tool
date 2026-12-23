@@ -16,6 +16,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { SyncPairCard } from "@/components/sync-pair-card";
+import { GearField, type GearFieldProps } from "@/components/gear/gear-field";
 import { NotesField, PotentialPicker } from "@/components/potential-picker";
 import { MAX_NOTES } from "@/lib/pairs/potentials";
 import {
@@ -58,6 +59,7 @@ export function PairEditPanel({
   onChange,
   onCountClick,
   gymPair,
+  gear,
   editable = true,
 }: {
   pair: ClientPairRecord;
@@ -67,6 +69,8 @@ export function PairEditPanel({
   onCountClick?: () => void;
   /** 道館拍組狀態與切換 (管理員才可切) */
   gymPair?: { isGymPair: boolean; canEdit: boolean; onToggle: () => void };
+  /** 裝備 (0098): 自己的 = 換得了, 別人的 = 只看得到 (管理員也不能代改, 那是帳號的資料) */
+  gear?: GearFieldProps;
   /** false = 唯讀 (例如一般成員看別人的練度) —— 版面一樣, 只是動不了 */
   editable?: boolean;
 }) {
@@ -347,6 +351,8 @@ export function PairEditPanel({
           </div>
         ) : null}
       </div>
+
+      {gear ? <GearField {...gear} pairId={pair.pairId} owned={entry.potential > 0 || entry.superAwakening > 0} /> : null}
 
       {/* 潛能 (最多 5 個) —— 與星數等級同一條規矩: 未持有不給編, 但已存的值留著 */}
       <PotentialPicker

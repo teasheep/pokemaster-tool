@@ -9,14 +9,16 @@ import {
   useMyTypeFocus,
 } from "@/components/gym/type-focus";
 import { CandyBarSkeleton } from "@/components/skeletons";
+import { GearBlock } from "@/components/gear/gear-block";
 
 /**
- * 我的背包 — 三塊:
+ * 我的背包 — 四塊:
  *   1. 道具 (糖果 / 體系蛋糕捲 / 成長潛力券, 各有幾個) —— 頁面本身就叫「我的背包」,
  *      所以這一塊的標題不再叫背包 (同一個字出現兩次讀起來像重複)
- *   2. 想投入資源的屬性 (複選)
- *   3. 已投入較多資源的屬性 (複選)
- * 2/3 是屬性的集合不是數量, 所以不會長進 CandyBar 裡 (見 0056)。
+ *   2. 裝備 (0098: 一套 = 招式 % / 拍招 % / 物攻 / 特攻, 套用到幾組拍組; 跟帳號走)
+ *   3. 想投入資源的屬性 (複選)
+ *   4. 已投入較多資源的屬性 (複選)
+ * 3/4 是屬性的集合不是數量, 所以不會長進 CandyBar 裡 (見 0056)。
  */
 export function ResourcesClient({
   gymId,
@@ -75,6 +77,8 @@ export function ResourcesClient({
           <CandyBarSkeleton />
         )}
       </section>
+
+      <GearBlock className="rounded-xl border bg-card p-3 sm:p-4" />
 
       {TYPE_FOCUS_KINDS.map((kind) => (
         <section key={kind} className="rounded-xl border bg-card p-3 sm:p-4">

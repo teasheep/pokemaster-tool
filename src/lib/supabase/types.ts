@@ -843,6 +843,19 @@ export type Database = {
         Update: { axis_id?: string; gym_id?: string; advisors?: boolean; created_at?: string };
         Relationships: [];
       };
+      // 0098 裝備: 一套一列 + 一隻拍組一列 (只有本人讀寫得到; 道館走 gym_pair_gear)
+      user_gear_sets: {
+        Row: { id: string; user_id: string; name: string; move_pct: number; sync_pct: number; atk: number; spa: number; created_at: string };
+        Insert: { id?: string; user_id?: string; name?: string; move_pct?: number; sync_pct?: number; atk?: number; spa?: number; created_at?: string };
+        Update: { name?: string; move_pct?: number; sync_pct?: number; atk?: number; spa?: number };
+        Relationships: [];
+      };
+      user_gear_pairs: {
+        Row: { user_id: string; pair_id: string; set_id: string };
+        Insert: { user_id?: string; pair_id: string; set_id: string };
+        Update: { set_id?: string };
+        Relationships: [];
+      };
       // 0095 排軸的歷史紀錄: 只有作者讀得到; 寫入只走 snapshot_axis 與 axes 的 trigger
       axis_versions: {
         Row: { id: string; axis_id: string; doc: Json; score: number | null; engine: string | null; created_at: string };
@@ -1018,6 +1031,11 @@ export type Database = {
       backfill_my_member_pairs: {
         Args: { p_member: string; p_labels: Json };
         Returns: number;
+      };
+      /** 全館每一隻拍組的裝備 (0098); 顧問與待確認的人不在裡面 */
+      gym_pair_gear: {
+        Args: { p_gym: string };
+        Returns: { member_id: string; pair_id: string; name: string; move_pct: number; sync_pct: number; atk: number; spa: number }[];
       };
       /**
        * 每位正式成員「拍組最後更新」(0086) —— 帳號那一份 (user_collection) 的最後修改時間,

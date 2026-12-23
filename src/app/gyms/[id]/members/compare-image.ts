@@ -29,6 +29,7 @@ import {
 import { cardImageUrl } from "@/components/sync-pair-card";
 import { TYPE_LABELS, typeIconUrl } from "@/data/sync-pairs";
 import { GRADE_LABELS } from "@/lib/gym/types";
+import { gearParts, type GearPart, type GearValues } from "@/lib/pairs/gear";
 import { pairName } from "@/lib/pairs/name";
 import type { ClientPairRecord } from "@/lib/pairs/types";
 import type { SyncPairType } from "@/lib/supabase/types";
@@ -48,8 +49,8 @@ export type CompareImageGroup =
       pairs: { rec: ClientPairRecord; starred: boolean; holders: number }[];
       /** 這張表比了幾個人 (含收在下面那一行的) */
       total: number;
-      /** 已經照畫面的順序排好; grades[i] = 第 i 組拍組的寶數 (0-10, 0 = 沒有) */
-      members: { em: ExportMember; grades: number[] }[];
+      /** 已經照畫面的順序排好; grades[i] = 第 i 組拍組的寶數 (0-10, 0 = 沒有); gears[i] = 牠的裝備 */
+      members: { em: ExportMember; grades: number[]; gears: (GearValues | undefined)[] }[];
     })
   | (Common & {
       kind: "items";
@@ -75,9 +76,16 @@ const AV_SIZE = 28;
 const NOTE_LINE = 18;
 // 拍組欄
 const COL_W = 84;
+/** 有裝備那一行的表 (= 畫面的 sm:max-w-28): 招 / 拍 / 物攻 剛好一行 */
+const GEAR_COL_W = 112;
 const CARD = 52;
 const NAME_LINE = 14;
 const PAIR_HEAD_H = 10 + CARD + 6 + NAME_LINE * 2 + 4 + 14 + 8;
+// 寶數下面的裝備 (與畫面的 GearLine 同一份 gearParts, 一格一格不折斷)
+const GEAR_LINE = 12;
+const GEAR_GAP = 4;
+/** 拍招 (= globals.css 淺色的 --ax-sync-ink) */
+const GEAR_SYNC = "#8f5a14";
 // 道具欄
 const ITEM_W = 56;
 const PLATE = 38;
@@ -105,9 +113,11 @@ export async function exportCompareImage(
   downloadCanvas(drawCompareImage(groups, title, subtitle, images), filename);
 }
 
+const colW = (g: Extract<CompareImageGroup, { kind: "pairs" }>) => (g.members.some((r) => r.gears.some((x) => x && gearParts(x).length)) ? GEAR_COL_W : COL_W);
+
 /** 值那幾欄一共多寬 */
 function valuesW(g: CompareImageGroup): number {
-  if (g.kind === "pairs") return g.pairs.length * COL_W;
+  if (g.kind === "pairs") return g.pairs.length * colW(g);
   if (g.kind === "items") return g.items.length * ITEM_W;
   return TYPE_FOCUS_KINDS.length * FOCUS_W;
 }
@@ -116,8 +126,32 @@ function headH(g: CompareImageGroup): number {
   return g.kind === "pairs" ? PAIR_HEAD_H : g.kind === "items" ? ITEM_HEAD_H : FOCUS_HEAD_H;
 }
 
-/** 每一列多高 —— 只有投入屬性會因為選了很多個屬性而折行 */
-function rowHeights(g: CompareImageGroup): number[] {
+/** 一格裝備折成幾行 (欄寬放不下才換行); 每一段「招 9」不拆開 */
+function gearLines(ctx: CanvasRenderingContext2D, gear: GearValues | undefined): { p: GearPart; label: number; value: number }[][] {
+  const out: { p: GearPart; label: number; value: number }[][] = [];
+  let w = 0;
+  for (const p of gear ? gearParts(gear) : []) {
+    ctx.font = `10px ${FONT}`;
+    const label = ctx.measureText(`${p.short} `).width;
+    ctx.font = `600 10px ${FONT}`;
+    const value = ctx.measureText(String(p.value)).width;
+    const line = out[out.length - 1];
+    if (line && w + GEAR_GAP + label + value <= GEAR_COL_W - 4) {
+      line.push({ p, label, value });
+      w += GEAR_GAP + label + value;
+    } else {
+      out.push([{ p, label, value }]);
+      w = label + value;
+    }
+  }
+  return out;
+}
+
+/** 每一列多高 —— 有裝備的那幾行、投入屬性選了很多個屬性時會長高 */
+function rowHeights(ctx: CanvasRenderingContext2D, g: CompareImageGroup): number[] {
+  if (g.kind === "pairs") {
+    return g.members.map((r) => Math.max(ROW_H, 32 + GEAR_LINE * Math.max(0, ...r.gears.map((x) => gearLines(ctx, x).length))));
+  }
   if (g.kind !== "focus") return g.members.map(() => ROW_H);
   return g.members.map((r) => {
     const lines = Math.max(1, ...TYPE_FOCUS_KINDS.map((k) => Math.ceil(r.focus[k].length / TYPES_PER_LINE)));
@@ -137,14 +171,14 @@ function drawCompareImage(
   const innerW = Math.max(320, ...groups.map((g) => (hasTable(g) ? tableW(g) : 0)));
 
   // ── 版面 ──
-  measure.font = `12px ${FONT}`;
   const laid = groups.map((g) => {
+    measure.font = `12px ${FONT}`;
     const note = g.empty
       ? [g.empty]
       : g.restNote
         ? wrap(measure, g.restNote, hasTable(g) ? tableW(g) : innerW)
         : [];
-    const rows = hasTable(g) ? rowHeights(g) : [];
+    const rows = hasTable(g) ? rowHeights(measure, g) : [];
     const tableH = hasTable(g) ? headH(g) + rows.reduce((a, b) => a + b, 0) : 0;
     const h = LABEL_H + LABEL_GAP + tableH + (note.length ? (tableH ? 8 : 0) + note.length * NOTE_LINE : 0);
     return { g, note, rows, tableH, h };
@@ -270,8 +304,9 @@ function drawHead(
   images: Map<string, HTMLImageElement>,
 ) {
   if (g.kind === "pairs") {
+    const cw = colW(g);
     g.pairs.forEach(({ rec, starred, holders }, i) => {
-      const cx = x0 + i * COL_W + COL_W / 2;
+      const cx = x0 + i * cw + cw / 2;
       const top = y + 10;
       const img = images.get(cardImageUrl(rec));
       if (img) ctx.drawImage(img, cx - CARD / 2, top, CARD, CARD);
@@ -284,7 +319,7 @@ function drawHead(
       ctx.font = `11px ${FONT}`;
       ctx.fillStyle = INK.text;
       ctx.textAlign = "center";
-      const nameW = COL_W - 8;
+      const nameW = cw - 8;
       let lines = wrap(ctx, pairName(rec), nameW);
       if (lines.length > 2) lines = [lines[0]!, ellipsis(ctx, lines.slice(1).join(""), nameW)];
       const ny = top + CARD + 6 + NAME_LINE / 2;
@@ -325,8 +360,28 @@ function drawValues(
 ) {
   const cy = ry + rh / 2;
   if (g.kind === "pairs") {
-    g.members[ri]!.grades.forEach((grade, i) => {
-      if (grade > 0) drawGradeBadge(ctx, grade, x0 + i * COL_W + COL_W / 2, cy);
+    const { grades, gears } = g.members[ri]!;
+    const cw = colW(g);
+    grades.forEach((grade, i) => {
+      if (grade <= 0) return;
+      const cx = x0 + i * cw + cw / 2;
+      const lines = gearLines(ctx, gears[i]);
+      const top = cy - (lines.length ? (22 + lines.length * GEAR_LINE) / 2 : 10);
+      drawGradeBadge(ctx, grade, cx, top + 10);
+      lines.forEach((line, li) => {
+        let x = cx - (line.reduce((a, s) => a + s.label + s.value, 0) + GEAR_GAP * (line.length - 1)) / 2;
+        const ly = top + 22 + li * GEAR_LINE + GEAR_LINE / 2;
+        ctx.textAlign = "left";
+        for (const s of line) {
+          ctx.font = `10px ${FONT}`;
+          ctx.fillStyle = INK.muted;
+          ctx.fillText(s.p.short, x, ly);
+          ctx.font = `600 10px ${FONT}`;
+          ctx.fillStyle = s.p.key === "sync" ? GEAR_SYNC : INK.text;
+          ctx.fillText(String(s.p.value), x + s.label, ly);
+          x += s.label + s.value + GEAR_GAP;
+        }
+      });
     });
     return;
   }

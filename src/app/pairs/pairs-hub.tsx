@@ -33,6 +33,7 @@ import type { SyncPairType } from "@/lib/supabase/types";
 import type { ClientPairRecord } from "@/lib/pairs/types";
 import type { CollectionEntry, CollectionMap } from "@/lib/collection";
 import { useCoalescedWrite } from "@/lib/pairs/use-coalesced-write";
+import { useMyGear } from "@/lib/pairs/use-gear";
 import { syncMemberPair, type GymSyncInfo } from "@/lib/collection-sync";
 import { pairName, type PairSortKey } from "@/lib/pairs/name";
 import {
@@ -122,6 +123,7 @@ export function PairsHub({
   //  畫面本來就是樂觀更新, 不需要 React 幫它排程。)
   const [viewPending, startViewTransition] = useTransition();
   const [editDraft, setEditDraft] = useState<CollectionEntry | null>(null);
+  const gear = useMyGear(signedIn && editDraft !== null);
   /**
    * 本次操作過的拍組 — 在「我的所有拍組」即使被調回寶0 也留著顯示成灰卡
    * (調過頭想再點回來時卡片不該當場消失; 重新整理後才真的移出)
@@ -563,6 +565,7 @@ export function PairsHub({
           <PairEditPanel
             pair={pairsById.get(editDraft.pairId)!}
             entry={editDraft}
+            gear={{ mine: gear }}
             gymPair={
               gymSync
                 ? {

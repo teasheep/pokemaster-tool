@@ -23,6 +23,7 @@ import { statusIconOf } from "@/lib/axis/status-icons";
 import { cn } from "@/lib/utils";
 import { AxisDialog } from "../dialog";
 import { segItem, segTrack } from "../ui";
+import { FlatTile } from "./flat-tile";
 import { SkillPieceEditor, useSkillGear, type GearPairInfo } from "./skill-gear";
 import { idOfType, typeOfId } from "./team-state";
 
@@ -104,13 +105,7 @@ export function GearSetButton({ set, pairs, onClick, className }: { set: GearSet
         className={cn("flex items-center gap-0.5 rounded-xl px-1 py-1 transition-colors hover:bg-(--ax-fill-2)", className)}
       >
         {cells.map((c) => (
-          <span key={c.key} className="flex h-8 min-w-9 flex-col items-center justify-center rounded-lg bg-(--ax-fill-2) px-1 leading-none">
-            {c.when || c.who ? <CondMarks when={c.when} who={c.who} pairs={pairs} className={c.who ? "size-3.5" : "size-3"} /> : <span className="text-[9px] text-(--ax-sub)">{c.name}</span>}
-            <span className={cn("mt-0.5 text-[11px] font-semibold tabular-nums", c.sync && "text-(--ax-sync)")}>
-              {c.value}
-              {c.unit && <span className="text-[9px] font-medium text-(--ax-sub)">{c.unit}</span>}
-            </span>
-          </span>
+          <FlatTile key={c.key} name={c.when || c.who ? <CondMarks when={c.when} who={c.who} pairs={pairs} className={c.who ? "size-3.5" : "size-3"} /> : c.name} value={c.value} unit={c.unit} sync={c.sync} />
         ))}
       </button>
     );
@@ -331,7 +326,7 @@ export function GearSetDialog({ open, onOpenChange, set, custom, weak, pairs, ed
 
 /** 直接填數值: 白值 / 招式 / 拍招 三列 (拉桿 + 數字), 招式與拍招下面一條九格的細條 (一格 = 一個詞條 5%; 金色 = 拍招)
  *  影片軸反推出來的才有的兩種 (有才畫): 攻擊 ≠ 特攻 = 白值拆成兩列 / 條件詞條 = 多一列, 名稱旁邊是對手的狀態圖 / 只有那一對吃得到 = 牠的卡面 */
-function FlatEditor({ flat, pairs, editable, onChange }: { flat: FlatGear; pairs: readonly GearPairInfo[]; editable: boolean; onChange: (f: FlatGear) => void }) {
+export function FlatEditor({ flat, pairs, editable, onChange, atkName = "攻擊" }: { flat: FlatGear; pairs: readonly GearPairInfo[]; editable: boolean; onChange: (f: FlatGear) => void; atkName?: string }) {
   const when = flat.when ?? [];
   const nameOf = (id: string) => pairs.find((p) => p.pairId === id)?.name;
   const total = flatLoad(flat);
@@ -347,7 +342,7 @@ function FlatEditor({ flat, pairs, editable, onChange }: { flat: FlatGear; pairs
       const own = when.flatMap((w, i) => (w.on === "stat" ? [{ key: whenKey(w), name: name as string, unit: unit as string, value: w.pct, max: FLAT_MAX.stat - Math.max(flat.stat, flat.spa ?? 0), sync: false, cond: w as FlatWhen | undefined, title: whenText(w, nameOf) as string | undefined, set: (v: number) => setWhen(i, { ...w, pct: v }) }] : []));
       if (flat.spa == null) return [{ key: k as string, name: name as string, unit: unit as string, value: flat.stat, max: FLAT_MAX.stat as number, sync: false, cond: undefined as FlatWhen | undefined, title: undefined as string | undefined, set: (v: number) => onChange({ ...flat, stat: v }) }, ...own];
       return [
-        { key: "atk", name: "攻擊", unit: "", value: flat.stat, max: FLAT_MAX.stat as number, sync: false, cond: undefined, title: undefined, set: (v: number) => onChange({ ...flat, stat: v }) },
+        { key: "atk", name: atkName, unit: "", value: flat.stat, max: FLAT_MAX.stat as number, sync: false, cond: undefined, title: undefined, set: (v: number) => onChange({ ...flat, stat: v }) },
         { key: "spa", name: "特攻", unit: "", value: flat.spa, max: FLAT_MAX.stat as number, sync: false, cond: undefined, title: undefined, set: (v: number) => onChange({ ...flat, spa: v }) },
         ...own,
       ];
@@ -374,7 +369,8 @@ function FlatEditor({ flat, pairs, editable, onChange }: { flat: FlatGear; pairs
             disabled={!editable}
             aria-label={r.title ?? r.name}
             onChange={(e) => r.set(Number(e.target.value))}
-            className={cn("h-6 w-full cursor-pointer accent-foreground disabled:cursor-default", r.sync && "accent-(--ax-sync)")}
+            style={{ "--p": r.max ? r.value / r.max : 0, "--c": r.sync ? "var(--ax-sync)" : "var(--foreground)" } as React.CSSProperties}
+            className="ax-range"
           />
           <NumField value={r.value} max={r.max} unit={r.unit} label={r.title ?? r.name} editable={editable} onChange={r.set} />
         </div>
