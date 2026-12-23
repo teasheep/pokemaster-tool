@@ -31,6 +31,8 @@ const must = async (q: PromiseLike<{ error: { message: string } | null }>) => {
 
 // 一條隊放在模組層: 從拍組側板走到裝備頁時, 上一頁還在送的要先送完, 這一頁才讀
 let queue: Promise<void> = Promise.resolve();
+/** 已經排進隊、還沒送完的有幾份 */
+let sending = 0;
 
 /** 自己的裝備; enabled 每次變成 true (打開側板) 就讀一次, 讀到之前留著舊的 */
 export function useMyGear(enabled: boolean): MyGear {
@@ -76,9 +78,19 @@ export function useMyGear(enabled: boolean): MyGear {
     };
   }, [enabled, reload, supabase, turn]);
 
+  // 還沒存完就重新整理 / 關網頁: 請求來不及送, 那一下會不見 → 瀏覽器內建的離開提醒 (存完就沒有; 站內換頁不會跳, 那條路送得完)
+  useEffect(() => {
+    const onLeave = (e: BeforeUnloadEvent) => {
+      if (waiting.current || sending > 0) e.preventDefault();
+    };
+    window.addEventListener("beforeunload", onLeave);
+    return () => window.removeEventListener("beforeunload", onLeave);
+  }, []);
+
   const flush = useCallback(
     (_key: string, p: GearPatch) => {
       waiting.current = false;
+      sending += 1;
       queue = queue
         .then(async () => {
           const rows = Object.values(p.sets).filter((s) => s !== null).map(gearToDb);
@@ -95,6 +107,9 @@ export function useMyGear(enabled: boolean): MyGear {
         .catch(() => {
           toast.error("裝備儲存失敗");
           reload();
+        })
+        .finally(() => {
+          sending -= 1;
         });
     },
     [reload, supabase],

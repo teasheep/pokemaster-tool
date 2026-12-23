@@ -89,6 +89,7 @@ describe("改了就存: 一次變更 (GearPatch)", () => {
     const src = read("src/lib/pairs/use-gear.ts");
     expect(src).toContain("useCoalescedWrite<GearPatch>(flush, mergeGear)");
     expect(src).toMatch(/^let queue: Promise<void>/m);
+    expect(src).toContain("if (waiting.current || sending > 0) e.preventDefault();");
     const at = ['from("user_gear_sets").upsert', 'from("user_gear_pairs").upsert', 'from("user_gear_pairs").delete', 'from("user_gear_sets").delete'].map((x) => src.indexOf(x));
     expect(at.every((x) => x > 0)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
