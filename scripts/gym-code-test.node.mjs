@@ -70,13 +70,14 @@ try {
     await page.waitForTimeout(2200);
     return (await page.locator("[data-sonner-toast]").allInnerTexts().catch(() => [])).join(" | ");
   };
-  const gymCount = async () => (await admin.from("gyms").select("id", { count: "exact", head: true })).count;
+  // 只數這一支要建的那個名字 —— 數全站的話, 別支測試同時在建道館就會誤報
+  const gymCount = async () => (await admin.from("gyms").select("id", { count: "exact", head: true }).eq("name", "沒有碼的道館")).count;
 
   // 1. 對話框有建館碼欄位, 而且說明講了封測
   await openCreate();
   check(await page.locator("#gym-create-code").count(), "建館對話框有建館碼欄位");
   const dialogText = await page.locator("[role=dialog]").first().innerText();
-  check(dialogText.includes("封測"), "對話框說明講了封測與一次性", dialogText.split("\n")[1]?.slice(0, 40));
+  check(/向作者索取/.test(dialogText) && /限用一次/.test(dialogText), "對話框說明講了跟誰拿碼與一次性", dialogText.split("\n")[1]?.slice(0, 40));
 
   // 2. 沒有碼 → 建不起來 (而且不能是一句英文)
   const before = await gymCount();

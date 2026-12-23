@@ -51,7 +51,7 @@ try {
   const { data: inv } = await admin.from("gym_invites").select("code").eq("gym_id", gymId).single();
   await B.cli.rpc("join_gym", { p_code: inv.code });
   const { data: bm } = await admin.from("gym_members").select("id").eq("gym_id", gymId).eq("user_id", B.userId).single();
-  await admin.from("gym_members").update({ role: "admin" }).eq("id", bm.id);
+  await admin.from("gym_members").update({ role: "admin", status: "active" }).eq("id", bm.id);   // 0071 起貼碼只是申請, 要放行才寫得進去
   const seed = [recs[0], recs[5], recs[9]];
   for (const p of seed) await A.cli.from("gym_pairs").insert({ gym_id: gymId, pair_label: lab(p), pair_id: p.pairId, type: p.type });
   const dbCount = async () => (await admin.from("gym_pairs").select("id").eq("gym_id", gymId)).data.length;
@@ -111,6 +111,7 @@ try {
   }
   check(errs.length === 0, "沒有前端錯誤", errs.join(" | "));
   console.log(`\n${results.filter(Boolean).length}/${results.length} 通過`);
+  if (results.some((ok) => !ok)) process.exitCode = 1;
 } finally {
   if (browser) await browser.close();
   if (gymId) await admin.from("gyms").delete().eq("id", gymId);

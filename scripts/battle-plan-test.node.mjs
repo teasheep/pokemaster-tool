@@ -99,7 +99,7 @@ try {
   check((await fields()).some((f) => f.label === "補刀" && !f.wide), "新增關卡欄位 + 改名「補刀」存進去");
 
   // 敘述
-  const note = sec.locator('textarea[placeholder="例：降抗順序、注意事項"]');
+  const note = sec.locator('textarea[placeholder="敘述"]');
   await note.fill("草關先降抗");
   await note.blur();
   await page.waitForTimeout(1500);
@@ -146,6 +146,7 @@ try {
 
   check(errs.length === 0, "沒有前端錯誤", errs.join(" | "));
   console.log(`\n${results.filter(Boolean).length}/${results.length} 通過`);
+  if (results.some((ok) => !ok)) process.exitCode = 1;
 } finally {
   if (browser) await browser.close();
   if (gymId) await admin.from("gyms").delete().eq("id", gymId);

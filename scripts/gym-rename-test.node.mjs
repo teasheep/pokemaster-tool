@@ -132,6 +132,7 @@ try {
   }
 
   console.log(`\n${results.filter(Boolean).length}/${results.length} 通過`);
+  if (results.some((ok) => !ok)) process.exitCode = 1;
 } finally {
   if (browser) await browser.close();
   if (gymId) await admin.from("gyms").delete().eq("id", gymId);
