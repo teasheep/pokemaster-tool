@@ -125,6 +125,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   ⚠ `lib/game` 只給 server 端用 (石盤 1.8 MB), 標 use client 的檔案不可以 import (`tests/game-data.test.ts` 擋)。
   `tests/game-data-engine.test.ts` 在旁邊有引擎的電腦上全拍組 (含能力值)、全關卡逐欄比對, 只更新一邊會變紅。
   ⚠ 遊戲原始資料的拍組名是短名 (「赤紅」), 站上與 MCP 一律用圖鑑的全名 (「美極套裝赤紅」) —— 有新拍組時先更新圖鑑再 `data:refresh`。招式目標代號看 `TARGET_ZH` (1 = 我方全體 / 4 = 自己, 不要憑印象)。
+  **軸裡的一招查名字 / 威力 / 打誰一律走 `lib/axis/pair-move.ts` 的 `moveIn`**: 換形態才有的招不在引擎的 `moves` 裡 (4 對, 放在 `formMoves`), 自己 `moves.find` 會寫成「招式 6180」。
+  **對手的圖** (寶可夢 + 訓練家) = `npm run data:foes`, `data:refresh` 會順便抓; 缺一張就停 (`tests/foe-images.test.ts`)。
   **給 AI 用的 MCP = `/api/mcp`** (2026-12-14 sim 網站要停, MCP 從 sim 搬進來; 使用者:「線上的人不行 除非線上的人用 mcp 然後用他們自己的 AI 去跑排軸」「不想要多開一個 UI 類似的 sim」):
   工具與協定在 `lib/axis/mcp.ts` (不可以標 use client), **只有七支、全部唯讀**: list_events / get_stage / search_pairs (名字 / 屬性 / 弱點 / 體系 / 效果的字) / get_pair (一對的全部資料, 不用先選關卡) / get_pair_moves / get_gear / simulate。
   2026-12-22 使用者:「我的教練mcp 也希望是完整 正確的遊戲資料」—— 遊戲資料一律讀 `lib/game`, 不要在 mcp.ts 抄第二份。
@@ -192,6 +194,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   ⚠ **影片軸當範例 / QA 樣本之前先對影片** (12/12 使用者:「這支影片的拍組根本是錯的 你是怎麼把招排進去的」): 拍組、練度、出招順序都要跟影片畫面對過, 引擎算得出分數不代表軸是對的。
   **視覺系統** (2026-12-12 使用者:「UI的細緻度 AI味很重 … 配色 邊距 icon 大小的調度 操作的流暢度 … 重點 主次 體驗都很糟糕」「要有精緻的細緻的 一點點的高級動效」):
   顏色一律走 globals.css 的 `--ax-*` (墨色透明度: `--ax-line` 細線 / `--ax-fill`·`-2`·`-3` 三層底 / `--ax-sub` 次要字 / `--ax-faint`; 只有兩個有意思的顏色: `--ax-sync` 拍招金、`--ax-foe` 敵方磚紅)。
+  混色一律 `in oklab` (`in oklch` 會繞過紅色相, 深色模式的灰底變咖啡色; 12/23 W47)。
   掛在 `:root`/`.dark` 不是 `.axis-ui` —— modal 是 Radix portal 到 body, 掛在頁面裡的話 modal 裡全部讀不到。**排軸頁不要再用 `bg-muted` / `text-muted-foreground`** (偏黃的灰, 跟墨色那套混在一起就是髒)。
   **拍組一律畫整組拍組的官方卡面** (`face.tsx` 的 `PairFace` = `cardImageUrl`, 星數照那一對的練度; 方的, 不要裁成圓 —— 右下角的寶可夢圈會被切掉):
   12/12 第三輪使用者:「所有拍組都預設用整組拍組的圖示 不要只放訓練家頭像」—— 同一天上午一度改成訓練家胸像, 被否決, 不要再換回胸像 (首頁 /axes 也是同一張卡面, 只是疊了練度的 PairCard)。
@@ -306,7 +309,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   引擎 `diceRange` (`toRunBody` 一律帶, 道館戰不帶) 另外跑「要害 / 降對手能力 / 隨機挑能力 全好 (挑防禦或特防) / 全壞」, 回 `result.dice {lo, hi}` + 會浮動的那幾列 `rows[i].dice`
   (自己沒有骰子、但前面降了防的招也會浮動); 畏縮 / 招式次數回復 / 異常這些會改軸的不動, 使用者改過的開關照他的。分數本身照舊是過半預設那一趟。
   畫面 = 總分底下 🎲 + 區間 / 每一列的細條後面淡淡一段畫到最高那一頭 (數字在 title) / 點開那一招的「隨機」寫區間; MCP simulate 回 `dice_range`。舊引擎不認 = 沒有這兩欄、什麼都不畫。
-  圖卡 (`axis-card-image.ts`) 還沒有 (那邊的「整張圖沒有骰子」測試照舊)。`tests/axis-dice-range.test.ts` + poma-sim `tests/axis-dice-range.test.js`。
+  圖卡招數多時出招分兩欄 (高度省得到四分之一以上才分, 12/23 W44), 少的照舊一欄。圖卡 (`axis-card-image.ts`) 沒有骰子浮動 (那邊的「整張圖沒有骰子」測試照舊)。`tests/axis-dice-range.test.ts` + poma-sim `tests/axis-dice-range.test.js`。
   **機率事件的預設 = 機率大的那一邊** (12/12 使用者:「不要幫使用者判斷機率的東西 超過50%就預設中 低於50%就預設不中 但都要有開關讓使用者開」):
   命中 / 要害 / 機率效果 / 麻痺 / 混亂自傷 / 敵方的機率都一樣, 剛好 50% 算發生; 不要再用 expected 的累加器 (第幾次才沒中 —— 那就是「命中率不是這樣用的」的來源)。
   做法 (sim c42a7589): `toRunBody` 一律帶 `chance: "majority"`; 引擎回 `rows[i].chances` / `enemyRows[j].chances` / `openChances`, 一個事件一顆 `IconToggle` (`chanceToggles`, 圖 + %, 亮 = 這次算發生, 改過的琥珀點;
@@ -414,7 +417,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
      標示: 自己的「未儲存」、別人的「試排中 · 未儲存」(手機在標題的 ⓘ 旁邊, 放工具列的話 360 寬會把場地圖切掉半顆) + 還原 ↺ (回到存著的那一份)。
      離開: 站內連結 / 上一頁 = 站上的視窗「變更尚未儲存。」/「試排尚未儲存。」(`leave-guard.tsx`), 關分頁 / 重新整理 = 瀏覽器內建的; 沒改過什麼都不掛。
      ⚠ **這條推翻了 12/22–12/23 早上的做法, 不要長回來**: 編輯鎖 (「編輯」/「完成」)、編輯前的確認視窗、影片軸與別人的軸唯讀、出招的自動存檔、排了第一招就建檔、`?edit=1`、AI 連結的「建立」視窗。
-     **沒存的留在這台瀏覽器** (`lib/axis/draft.ts`, 一份軸一格): 再打開還在畫面上並標「未儲存」, 不跳恢復視窗; 儲存 / 還原 / 不儲存 = 清掉。
+     **沒存的留在這台瀏覽器** (`lib/axis/draft.ts`, 一個帳號的一份軸一格 —— key 帶使用者 id, 同一台換帳號看不到前一個人的): 再打開還在畫面上並標「未儲存」, 不跳恢復視窗; 儲存 / 還原 / 不儲存 = 清掉。
      **不算內容的照舊自己存**: 名稱 / 分享 (在分享視窗裡, 只送那幾欄不帶 doc)、分數與明細 (`saveAxisStats`, updated_at 不動)。
      文字的語氣照遊戲 (短、名詞式, 同日使用者:「換成專業一點 跟遊戲一致的文字跟用語」), 不寫口語。
      歷史 = `axis_versions` (0095): **每次儲存先 `snapshot_axis`** 留改之前那一版 (兩個分頁各自存, 被蓋掉的那一份也在裡面), 一份軸最多 50 版, 只有作者讀得到; 「改了什麼」用 `axisDiff` 現算不另外存。
@@ -428,6 +431,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
      **同一關同一隊收成一列** (2026-12-23, `filter.ts` 的 `versionKey` / `groupVersions`): 三對一樣、不看順序, 顯示分數最高的, 「另有 N 個版本」點開 (網址 `ver`)。
      別人的軸與影片軸還要同一個人; 沒選滿三對的不收。分頁籤 / 篩選 / 頁碼的數字都是收過的列數; 收著的版本也要補算分數 (不然不知道哪一份最高)。
      從影片存下來的標「來自影片」(`forked_from = v:<id>`); 沒改過又存過同一支 = 先問要不要開啟已有的那一份。
+     **多選刪除 + 最近刪除** (0096, 2026-12-23): 我的軸「選取」→ 勾好幾份 (收著的版本會攤開來勾, 不會刪到沒看見的) → 刪除按兩下; 刪掉的進「最近刪除」(網址 `trash=1`), 30 天內自己還原得回來 (分享與歷史一起)。
+     期滿真的刪掉, **不另外永久留一份** (同日使用者選「30 天後真的刪掉」) —— 所以 `axes` / `axis_shares` 是 0082 封存規則的例外 (0097 拿掉那兩支封存 trigger, **一定要在 0096 之後套**)。
+     ⚠ 0096 / 0097 還沒套到正式資料庫 (套了就把這一行刪掉); 沒套時前端不畫「最近刪除」, 刪除就是直接刪。隱私權頁第五節那一句 30 天要兩支都套好才成立。
+     訪客按「存到我的軸」→ 登入回來自動接著存 (`save-after-login.ts`, sessionStorage 記 15 分鐘、用一次)。⚠ 不要改成網址參數 —— 別人貼一條連結就能在你帳號裡建軸。
      **2026-12-23 重排** (使用者:「排軸首頁還是太亂了」「那個分頁的位置 如果不往下滑 完全不會發現欸」): 三塊疊著 → **三個分頁籤** (我的軸 / 道館分享 / 影片軸, 網址 `tab`), 一次一份清單、一組頁碼;
      排序 + 頁碼 (`Stepper`) 在清單**上面**、黏在站名列下面, 底下另有 `Pager`; 外面只留種類 + 搜尋 + 「篩選」鈕, 其他篩選收進面板 (`fp=1`), 收著時選了的列成 chip。
      種類之間照樣不混 (`orderByMode`, 換種類插一行小段頭)。下面幾條的長相以這條為準。**道館戰不標「跟影片差幾 %」** (影片是打倒分數、存的是傷害, 曾經寫出 +15866.7%)。
@@ -1202,7 +1209,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   哲爸那 21 筆是從群組的「出刀作戰儀表板」網頁 (ref/群組文件連結.md, 08-13) 撈回原始資料補回去的
   (`scripts/dev/restore-roy-battle-logs.node.mjs`, 三道驗證: 其他 270 筆逐筆相同 / 刪除紀錄相同 / 張數相同)。
   `tests/departed-battle-logs.test.ts` 釘住; 乾跑 `scripts/dev/dryrun-0081.node.mjs`。
-- **道館資料刪了一律留一份** (0082 `deleted_rows`, 2026-10-01 使用者:「救不回來? 你應該要有之前的紀錄才對
+- **道館資料刪了一律留一份** (0082 `deleted_rows`; 排軸例外, 見排軸工具 4b, 2026-10-01 使用者:「救不回來? 你應該要有之前的紀錄才對
   這個問題得修」)。16 張道館資料表各掛一支 AFTER DELETE 的 statement 級 trigger (transition table),
   **cascade 刪除也接得到** —— 移出成員、刪除賽事、刪除整館連帶刪掉的東西都在, 整列原封不動存成 jsonb。
   還原: `node scripts/dev/restore-deleted.node.mjs --list --gym <館名>` 先看, 再 `--table <表> --since <時間> --apply`
