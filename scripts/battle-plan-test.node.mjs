@@ -5,6 +5,7 @@
 // 用法: node scripts/battle-plan-test.node.mjs   (dev server 要在 3030 跑著)
 //       QA_BASE=https://pokemaster-tool.com node scripts/battle-plan-test.node.mjs   (部署後驗收)
 import fs from "node:fs";
+import os from "node:os";
 import { chromium } from "playwright";
 import { createClient } from "@supabase/supabase-js";
 import { createTestGym, dropTestGymCode } from "./qa-lib-gym.mjs";
@@ -134,7 +135,7 @@ try {
   await page.waitForTimeout(500);
 
   // 匯出
-  const out = process.env.QA_OUT ?? ".";
+  const out = process.env.QA_OUT ?? os.tmpdir();
   if (process.env.QA_OUT) await page.screenshot({ path: `${out}/plan-qa-before-export.png` });
   try {
     const [dl] = await Promise.all([page.waitForEvent("download", { timeout: 15000 }), page.getByRole("button", { name: "匯出圖片" }).click()]);

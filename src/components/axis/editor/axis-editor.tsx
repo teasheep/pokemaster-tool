@@ -862,8 +862,8 @@ export function AxisEditor({
                 className="inline-flex h-8 items-center gap-1 rounded-lg px-2 transition-colors duration-150 hover:bg-(--ax-fill-2) hover:text-foreground pointer-coarse:h-10 lg:hidden"
               >
                 <Users className="size-3.5" />
-                {/* 手機選了某一招時上面那一條多一顆「第 N 招後」, 字拿掉免得場地圖被切掉 */}
-                <span className={cn((sel != null || dirty) && "max-sm:sr-only")}>隊伍</span>
+                {/* 手機改過存著的軸時那一條多一顆還原, 字拿掉免得場地圖被切掉; 新的軸沒有還原與歷史, 字留著 (裝備在這裡面, 只剩圖示的話找不到) */}
+                <span className={cn((sel != null || (dirty && axisId)) && "max-sm:sr-only")}>隊伍</span>
               </button>
               </>
             }
