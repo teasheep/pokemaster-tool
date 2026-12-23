@@ -426,7 +426,8 @@ export function PairsHub({
                 <Download className="mr-1 h-4 w-4" />
                 匯出 CSV
               </Button>
-              <ShareDialog disabled={owned.length === 0} />
+              {/* 一組都沒有 = 沒東西可分享, 不畫 */}
+              {owned.length > 0 ? <ShareDialog /> : null}
             </>
           ) : null
         }
@@ -486,7 +487,7 @@ export function PairsHub({
         <div className="rounded-xl border border-dashed bg-card/50 p-6 text-center sm:p-10">
           <h3 className="text-lg font-semibold">還沒有道館指定拍組</h3>
           <p className="mt-2 text-sm text-muted-foreground">
-            加入道館後, 這裡會列出道館指定要練的拍組, 你沒有的會顯示成灰卡。
+            加入道館後顯示
           </p>
           <Button asChild className="mt-4">
             <Link href="/gyms">去道館</Link>
@@ -587,12 +588,12 @@ function EmptyState({ onShowAll }: { onShowAll: () => void }) {
     <div className="rounded-xl border border-dashed bg-card/50 p-6 text-center sm:p-12">
       <h3 className="text-lg font-semibold">還沒有拍組</h3>
       <p className="mt-2 text-sm text-muted-foreground">
-        到「所有拍組圖鑑」點一下你持有的卡片就會點亮。
+        在圖鑑點卡片加入持有的拍組
       </p>
       <div className="mt-6 flex flex-wrap justify-center gap-2">
         <Button onClick={onShowAll}>
           <Layers className="mr-1 h-4 w-4" />
-          去所有拍組圖鑑
+          顯示全部
         </Button>
       </div>
     </div>

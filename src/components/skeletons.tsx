@@ -521,8 +521,9 @@ export function CandyBarSkeleton() {
               {range(n).map((i) => (
                 <div
                   key={i}
-                  className="inline-flex items-center gap-1 rounded-xl border px-1.5 py-1.5"
+                  className="flex w-36 flex-col items-center gap-1 rounded-xl border px-1.5 py-1.5"
                 >
+                  <div className="flex items-center gap-1">
                   {/* −/＋ 鈕平常隱形但佔位 (h-7, 觸控裝置 h-11) */}
                   <span className="h-7 w-7 pointer-coarse:h-11 pointer-coarse:w-11" />
                   <span className="flex flex-col items-center px-0.5">
@@ -533,6 +534,11 @@ export function CandyBarSkeleton() {
                     </span>
                   </span>
                   <span className="h-7 w-7 pointer-coarse:h-11 pointer-coarse:w-11" />
+                  </div>
+                  {/* 名稱: 固定兩行高 */}
+                  <span className="flex h-[2.5em] items-center text-xs">
+                    <Sk className="h-3 w-24" delay={wave(i)} />
+                  </span>
                 </div>
               ))}
             </div>

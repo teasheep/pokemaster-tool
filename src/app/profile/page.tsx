@@ -30,9 +30,6 @@ export default async function ProfilePage() {
       <main className="flex-1">
         <PageShell width="form">
           <h1 className="text-2xl font-bold tracking-tight">個人設定</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            頭貼與名稱會顯示在道館的所有名單與道館戰看板
-          </p>
           <div className="mt-6">
             <ProfileClient
               userId={user.id}

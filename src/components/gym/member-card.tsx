@@ -149,10 +149,10 @@ export function MemberOption({ member }: { member: MemberCardData }) {
         size="sm"
         className="h-5 w-5 text-[9px] max-sm:h-7 max-sm:w-7 max-sm:text-xs"
       />
-      <span className="truncate">{memberCallName(member)}</span>
-      {showLine ? (
-        <span className="truncate text-xs text-muted-foreground">({member.displayName})</span>
-      ) : null}
+      <span className="truncate">
+        {memberCallName(member)}
+        {showLine ? <span className="text-xs text-muted-foreground">({member.displayName})</span> : null}
+      </span>
     </span>
   );
 }
@@ -225,16 +225,17 @@ export function MemberCard({
       <MemberAvatar member={member} size="md" />
       <span className="min-w-0 flex-1">
         <span className="flex flex-wrap items-center gap-1">
-          <span className="truncate font-semibold">
+          {/* 名字與括號之間不留空 —— 跟 memberLabel「社群名(遊戲名)」同一種寫法 */}
+          <span className="min-w-0 truncate font-semibold">
             {memberCallName(member)}
             {me ? "（我）" : ""}
+            {member.lineName && member.lineName !== member.displayName ? (
+              <span className="text-sm font-normal text-muted-foreground">({member.displayName})</span>
+            ) : null}
           </span>
-          {member.lineName && member.lineName !== member.displayName ? (
-            <span className="truncate text-sm text-muted-foreground">({member.displayName})</span>
-          ) : null}
           {member.role === "admin" ? (
             <Badge variant="outline" className="px-1 text-[10px] max-sm:text-xs">
-              管理
+              管理員
             </Badge>
           ) : null}
           {/* 顧問在名冊上另外分區, 但手機的選擇 sheet 捲起來就看不到那個分區標題了 ——
@@ -249,7 +250,7 @@ export function MemberCard({
           ) : null}
           {member.bound === false ? (
             <Badge variant="outline" className="px-1 text-[10px] text-muted-foreground max-sm:text-xs">
-              未綁定
+              尚無帳號
             </Badge>
           ) : null}
         </span>

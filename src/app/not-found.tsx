@@ -8,9 +8,6 @@ export default function NotFound() {
         404
       </p>
       <h2 className="text-xl font-semibold">找不到頁面</h2>
-      <p className="max-w-md text-sm text-muted-foreground">
-        你要找的頁面不存在, 或是已經被移除了。
-      </p>
       <Link
         href="/"
         className="text-sm font-medium text-primary underline-offset-4 hover:underline"

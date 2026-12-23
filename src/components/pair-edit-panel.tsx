@@ -145,7 +145,7 @@ export function PairEditPanel({
             {gymPair.isGymPair ? "已設為道館拍組" : "設為道館拍組"}
           </span>
           <span className="ml-auto text-xs text-muted-foreground">
-            {gymPair.isGymPair ? "點擊取消" : "全館持有統計與道館戰看板會納入"}
+            {gymPair.isGymPair ? "點擊取消" : ""}
           </span>
         </button>
       ) : gymPair?.isGymPair ? (
@@ -155,8 +155,10 @@ export function PairEditPanel({
         </div>
       ) : null}
 
-      {/* 卡片預覽 — 左下角一樣可點 */}
-      <div className="flex justify-center">
+      {/* 手機: 卡片縮小、圖鑑資料放旁邊 —— 側板只有半個螢幕高, 大卡片會把練度擠到要捲才看得到。
+          卡片預覽左下角一樣可點 */}
+      <div className="max-sm:flex max-sm:items-center max-sm:gap-3 sm:space-y-4">
+      <div className="flex justify-center max-sm:w-24 max-sm:shrink-0">
         <SyncPairCard
           pair={pair}
           size="lg"
@@ -174,16 +176,19 @@ export function PairEditPanel({
 
       {/* 圖鑑資料 (唯讀) */}
       <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-        <span className="rounded-full bg-secondary px-2 py-0.5 font-medium text-secondary-foreground">
-          {seriesLabel(pair.series)}
-        </span>
+        {/* upcoming = 來源還沒分類, 不是系列 —— 沒有就不畫 */}
+        {pair.series && pair.series !== "upcoming" ? (
+          <span className="rounded-full bg-secondary px-2 py-0.5 font-medium text-secondary-foreground">
+            {seriesLabel(pair.series)}
+          </span>
+        ) : null}
         <span>原始 {baseStar}★</span>
         {pair.hasAwakening ? <span>可超覺醒</span> : null}
         {/* 用詞一律「初上線」(2026-09-09 使用者指定): 這個日期的語意是**拍組第一次在遊戲裡登場**,
             復刻與二次開放不算。舊文案「上架」會讓人以為是最近一次可以抽到的時間。 */}
         {pair.releaseDate ? (
           <span>
-            初上線 {pair.releaseDate}
+            初上線 {pair.releaseDate.replaceAll("-", "/")}
             {isUpcomingPair(pair) ? (
               <span className="ml-1 rounded-full bg-amber-500 px-1.5 py-0.5 text-[10px] font-bold text-white">
                 尚未上線
@@ -197,6 +202,7 @@ export function PairEditPanel({
         ) : (
           <span>初上線日期未知</span>
         )}
+      </div>
       </div>
 
       <div className="grid grid-cols-2 gap-3">
@@ -359,12 +365,6 @@ export function PairEditPanel({
         maxLength={MAX_NOTES}
       />
 
-      {editable && !ownsIt ? (
-        <p className="text-xs text-muted-foreground">
-          未持有時只能改寶數與備註。星數、等級、拍檔石盤、EX 體系、潛能都留著, 之後抽到再點回寶1 就會回來。
-        </p>
-      ) : null}
-
       {/* 一鍵升滿 (2026-09-10 使用者指定)。「所有目前有的選項都升滿」= 這張卡在遊戲裡
           真的存在的上限, 不是寫死的數字:
             寶數/超覺醒 → 可超覺醒的到覺5 (10), 否則寶5
@@ -402,17 +402,12 @@ export function PairEditPanel({
           </span>
           {/* 會升到什麼**放第二行** (2026-09-10 使用者指定) —— 擠在同一行右邊時,
               六個欄位串起來會把按鈕撐得很長, 而且與左邊的標題黏成一坨讀不出斷句。 */}
-          <span className="text-left text-xs leading-tight text-muted-foreground">
-            {maxed ? "沒有可以再升的欄位" : maxSummary}
-          </span>
+          {maxed ? null : (
+            <span className="text-left text-xs leading-tight text-muted-foreground">{maxSummary}</span>
+          )}
         </button>
       ) : null}
 
-      <p className="text-xs text-muted-foreground">
-        {editable
-          ? "改動會即時儲存 — 點其他拍組卡可直接切換 ・ 不持有請選「未持有」"
-          : "唯讀 — 只有本人與管理員能改這位成員的練度。"}
-      </p>
     </div>
   );
 }

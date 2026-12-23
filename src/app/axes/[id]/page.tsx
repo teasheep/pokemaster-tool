@@ -10,6 +10,7 @@ import { engine, runDoc } from "@/lib/axis/engine";
 import type { EnginePair, EngineResult, EngineStages, VideoAxis } from "@/lib/axis/engine-types";
 import { getAxis, videoRow } from "@/lib/axis/rows";
 import { getMyMemberships } from "@/lib/gym/active-gym";
+import { getMyFace } from "@/lib/gym/me";
 import { modeOf, withVideoTimes } from "@/lib/axis/doc";
 import { NOINDEX } from "@/lib/site";
 import { createClient, getSessionUser } from "@/lib/supabase/server";
@@ -55,10 +56,11 @@ export default async function AxisPage({ params, searchParams }: { params: Promi
   const vids = videoId ? await engine().then((e) => e.videos()).catch(() => null) : library;
   const video: VideoAxis | null = vids?.axes.find((a) => a.id === videoId) ?? null;
   const row = video ? { ...found, doc: withVideoTimes(found.doc, video) } : found;
-  const [initial, stages, gyms] = await Promise.all([
+  const [initial, stages, gyms, me] = await Promise.all([
     runDoc(row.doc).catch((e: unknown) => ({ error: String((e as Error)?.message ?? e) })),
     engine().then((e) => e.stages()).catch(() => null as EngineStages | null),
     user ? getMyMemberships(user.id).then((m) => m.all.map((g) => ({ id: g.gymId, name: g.gymName }))) : Promise.resolve([]),
+    user ? getMyFace(user.id) : Promise.resolve(null),
   ]);
   // 關卡清單已經拿掉的舊一期 (每週傷害挑戰): 影片軸那份檔自己帶著那一期的對手 (首頁同一份), 沒有它最上面那張卡就沒有對手
   const known = !!stages?.dcs.some((d) => d.id === row.dcId) || !!parseGvgId(row.dcId) || modeOf(row.dcId) === "custom";
@@ -79,6 +81,7 @@ export default async function AxisPage({ params, searchParams }: { params: Promi
           gyms={gyms}
           loggedIn={!!user}
           email={user ? (user.email ?? "") : null}
+          me={me}
           startEditing={edit === "1"}
         />
       </PageShell>

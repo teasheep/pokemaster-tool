@@ -2,18 +2,19 @@
 
 // 卡牆的「顯示」多選下拉 —— 讓使用者自己決定卡片下方要多顯示哪些資訊
 // (2026-09-29 使用者:「在顯示的地方加一個多選下拉選單, 讓使用者自己決定要顯示哪些東西」)。
-// 按鈕就兩個字加一個數字, 跟排序 / 篩選同一排、同一個尺寸 (不要在旁邊再掛說明)。
+// 按鈕只有一顆圖示 (改過才亮), 跟排序 / 篩選同一排、同一個尺寸 (不要在旁邊再掛說明)。
 
 import { Eye } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { CARD_INFO_KEYS, CARD_INFO_LABELS, type CardInfoKey } from "@/lib/pairs/potentials";
+import { CARD_INFO_KEYS, CARD_INFO_LABELS, serializeCardInfo, type CardInfoKey } from "@/lib/pairs/potentials";
 
 export function CardInfoSelect({
   value,
@@ -25,10 +26,15 @@ export function CardInfoSelect({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="sm" className="h-9 gap-1.5">
+        {/* 只有圖; 跟預設不一樣才亮 (原本寫「顯示 1」, 看不出 1 是什麼) */}
+        <Button
+          variant="outline"
+          size="sm"
+          aria-label="卡片顯示"
+          title="卡片顯示"
+          className={cn("h-9 w-9 px-0", serializeCardInfo(value) !== null && "border-primary bg-accent text-foreground")}
+        >
           <Eye className="h-4 w-4" />
-          顯示
-          {value.length ? <span className="tabular-nums text-muted-foreground">{value.length}</span> : null}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start">

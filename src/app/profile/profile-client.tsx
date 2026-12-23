@@ -94,12 +94,9 @@ export function ProfileClient({
             size="lg"
             className="h-20 w-20 text-2xl"
           />
-          <span className="absolute inset-0 flex items-center justify-center rounded-full bg-black/45 opacity-0 transition-opacity group-hover:opacity-100 pointer-coarse:opacity-60">
-            {uploading ? (
-              <Loader2 className="h-6 w-6 animate-spin text-white" />
-            ) : (
-              <Camera className="h-6 w-6 text-white" />
-            )}
+          {/* 相機在右下角, 不蓋住頭貼 / 縮寫 */}
+          <span className="absolute -bottom-0.5 -right-0.5 flex h-7 w-7 items-center justify-center rounded-full border bg-background text-foreground shadow-sm">
+            {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4" />}
           </span>
         </button>
         <div className="space-y-1">
@@ -116,7 +113,6 @@ export function ProfileClient({
             )}
             上傳頭貼
           </Button>
-          <p className="text-xs text-muted-foreground">正方形裁切, 任何常見圖片格式都可以</p>
         </div>
         <input
           ref={fileRef}
@@ -149,9 +145,7 @@ export function ProfileClient({
         />
       </div>
       <div className="space-y-1.5">
-        <Label className="text-xs text-muted-foreground">
-          社群名稱 (LINE 名; 與遊戲名不同才會以括號顯示)
-        </Label>
+        <Label className="text-xs text-muted-foreground">社群名稱</Label>
         <Input
           key={`ln-${info.lineName ?? ""}`}
           defaultValue={info.lineName ?? ""}
@@ -163,19 +157,18 @@ export function ProfileClient({
         />
       </div>
       <div className="space-y-1.5">
-        <Label className="text-xs text-muted-foreground">出沒時段 (道館戰協調參考)</Label>
+        <Label className="text-xs text-muted-foreground">出沒時段</Label>
         <Input
           key={`av-${info.availability ?? ""}`}
           defaultValue={info.availability ?? ""}
           maxLength={100}
-          placeholder="例: 平日 12-14, 22-24 / 夜班 00-08"
+          placeholder="平日 12-14, 22-24"
           onBlur={(e) => {
             if ((e.target.value.trim() || null) !== info.availability)
               void saveAvailability(e.target.value);
           }}
         />
       </div>
-      <p className="text-xs text-muted-foreground">改動即時儲存 (離開輸入框時)</p>
     </div>
   );
 }

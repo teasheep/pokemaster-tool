@@ -80,23 +80,24 @@ export const CANDY_GROUPS: { key: string; label: string; types: CandyType[] }[] 
 /** 攤平的全集 (總數、compact 版、活動紀錄的對照都吃這一份) */
 export const CANDY_TYPES: CandyType[] = CANDY_GROUPS.flatMap((g) => g.types);
 
+/** 名稱一律照遊戲解包的 zh-TW (move_levelup / exrole_release / other_item_name), 數字用半形 */
 export const CANDY_LABELS: Record<CandyType, string> = {
-  universal: "通用糖 (黃糖)",
-  strike: "攻擊糖",
-  tech: "技術糖",
-  support: "輔助糖",
-  sprint: "速戰糖",
-  field: "場地糖",
-  superawakening: "棒棒糖 (超覺醒)",
+  universal: "技能糖果★5",
+  strike: "技能糖果（紅）★5",
+  tech: "技能糖果（綠）★5",
+  support: "技能糖果（藍）★5",
+  sprint: "技能糖果（橙）★5",
+  field: "技能糖果（紫）★5",
+  superawakening: "超覺醒糖果",
   // 名稱由使用者提供 (2026-09-09): 蛋糕捲依顏色區分, 顏色 → 角色的對應是從官方圖取樣的,
   // 與既有角色糖的配色完全一致 (紅 #ff2b4f 攻擊 / 綠 #05b294 技術 / 藍 #0096ea 輔助 /
   // 橙 #ef7a12 速戰 / 紫 #a72bee 場地)。
-  cake_strike: "體系蛋糕捲 (紅)",
-  cake_tech: "體系蛋糕捲 (綠)",
-  cake_support: "體系蛋糕捲 (藍)",
-  cake_sprint: "體系蛋糕捲 (橙)",
-  cake_field: "體系蛋糕捲 (紫)",
-  power_up: "5★ 成長潛力券",
+  cake_strike: "體系蛋糕捲（紅）",
+  cake_tech: "體系蛋糕捲（綠）",
+  cake_support: "體系蛋糕捲（藍）",
+  cake_sprint: "體系蛋糕捲（橙）",
+  cake_field: "體系蛋糕捲（紫）",
+  power_up: "成長潛力券★5",
   // 0074. 名稱一律照官方 zh-TW 的用字 (神奇寶貝百科「道具列表（Masters）」對過日文與英文):
   //   極致之證 極致の証 Certificate of Excellence / 超越之證 超越の証 Plaque of Perfection
   //   不變別針 かわらずのピン Ever Pin (鎖住技能裝備的標籤與追加效果各一個)
@@ -282,7 +283,6 @@ function CountInput({
       autoComplete="off"
       value={draft ?? String(value)}
       aria-label={`${CANDY_LABELS[type]} 數量`}
-      title={`${CANDY_LABELS[type]}: 可以直接輸入數字`}
       onFocus={(e) => {
         setDraft(String(value));
         e.currentTarget.select();
@@ -308,6 +308,10 @@ function CountInput({
   );
 }
 
+
+/** 桌機的 −/＋: 平常都藏, 滑過去才出現, 按不動的淡一點 —— disabled 不可以蓋過「藏」(原本數量 0 時只有 − 一直在) */
+const STEP_REVEAL =
+  "opacity-0 group-hover/candy:opacity-100 group-hover/candy:disabled:opacity-30 pointer-coarse:opacity-100 pointer-coarse:disabled:opacity-30 motion-reduce:transition-none";
 
 /**
  * 糖果庫存列。
@@ -345,7 +349,7 @@ export function CandyBar({
           return (
             <span
               key={t}
-              title={`${CANDY_LABELS[t]}: ${n} 顆`}
+              title={`${CANDY_LABELS[t]}: ${n} 個`}
               className={cn(
                 "inline-flex items-center gap-1 rounded-full border bg-background px-2 py-1",
                 !compact && "max-sm:w-full max-sm:gap-2 max-sm:rounded-xl max-sm:px-2.5 max-sm:py-1.5",
@@ -353,9 +357,8 @@ export function CandyBar({
               )}
             >
               <CandyIcon type={t} size={compact ? 22 : 34} />
-              {/* 手機沒有 hover, title 看不到 → 名稱直接寫出來 (桌機維持只有圖 + 數字) */}
               {!compact ? (
-                <span className="min-w-0 flex-1 text-sm font-medium sm:hidden">
+                <span className="min-w-0 text-sm font-medium max-sm:flex-1 sm:text-xs">
                   {CANDY_LABELS[t]}
                 </span>
               ) : null}
@@ -443,12 +446,12 @@ export function CandyBar({
           return (
             <div
               key={t}
-              title={`${CANDY_LABELS[t]}: ${n} 顆`}
               className={cn(
-                "group/candy inline-flex items-center gap-1 rounded-xl border bg-background px-1.5 py-1.5 transition-all",
+                "group/candy flex w-36 flex-col items-center gap-1 rounded-xl border bg-background px-1.5 py-1.5 transition-all",
                 n > 0 ? "shadow-sm" : "opacity-55 hover:opacity-100"
               )}
             >
+              <div className="flex items-center gap-1">
               {/* − 鈕: 桌機 hover 才浮現, 觸控裝置常駐 */}
               <button
                 type="button"
@@ -457,8 +460,8 @@ export function CandyBar({
                 aria-label={`${CANDY_LABELS[t]} -1`}
                 className={cn(
                   "flex h-7 w-7 items-center justify-center rounded-full border pointer-coarse:h-11 pointer-coarse:w-11 text-base font-bold leading-none text-muted-foreground transition-all",
-                  "hover:bg-destructive/10 hover:text-destructive active:scale-90 disabled:opacity-30",
-                  "opacity-0 group-hover/candy:opacity-100 pointer-coarse:opacity-100 motion-reduce:transition-none"
+                  "hover:bg-destructive/10 hover:text-destructive active:scale-90",
+                  STEP_REVEAL
                 )}
               >
                 −
@@ -480,12 +483,17 @@ export function CandyBar({
                 aria-label={`${CANDY_LABELS[t]} +1`}
                 className={cn(
                   "flex h-7 w-7 items-center justify-center rounded-full border pointer-coarse:h-11 pointer-coarse:w-11 text-base font-bold leading-none text-muted-foreground transition-all",
-                  "hover:bg-emerald-500/10 hover:text-emerald-600 active:scale-90 disabled:opacity-30",
-                  "opacity-0 group-hover/candy:opacity-100 pointer-coarse:opacity-100 motion-reduce:transition-none"
+                  "hover:bg-emerald-500/10 hover:text-emerald-600 active:scale-90",
+                  STEP_REVEAL
                 )}
               >
                 ＋
               </button>
+              </div>
+              {/* 名稱固定兩行高, 一排才對得齊 */}
+              <span className="flex h-[2.5em] w-full items-center justify-center text-center text-xs leading-tight text-balance">
+                {CANDY_LABELS[t]}
+              </span>
             </div>
           );
         })}

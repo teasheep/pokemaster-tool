@@ -2,14 +2,13 @@
 
 import { useEffect } from "react";
 
-import { CANDY_GROUPS, CANDY_TYPES, CandyBar, useMyCandies } from "@/components/gym/candy";
+import { CANDY_GROUPS, CandyBar, useMyCandies } from "@/components/gym/candy";
 import {
   TYPE_FOCUS_KINDS,
   TypeFocusBlock,
   useMyTypeFocus,
 } from "@/components/gym/type-focus";
 import { CandyBarSkeleton } from "@/components/skeletons";
-import { cn } from "@/lib/utils";
 
 /**
  * 我的背包 — 三塊:
@@ -37,14 +36,13 @@ export function ResourcesClient({
   }, [memberId]);
 
   const counts = res.counts;
-  const total = counts ? CANDY_TYPES.reduce((n, t) => n + (counts[t] ?? 0), 0) : 0;
 
   return (
     // 手機: 卡片內距收到 12px, 讓 CandyBar 的每一列真的用滿整個螢幕寬
     // (舊版 p-4 + 每顆糖各自一張小卡 = 七張只佔左邊 1/3 的卡直排, 整頁 1000px 只為七個數字)
     <div className="space-y-3 sm:space-y-4">
       <section className="rounded-xl border bg-card p-3 sm:p-4">
-        <div className="mb-2 flex items-baseline justify-between gap-2 sm:mb-3">
+        <div className="mb-2 sm:mb-3">
           {/* 背包 icon (遊戲內的道具袋按鈕) — 2026-09-09 使用者指定放在標題旁邊。
               用 <img> 不用 next/image: 這是 22px 的固定小圖, 走 /reference/ui 那條
               30 天快取的路徑, next/image 的最佳化在這個尺寸上只是多一層轉導。 */}
@@ -59,9 +57,6 @@ export function ResourcesClient({
               className="select-none"
             />
             道具</h2>
-          {/* 數量撈回來之前也佔著位置 (invisible): 這一串小字跟背包圖的底緣對齊 (圖沒有 baseline, 拿底邊當 baseline), 比標題低一截,
-              這一列是 27px —— 撈回來才長出來的話, 標題列從 24px 變 27px, 下面整片往下 3px (2026-12-13 量到) */}
-          <span className={cn("tabular-nums text-xs text-muted-foreground", !counts && "invisible")}>共 {total} 個</span>
         </div>
         {/* 資料未到就畫骨架 (尺寸對齊可編輯版): 先畫唯讀的七顆 0 再整排換成可編輯版
             = 寬度與間距整個重排, 看起來像畫面壞掉 */}

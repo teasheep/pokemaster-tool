@@ -22,12 +22,14 @@ import { GymSwitcher } from "./gym-switcher";
  */
 export async function GymNav({ gymId }: { gymId: string }) {
   let gyms: { gymId: string; gymName: string; role: string }[] = [];
+  let known = false;
   try {
     // getSessionUser 是 request 級快取 — 這裡跟 header/子頁共用同一次 auth 往返
     const user = await getSessionUser();
     if (user) {
       const { all } = await getMyMemberships(user.id);
       gyms = all.map((m) => ({ gymId: m.gymId, gymName: m.gymName, role: m.role }));
+      known = true;
       // 拍組跟著帳號走 (0080): 進到任何一個道館分頁 (含 LINE 貼的單場看板深連結) 都把帳號的拍組
       // 同步進自己所在的每一館 —— 回應送出後才跑, 不擋導覽列。layout 在分頁間切換不會重畫,
       // 所以是「每次進道館一次」, 不是每換一個分頁一次。
@@ -46,7 +48,8 @@ export async function GymNav({ gymId }: { gymId: string }) {
           擠成一列時「隊伍庫」永遠在畫面外 (要 266px 只有 194px), 而且沒有可捲提示。 */}
       <ShellRow className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-3">
         <GymSwitcher currentId={gymId} gyms={gyms} />
-        <GymTabs gymId={gymId} />
+        {/* 不存在 / 不是成員的道館: 分頁點了都是空的, 不畫 (查詢失敗時照舊畫) */}
+        {known && !gyms.some((g) => g.gymId === gymId) ? null : <GymTabs gymId={gymId} />}
       </ShellRow>
     </div>
   );

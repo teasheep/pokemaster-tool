@@ -540,14 +540,16 @@ export function TourRunner({ userId }: { userId: string }) {
       {s.open ? (
         <div
           ref={barRef}
-          className="pointer-events-none absolute inset-x-0 top-0 flex justify-center px-2 pt-[max(0.5rem,env(safe-area-inset-top))]"
+          className="pointer-events-none absolute inset-x-0 top-0 flex justify-center px-2 max-sm:justify-end max-sm:pr-16 pt-[max(0.5rem,env(safe-area-inset-top))]"
         >
           <span
             role="status"
             className="flex max-w-full items-center gap-1.5 rounded-full border border-amber-500/50 bg-amber-500/20 px-3 py-1 text-xs font-medium text-amber-800 shadow-sm backdrop-blur dark:text-amber-200"
           >
             <GraduationCap className="h-3.5 w-3.5 shrink-0" />
-            <span className="truncate">使用教學進行中 · 操作不會存進資料庫</span>
+            {/* 手機短一點、靠右: 置中的長句會蓋住左上角的站名 */}
+            <span className="truncate sm:hidden">教學中 · 不會儲存</span>
+            <span className="truncate max-sm:hidden">使用教學進行中 · 操作不會存進資料庫</span>
           </span>
         </div>
       ) : null}
@@ -704,8 +706,12 @@ export function TourRunner({ userId }: { userId: string }) {
                         closeTour();
                         return;
                       }
-                      if (last) finishTrack();
-                      else goToStep(s.step + 1);
+                      // 正在指路 (人不在那一頁) 時按「跳過這步」= 同一頁的其他步驟一起跳過,
+                      // 不然連按好幾次都是同一張「先進拍組」
+                      let nextStep = s.step + 1;
+                      if (hop && def) while (def.steps[nextStep] && def.steps[nextStep]!.at === step.at) nextStep++;
+                      if (last || !def?.steps[nextStep]) finishTrack();
+                      else goToStep(nextStep);
                     }}
                   >
                     {interactive

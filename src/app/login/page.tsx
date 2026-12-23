@@ -35,9 +35,6 @@ export default function LoginPage() {
             教練休息室
           </div>
           <h1 className="mt-6 text-2xl font-bold tracking-tight">登入</h1>
-          <p className="mt-2 text-sm text-balance text-muted-foreground">
-            用 Google 帳戶登入即可。第一次登入會請你設定名稱與頭貼。
-          </p>
 
           <div className="mt-8 flex w-full justify-center">
             <Suspense fallback={null}>
@@ -45,9 +42,6 @@ export default function LoginPage() {
             </Suspense>
           </div>
 
-          <p className="mt-8 text-xs text-muted-foreground">
-            道館成員：用你平常的 Google 帳戶登入，資料會自動接上。
-          </p>
         </div>
       </PageShell>
     </main>

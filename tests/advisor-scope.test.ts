@@ -156,12 +156,10 @@ describe("畫面講清楚", () => {
   it("點到顧問顯示說明, 不是一面空的卡牆", () => {
     expect(client).toContain('selected.role === "advisor" ? (');
     expect(client).toContain("<AdvisorPanel member={selected}");
-    // 說明要講到重點: 唯讀 / 不佔名額 / 這裡沒有他的資料
+    // 一行講完: 唯讀 / 不佔名額 / 這裡沒有他的資料 (12/23 L14 拿掉整段說明)
     const at = client.indexOf("function AdvisorPanel");
     const body = client.slice(at, at + 2000);
-    expect(body).toContain("唯讀");
-    expect(body).toContain("不佔 20 人名額");
-    expect(body).toContain("其他顧問也看不到他的拍組");
+    expect(body).toContain("唯讀・不佔名額・拍組與背包不計入道館");
   });
 
   it("名冊那一列有顧問 badge (手機的選擇 sheet 看不到分區標題)", () => {

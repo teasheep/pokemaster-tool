@@ -41,10 +41,12 @@ export default async function GymsPage({
   // 「前端已上線、migration 還沒套」那幾分鐘 PostgREST 會回 400, 整個道館清單就白了。
   const { data: memberRows } = await supabase.from("gym_members").select("*");
   const counts = new Map<string, number>();
+  const advisors = new Map<string, number>();
   const adminGymIds = new Set<string>();
   for (const r of memberRows ?? []) {
     if (!isActiveMember(r)) continue; // 待確認的人不算在「N 位成員」裡
-    counts.set(r.gym_id, (counts.get(r.gym_id) ?? 0) + 1);
+    const tally = r.role === "advisor" ? advisors : counts;
+    tally.set(r.gym_id, (tally.get(r.gym_id) ?? 0) + 1);
     if (r.user_id === user.id && r.role === "admin") adminGymIds.add(r.gym_id);
   }
 
@@ -60,6 +62,7 @@ export default async function GymsPage({
               name: g.name,
               isAdmin: adminGymIds.has(g.id),
               memberCount: counts.get(g.id) ?? 0,
+              advisorCount: advisors.get(g.id) ?? 0,
             }))}
             pending={pending}
           />

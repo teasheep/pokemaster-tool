@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 
 import { NOINDEX } from "@/lib/site";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 
 import { PageShell } from "@/components/page-shell";
 import { Button } from "@/components/ui/button";
@@ -53,11 +52,12 @@ export default async function SharePage({ params }: { params: Promise<Params> })
   if (error?.message?.includes("does not exist")) {
     return <Notice title="分享頁尚未啟用" body="請先在 Supabase 執行 migration SQL。" />;
   }
-  if (error || !data) notFound();
+  // 直接畫, 不走 notFound(): 登入的人站名列的頭像還在串流, 那時丟 notFound 整頁有時會卡住載不完 (2026-12-23 實測 6 次卡 3 次)
+  if (error || !data) return <Notice title="連結已停用" />;
 
   const owner = Array.isArray(meta) ? meta[0] : null;
   // 連結有效但收藏是空的 → 不是 404, 給空狀態
-  if (!owner && (data as SharedRow[]).length === 0) notFound();
+  if (!owner && (data as SharedRow[]).length === 0) return <Notice title="連結已停用" />;
 
   const pairsById = new Map(catalog.map((p) => [p.pairId, p]));
   const entries: SharedEntry[] = (data as SharedRow[])
@@ -88,10 +88,7 @@ export default async function SharePage({ params }: { params: Promise<Params> })
           />
 
           <div className="mt-10 rounded-xl border border-dashed bg-card/50 p-6 text-center">
-            <p className="text-sm text-muted-foreground">
-              這是唯讀的分享頁 — 想管理自己的拍組收藏?
-            </p>
-            <Button asChild className="mt-3">
+            <Button asChild>
               <Link href="/login">用 Google 登入</Link>
             </Button>
           </div>
@@ -101,13 +98,13 @@ export default async function SharePage({ params }: { params: Promise<Params> })
   );
 }
 
-function Notice({ title, body }: { title: string; body: string }) {
+function Notice({ title, body }: { title: string; body?: string }) {
   return (
     <>
       <main className="flex-1">
         <PageShell width="prose" className="py-12 text-center">
           <h1 className="text-2xl font-bold">{title}</h1>
-          <p className="mt-2 text-sm text-muted-foreground">{body}</p>
+          {body ? <p className="mt-2 text-sm text-muted-foreground">{body}</p> : null}
         </PageShell>
       </main>
     </>

@@ -1,6 +1,8 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { Upload, BookOpen, Backpack, Shield, ListOrdered } from "lucide-react";
 
+import { getMyFace } from "@/lib/gym/me";
 import { getSessionUser } from "@/lib/supabase/server";
 import { Button } from "@/components/ui/button";
 import { CoachBallMark } from "@/components/coach-ball-mark";
@@ -9,6 +11,10 @@ import { ShellRow } from "@/components/page-shell";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { UserMenu } from "@/components/user-menu";
 import { AXES_IN_NAV } from "@/lib/axis/nav";
+
+async function MyMenu({ id, email }: { id: string; email: string }) {
+  return <UserMenu email={email} me={await getMyFace(id)} />;
+}
 
 export async function SiteHeader() {
   const user = await getSessionUser();
@@ -93,7 +99,14 @@ export async function SiteHeader() {
               用 sm:inline-flex 不是 sm:flex — Button base 是 inline-flex, 寫 flex 會被
               tailwind-merge 拿去改掉桌機的 display。 */}
           <ThemeToggle className={user ? "hidden sm:inline-flex" : undefined} />
-          {user ? <UserMenu email={user.email ?? ""} /> : <HeaderSignIn />}
+          {user ? (
+            // 名字與頭像另外串流 —— 站名列在 root layout, 多等一趟查詢會拖慢每一頁
+            <Suspense fallback={<span className="h-8 w-8 rounded-full bg-muted pointer-coarse:m-1.5" />}>
+              <MyMenu id={user.id} email={user.email ?? ""} />
+            </Suspense>
+          ) : (
+            <HeaderSignIn />
+          )}
         </div>
       </ShellRow>
     </header>

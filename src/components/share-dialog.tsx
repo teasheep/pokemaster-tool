@@ -15,9 +15,10 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { formatTaipeiDate } from "@/lib/gym/pairs-updated";
 import { createClient } from "@/lib/supabase/client";
 
-export function ShareDialog({ disabled }: { disabled?: boolean }) {
+export function ShareDialog() {
   const [open, setOpen] = useState(false);
   const [token, setToken] = useState<string | null>(null);
   const [expiresAt, setExpiresAt] = useState<string | null>(null);
@@ -26,7 +27,7 @@ export function ShareDialog({ disabled }: { disabled?: boolean }) {
 
   const url = token ? `${window.location.origin}/share/${token}` : "";
 
-  /** 開啟時: 有既有連結就用它, 沒有才建一條 */
+  /** 開啟時只查有沒有既有連結 —— 公開連結一律由使用者按「建立連結」才產生 */
   async function onOpenChange(next: boolean) {
     setOpen(next);
     if (!next || token) return;
@@ -52,17 +53,6 @@ export function ShareDialog({ disabled }: { disabled?: boolean }) {
         setExpiresAt(existing.expires_at);
         return;
       }
-      const { data, error } = await supabase
-        .from("shares")
-        .insert({ user_id: user.id })
-        .select("token, expires_at")
-        .single();
-      if (error || !data) {
-        toast.error("建立分享連結失敗", { description: error?.message });
-        return;
-      }
-      setToken(data.token);
-      setExpiresAt(data.expires_at);
     } finally {
       setBusy(false);
     }
@@ -92,7 +82,7 @@ export function ShareDialog({ disabled }: { disabled?: boolean }) {
     }
     setToken(null);
     setExpiresAt(null);
-    toast.success("連結已停用 — 舊網址不再有效");
+    toast.success("連結已停用");
   }
 
   /** 重新產生: 停用舊的並建新的 */
@@ -114,36 +104,32 @@ export function ShareDialog({ disabled }: { disabled?: boolean }) {
       .single();
     setBusy(false);
     if (error || !data) {
-      toast.error("重新產生失敗", { description: error?.message });
+      toast.error(token ? "重新產生失敗" : "建立連結失敗", { description: error?.message });
       return;
     }
     setToken(data.token);
     setExpiresAt(data.expires_at);
-    toast.success("已產生新連結 (舊的失效)");
+    toast.success(token ? "已重新產生連結" : "已建立連結");
   }
 
-  const expiryText = expiresAt
-    ? new Date(expiresAt).toLocaleDateString("zh-TW", { timeZone: "Asia/Taipei" })
-    : null;
+  const expiryText = expiresAt ? formatTaipeiDate(expiresAt) : null;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <Button variant="outline" onClick={() => void onOpenChange(true)} disabled={disabled}>
+      <Button variant="outline" onClick={() => void onOpenChange(true)}>
         <Share2 className="mr-1 h-4 w-4" />
         分享
       </Button>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>分享我的拍組收藏</DialogTitle>
-          <DialogDescription>
-            拿到連結的人不用登入就能看你的收藏 (唯讀, 只包含已持有的拍組)。
-          </DialogDescription>
+          <DialogTitle>分享我的拍組</DialogTitle>
+          <DialogDescription className="sr-only">公開連結</DialogDescription>
         </DialogHeader>
 
         {busy && !token ? (
           <div className="flex items-center gap-2 py-6 text-sm text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" />
-            準備連結中…
+            載入中
           </div>
         ) : token ? (
           <div className="space-y-3">
@@ -154,7 +140,7 @@ export function ShareDialog({ disabled }: { disabled?: boolean }) {
               </Button>
             </div>
             {expiryText ? (
-              <p className="text-xs text-muted-foreground">連結有效到 {expiryText}</p>
+              <p className="text-xs text-muted-foreground">有效期限 {expiryText}</p>
             ) : null}
             <div className="flex flex-wrap gap-2">
               <Button asChild variant="outline" size="sm">
@@ -180,13 +166,10 @@ export function ShareDialog({ disabled }: { disabled?: boolean }) {
             </div>
           </div>
         ) : (
-          <div className="space-y-3">
-            <p className="text-sm text-muted-foreground">目前沒有有效的分享連結。</p>
-            <Button onClick={regenerate} disabled={busy}>
-              {busy ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : null}
-              產生連結
-            </Button>
-          </div>
+          <Button onClick={regenerate} disabled={busy}>
+            {busy ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : null}
+            建立連結
+          </Button>
         )}
       </DialogContent>
     </Dialog>

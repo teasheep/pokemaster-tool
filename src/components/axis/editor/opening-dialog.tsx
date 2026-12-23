@@ -223,6 +223,8 @@ export function CarrySummary({ carry, cheer, foes, className }: { carry: GymCarr
   const all = screenOrder(foes.length).map((i) => ({ x: foes[i]!, i, c: cleanFoeCarry(carry?.[i]) }));
   const same = all.length > 1 && all.every(({ c }) => Object.keys(c).length > 0 && JSON.stringify(c) === JSON.stringify(all[0]!.c));
   const list = same ? all.slice(0, 1) : all.filter(({ c }) => Object.keys(c).length > 0);
+  // 有一隻寫 HP 就每一隻都寫 (沒設定 = 100%), 不然看起來像漏了
+  const hp = list.some(({ c }) => c.hpPct != null);
   return (
     <span className={cn("flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1", className)}>
       {cheer && <Megaphone className="size-3.5 shrink-0" aria-label="聲援" />}
@@ -235,7 +237,7 @@ export function CarrySummary({ carry, cheer, foes, className }: { carry: GymCarr
             {down ? (
               <StatusBadge it={statusItem("倒下")} size={15} />
             ) : (
-              c.hpPct != null && <span className="font-semibold tabular-nums">{Math.round(c.hpPct)}%</span>
+              hp && <span className="font-semibold tabular-nums">{Math.round(c.hpPct ?? 100)}%</span>
             )}
             {items.map((it) => (
               <StatusBadge key={it.key} it={it} size={16} />

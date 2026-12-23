@@ -15,11 +15,12 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { MemberAvatar, memberLabel, type MemberCardData } from "@/components/gym/member-card";
 import { createClient } from "@/lib/supabase/client";
 import { openTour } from "@/components/tour/tour-store";
 
 /** compact = 排軸頁 (手機) 關卡那一行右邊的那一顆: 頭像 28px, 跟旁邊的分享圖示一樣大 (同一個選單, 不另做一份) */
-export function UserMenu({ email, compact }: { email: string; compact?: boolean }) {
+export function UserMenu({ email, me, compact }: { email: string; me?: MemberCardData | null; compact?: boolean }) {
   const router = useRouter();
   const supabase = createClient();
   const { resolvedTheme, setTheme } = useTheme();
@@ -48,19 +49,19 @@ export function UserMenu({ email, compact }: { email: string; compact?: boolean 
           aria-label="帳號選單"
           className={compact ? "size-8 rounded-full" : "rounded-full pointer-coarse:min-h-11 pointer-coarse:min-w-11"}
         >
-          <Avatar className={compact ? "size-7 text-xs" : "h-8 w-8"}>
-            <AvatarFallback>{initial}</AvatarFallback>
-          </Avatar>
+          {/* 跟名冊同一顆 (頭貼 > 圓圈文字 > 社群名第一個字); 還沒設定名字的人才退回信箱第一個字 */}
+          {me ? (
+            <MemberAvatar member={me} size="sm" className={compact ? "h-7 w-7" : undefined} />
+          ) : (
+            <Avatar className={compact ? "size-7 text-xs" : "h-8 w-8"}>
+              <AvatarFallback>{initial}</AvatarFallback>
+            </Avatar>
+          )}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
         <DropdownMenuLabel className="font-normal">
-          <div className="flex flex-col space-y-1">
-            <p className="text-sm font-medium leading-none">已登入</p>
-            <p className="text-xs leading-none text-muted-foreground">
-              {email}
-            </p>
-          </div>
+          <p className="truncate text-sm font-medium">{me ? memberLabel(me) : email}</p>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem className="pointer-coarse:min-h-11" onClick={() => router.push("/pairs?tab=mine")}>

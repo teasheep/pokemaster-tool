@@ -48,10 +48,7 @@ export default async function WelcomePage({
     <>
       <main className="flex-1">
         <PageShell width="form">
-          <h1 className="text-2xl font-bold tracking-tight">歡迎加入 🎉</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            設定你的名稱與頭貼 — 道館的名單、道館戰看板都會顯示這些資訊
-          </p>
+          <h1 className="text-2xl font-bold tracking-tight">設定名稱與頭貼</h1>
           <div className="mt-6">
             <WelcomeClient
               userId={user.id}

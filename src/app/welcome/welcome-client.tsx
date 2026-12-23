@@ -111,12 +111,9 @@ export function WelcomeClient({
             size="lg"
             className="h-20 w-20 text-2xl"
           />
-          <span className="absolute inset-0 flex items-center justify-center rounded-full bg-black/45 opacity-0 transition-opacity group-hover:opacity-100 pointer-coarse:opacity-60">
-            {uploading ? (
-              <Loader2 className="h-6 w-6 animate-spin text-white" />
-            ) : (
-              <Camera className="h-6 w-6 text-white" />
-            )}
+          {/* 相機在右下角, 不蓋住頭貼 / 縮寫 */}
+          <span className="absolute -bottom-0.5 -right-0.5 flex h-7 w-7 items-center justify-center rounded-full border bg-background text-foreground shadow-sm">
+            {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4" />}
           </span>
         </button>
         <div className="space-y-1">
@@ -124,7 +121,6 @@ export function WelcomeClient({
             {uploading ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Camera className="mr-1 h-4 w-4" />}
             上傳頭貼
           </Button>
-          <p className="text-xs text-muted-foreground">可略過 — 之後在個人設定隨時能改</p>
         </div>
         <input
           ref={fileRef}
@@ -144,7 +140,6 @@ export function WelcomeClient({
         <Input
           value={displayName}
           onChange={(e) => setDisplayName(e.target.value)}
-          placeholder="遊戲裡的暱稱"
           maxLength={20}
         />
       </div>
@@ -154,18 +149,17 @@ export function WelcomeClient({
         <Input
           value={lineName}
           onChange={(e) => setLineName(e.target.value)}
-          placeholder="LINE 顯示名 (與遊戲名不同才需要填)"
           maxLength={20}
         />
       </div>
 
       {!hasGym ? (
         <div className="space-y-1.5">
-          <Label>道館邀請碼</Label>
+          <Label>邀請碼</Label>
           <Input
             value={inviteCode}
             onChange={(e) => setInviteCode(e.target.value.toUpperCase())}
-            placeholder="向管理員索取 (之後也能在道館列表輸入)"
+            placeholder="12 碼"
             className="font-mono tracking-widest"
           />
         </div>

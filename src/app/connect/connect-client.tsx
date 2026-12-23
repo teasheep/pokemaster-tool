@@ -7,6 +7,16 @@ import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { Check, Copy, Eye, EyeOff, KeyRound, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
@@ -77,6 +87,7 @@ export function ConnectClient({
   const [show, setShow] = useState(false);
   const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("chat");
   const [busy, setBusy] = useState(false);
+  const [ask, setAsk] = useState(false);
 
   // origin 只有瀏覽器知道, 但**不能在 render 時直接讀 window** — server render 出來是
   // 空字串、client 第一次 render 是完整網址, 兩邊文字對不起來就是 hydration mismatch
@@ -91,33 +102,36 @@ export function ConnectClient({
   // replace("") 會從第 0 個字插進去)
   const hide = (text: string) => (key ? text.replaceAll(key, MASK) : text);
 
-  const snippets: Record<(typeof TABS)[number]["id"], string> = {
+  const snippets: Record<(typeof TABS)[number]["id"], { label?: string; text: string }[]> = {
     // 聊天視窗只餵得了一個網址 (帶不了標頭) → 這一格維持 ?key=
-    chat: `讀取 ${url}\n這是我的道館現況, 依這份資料規劃道館戰。`,
+    chat: [{ text: `讀取 ${url}\n這是我的道館現況, 依這份資料規劃道館戰。` }],
     // 能自己下指令的工具走標頭: 金鑰不會落在伺服器的存取記錄與瀏覽器歷史裡。
-    // 兩種寫法都給 —— Windows PowerShell 的 `curl` 是 Invoke-WebRequest 的別名,
-    // 吃不到 -s / -H, 直接參數繫結失敗 (AGENTS: 開發環境是 PowerShell 5.1)。
-    // curl.exe 才是真的 curl; macOS / Linux 用第一行。
+    // 兩種寫法都給 —— Windows PowerShell 的 `curl` 是 Invoke-WebRequest 的別名, 吃不到 -s / -H; curl.exe 才是真的 curl。
     code: [
-      `curl -sH "Authorization: Bearer ${key ?? ""}" ${endpoint}`,
-      `# Windows PowerShell:`,
-      `curl.exe -sH "Authorization: Bearer ${key ?? ""}" ${endpoint}`,
-    ].join("\n"),
+      { label: "macOS / Linux", text: `curl -sH "Authorization: Bearer ${key ?? ""}" ${endpoint}` },
+      { label: "Windows PowerShell", text: `curl.exe -sH "Authorization: Bearer ${key ?? ""}" ${endpoint}` },
+    ],
     // Claude Code 帶得了標頭; claude.ai / Claude Desktop 的自訂連接器只填得了網址 → ?key=
     axes: [
-      `claude mcp add --transport http pm-gym-axes ${origin}/api/mcp --header "Authorization: Bearer ${key ?? ""}"`,
-      `# claude.ai / Claude Desktop 自訂連接器的網址:`,
-      `${origin}/api/mcp?key=${key ?? ""}`,
-    ].join("\n"),
-    desktop: JSON.stringify(
-      { mcpServers: { "pm-gym": { command: "npx", args: ["-y", "mcp-server-fetch"] } } },
-      null,
-      2
-    ),
+      {
+        label: "Claude Code",
+        text: `claude mcp add --transport http pm-gym-axes ${origin}/api/mcp --header "Authorization: Bearer ${key ?? ""}"`,
+      },
+      { label: "claude.ai / Claude Desktop", text: `${origin}/api/mcp?key=${key ?? ""}` },
+    ],
+    desktop: [
+      {
+        text: JSON.stringify(
+          { mcpServers: { "pm-gym": { command: "npx", args: ["-y", "mcp-server-fetch"] } } },
+          null,
+          2
+        ),
+      },
+    ],
   };
 
   async function rotate() {
-    if (!confirm("重設金鑰? 舊的立刻失效。")) return;
+    setAsk(false);
     setBusy(true);
     const { data, error } = await createClient().rpc("rotate_my_export_token");
     setBusy(false);
@@ -132,6 +146,18 @@ export function ConnectClient({
 
   return (
     <div className="space-y-5">
+      <AlertDialog open={ask} onOpenChange={setAsk}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>重設金鑰</AlertDialogTitle>
+            <AlertDialogDescription>重設後，舊的金鑰將立即失效。</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>取消</AlertDialogCancel>
+            <AlertDialogAction onClick={() => void rotate()}>重設</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       {/* 金鑰 */}
       <div className="flex items-center gap-1.5 rounded-xl border bg-card p-2">
         <code className="min-w-0 flex-1 truncate px-1 font-mono text-xs">
@@ -144,31 +170,21 @@ export function ConnectClient({
         >
           {show ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
         </button>
-        <CopyButton text={url} title="複製網址 (金鑰在 ?key=)" />
+        <CopyButton text={url} title="複製網址" />
         <CopyButton
           text={key ?? ""}
-          title="只複製金鑰 (放進 Authorization 標頭)"
+          title="複製金鑰"
           icon={<KeyRound className="h-3.5 w-3.5" />}
         />
         <button
-          onClick={rotate}
+          onClick={() => setAsk(true)}
           disabled={busy}
-          title="重設金鑰 (舊的立刻失效)"
+          title="重設金鑰"
           className="rounded-md border p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-50"
         >
           <RefreshCw className="h-3.5 w-3.5" />
         </button>
       </div>
-
-      {/* 兩種載體都收 — 標頭不會進存取記錄/瀏覽紀錄, 但不是每個工具都帶得了標頭 */}
-      <p className="-mt-3 px-1 text-xs leading-relaxed text-muted-foreground">
-        金鑰兩種帶法都通:{" "}
-        <code className="rounded bg-muted px-1 py-0.5 font-mono">
-          Authorization: Bearer 金鑰
-        </code>{" "}
-        標頭 (建議), 或網址的 <code className="rounded bg-muted px-1 py-0.5 font-mono">?key=</code>{" "}
-        (工具帶不了標頭時用)。
-      </p>
 
       {/* 這把金鑰讀得到的範圍 = 你的身分 */}
       <div className="flex flex-wrap items-center gap-1.5">
@@ -192,7 +208,7 @@ export function ConnectClient({
               key={t.id}
               onClick={() => setTab(t.id)}
               className={cn(
-                "border-b-2 px-3 py-2 text-sm transition-colors",
+                "border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors max-sm:min-h-11 max-sm:flex-1 max-sm:px-1 max-sm:text-xs",
                 tab === t.id
                   ? "border-primary font-medium text-foreground"
                   : "border-transparent text-muted-foreground hover:border-border hover:text-foreground"
@@ -202,13 +218,19 @@ export function ConnectClient({
             </button>
           ))}
         </div>
-        <div className="relative mt-2">
-          <pre className="overflow-x-auto rounded-lg border bg-muted/40 p-3 pr-16 text-xs leading-relaxed">
-            <code>{show ? snippets[tab] : hide(snippets[tab])}</code>
-          </pre>
-          <div className="absolute right-2 top-2">
-            <CopyButton text={snippets[tab]} />
-          </div>
+        {/* 一段一顆複製鈕, 放在指令外面; 指令換行不左右捲 */}
+        <div className="mt-3 space-y-3">
+          {snippets[tab].map((s) => (
+            <div key={s.label ?? tab}>
+              <div className="mb-1 flex min-h-7 items-center justify-between gap-2 text-xs text-muted-foreground">
+                <span>{s.label}</span>
+                <CopyButton text={s.text} label="複製" />
+              </div>
+              <pre className="rounded-lg border bg-muted/40 p-3 text-xs leading-relaxed break-all whitespace-pre-wrap">
+                <code>{show ? s.text : hide(s.text)}</code>
+              </pre>
+            </div>
+          ))}
         </div>
       </div>
 

@@ -27,7 +27,9 @@ type GymListItem = {
   id: string;
   name: string;
   isAdmin: boolean;
+  /** 佔名額的人數 (顧問與待確認不算, 與 20 人上限同一個算法) */
   memberCount: number;
+  advisorCount: number;
 };
 
 export function GymsClient({
@@ -108,20 +110,51 @@ export function GymsClient({
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap gap-2">
+        <Dialog open={joinOpen} onOpenChange={setJoinOpen}>
+          <DialogTrigger asChild>
+            <Button data-tour="gym-join">
+              <Users className="mr-1 h-4 w-4" />
+              用邀請碼加入
+            </Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>加入道館</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="join-code">邀請碼</Label>
+                <Input
+                  id="join-code"
+                  value={inviteCode}
+                  onChange={(e) => setInviteCode(e.target.value)}
+                  placeholder="12 碼"
+                  maxLength={12}
+                  autoCapitalize="characters"
+                  className="font-mono uppercase"
+                />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button onClick={handleJoin} disabled={busy}>
+                加入
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
         <Dialog open={createOpen} onOpenChange={setCreateOpen}>
           <DialogTrigger asChild>
-            <Button data-tour="gym-create">
+            <Button variant="outline" data-tour="gym-create">
               <Plus className="mr-1 h-4 w-4" />
               建立道館
+              <span className="text-xs text-muted-foreground">需建館碼</span>
             </Button>
           </DialogTrigger>
           <DialogContent>
             <DialogHeader>
               <DialogTitle>建立道館</DialogTitle>
-              {/* 這句與教學卡片、錯誤訊息講的是同一件事, 三處用同一組字 */}
-              <DialogDescription>
-                目前為封測，需要作者提供的建館碼，一組只能用一次。你會成為管理員，建立後可用邀請碼邀請成員。
-              </DialogDescription>
+              <DialogDescription>建館碼請向作者索取，一組限用一次</DialogDescription>
             </DialogHeader>
             <div className="space-y-4">
               <div className="space-y-2">
@@ -130,7 +163,6 @@ export function GymsClient({
                   id="gym-name"
                   value={gymName}
                   onChange={(e) => setGymName(e.target.value)}
-                  placeholder="例: 館主跑路自救會"
                   maxLength={50}
                 />
               </div>
@@ -156,37 +188,6 @@ export function GymsClient({
             </DialogFooter>
           </DialogContent>
         </Dialog>
-
-        <Dialog open={joinOpen} onOpenChange={setJoinOpen}>
-          <DialogTrigger asChild>
-            <Button variant="outline" data-tour="gym-join">
-              <Users className="mr-1 h-4 w-4" />
-              用邀請碼加入
-            </Button>
-          </DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>加入道館</DialogTitle>
-            </DialogHeader>
-            <div className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="join-code">邀請碼</Label>
-                <Input
-                  id="join-code"
-                  value={inviteCode}
-                  onChange={(e) => setInviteCode(e.target.value)}
-                  placeholder="例: 36AF69F6"
-                  className="font-mono uppercase"
-                />
-              </div>
-            </div>
-            <DialogFooter>
-              <Button onClick={handleJoin} disabled={busy}>
-                加入
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
       </div>
 
       {pending.length > 0 ? <PendingGyms pending={pending} /> : null}
@@ -194,7 +195,7 @@ export function GymsClient({
       {gyms.length === 0 ? (
         pending.length > 0 ? null : (
           <p className="text-sm text-muted-foreground">
-            還沒有加入任何道館 — 建立一個, 或向管理員要邀請碼。
+            尚未加入道館
           </p>
         )
       ) : (
@@ -208,7 +209,7 @@ export function GymsClient({
                     {g.name}
                   </CardTitle>
                   <CardDescription>
-                    {g.memberCount} 位成員{g.isAdmin ? " ・ 管理員" : ""}
+                    {g.memberCount} 位成員{g.advisorCount ? ` ・ ${g.advisorCount} 位顧問` : ""}{g.isAdmin ? " ・ 管理員" : ""}
                   </CardDescription>
                 </CardHeader>
                 <CardContent />

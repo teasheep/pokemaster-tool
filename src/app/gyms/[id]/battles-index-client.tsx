@@ -125,9 +125,11 @@ export function BattlesIndexClient({
             <button
               type="button"
               onClick={() => toggle(b.id)}
-              className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-left transition-colors hover:bg-accent/40 pointer-coarse:min-h-11"
+              className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-accent/40 pointer-coarse:min-h-11"
               aria-expanded={open}
             >
+              {/* 會換行的只有這一段; 箭頭固定在最右邊, 手機不會掉到下一行 */}
+              <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
               <Badge variant="secondary" className={STATUS_STYLE[b.status]}>
                 {STATUS_LABEL[b.status]}
               </Badge>
@@ -135,16 +137,13 @@ export function BattlesIndexClient({
               {range ? (
                 <span className="text-sm tabular-nums text-muted-foreground">{range}</span>
               ) : null}
-              <span className="ml-auto flex items-center gap-3 text-xs text-muted-foreground">
                 {b.totals ? (
-                  <span className="hidden tabular-nums sm:inline">
+                  <span className="ml-auto hidden text-xs tabular-nums text-muted-foreground sm:inline">
                     {b.totals.participants} 人參戰 ・ 使用 {b.totals.tickets} 張
                   </span>
                 ) : null}
-                <ChevronDown
-                  className={cn("h-4 w-4 transition-transform", open && "rotate-180")}
-                />
               </span>
+              <ChevronDown className={cn("h-4 w-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")} />
             </button>
 
 

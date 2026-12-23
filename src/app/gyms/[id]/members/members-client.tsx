@@ -330,8 +330,10 @@ export function MembersClient({
     const have = new Set(catalog.map((p) => p.pairId));
     if (gymPairIds.some((id) => !have.has(id))) void loadFullCatalog();
   }, [gymPairIds, catalog, haveFullCatalog, loadFullCatalog]);
+  /** 進來先看誰: 自己; 顧問的練度不在這一館, 直接看全館拍組 */
+  const home = viewer.memberId && !viewer.isAdvisor ? viewer.memberId : ALL_GYM;
   const [selectedId, setSelectedId] = useState<string | null>(
-    initialView.member ?? viewer.memberId ?? ALL_GYM
+    initialView.member ?? home
   );
   /** 樂觀更新那顆 callback 要知道「改的是誰」, 但不能把 selectedId 綁進 deps (卡牆 memo 會失效) */
   const selectedRef = useRef(selectedId);
@@ -349,7 +351,7 @@ export function MembersClient({
   // 重新整理留在原本的畫面: 看誰 + 哪個分頁寫進網址。
   // 預設值不寫 (自己那一列、拍組分頁) —— 網址才不會長出一串沒有意義的參數。
   useUrlState({
-    member: selectedId && selectedId !== (viewer.memberId ?? ALL_GYM) ? selectedId : null,
+    member: selectedId && selectedId !== home ? selectedId : null,
     view: view === "resources" ? "resources" : null,
   });
   const selectMember = useCallback((id: string) => {
@@ -696,7 +698,7 @@ export function MembersClient({
           // 那個顯示是不是可以顯示得清楚一點」——
           // 顧問在這一館本來就沒有練度資料 (0072), 畫一面空卡牆會讓人以為「他什麼都沒有」,
           // 而正確的說法是「這裡本來就不放他的東西」。
-          <AdvisorPanel member={selected} canManage={viewer.isAdmin} />
+          <AdvisorPanel member={selected} />
         ) : (
           <Tabs value={view} onValueChange={(v) => setView(v === "resources" ? "resources" : "pairs")}>
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2 lg:mb-4">
@@ -879,6 +881,8 @@ function Roster({
       ) : null}
       {members
         .filter((m) => m.role !== "advisor")
+        // 自己固定第一個 (sort 是穩定的, 其他人照原本的順序)
+        .sort((a, b) => Number(b.id === viewerMemberId) - Number(a.id === viewerMemberId))
         .map((m, mi) => (
           <MemberRow
             key={m.id}
@@ -897,7 +901,7 @@ function Roster({
       {advisors.length > 0 ? (
         <>
           <p className="pt-3 text-xs font-medium text-muted-foreground">
-            顧問 (唯讀, 不佔名額)
+            顧問
           </p>
           {advisors.map((m) => (
             <MemberRow
@@ -923,7 +927,7 @@ function Roster({
  * (都是空的), 但意思完全相反, 而使用者要的就是這個差別。
  * 顧問看得到全館, 只是他自己的練度不進這一館: 不佔 20 人名額, 持有率、排刀、匯出都不算他。
  */
-function AdvisorPanel({ member, canManage }: { member: MemberItem; canManage: boolean }) {
+function AdvisorPanel({ member }: { member: MemberItem }) {
   return (
     <div className="rounded-xl border border-violet-500/30 bg-violet-500/5 p-4 sm:p-5">
       <div className="flex items-center gap-3">
@@ -938,20 +942,7 @@ function AdvisorPanel({ member, canManage }: { member: MemberItem; canManage: bo
           </Badge>
         </div>
       </div>
-      <div className="mt-4 space-y-2 text-sm text-muted-foreground">
-        <p>
-          顧問是<span className="font-medium text-foreground">唯讀的觀察者</span>
-          ：他看得到全館的練度、道館戰看板與道館紀錄，但不能改任何東西。
-        </p>
-        <p>
-          他<span className="font-medium text-foreground">不佔 20 人名額</span>
-          ，所以這一館沒有他的練度與背包資料 —— 持有率、隊伍與匯出都不會算他，其他顧問也看不到他的拍組。
-          他自己的收藏記在他的「拍組」分頁，不會同步到這裡。
-        </p>
-        {canManage ? (
-          <p>要讓他變成正式成員（並佔一個名額），用名冊上的鉛筆把角色改成「成員」。</p>
-        ) : null}
-      </div>
+      <p className="mt-4 text-sm text-muted-foreground">唯讀・不佔名額・拍組與背包不計入道館</p>
     </div>
   );
 }
@@ -994,7 +985,7 @@ function PendingRequests({
           </span>
           <button
             type="button"
-            title="拒絕 (刪掉這筆申請)"
+            title="拒絕"
             aria-label={`拒絕 ${memberLabel(m)}`}
             disabled={decidingId === m.id}
             onClick={() => {
@@ -1027,7 +1018,7 @@ function PendingRequests({
       ))}
       {confirmRejectId ? (
         <p className="px-1 pt-0.5 text-[11px] text-destructive max-sm:text-xs">
-          再按一次叉叉就拒絕 —— 他要重新貼一次碼才能再申請。
+          再按一次拒絕
         </p>
       ) : null}
     </div>
@@ -1090,7 +1081,7 @@ function MemberRow({
       {canManage || isMe ? (
         <button
           onClick={onEdit}
-          title={canManage ? "編輯這位成員的資料" : "改我的頭像文字與出沒時段"}
+          title={"編輯"}
           className="absolute right-1 top-1 inline-flex items-center justify-center rounded p-1 text-muted-foreground opacity-0 transition-opacity hover:bg-background hover:text-foreground group-hover:opacity-100 pointer-coarse:h-11 pointer-coarse:w-11 pointer-coarse:opacity-100"
         >
           <Pencil className="h-3.5 w-3.5" />
@@ -1132,7 +1123,7 @@ function MemberEditDialog({
   async function save() {
     const name = displayName.trim();
     if (!name) {
-      toast.error("遊戲名不能空白");
+      toast.error("遊戲名稱必填");
       return;
     }
     setBusy(true);
@@ -1204,7 +1195,7 @@ function MemberEditDialog({
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{canManage ? "編輯成員" : "我在這一館的顯示方式"}</DialogTitle>
+          <DialogTitle>{canManage ? "編輯成員" : "頭像文字與出沒時段"}</DialogTitle>
         </DialogHeader>
         <div className="space-y-3">
           {/* 名字**只有管理員在這裡改** —— 一般成員的遊戲名/社群名是個人資料 (profiles),
@@ -1214,24 +1205,19 @@ function MemberEditDialog({
           {canManage ? (
             <>
               <div className="space-y-1.5">
-                <Label className="text-xs text-muted-foreground">遊戲名</Label>
+                <Label className="text-xs text-muted-foreground">遊戲名稱</Label>
                 <Input value={displayName} onChange={(e) => setDisplayName(e.target.value)} maxLength={20} />
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs text-muted-foreground">社群名 (LINE)</Label>
+                <Label className="text-xs text-muted-foreground">社群名稱</Label>
                 <Input
                   value={lineName}
                   onChange={(e) => setLineName(e.target.value)}
                   maxLength={30}
-                  placeholder="與遊戲名相同可留空"
                 />
               </div>
             </>
-          ) : (
-            <p className="rounded-lg border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
-              名字要改請到「頭像選單 → 個人設定」—— 名字跟人走, 改一次全站都會變。
-            </p>
-          )}
+          ) : null}
           <div className="space-y-1.5">
             <Label className="text-xs text-muted-foreground">頭像文字</Label>
             <div className="flex items-center gap-2">
@@ -1249,12 +1235,8 @@ function MemberEditDialog({
                 value={badgeText}
                 onChange={(e) => setBadgeText(e.target.value)}
                 maxLength={3}
-                placeholder="留空 = 取社群名第一個字"
               />
             </div>
-            <p className="text-xs text-muted-foreground">
-              最多 3 個字。有上傳頭貼的人看不到這個圓圈（圖優先）。
-            </p>
           </div>
           <div className="space-y-1.5">
             <Label className="text-xs text-muted-foreground">出沒時段</Label>
@@ -1262,7 +1244,7 @@ function MemberEditDialog({
               value={availability}
               onChange={(e) => setAvailability(e.target.value)}
               maxLength={100}
-              placeholder="例: 平日 12-14, 22-24 / 夜班 00-08"
+              placeholder="平日 12-14, 22-24"
             />
           </div>
           {/* 角色只有管理員動得了 —— RLS 的 gym_members_update_self 明文要求
@@ -1276,7 +1258,7 @@ function MemberEditDialog({
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="member">成員</SelectItem>
-                  <SelectItem value="advisor">顧問 (唯讀, 不佔名額)</SelectItem>
+                  <SelectItem value="advisor">顧問</SelectItem>
                   <SelectItem value="admin">管理員</SelectItem>
                 </SelectContent>
               </Select>
@@ -1429,7 +1411,7 @@ function InviteCodes({
         <button
           onClick={() => void copy(invite.code!, "成員碼")}
           className="inline-flex items-center gap-1 rounded border px-2 py-1 hover:bg-accent pointer-coarse:min-h-11 pointer-coarse:px-3"
-          title="成員邀請碼 — 對方貼上後要你按確認才加入, 佔 20 人名額"
+          title="複製成員碼"
         >
           成員碼 <span className="font-mono">{invite.code}</span>
           <Copy className="h-3 w-3" />
@@ -1439,7 +1421,7 @@ function InviteCodes({
         <button
           onClick={() => void copy(invite.advisorCode!, "顧問碼")}
           className="inline-flex items-center gap-1 rounded border border-violet-500/50 px-2 py-1 text-violet-700 hover:bg-accent dark:text-violet-300 pointer-coarse:min-h-11 pointer-coarse:px-3"
-          title="顧問邀請碼 — 一樣要你按確認; 進來後是唯讀顧問, 不佔名額"
+          title="複製顧問碼"
         >
           顧問碼 <span className="font-mono">{invite.advisorCode}</span>
           <Copy className="h-3 w-3" />

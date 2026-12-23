@@ -44,6 +44,7 @@ import { rowVideoOff } from "@/lib/axis/video-gap";
 import { useUrlState } from "@/lib/use-url-state";
 import { cn } from "@/lib/utils";
 import { UserMenu } from "@/components/user-menu";
+import type { MemberCardData } from "@/components/gym/member-card";
 import { iconBtn } from "../ui";
 import { AxisList } from "./axis-list";
 import { BattlePad, pairFullName, SaveMark, type PadState } from "./battle-pad";
@@ -65,7 +66,7 @@ const HISTORY = 100;
 type Meta = AxisMeta;
 
 export function AxisEditor({
-  row, stageLabel, hero, initial, gyms, loggedIn, email = null, startEditing = false,
+  row, stageLabel, hero, initial, gyms, loggedIn, email = null, me = null, startEditing = false,
 }: {
   row: AxisRow;
   /** 關卡的預設標題 (沒取名字 = 這一句) */
@@ -76,6 +77,8 @@ export function AxisEditor({
   loggedIn: boolean;
   /** 已登入的信箱 (手機關卡那一行的頭像選單用; 訪客 = null) */
   email?: string | null;
+  /** 名冊上的那一顆頭像 (手機的縮小版選單) */
+  me?: MemberCardData | null;
   /** 網址帶 ?edit=1: 從「存到我的軸」過來的, 直接是編輯中 */
   startEditing?: boolean;
 }) {
@@ -676,7 +679,7 @@ export function AxisEditor({
             </span>
           }
           // 手機: 站名列收起來了, 頭像選單 (同一個 UserMenu) 縮成這一顆
-          corner={email != null ? <UserMenu email={email} compact /> : null}
+          corner={email != null ? <UserMenu email={email} me={me} compact /> : null}
           opening={
             isGym && (editable || carryParts.length || doc.cheer) ? (
               <button

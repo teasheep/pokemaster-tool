@@ -9,7 +9,7 @@
 //   - 底部安全區: iPhone 的 home indicator 會壓住最後一列內容 → pb 帶 env(safe-area-inset-bottom)。
 //   - 把手可下拉關閉 (拖過 96px 放手就關); 把手是 sm:hidden, 桌機根本點不到,
 //     所以拖曳狀態在桌機永遠是 0 = 桌機不會多出任何 inline style。
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { XIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -37,6 +37,21 @@ function SidePanelBody({ onClose, title, children, className }: Omit<SidePanelPr
   // { startY, y } = 這次下拉的起點與目前位移; null = 沒在拖
   const [drag, setDrag] = useState<{ startY: number; y: number } | null>(null);
   const startedRef = useRef(false);
+
+  /**
+   * Esc 關閉。上面還開著選單 / 視窗時那一下是給它們的 (Radix 會 preventDefault), 正在打字時也不關。
+   * 點外面**不關**是刻意的: 開著側板點別張卡 = 換成那一張。
+   */
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      if (e.target instanceof HTMLElement && e.target.closest("input, textarea, [contenteditable=true]")) return;
+      if (document.querySelector('[role="dialog"][data-state="open"]')) return;
+      onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
 
   const beginDrag = (e: React.PointerEvent<HTMLDivElement>) => {
     startedRef.current = true;

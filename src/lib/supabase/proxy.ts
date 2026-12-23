@@ -33,6 +33,13 @@ const PUBLIC_ROUTES = [
  */
 const PUBLIC_CHILDREN = ["/axes/"];
 
+/**
+ * 需要登入的頁面的第一層 (src/app 底下)。不在這裡也不公開的網址 = 站上根本沒有 → 放行給 Next 畫 404,
+ * 不然訪客打錯網址看到的是登入頁。新增頁面要加進來 (tests/unknown-path.test.ts 比對 src/app 的資料夾);
+ * 漏了也不會漏資料 —— 每個受保護的頁面都自己擋。
+ */
+export const GUARDED_SECTIONS = ["api", "auth", "axes", "connect", "dev", "gyms", "inventory", "profile", "resources", "upload"];
+
 // cookie 的判讀與「這一趟要不要打網路」的決定都在 session-cookie.ts (純函式, 有測試)。
 // hasSupabaseAuthCookie 從這裡再匯出一次 —— server.ts 一直是從 proxy 匯入它的。
 export { hasSupabaseAuthCookie };
@@ -43,6 +50,7 @@ export async function proxySupabase(request: NextRequest) {
   const { pathname } = request.nextUrl;
   // 根路徑不做前綴比對 —— `"/" + "/"` 會讓所有 `//foo` 開頭的路徑都算公開
   const isPublic =
+    !GUARDED_SECTIONS.includes(pathname.split("/")[1] ?? "") && pathname.length > 1 && !pathname.startsWith("//") ||
     PUBLIC_ROUTES.some((route) => pathname === route || (route !== "/" && pathname.startsWith(`${route}/`))) ||
     PUBLIC_CHILDREN.some((p) => pathname.startsWith(p) && pathname.length > p.length);
 

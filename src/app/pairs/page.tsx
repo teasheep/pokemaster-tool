@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { ReloadScrollRestore } from "@/components/reload-scroll-restore";
 import { PageShell } from "@/components/page-shell";
 import { createClient, getSessionUser } from "@/lib/supabase/server";
 import { getUserCollection, type CollectionMap } from "@/lib/collection";
@@ -94,6 +95,7 @@ export default async function PairsPage({
   return (
     <main className="flex-1">
       <PageShell>
+        <ReloadScrollRestore />
         <PairsHub
           catalog={catalog}
           signedIn={signedIn}
