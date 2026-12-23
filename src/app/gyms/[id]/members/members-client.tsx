@@ -1415,7 +1415,7 @@ function InviteCodes({
       {invite.code ? (
         <button
           onClick={() => void copy(invite.code!, "成員碼")}
-          className="inline-flex items-center gap-1 min-h-7 rounded border px-2 py-1 hover:bg-accent pointer-coarse:min-h-11 pointer-coarse:px-3"
+          className="inline-flex items-center gap-1 min-h-7 rounded border px-2 py-1 hover:bg-accent pointer-coarse:min-h-11"
           title="複製成員碼"
         >
           成員碼 <span className="font-mono">{invite.code}</span>
@@ -1425,7 +1425,7 @@ function InviteCodes({
       {invite.advisorCode ? (
         <button
           onClick={() => void copy(invite.advisorCode!, "顧問碼")}
-          className="inline-flex items-center gap-1 min-h-7 rounded border border-violet-500/50 px-2 py-1 text-violet-700 hover:bg-accent dark:text-violet-300 pointer-coarse:min-h-11 pointer-coarse:px-3"
+          className="inline-flex items-center gap-1 min-h-7 rounded border border-violet-500/50 px-2 py-1 text-violet-700 hover:bg-accent dark:text-violet-300 pointer-coarse:min-h-11"
           title="複製顧問碼"
         >
           顧問碼 <span className="font-mono">{invite.advisorCode}</span>

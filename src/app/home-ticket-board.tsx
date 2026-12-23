@@ -149,7 +149,7 @@ export function HomeTicketBoard({
                 size="sm"
                 className="h-7 w-7"
               />
-              <span className="min-w-0 flex-1 truncate text-sm">{r.name}</span>
+              <span className="line-clamp-2 min-w-0 flex-1 text-sm leading-snug">{r.name}</span>
               <span
                 className={cn(
                   "font-mono text-sm tabular-nums",

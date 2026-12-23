@@ -14,7 +14,7 @@ export type AxisFace = { pairId: string; grade: number | null; star: number | nu
 export type AxisCardData = {
   key: string;
   kind: "mine" | "shared" | "video";
-  /** axes.id (影片軸沒有: 打開 /axes/v-<videoId>, 唯讀) */
+  /** axes.id (影片軸沒有: 打開 /axes/v-<videoId>) */
   id: string | null;
   /** 影片軸在引擎軸庫裡的 id */
   videoId: string | null;

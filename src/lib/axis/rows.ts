@@ -108,9 +108,9 @@ export function videoTitle(v: Pick<VideoAxis, "source">): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v.source.date ?? "");
   return [v.source.author?.trim(), m ? `${m[1]}/${Number(m[2])}/${Number(m[3])}` : ""].filter(Boolean).join(" ");
 }
-/** 影片軸的網址 /axes/v-<id> (唯讀) */
+/** 影片軸的網址 /axes/v-<id> */
 export const videoAxisPath = (videoId: string) => `/axes/v-${encodeURIComponent(videoId)}`;
-/** 影片軸 → 排軸頁的一列: 不是任何人的 (mine: false = 改不動), 「存到我的軸」才有自己的一份 (id = forked_from 的寫法 `v:<id>`) */
+/** 影片軸 → 排軸頁的一列: 不是任何人的 (mine: false = 改了不會存), 「存到我的軸」才有自己的一份 (id = forked_from 的寫法 `v:<id>`) */
 export function videoRow(v: VideoAxis): AxisRow | null {
   const doc = docFromVideo(v);
   if (!doc) return null;

@@ -52,13 +52,14 @@ export function PageHeading({
   return (
     // 手機的標題與內容之間不需要 20px — 第一屏要盡快看到卡片牆/清單
     <div className="mb-3 flex flex-wrap items-end justify-between gap-2 sm:mb-5">
-      <div className="min-w-0 flex-1 basis-40">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <h1 className="text-xl font-bold tracking-tight sm:text-2xl">{title}</h1>
-          {beside}
+      {/* 手機: 標題與動作一排, beside (邀請碼) 自己一排 —— 擠在標題旁邊會疊成兩三行 */}
+      <div className="min-w-0 flex-1 basis-40 max-sm:contents">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 max-sm:contents">
+          <h1 className="min-w-0 max-sm:flex-1 text-xl font-bold tracking-tight sm:text-2xl">{title}</h1>
+          {beside ? <div className="max-sm:order-1 max-sm:w-full">{beside}</div> : null}
         </div>
         {description ? (
-          <p className="mt-1 text-sm text-muted-foreground">{description}</p>
+          <p className="mt-1 text-sm text-muted-foreground max-sm:order-2 max-sm:w-full">{description}</p>
         ) : null}
       </div>
       {action ? <div className="flex items-center gap-2">{action}</div> : null}

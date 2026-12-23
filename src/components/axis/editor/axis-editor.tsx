@@ -48,13 +48,14 @@ import { UserMenu } from "@/components/user-menu";
 import type { MemberCardData } from "@/components/gym/member-card";
 import { iconBtn } from "../ui";
 import { AxisList } from "./axis-list";
-import { BattlePad, pairFullName, SaveMark, type PadState, type SaveState } from "./battle-pad";
+import { BattlePad, pairFullName, ResetButton, SaveMark, type PadState, type SaveState } from "./battle-pad";
 import { AllyHp, AllyStatus, FieldPills, FoeRow, liveStateAt } from "./live-state";
 import { AxisCardButton } from "./axis-card-button";
 import { AxisInfoButton, type AxisBuildInfo, type AxisInfoData } from "./axis-info";
 import { SavedCopyDialog, EditGateDialog, EditToggle, RecalcButton, type ScoreDrift } from "./edit-gate";
 import { playFx } from "./fx-play";
 import { HistoryDialog } from "./history-dialog";
+import { LeaveDialog, useLeaveGuard } from "./leave-guard";
 import { CarrySummary, OpeningDialog } from "./opening-dialog";
 import { PairHead, TeamPanel, TeamTools } from "./team-panel";
 import { ShareDialog, VISIBILITY_ICON, type AxisMeta } from "./share-dialog";
@@ -98,7 +99,8 @@ export function AxisEditor({
   const [editing, setEditing] = useState(row.mine && (startEditing || row.doc.script.length === 0));
   // ?edit=1 只用這一次: 留在網址上的話, 之後重新整理 / 貼連結都會直接是解鎖的
   useUrlState({ edit: null });
-  const editable = row.mine && editing;
+  // 別人的軸 / 影片軸: 打開就能改 (試排, 不會存); 訪客不行 —— 沒登入叫不了引擎, 改了也沒有數字
+  const editable = row.mine ? editing : loggedIn;
   const [historyOpen, setHistoryOpen] = useState(false);
   const [doc, setDoc] = useState<AxisDoc>(row.doc);
   const [sel, setSel] = useState<number | null>(null);
@@ -360,18 +362,39 @@ export function AxisEditor({
 
   /** 存到我的軸: 新的那一份直接是編輯中 (2026-12-23 使用者:「另存一份之後 應該就直接進入編輯模式吧」) */
   const [dupId, setDupId] = useState<string | null>(null);
-  const fork = async (again = false) => {
-    if (!loggedIn) return router.push(`/login?redirect=/axes/${row.id}`);
+  // 試排: 別人的軸 / 影片軸改得動但不會存, 原本那一份不會被改到 (leave-guard.tsx)
+  const trial = !row.mine && doc !== row.doc;
+  const guard = useLeaveGuard(trial);
+  const [forking, setForking] = useState(false);
+  const mark: SaveState = row.mine ? save : trial ? "trial" : "saved";
+  /** 回到原本那一份 (對手也回到照影片); 當成一步, 復原得回來 */
+  const resetTrial = () => {
+    setSel(null);
+    edit(() => row.doc);
+  };
+  /** 存一份 → 新的 id (沒存成 = null) */
+  const saveCopy = async () => {
+    setForking(true);
     try {
-      // 同一支影片已經存過: 先問, 不然清單上會堆好幾份一樣的
-      const had = !again && row.id.startsWith("v:") ? await myCopyOf(sb, row.id) : null;
-      if (had) return setDupId(had);
-      const id = await createAxis(sb, doc, { title: row.id.startsWith("v:") ? meta.title : `${meta.title || stageLabel}（複製）`, forkedFrom: axisId, videoUrl: meta.videoUrl });
-      router.push(`/axes/${id}?edit=1`);
+      const id = await createAxis(sb, docRef.current, { title: row.id.startsWith("v:") ? meta.title : `${meta.title || stageLabel}（複製）`, forkedFrom: axisId, videoUrl: meta.videoUrl });
       toast.success("已存到我的軸");
+      return id;
     } catch (e) {
       toast.error("儲存失敗", { description: errText(e) });
+      return null;
+    } finally {
+      setForking(false);
     }
+  };
+  const fork = async (again = false) => {
+    if (!loggedIn) return router.push(`/login?redirect=/axes/${row.id}`);
+    // 同一支影片已經存過: 先問, 不然清單上會堆好幾份一樣的 (試排過的不問 —— 開啟舊的那一份, 剛改的就沒了)
+    const had = !again && !trial && row.id.startsWith("v:") ? await myCopyOf(sb, row.id).catch(() => null) : null;
+    if (had) return setDupId(had);
+    const id = await saveCopy();
+    if (!id) return;
+    if (trial) guard.go({ href: `/axes/${id}?edit=1` });
+    else router.push(`/axes/${id}?edit=1`);
   };
 
 
@@ -613,6 +636,7 @@ export function AxisEditor({
             loggedIn && (
               <Link
                 href="/axes"
+                data-back=""
                 aria-label="返回"
                 onClick={(e) => {
                   if (e.metaKey || e.ctrlKey || e.shiftKey) return;
@@ -652,7 +676,8 @@ export function AxisEditor({
                 <button type="button" className={iconBtn} title="重做 Ctrl+Shift+Z" aria-label="重做" disabled={!steps.redo} onClick={() => travel(1)}>
                   <Redo2 className="size-4" />
                 </button>
-                <SaveMark save={save} />
+                <SaveMark save={mark} />
+                {trial && <ResetButton onReset={resetTrial} />}
               </span>
             )}
             {drift && <RecalcButton drift={drift} onApply={() => void recalc()} />}
@@ -700,7 +725,7 @@ export function AxisEditor({
               </button>
             ) : (
               // 12/15 使用者:「複製一份 這四個字也不太直觀」→ 講結果: 存進「我的軸」, 之後在那裡改
-              <Button size="sm" variant="outline" className="h-8 pointer-coarse:min-h-10" onClick={() => void fork()}>
+              <Button size="sm" variant="outline" className="h-8 pointer-coarse:min-h-10" disabled={forking} onClick={() => void fork()}>
                 <CopyPlus className="mr-1 size-3.5" />
                 存到我的軸
               </Button>
@@ -786,7 +811,8 @@ export function AxisEditor({
             redo={steps.redo}
             onUndo={() => travel(-1)}
             onRedo={() => travel(1)}
-            save={save}
+            save={mark}
+            onReset={trial ? resetTrial : undefined}
             readOnly={!editable}
             onOpenPair={(k) => openPair(k)}
             // 出招鍵上面那一條 (只有手機): 天氣 / 場地 / 領域 + 我方全體 (只有圖); 桌機兩層都在對手那一塊的左上角 (FoeRow)
@@ -824,7 +850,7 @@ export function AxisEditor({
               >
                 <Users className="size-3.5" />
                 {/* 手機選了某一招時上面那一條多一顆「第 N 招後」, 字拿掉免得場地圖被切掉 */}
-                <span className={cn(sel != null && "max-sm:sr-only")}>隊伍</span>
+                <span className={cn((sel != null || trial) && "max-sm:sr-only")}>隊伍</span>
               </button>
               </>
             }
@@ -902,6 +928,16 @@ export function AxisEditor({
         }
       />
       <SavedCopyDialog open={dupId != null} onOpenChange={(o) => !o && setDupId(null)} onOpen={() => router.push(`/axes/${dupId}`)} onAgain={() => { setDupId(null); void fork(true); }} />
+      <LeaveDialog
+        open={guard.leaving != null}
+        saving={forking}
+        onOpenChange={(o) => !o && guard.cancel()}
+        onDiscard={() => guard.leaving && guard.go(guard.leaving)}
+        onSave={async () => {
+          const to = guard.leaving;
+          if (to && (await saveCopy())) guard.go(to);
+        }}
+      />
       {row.mine && (
         <EditGateDialog
           open={gateOpen}

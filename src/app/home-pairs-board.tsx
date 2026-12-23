@@ -155,7 +155,7 @@ export function HomePairsBoard({
             ) : null}
           </div>
           <div className="min-w-0">
-            <p className="truncate text-sm font-medium">{rows[0]?.name}</p>
+            <p className="line-clamp-2 text-sm font-medium leading-snug">{rows[0]?.name}</p>
             <p className="mt-0.5 text-xs text-muted-foreground">
               {"點左下角 · "}
               <span
