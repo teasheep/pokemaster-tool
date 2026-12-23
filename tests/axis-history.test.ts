@@ -4,7 +4,8 @@ import { describe, expect, it } from "vitest";
 
 import { emptyDoc, type AxisDoc } from "@/lib/axis/doc";
 import type { Cmd } from "@/lib/axis/engine-types";
-import { axisDiff, editImpact } from "@/lib/axis/history";
+import { axisDiff } from "@/lib/axis/history";
+import { videoAxisPath, videoRow } from "@/lib/axis/rows";
 import { insertCmd, moveCmd, patchCmd, removeCmd, replacePair } from "@/lib/axis/spans";
 
 const c = (actor: number, moveId: number) => ({ actor, moveId }) as Cmd;
@@ -33,10 +34,22 @@ describe("改了什麼 (axisDiff)", () => {
   });
 });
 
-describe("編輯前列的影響 (editImpact)", () => {
-  it("影片軸才寫對手的出招, 寫得出幾動", () => {
-    expect(editImpact(base).some((x) => x.strong)).toBe(false);
-    expect(editImpact(video).find((x) => x.strong)?.text).toContain("改為自動行動");
+describe("改得動的只有自己的軸 (2026-12-23 使用者:「影片軸跟道館軸 我應該動不了才對」「現在跳視窗正確」)", () => {
+  const read = (f: string) => readFileSync(f, "utf8");
+  it("影片軸點開 = 唯讀的那一份, 不是默默複製", () => {
+    const home = read("src/components/axis/home/axes-home.tsx");
+    expect(home).not.toMatch(/docFromVideo\(|onFork/);
+    expect(read("src/components/axis/home/axis-card.tsx")).toContain("videoAxisPath(card.videoId)");
+    const row = videoRow({ id: "abc", title: "t", mode: null, modeLabel: "", site: { dcId: video.dcId, stage: video.stage }, source: { url: "u", author: "頻道" }, score: 1, status: "", notes: "", team: [], script: [], spans: [], hits: [], doc: video as never });
+    expect(row).toMatchObject({ id: "v:abc", mine: false, videoUrl: "u", author: { displayName: "頻道" } });
+    expect(videoAxisPath("a-B_1")).toBe("/axes/v-a-B_1");
+  });
+  it("自己的軸按編輯 = 跳一次視窗, 只有一句", () => {
+    expect(read("src/components/axis/editor/axis-editor.tsx")).toContain("onEdit={() => setGateOpen(true)}");
+    const gate = read("src/components/axis/editor/edit-gate.tsx");
+    expect(gate).toContain("變更出招後，對手的招式將由系統重新安排。");
+    expect(gate.match(/<p /g)).toHaveLength(1);
+    expect(gate).not.toContain("<li");
   });
 });
 
@@ -47,8 +60,8 @@ describe("排軸頁", () => {
     expect(ed).toContain("const editable = row.mine && editing;");
   });
   it("另存一份來改 = 新的那一份直接可以改, 不再跳一次視窗", () => {
-    expect(ed).toContain('void fork(true);');
-    expect(ed).toContain('toEdit ? "?edit=1" : ""');
+    expect(ed).toContain('void fork();');
+    expect(ed).toContain('router.push(`/axes/${id}?edit=1`)');
     expect(ed).toContain("useUrlState({ edit: null })");
     expect(readFileSync("src/app/axes/[id]/page.tsx", "utf8")).toContain('startEditing={edit === "1"}');
   });

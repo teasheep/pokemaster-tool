@@ -90,7 +90,7 @@ export function ShareDialog({ open, onOpenChange, id, meta, stageLabel, gyms, on
             onChange={(e) => setVideo(e.target.value)}
             onBlur={() => {
               const v = video.trim();
-              if (v && !/^https?:\/\//.test(v)) return toast.error("影片連結要是 http(s) 網址");
+              if (v && !/^https?:\/\//.test(v)) return toast.error("請輸入完整的影片網址");
               onMeta({ videoUrl: v ? v.slice(0, 300) : null });
             }}
             placeholder="https://"
@@ -138,7 +138,7 @@ function GymShares({ meta, gyms, onMeta }: { meta: AxisMeta; gyms: { id: string;
   const on = (gid: string) => meta.shares.find((s) => s.gymId === gid);
   const toggle = (gid: string) => {
     if (on(gid)) {
-      if (meta.visibility === "gym" && meta.shares.length === 1) return toast.error("道館成員可以看: 至少要分享到一館");
+      if (meta.visibility === "gym" && meta.shares.length === 1) return toast.error("請至少選擇一個道館");
       onMeta({ shares: meta.shares.filter((s) => s.gymId !== gid) });
     } else onMeta({ shares: [...meta.shares, { gymId: gid, advisors: true }] });
   };

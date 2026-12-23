@@ -9,14 +9,14 @@
 //     點標題 / 整列照舊是進排軸頁; 展開的那一塊疊在整列連結上面 (z-10), 點表格不會跳頁
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, Copy, Link2, Loader2, Lock, MoreHorizontal, Play, Users } from "lucide-react";
+import { ChevronDown, Link2, Lock, MoreHorizontal, Play, Users } from "lucide-react";
 
 import { MemberAvatar, memberLabel } from "@/components/gym/member-card";
 import { TypeIcon } from "@/components/sync-pair-badges";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { GRADE_LABELS } from "@/lib/gym/types";
 import { damageClass } from "@/lib/axis/damage-split";
-import { VISIBILITY_LABELS, type AxisVisibility } from "@/lib/axis/rows";
+import { VISIBILITY_LABELS, videoAxisPath, type AxisVisibility } from "@/lib/axis/rows";
 import { pairName } from "@/lib/pairs/name";
 import type { ClientPairRecord } from "@/lib/pairs/types";
 import { cn } from "@/lib/utils";
@@ -29,7 +29,6 @@ import type { AxisCardData } from "./card-data";
 import { gapText } from "@/lib/axis/video-gap";
 
 const VIS_ICON: Record<AxisVisibility, typeof Lock> = { private: Lock, gym: Users, link: Link2 };
-const FORK_HINT = "存到我的軸";
 
 /** 三對 = PairCard (官方卡面; 寶數六角 / 超覺醒旋風在卡面左下, 跟卡牆同一套) —— 2026-12-12 使用者:「為什麼又變成奇怪的數字 … 一定要用官方的圖」
  *  「拍組可以長得大一點沒關係 不管是列表上的」; 練度沒改過 (= 引擎預設) 不畫六角。⚠ 不要再畫右下角的圓形數字 (tests/axis-round3.test.ts 擋) */
@@ -54,9 +53,6 @@ export function AxisFaces({ faces, byId, className }: { faces: AxisCardData["fac
 export function AxisRow({
   card,
   byId,
-  onFork,
-  forking = false,
-  locked = false,
   onRename,
   onDelete,
   open = false,
@@ -64,12 +60,6 @@ export function AxisRow({
 }: {
   card: AxisCardData;
   byId: Map<string, ClientPairRecord>;
-  /** 影片軸: 複製一份變成自己的 → 進排軸頁 */
-  onFork?: (card: AxisCardData) => void;
-  /** 這一列正在複製 (轉圈到新頁面出來) */
-  forking?: boolean;
-  /** 別列正在複製: 先不給按 */
-  locked?: boolean;
   /** 我的軸才有 */
   onRename?: (card: AxisCardData, title: string) => void;
   onDelete?: (card: AxisCardData) => void;
@@ -78,6 +68,7 @@ export function AxisRow({
   onToggle?: (card: AxisCardData) => void;
 }) {
   const { label } = card;
+  const href = card.id ? `/axes/${card.id}` : card.videoId ? videoAxisPath(card.videoId) : null;
   const load = useAxisStats(card, open);
   // 物攻 / 特攻 / 混合 (展開鈕前面的圖); 還沒有明細 (自己的軸沒存過、沒展開過) = 不畫
   const cls = damageClass(load.stats);
@@ -98,12 +89,10 @@ export function AxisRow({
 
   return (
     <li
-      aria-busy={forking || undefined}
       className={cn(
         "group relative isolate grid grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-x-3 py-2.5 transition-opacity duration-150",
         "before:absolute before:-inset-x-2 before:inset-y-0.5 before:-z-10 before:rounded-lg before:transition-colors before:duration-150 before:content-[''] hover:before:bg-(--ax-fill) has-[a.stretch:active,button.stretch:active]:before:bg-(--ax-fill-2)",
         "sm:grid-cols-[2rem_auto_minmax(0,1fr)_minmax(0,11rem)_9.5rem_auto] sm:gap-x-5",
-        locked && !forking && "opacity-60",
       )}
     >
       {/* 弱點屬性 */}
@@ -123,23 +112,15 @@ export function AxisRow({
               if (t !== null && t !== card.title) onRename(card, t);
             }}
           />
-        ) : card.id ? (
+        ) : href ? (
           <Link
-            href={`/axes/${card.id}`}
+            href={href}
             className="stretch block truncate text-sm font-semibold leading-5 after:absolute after:-inset-x-2 after:inset-y-0.5 after:rounded-lg focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
           >
             {title}
           </Link>
         ) : (
-          <button
-            type="button"
-            onClick={() => onFork?.(card)}
-            disabled={locked || forking}
-            title={FORK_HINT}
-            className="stretch block w-full truncate text-left text-sm font-semibold leading-5 after:absolute after:-inset-x-2 after:inset-y-0.5 after:rounded-lg focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring disabled:cursor-default"
-          >
-            {title}
-          </button>
+          <span className="block truncate text-sm font-semibold leading-5">{title}</span>
         )}
         {(card.title.trim() || card.gymName) && (
           <span className="mt-0.5 flex min-w-0 gap-x-1.5 truncate text-xs leading-4 text-(--ax-sub)" title={stageLine}>
@@ -201,15 +182,6 @@ export function AxisRow({
           >
             <Play className="size-3.5 fill-current" />
           </a>
-        ) : null}
-        {card.kind === "video" ? (
-          forking ? (
-            <Loader2 className="size-3.5 shrink-0 animate-spin" aria-label="複製中" />
-          ) : (
-            <span className="relative z-10 grid size-7 place-items-center" title={FORK_HINT}>
-              <Copy className="size-3.5" aria-hidden />
-            </span>
-          )
         ) : null}
         {onRename || onDelete ? <CardMenu card={card} onRename={() => setEditing(true)} onDelete={onDelete} /> : null}
       </span>

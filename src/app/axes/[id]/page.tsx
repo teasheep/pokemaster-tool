@@ -8,7 +8,7 @@ import { PageShell } from "@/components/page-shell";
 import { Button } from "@/components/ui/button";
 import { engine, runDoc } from "@/lib/axis/engine";
 import type { EnginePair, EngineResult, EngineStages, VideoAxis } from "@/lib/axis/engine-types";
-import { getAxis } from "@/lib/axis/rows";
+import { getAxis, videoRow } from "@/lib/axis/rows";
 import { getMyMemberships } from "@/lib/gym/active-gym";
 import { modeOf, withVideoTimes } from "@/lib/axis/doc";
 import { NOINDEX } from "@/lib/site";
@@ -21,7 +21,7 @@ export const dynamic = "force-dynamic";
 
 /**
  * 一份軸的排軸頁 (2026-12-10, 規格 C:\code\team\axis-tool\SPEC.md) —— gym
- *   自己的 = 編輯 (自動存檔); 別人分享的 / 有連結的 = 唯讀 + 「存到我的軸」
+ *   自己的 = 編輯 (自動存檔); 別人分享的 / 有連結的 / 影片軸 (/axes/v-<id>, 要登入) = 唯讀 + 「存到我的軸」
  *   ⚠ /axes 在 middleware 的 PUBLIC_ROUTES (有連結就能看要免登入) —— 這一頁自己擋: 讀不到就導去登入 / 顯示找不到
  *   第一次的計算在 server 端算好 (沒登入的人也看得到結果; 引擎的 /api/axis 要登入, 改了出招才由 client 重算)
  */
@@ -29,14 +29,17 @@ export default async function AxisPage({ params, searchParams }: { params: Promi
   const [{ id }, { edit }] = await Promise.all([params, searchParams]);
   const user = await getSessionUser();
   const sb = await createClient();
-  const found = await getAxis(sb, id, user?.id ?? null);
+  const libraryId = /^v-(.+)$/.exec(decodeURIComponent(id))?.[1] ?? null;
+  const library = libraryId && user ? await engine().then((e) => e.videos()).catch(() => null) : null;
+  const libraryAxis = library?.axes.find((a) => a.id === libraryId);
+  const found = libraryId ? (libraryAxis ? videoRow(libraryAxis) : null) : await getAxis(sb, id, user?.id ?? null);
   if (!found) {
     if (!user) redirect(`/login?redirect=/axes/${encodeURIComponent(id)}`);
     return (
       <main className="flex-1">
         <PageShell width="prose">
           <div className="rounded-xl border border-dashed bg-card/50 p-10 text-center">
-            <p className="text-sm text-muted-foreground">找不到這份軸, 或是它沒有分享給你。</p>
+            <p className="text-sm text-muted-foreground">找不到此排軸，或您沒有檢視權限。</p>
             <Button asChild className="mt-4">
               <Link href="/axes">回排軸工具</Link>
             </Button>
@@ -49,7 +52,7 @@ export default async function AxisPage({ params, searchParams }: { params: Promi
   // 12/12 以前從影片軸複製的: 影片上每一招的秒數 / 影片分數沒有跟著存 —— 從引擎的影片軸補回來 (只給畫面, 存檔時才會一起寫進去)
   const videoId = found.forkedFrom?.startsWith("v:") && !found.doc.script.some((c) => c.vt != null) ? found.forkedFrom.slice(2) : null;
   //   第一次的計算也要用補過秒數的那一份 —— 每一招都有秒數時敵方照順序插 (enemyForRun 的 after), 不然 server 算的跟之後 client 重算的不一樣
-  const vids = videoId ? await engine().then((e) => e.videos()).catch(() => null) : null;
+  const vids = videoId ? await engine().then((e) => e.videos()).catch(() => null) : library;
   const video: VideoAxis | null = vids?.axes.find((a) => a.id === videoId) ?? null;
   const row = video ? { ...found, doc: withVideoTimes(found.doc, video) } : found;
   const [initial, stages, gyms] = await Promise.all([

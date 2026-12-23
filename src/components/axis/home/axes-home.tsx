@@ -4,7 +4,7 @@
 //   三塊: 我的軸 (可以改名 / 刪) / 道館成員分享的軸 / 影片軸 (只收有公開影片的)
 //   2026-12-12 使用者:「不喜歡現在這樣的卡片式 去參考 poma 的一列一列的方式」→ 每一塊是一張清單 (一份軸一列, 列與列之間細線), 不是卡片格
 //   「新增軸」= 我的軸標題右邊那一顆 → 選關卡側板 (?new=1) → createAxis (只有自己看得到) → /axes/<id>
-//   影片軸沒有 id: 點了 = 複製一份變成自己的 (docFromVideo, forkedFrom = v:<id>, 影片連結跟著帶) → /axes/<id>
+//   影片軸: 點了 = 打開唯讀的那一份 (/axes/v-<id>); 要改 = 在那一頁「存到我的軸」。12/23 前點了直接複製一份, 使用者以為在看影片軸卻改得動
 //   寫入一律走 lib/axis/rows.ts (gym 的), 不另寫查詢
 //   2026-12-13 使用者:「排軸工具進去的地方要做篩選」→ 最上面一條篩選 (axes-filter-bar.tsx / filter.ts), 三塊吃同一組; 篩選進網址
 //   2026-12-14 使用者:「篩選要做得好一點 … 之後會有很~多的軸」→ 拍組 / 只看我有的 / 輪 / 券 / 排序; 一塊太長只先畫 PAGE 份 (「再顯示」)
@@ -17,8 +17,7 @@ import { useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { toast } from "sonner";
 
-import { docFromVideo, emptyDoc, type AxisDoc } from "@/lib/axis/doc";
-import type { VideoAxis } from "@/lib/axis/engine-types";
+import { emptyDoc, type AxisDoc } from "@/lib/axis/doc";
 import { createAxis, deleteAxis, updateAxis } from "@/lib/axis/rows";
 import { pairName } from "@/lib/pairs/name";
 import type { ClientPairRecord } from "@/lib/pairs/types";
@@ -183,30 +182,6 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: own
     });
   };
 
-  // 影片軸: 清單只帶卡片要的東西, 複製時才去拿那一份的完整內容 (/api/axis/videos 有 5 分鐘快取)
-  const [forking, startFork] = useTransition();
-  const [forkKey, setForkKey] = useState<string | null>(null);
-  const onFork = (card: AxisCardData) => {
-    if (forking || !card.videoId) return;
-    setForkKey(card.key);
-    startFork(async () => {
-      try {
-        const res = await fetch("/api/axis/videos");
-        if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? `HTTP ${res.status}`);
-        const v = ((await res.json()) as { axes?: VideoAxis[] }).axes?.find((a) => a.id === card.videoId);
-        const doc = v ? docFromVideo(v) : null;
-        if (!v || !doc) throw new Error("找不到這份影片軸");
-        if (demo) {
-          toast(card.title, { description: `${doc.team.length} 對 · ${doc.script.length} 招` });
-          return;
-        }
-        open(await createAxis(supabase, doc, { title: v.title, forkedFrom: `v:${v.id}`, videoUrl: v.source.url }));
-      } catch (err) {
-        toast.error("複製失敗", { description: errText(err) });
-      }
-    });
-  };
-
   // 改名 / 刪除: 畫面先變, 失敗才改回來 (只有自己的軸, RLS 也只讓本人改)
   const rename = async (card: AxisCardData, title: string) => {
     const had = titles.has(card.key);
@@ -277,7 +252,7 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: own
 
       <Section title="影片軸" count={videosShown.length}>
         {videosShown.length ? (
-          groups("videos", videosShown, (c) => <AxisRow key={c.key} card={c} byId={byId} onFork={onFork} forking={forking && forkKey === c.key} locked={forking} {...rowProps(c)} />)
+          groups("videos", videosShown, (c) => <AxisRow key={c.key} card={c} byId={byId} {...rowProps(c)} />)
         ) : (
           <Empty>{emptyText(videos.length)}</Empty>
         )}
@@ -286,7 +261,7 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: own
       <StagePickerPanel open={pickerOpen} onClose={() => setPickerOpen(false)} onPick={onPick} trainerNames={trainerNames} />
 
       {imported && (
-        <AxisDialog open={importOpen} onOpenChange={(o) => (o ? setImportOpen(true) : dropImport())} title="建立這份軸">
+        <AxisDialog open={importOpen} onOpenChange={(o) => (o ? setImportOpen(true) : dropImport())} title="建立排軸">
           <List>
             <AxisRow card={imported.card} byId={byId} />
           </List>

@@ -2,46 +2,20 @@
 
 // 編輯鎖 (2026-12-22 使用者:「讓使用者知道一編輯順序或什麼 就會影響到什麼 然後讓他們確定之後才能編輯 不然很容易不小心動到」
 //   「確認視窗跳了 點了以後 就可以無限編輯」): 自己的軸打開時先鎖著 → 編輯 → 這個視窗 (只跳這一次) → 之後隨便改, 完成 = 鎖回去
-//   只列這一份軸真的會動到的 (history.ts 的 editImpact); 不是每一招都問
-import { Check, CopyPlus, History, Pencil, RefreshCw } from "lucide-react";
+//   視窗只有一句 (12/23 使用者:「其他文字全部拿掉」「現在跳視窗正確」); 不提影片 —— 這裡是自己的軸, 別人的 / 影片軸本來就改不動 (row.mine)
+import { Check, CopyPlus, Pencil, RefreshCw } from "lucide-react";
 
 import { AxisDialog } from "@/components/axis/dialog";
 import { Button } from "@/components/ui/button";
-import type { AxisDoc } from "@/lib/axis/doc";
-import { editImpact } from "@/lib/axis/history";
-import { cn } from "@/lib/utils";
 import { wan } from "./format";
 
 /** 存的分數 → 用現在的引擎重算的 (沒有不一樣 = null) */
 export type ScoreDrift = { from: number; to: number };
 
-export function EditGateDialog({
-  open, onOpenChange, doc, drift, onConfirm, onCopy,
-}: {
-  open: boolean;
-  onOpenChange: (o: boolean) => void;
-  doc: AxisDoc;
-  drift: ScoreDrift | null;
-  onConfirm: () => void;
-  onCopy: () => void;
-}) {
-  const items = editImpact(doc);
+export function EditGateDialog({ open, onOpenChange, onConfirm, onCopy }: { open: boolean; onOpenChange: (o: boolean) => void; onConfirm: () => void; onCopy: () => void }) {
   return (
     <AxisDialog open={open} onOpenChange={onOpenChange} title="編輯排軸">
-      <ul className="space-y-3 text-sm leading-relaxed" data-axis="edit-impact">
-        {items.map((x) => (
-          <li key={x.text} className={cn(x.strong && "font-semibold text-(--ax-foe)")}>{x.text}</li>
-        ))}
-        {drift && (
-          <li className="tabular-nums">
-            分數將重新計算：{wan(drift.from)} → <span className="font-semibold">{wan(drift.to)}</span>
-          </li>
-        )}
-        <li className="flex items-start gap-2 border-t border-(--ax-line) pt-3 text-(--ax-sub)">
-          <History aria-hidden className="mt-1 size-3.5 shrink-0" />
-          目前版本將儲存至歷史紀錄，之後可還原。
-        </li>
-      </ul>
+      <p className="text-sm leading-relaxed" data-axis="edit-impact">變更出招後，對手的招式將由系統重新安排。</p>
       <div className="mt-4 flex justify-end gap-2">
         <Button variant="outline" className="pointer-coarse:min-h-11" onClick={onCopy}>
           <CopyPlus className="mr-1 size-4" />

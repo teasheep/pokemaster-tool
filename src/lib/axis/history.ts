@@ -1,5 +1,5 @@
-// 排軸的歷史紀錄 (0095 axis_versions; 2026-12-22 使用者:「最好加個歷史紀錄功能」) + 編輯前要讓人知道會影響什麼
-//   axisDiff / editImpact 是純函式; 這個檔不可以標 "use client"
+// 排軸的歷史紀錄 (0095 axis_versions; 2026-12-22 使用者:「最好加個歷史紀錄功能」)
+//   axisDiff 是純函式; 這個檔不可以標 "use client"
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database } from "@/lib/supabase/types";
@@ -52,17 +52,6 @@ export function axisDiff(from: AxisDoc, to: AxisDoc): string[] {
   else if (!same([from.enemy, from.enemyEdit, from.foeAdds, from.foeChances], [to.enemy, to.enemyEdit, to.foeAdds, to.foeChances])) out.push("對手出招");
   if (!same([from.carry, !!from.cheer, from.openChances], [to.carry, !!to.cheer, to.openChances])) out.push("開場");
   if (!same(from.spans, to.spans) && !out.some((x) => x.startsWith("出招"))) out.push("效果");
-  return out;
-}
-
-/** 編輯前給人看的: 會連帶變的事, 一件一句講完 (照這一份軸真的有的東西列)
- *  2026-12-23 使用者看「出招順序 → 後面每一招的時間…」那種兩欄表:「看不懂 在說啥」—— 不要拆回「A → B」; 同日再改成遊戲確認視窗的語氣 (「變更…後，…將…」), 不寫口語; 理所當然的 (改練度 = 傷害會變) 不列 */
-export type EditImpact = { text: string; strong?: boolean };
-export function editImpact(doc: AxisDoc): EditImpact[] {
-  const out: EditImpact[] = [];
-  if (followsVideoEnemy(doc)) out.push({ text: "對手的招式目前依照影片設定。變更我方招式後，對手將改為自動行動。", strong: true });
-  if (doc.script.length) out.push({ text: "新增、刪除招式或變更順序後，後續招式的時間與傷害將重新計算。" });
-  if (doc.team.length && doc.script.length) out.push({ text: "更換拍組後，該拍組已排入的招式將全部刪除。" });
   return out;
 }
 

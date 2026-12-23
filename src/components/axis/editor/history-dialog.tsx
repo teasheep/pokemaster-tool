@@ -51,7 +51,7 @@ export function HistoryDialog({
           <Loader2 aria-label="載入中" className="size-5 animate-spin" />
         </div>
       ) : err ? (
-        <p className="py-6 text-center text-sm text-destructive">讀取失敗: {err}</p>
+        <p className="py-6 text-center text-sm text-destructive">讀取失敗：{err}</p>
       ) : (
         <ol className="divide-y divide-(--ax-line)" data-axis="history">
           {rows.map((r, i) => {
@@ -61,8 +61,8 @@ export function HistoryDialog({
             return (
               <li key={r.key} className="flex items-center gap-3 py-2.5 text-sm">
                 <div className="min-w-0 flex-1">
-                  <p className={cn("tabular-nums", r.v ? "text-(--ax-sub)" : "font-semibold")}>{r.v ? formatTaipeiDateTime(r.at) : "現在"}</p>
-                  <p className="break-words">{prev ? diff.join("、") || "分數重算" : "最早的一版"}</p>
+                  <p className={cn("tabular-nums", r.v ? "text-(--ax-sub)" : "font-semibold")}>{r.v ? formatTaipeiDateTime(r.at) : "目前版本"}</p>
+                  <p className="break-words">{prev ? diff.join("、") || "重新計算分數" : "最早版本"}</p>
                 </div>
                 <div className="shrink-0 text-right tabular-nums">
                   <p className="font-medium">{r.score == null ? "—" : wan(r.score)}</p>

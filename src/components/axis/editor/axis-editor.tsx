@@ -74,7 +74,7 @@ export function AxisEditor({
   loggedIn: boolean;
   /** 已登入的信箱 (手機關卡那一行的頭像選單用; 訪客 = null) */
   email?: string | null;
-  /** 網址帶 ?edit=1: 從「另存並編輯」過來的, 剛剛已經看過確認視窗, 不要再鎖一次 */
+  /** 網址帶 ?edit=1: 從「存到我的軸」過來的, 直接是編輯中 */
   startEditing?: boolean;
 }) {
   const router = useRouter();
@@ -84,7 +84,6 @@ export function AxisEditor({
   // ?edit=1 只用這一次: 留在網址上的話, 之後重新整理 / 貼連結都會直接是解鎖的
   useUrlState({ edit: null });
   const editable = row.mine && editing;
-  const [gateOpen, setGateOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [doc, setDoc] = useState<AxisDoc>(row.doc);
   const [sel, setSel] = useState<number | null>(null);
@@ -236,7 +235,7 @@ export function AxisEditor({
         setSave("saved");
       } catch (e) {
         setSave("error");
-        toast.error(`存檔失敗: ${String((e as Error)?.message ?? e)}`);
+        toast.error(`儲存失敗：${String((e as Error)?.message ?? e)}`);
       }
     };
     pending.current = run;
@@ -260,7 +259,7 @@ export function AxisEditor({
   const recalc = async () => {
     await snapshotAxis(sb, row.id);
     if (await saveAxisStats(sb, row.id, { stats: JSON.parse(statsJson), score, engine: fp })) setAccepted(firstScore);
-    else toast.error("存檔失敗");
+    else toast.error("儲存失敗");
   };
   useEffect(() => {
     const flush = () => void pending.current?.();
@@ -308,29 +307,30 @@ export function AxisEditor({
   }, [view, at, doc.script, behind, toOld, calcDoc.script.length]);
 
 
-  /** toEdit = 從確認視窗按「另存並編輯」: 新的那一份直接可以改 (2026-12-23 使用者:「另存一份之後 應該就直接進入編輯模式吧 為什麼還要再跳一次」) */
-  const fork = async (toEdit = false) => {
+  /** 存到我的軸: 新的那一份直接是編輯中 (2026-12-23 使用者:「另存一份之後 應該就直接進入編輯模式吧」) */
+  const fork = async () => {
     if (!loggedIn) return router.push(`/login?redirect=/axes/${row.id}`);
     try {
-      const id = await createAxis(sb, doc, { title: `${meta.title || stageLabel}（複製）`, forkedFrom: row.id, videoUrl: meta.videoUrl });
-      router.push(`/axes/${id}${toEdit ? "?edit=1" : ""}`);
-      if (toEdit) toast.success("已另存，目前編輯的是新的排軸");
+      const id = await createAxis(sb, doc, { title: row.id.startsWith("v:") ? meta.title : `${meta.title || stageLabel}（複製）`, forkedFrom: row.id, videoUrl: meta.videoUrl });
+      router.push(`/axes/${id}?edit=1`);
+      toast.success("已存到我的軸");
     } catch (e) {
-      toast.error(`存到我的軸失敗: ${String((e as Error)?.message ?? e)}`);
+      toast.error(`儲存失敗：${String((e as Error)?.message ?? e)}`);
     }
   };
 
 
   // 開始編輯: 現在這一版先留進歷史紀錄 (留不成也照樣可以改, 但要講)
+  const [gateOpen, setGateOpen] = useState(false);
   const startEdit = async () => {
     setGateOpen(false);
     setEditing(true);
-    if (!(await snapshotAxis(sb, row.id))) toast.error("這一版沒有留進歷史紀錄");
+    if (!(await snapshotAxis(sb, row.id))) toast.error("歷史紀錄儲存失敗");
   };
   const loadVersions = useCallback(() => listVersions(sb, row.id), [sb, row.id]);
   const restore = async (v: AxisVersion) => {
     await pending.current?.(); // 還沒存的先存, 才留得到最後那幾下
-    if (!(await snapshotAxis(sb, row.id))) return void toast.error("現在這一版留不進歷史紀錄, 沒有還原");
+    if (!(await snapshotAxis(sb, row.id))) return void toast.error("歷史紀錄儲存失敗，已取消還原");
     setHistoryOpen(false);
     setSel(null);
     setEditing(true);
@@ -841,12 +841,10 @@ export function AxisEditor({
         <EditGateDialog
           open={gateOpen}
           onOpenChange={setGateOpen}
-          doc={doc}
-          drift={drift}
           onConfirm={() => void startEdit()}
           onCopy={() => {
             setGateOpen(false);
-            void fork(true);
+            void fork();
           }}
         />
       )}
