@@ -115,6 +115,15 @@ export function enemyFollowOf(doc: Pick<AxisDoc, "enemy" | "enemyEdited" | "scri
 /** 引擎回的 v (照影片的第幾筆) → doc.enemy 的第幾筆: 沒寫是哪一招的那幾筆 (影片只看得出「畏縮」) 引擎收不進去, 它數的是剩下的 ——
  *  直接拿 v 當位置的話, 按 × 會刪到前一動 (12/23 eT_1uwfmyHU 實測) */
 export const sentFoes = (doc: Pick<AxisDoc, "enemy">): number[] => (doc.enemy ?? []).flatMap((e, j) => (e.sync || (e.moveId ?? 0) > 0 ? [j] : []));
+/** 自己加的對手行動裡, 引擎這次沒有演到的 (have = 畫面上已經有的 key: v<第幾筆> / a<id>) */
+export function unplayedFoes(doc: Pick<AxisDoc, "enemy" | "enemyEdited" | "foeAdds" | "script">, have: ReadonlySet<string>) {
+  const end = doc.script.length - 1;
+  return [
+    ...(doc.enemy ?? []).flatMap((e, j) => (e.added ? [{ key: `v${j}`, foe: e.foe, moveId: e.moveId, sync: !!e.sync, after: Math.min(e.after ?? end, end), vj: j as number | null, addId: undefined as string | undefined }] : [])),
+    // 沒改過出招的影片軸: 以前留下來的 foeAdds 沒有作用, 不列
+    ...(hasAiFoes(doc) ? doc.foeAdds ?? [] : []).map((a) => ({ key: `a${a.id}`, foe: a.foe, moveId: a.moveId as number | undefined, sync: false, after: Math.min(a.after, end), vj: null as number | null, addId: a.id as string | undefined })),
+  ].filter((x) => !have.has(x.key));
+}
 /** 這份軸有沒有「引擎排的對手行動」可以改 (AI 軸, 或影片軸改過出招之後接著排的那幾動) */
 export const hasAiFoes = (doc: Pick<AxisDoc, "enemy" | "enemyEdited">): boolean => !doc.enemy?.length || !!doc.enemyEdited;
 /** 引擎從哪裡開始接著排: 我方第幾招之後 (影片那一串整個走完才接手, 所以也要看最後一動擺在哪); 沒改過出招的影片軸 / AI 軸 = null */

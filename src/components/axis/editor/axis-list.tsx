@@ -33,7 +33,7 @@ import { Popover } from "radix-ui";
 import { ArrowRight, ChevronDown, Clapperboard, Dices, Hourglass, Plus, RotateCcw, RotateCw, X } from "lucide-react";
 
 import { followsVideoEnemy, forceOf, noShow, setForce, type AxisDoc } from "@/lib/axis/doc";
-import { addFoe, canResetFoe, dragAddedFoe, dragAiFoe, dragVideoFoe, editsMove, hasAiFoes, removeAiFoe, removeAiFoeAdd, removeVideoFoe, resetVideoFoe, sentFoes, videoFoeIndex } from "@/lib/axis/foe-order";
+import { addFoe, canResetFoe, dragAddedFoe, dragAiFoe, dragVideoFoe, editsMove, hasAiFoes, removeAiFoe, removeAiFoeAdd, removeVideoFoe, resetVideoFoe, sentFoes, unplayedFoes, videoFoeIndex } from "@/lib/axis/foe-order";
 import type { CancelRow, Chance, Cmd, EffectWindow, EnemyEdit, EnemyRow, EnginePair, EngineResult, EngineStageInfo, FoeMoves, FoeRow, Row, Span } from "@/lib/axis/engine-types";
 import { chanceName, chanceShown, chanceSource, critRunKey, critRuns, groupAllTargets, legacyForced, pickCounts, pickRunKey, pickRuns, screenOrder, setChances, setCmdChances, setFoeChances, setOpenChances, type ChanceGroup, type CritChance, type PickChance, possibleChances } from "@/lib/axis/chances";
 import { colId, columnsOf, covers, effectiveSpans, isPinned, moveCmd, paint, patchCmd, removeCmd, resetEffect, type SpanCol } from "@/lib/axis/spans";
@@ -150,6 +150,20 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
       (result?.cancels ?? []).forEach((c, k) => foes.push({ kind: "cancel", key: `c${k}`, t: c.t, c }));
     }
     foes.sort((a, b) => a.t - b.t);
+    // 自己加的那一動輪不到 (加在我方最後一招之後戰鬥就結束了 / 那一隻倒下): 引擎不會回它, 照樣畫一列 (時間「—」、淡掉) —— 不然按了「＋ 對手」像沒反應, 也沒得拖
+    const have = new Set(foes.map((x) => x.key));
+    const idle = !result ? [] : unplayedFoes(doc, have).map((x): Extract<Item, { kind: "foe" }> => {
+      const fm = info?.foeMoves?.[x.foe];
+      const sync = x.sync || (x.moveId != null && fm?.sync?.moveId === x.moveId);
+      return { kind: "foe", key: x.key, t: Infinity, foe: x.foe, name: (sync ? fm?.sync?.name : fm?.moves.find((m) => m.moveId === x.moveId)?.name) ?? "", sync, enemy: null, skipped: null, after: x.after, pinned: true, vj: x.vj, addId: x.addId };
+    });
+    const withIdle = (list: Item[]) => {
+      for (const x of idle) {
+        const at = list.findIndex((it) => it.kind === "me" && it.i > x.after!);
+        list.splice(at < 0 ? list.length : at, 0, x);
+      }
+      return list;
+    };
     const out: Item[] = [];
     if (er?.length && er.every((e) => Number.isInteger(e.after))) {
       const gapOf = (x: (typeof foes)[number]) => (x.kind === "foe" ? x.after! : -1);
@@ -158,7 +172,7 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
         out.push({ kind: "me", i, t: rowsByI.get(i)?.t ?? null });
       }
       out.push(...foes.filter((x) => gapOf(x) >= n - 1 || gapOf(x) < -1));
-      return out;
+      return withIdle(out);
     }
     let f = 0;
     let last = -Infinity;
@@ -170,8 +184,8 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
       out.push({ kind: "me", i, t });
     }
     while (f < foes.length) out.push(foes[f++]);
-    return out;
-  }, [result, rowsByI, n, doc]);
+    return withIdle(out);
+  }, [result, rowsByI, n, doc, info]);
   // 敵方每一動現在落在我方第幾招後面 (= 畫面上它上面有幾招我方 − 1) —— 上 / 下移從這裡算 (跟看到的一樣)
   const gapOf = useMemo(() => {
     const m = new Map<string, number>();
@@ -541,9 +555,11 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
             nFoes={nFoes}
             foeNames={foeNames}
             moves={info?.foeMoves}
-            onAdd={(foe, m) =>
-              edit((d) => addFoe(d, { t: (rowsByI.get(n - 1)?.t ?? 0) / 1000 + 0.1, foe, ...m }, n - 1, shownOf(d)))
-            }
+            onAdd={(foe, m) => {
+              edit((d) => addFoe(d, { t: (rowsByI.get(n - 1)?.t ?? 0) / 1000 + 0.1, foe, ...m }, n - 1, shownOf(d)));
+              // 加的那一列在最後: 捲到底才不會被黏在底下的「＋ 對手」蓋住
+              requestAnimationFrame(() => requestAnimationFrame(() => revealEnd(listRef.current)));
+            }}
           />
         )}
       </ol>
@@ -596,10 +612,20 @@ function setEnemyEdit(d: AxisDoc, e: EnemyEdit | { foe: number; n: number; clear
 }
 
 /** 把第 i 列捲進出招列表看得到的範圍 (只捲最近的那一層捲動框; 比框還高就對齊上緣) */
-function revealRow(list: HTMLElement | null, i: number) {
-  const el = list?.querySelector<HTMLElement>(`[data-row="${i}"]`);
+function scrollBoxOf(el: HTMLElement | null | undefined): HTMLElement | null {
   let box = el?.parentElement ?? null;
   while (box && !/(auto|scroll)/.test(getComputedStyle(box).overflowY)) box = box.parentElement;
+  return box;
+}
+/** 出招列表捲到最底 */
+function revealEnd(list: HTMLElement | null) {
+  const box = scrollBoxOf(list);
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  box?.scrollTo({ top: box.scrollHeight, behavior: still ? "auto" : "smooth" });
+}
+function revealRow(list: HTMLElement | null, i: number) {
+  const el = list?.querySelector<HTMLElement>(`[data-row="${i}"]`);
+  const box = scrollBoxOf(el);
   if (!el || !box) return;
   const bb = box.getBoundingClientRect(), r = el.getBoundingClientRect();
   const b = { top: bb.top, bottom: bb.bottom };
@@ -1559,7 +1585,7 @@ function FoeLine({
   const toggles = chanceToggles({ list: it.chances ?? [], tagOf, allyTagOf: tagOf, editable: chanceEditable, size: 15, group: !open, onSet: onChance });
   const flip = () => canOpen && onOpen(!open);
   return (
-    <li className={cn("rounded-xl transition-colors duration-150", !nested && FOE_ROW, open ? "bg-(--ax-foe)/12" : it.sync && !it.skipped && "bg-(--ax-foe)/12", fresh && FRESH)}>
+    <li className={cn("rounded-xl transition-colors duration-150", !nested && FOE_ROW, open ? "bg-(--ax-foe)/12" : it.sync && !it.skipped && "bg-(--ax-foe)/12", !Number.isFinite(it.t) && "opacity-55", fresh && FRESH)}>
       <div
         onPointerDown={onDragStart}
         className={cn(GRID, "group/foe w-full select-none rounded-xl px-2 py-[5px] text-left text-xs [-webkit-touch-callout:none]", canOpen && "hover:bg-(--ax-foe)/8", onDragStart && !canOpen && "cursor-grab")}

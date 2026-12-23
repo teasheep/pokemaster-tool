@@ -319,6 +319,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   **對手讓我方中的** (`kind: "foe"`: 中毒 / 劇毒 / 灼傷, sim 0fa73d26, 掛在我方那一招底下) **一律**標那一對的小卡面 —— 不標的話看起來像我方讓對手中毒。
   **同一隻連抽好幾次的多選一收成一格** (12/13 sim fyxi: 娜姿拍招後「隨機降 10 次能力」× 三隻 = 30 顆擠在一列): id `rank|2|<能力>|-1|<第幾隻>#<第幾次>` 去掉「#第幾次」同一組 (`pickRuns`),
   一格 = 對手的點 + 抽到的能力圖 ×次數 (`PickRun`, 1 次不寫 ×1; 改過琥珀點), 點了展開才一次一次選。不寫字。
+  **「畏縮 / 混亂 / 束縛抽一種」是一隻一個開關** (12/23 引擎 49135470): 以前三隻共用一個的 key (少「|<第幾隻>」), 動到其中一隻就先攤成三把 (`sharedFoeKeys`) —— 不攤的話那一隻改回預設改不回來。
   **連續攻擊的要害每一段一個事件** (12/18 sim dcdd6721; #353 ykyzwHD7ouk 飛水手裡劍 5 段只有第 1 段要害, 使用者選「引擎改成每段各自算」): id `crit|<actor>|<招>|<敵人>|hit#<第幾段>` (`Chance.hit`),
   同一招打同一隻的那幾段收成一格 (`critRuns` / `CritCell`, 跟 `PickRun` 同一個樣子) = 要害圖 + 幾段有要害 (1/5), 點開一段一顆開關; 不寫字。
   寫逐段的值時 `setChances` 拿掉舊的整招開關 (`crit|…|<敵人>#0`, 引擎沒有逐段覆寫時照它套到每一段 —— 不拿掉的話改回預設改不回來); 圖卡 = 每一段都有一顆圖 / 只有幾段 圖 + 1/5。舊引擎 (沒有 hit) 照舊一顆開關。
@@ -399,6 +400,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   往前 / 往後的箭頭拿掉, 刪 = **每一列右邊固定的 ×** (GRID 第 5 欄 `var(--ax-xcol)`, 可以改才有寬度); 細節最下面不再有 ⓘ: **招式說明 = 那一列長按或右鍵** (跟出招鍵同一個手勢; 12/14「右邊點開招式不需要再有info icon 就統一長按或右鍵跳 modal」) —— 觸控長按 300ms 起拖, 沒移動就放開 = 說明 (`row-drag.ts` 的 `onHold`), 滑鼠右鍵 = MoveLine 的 onContextMenu。
   **影片軸可以加 / 拿掉對手的一動** (「可以自己根據這個關卡的對手技能增加或減少對面的出招」): 列表最後「＋ 對手」(桌機黏在列表最底, 不用捲) = 這一關牠會的招 + 拍招 (`info.foeMoves`), 加在最後再拖; 那一列的 × = 拿掉
   (`addVideoFoe` / `removeVideoFoe`, 加的那一筆 `added` 不送引擎、沒有「照影片」)。
+  加的那一動引擎沒演到 (加在我方最後一招之後戰鬥就結束) 照樣畫一列 (`unplayedFoes`, 時間「—」、淡掉), 才拖得動; 引擎回的 `v` 要過 `sentFoes` 才是 doc.enemy 的第幾筆 (沒寫是哪一招的那幾筆引擎不收)。
   **AI 軸也可以** (sim 892d73a8 enemyEdit 的 add / remove): ＋ 對手 = `doc.foeAdds` ({foe, moveId, after, id}, 送引擎時併進 enemyEdit 的 `add: true`, `enemyEditForRun`),
   × = 多加的那一筆整筆拿掉 / AI 本來的那一格 `enemyEdit {foe, n, remove: true}` (那一格整格不動; 列表上不畫 `removed` 那一列, 要改回 = 復原)。
   多加的一動 n 是 null, 一律用 id 認 (key `a<id>`); 拖曳 = 改那一筆的 after; 我方插 / 刪一招照 `shiftFoeAfter` 一起挪。不要再把 AI 軸的加減做成送 enemy (引擎會當成影片重現)。

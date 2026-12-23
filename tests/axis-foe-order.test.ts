@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { emptyDoc, enemyForRun, normalizeDoc, type AxisDoc } from "@/lib/axis/doc";
 import { toRunBody } from "@/lib/axis/engine";
 import type { EnginePair } from "@/lib/axis/engine-types";
-import { addFoe, addVideoFoe, canResetFoe, dragAddedFoe, dragAiFoe, dragVideoFoe, editsMove, enemyFollowOf, sentFoes, takeoverAt, moveVideoFoe, movedAfters, removeVideoFoe, resetVideoFoe, setFoeAfter, shiftFoeAfter, videoFoeIndex, vtAfters } from "@/lib/axis/foe-order";
+import { addFoe, addVideoFoe, canResetFoe, dragAddedFoe, dragAiFoe, dragVideoFoe, editsMove, enemyFollowOf, sentFoes, unplayedFoes, takeoverAt, moveVideoFoe, movedAfters, removeVideoFoe, resetVideoFoe, setFoeAfter, shiftFoeAfter, videoFoeIndex, vtAfters } from "@/lib/axis/foe-order";
 import { insertCmd, moveCmd, patchCmd, removeCmd, removePair, replacePair } from "@/lib/axis/spans";
 
 const base = emptyDoc("gvg-8110-4-4-2", 0);
@@ -227,6 +227,14 @@ describe("影片軸改我方的出招: 對手照影片 (12/23 使用者:「有�
     expect(sentFoes(d)).toEqual([1, 2]);
     expect(sentFoes({})).toEqual([]);
     expect(videoFoeIndex(d, [{ foe: 1 }, { foe: 0 }])).toEqual([1, 2]);
+  });
+  it("自己加的那一動引擎沒演到 (加在最後) = 還是列得出來; 影片本來的不列", () => {
+    const d = addFoe(v, { t: 60, foe: 0, moveId: 8 }, v.script.length - 1, []);
+    const j = d.enemy!.findIndex((e) => e.added);
+    expect(unplayedFoes(d, new Set()).map((x) => [x.key, x.after, x.vj])).toEqual([[`v${j}`, v.script.length - 1, j]]);
+    expect(unplayedFoes(d, new Set([`v${j}`]))).toEqual([]);
+    expect(unplayedFoes({ ...v, foeAdds: [{ foe: 1, moveId: 7, after: 0, id: "a1" }] }, new Set())).toEqual([]);
+    expect(unplayedFoes({ ...base, script: four, foeAdds: [{ foe: 1, moveId: 7, after: 9, id: "a1" }] }, new Set()).map((x) => [x.key, x.after, x.addId])).toEqual([["aa1", 3, "a1"]]);
   });
   it("換掉 / 拿掉一對 = 不是影片那一隊了, 對手改照 AI", () => {
     for (const d of [replacePair(v, 0, "z"), removePair(v, 1)]) {
