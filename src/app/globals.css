@@ -567,7 +567,7 @@ body:has([data-hide-site-footer]) [data-site-footer] { display: none; }
   scrollbar-color: transparent transparent;
   &:hover { scrollbar-color: color-mix(in oklch, var(--foreground) 20%, transparent) transparent; }
   @supports (animation-timeline: scroll()) {
-    mask-image: linear-gradient(to bottom, #000 var(--ax-fade-inset, 0px), transparent var(--ax-fade-inset, 0px), #000 calc(var(--ax-fade-inset, 0px) + var(--ax-fade-t)), #000 calc(100% - var(--ax-fade-b)), transparent);
+    mask-image: linear-gradient(to bottom, #000 var(--ax-fade-inset, 0px), transparent var(--ax-fade-inset, 0px), #000 calc(var(--ax-fade-inset, 0px) + var(--ax-fade-t)), #000 calc(100% - var(--ax-fade-inset-b, 0px) - var(--ax-fade-b)), transparent calc(100% - var(--ax-fade-inset-b, 0px)), #000 calc(100% - var(--ax-fade-inset-b, 0px)));
     animation: ax-fade-t linear both, ax-fade-b linear both;
     animation-timeline: scroll(self block), scroll(self block);
     animation-range: 0 32px, calc(100% - 32px) 100%;
@@ -583,4 +583,3 @@ body:has([data-hide-site-footer]) [data-site-footer] { display: none; }
     animation-range: 0 24px, calc(100% - 24px) 100%;
   }
 }
-

@@ -32,6 +32,8 @@ export type AxesHomeData = {
   hasGym: boolean;
   /** 卡片上的拍組裡, 我有的 (寶1 以上; 篩選「只看我有的」用) */
   owned: string[];
+  /** 現在的引擎版本碼 (存的分數是舊版算的 = 首頁重算一次比對); 舊引擎沒給 = null */
+  engine: string | null;
   /** 網址帶進來的一份軸 (/axes?import=…, MCP 給的「在排軸工具打開」): 首頁問一次要不要建立 */
   imported: { card: AxisCardData; doc: AxisDoc } | null;
 };
@@ -139,6 +141,7 @@ export async function loadAxesHome(userId: string, { demo = false, importDoc = n
     owned: [...used].filter((id) => mineIds.has(id)),
     trainerNames,
     hasGym: gyms.length > 0 || demo,
+    engine: eng.vids?.engine ?? null,
     imported,
   };
 }

@@ -527,9 +527,9 @@ function HpMeter({ pct, prevPct, text, inf, faint, className, title }: {
 }) {
   return (
     <span className={cn("relative grid place-items-center overflow-hidden rounded-full bg-(--ax-fill-2)", className)} title={title}>
-      {prevPct != null && <span className="absolute inset-y-0 left-0 rounded-full bg-(--ax-foe) opacity-25" style={{ width: `${Math.min(100, prevPct * 100)}%` }} />}
+      {prevPct != null && <span className="absolute inset-y-0 left-0 bg-(--ax-foe) opacity-25" style={{ width: `${Math.min(100, prevPct * 100)}%` }} />}
       <span
-        className={cn("absolute inset-y-0 left-0 rounded-full transition-[width] duration-500 ease-(--ax-ease) motion-reduce:transition-none", hpColor(pct))}
+        className={cn("absolute inset-y-0 left-0 transition-[width] duration-500 ease-(--ax-ease) motion-reduce:transition-none", hpColor(pct))}
         style={{ width: `${Math.max(0, Math.min(100, pct * 100))}%` }}
       />
       <span className={cn("ax-hp-num relative font-bold tabular-nums leading-none", inf ? "text-[13px] lg:text-[15px]" : "text-[10px] lg:text-[11px]", faint && "opacity-75")}>{text}</span>

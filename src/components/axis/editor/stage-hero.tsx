@@ -30,6 +30,8 @@ export type StageHeroData = {
   /** VS 莎娜 */
   boss: string;
   weakId: number | null;
+  /** 這一輪是推定的 (遊戲資料還沒到): 「沿用 Ex12」 */
+  guess?: string;
   /** 頭目的訓練家立繪 (actorId); 沒有就不畫 */
   art: string | null;
   /** 每一隻對手的名字 (引擎的順序: 中 / 右 / 左) —— 關卡清單裡就有, 沒登入叫不了 /api/axis/stage 也畫得出來 */
@@ -39,7 +41,7 @@ export type StageHeroData = {
 };
 
 export function StageHero({
-  hero, title, result, error, computing, doc, action, lead, opening, info, showHp = true,
+  hero, title, result, error, computing, doc, action, corner, lead, opening, info, showHp = true,
 }: {
   hero: StageHeroData;
   /** 使用者取的名字 (沒取 = 空字串) */
@@ -50,6 +52,8 @@ export function StageHero({
   doc: AxisDoc;
   /** 右上角 (自己的: 分享; 別人的: 存到我的軸) */
   action?: React.ReactNode;
+  /** 手機第一行最右邊 (頭像選單) */
+  corner?: React.ReactNode;
   /** 最左邊 (手機: 「‹」回排軸工具 —— 站名列在這一頁收起來了) */
   lead?: React.ReactNode;
   /** 道館戰: HP 那一排的右邊 (開場狀態) */
@@ -100,8 +104,9 @@ export function StageHero({
             {hero.sub.split(" · ").map((part, i, all) => (
               <span
                 key={i}
+                title={part === "推定" ? hero.guess : undefined}
                 className={cn(
-                  /^(R\d|Ex\d|\d+ 張)/.test(part) ? "shrink-0 font-semibold text-foreground" : "min-w-0 shrink truncate",
+                  /^(R\d|Ex\d|\d+ 張|推定)/.test(part) ? "shrink-0 font-semibold text-foreground" : "min-w-0 shrink truncate",
                   i === 0 && all.length > 2 && "max-sm:hidden",
                 )}
               >
@@ -116,7 +121,7 @@ export function StageHero({
           {title && <p className="line-clamp-2 text-[11px] leading-tight text-(--ax-sub) lg:truncate">{title}</p>}
         </div>
         {/* 手機: 這一塊排到最後、自己一行 (12/12 sim: 原本跟關卡 / 標題擠同一行, 360 寬只剩「1… 第…」「VS …」「TYJor…」) */}
-        <div className="shrink-0 text-right max-lg:order-last max-lg:flex max-lg:basis-full max-lg:items-end max-lg:justify-end max-lg:gap-3 lg:ml-auto lg:min-w-[8.5rem]">
+        <div className="shrink-0 text-right max-lg:order-last max-lg:flex max-lg:items-end max-lg:justify-end max-lg:gap-3 max-sm:min-w-0 max-sm:flex-1 max-sm:flex-col max-sm:gap-0 sm:max-lg:basis-full lg:ml-auto lg:min-w-[8.5rem]">
           {error ? (
             <span className="flex max-w-[11rem] items-center gap-1 text-xs text-destructive"><TriangleAlert className="size-3.5 shrink-0" />{error}</span>
           ) : result && doc.script.length ? (
@@ -126,7 +131,7 @@ export function StageHero({
                 {computing && <Loader2 aria-label="計算中" className="absolute -left-5 top-1/2 size-3.5 -translate-y-1/2 animate-spin text-(--ax-faint)" />}
                 {points != null ? <><Tween values={[points, points]} exact /><span className="ml-1 text-sm">分</span></> : <Tween values={range!} />}
               </div>
-              <div className="mt-1 flex items-center justify-end gap-2.5 whitespace-nowrap text-[11px] tabular-nums leading-tight text-(--ax-sub)">
+              <div className="mt-1 flex flex-wrap items-center justify-end gap-x-2.5 whitespace-nowrap text-[11px] tabular-nums leading-tight text-(--ax-sub)">
                 {points != null && <span>{wanRange(range![0], range![1])}</span>}
                 {/* 骰子浮動 (2026-12-16 使用者:「骰子骰到降防的這種運氣事件 就是不影響軸 但會讓傷害浮動的 可以嘗試在UI裡面標註顯示」):
                     要害 / 降對手能力 / 隨機挑能力 全好 ~ 全壞時的總分 (引擎 diceRange); 改過的開關照使用者的 */}
@@ -162,7 +167,10 @@ export function StageHero({
             <span className="text-xs text-(--ax-sub)">{doc.team.length ? "尚無出招" : "選擇拍組"}</span>
           )}
         </div>
-        {action && <div className="shrink-0">{action}</div>}
+        {corner && <span className="flex shrink-0 sm:hidden">{corner}</span>}
+        {/* 手機: 名字給滿第一行 (原本跟按鈕擠, 只剩「VS 小…」), 按鈕與分數在第二行 */}
+        <span aria-hidden className="order-1 h-0 basis-full sm:hidden" />
+        {action && <div className="shrink-0 max-sm:order-2">{action}</div>}
       </div>
       {g && showHp && (
         <div className="mt-2 flex items-center gap-1.5">

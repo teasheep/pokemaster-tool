@@ -40,7 +40,7 @@ describe("改得動的只有自己的軸 (2026-12-23 使用者:「影片軸跟�
     const home = read("src/components/axis/home/axes-home.tsx");
     expect(home).not.toMatch(/docFromVideo\(|onFork/);
     expect(read("src/components/axis/home/axis-card.tsx")).toContain("videoAxisPath(card.videoId)");
-    const row = videoRow({ id: "abc", title: "t", mode: null, modeLabel: "", site: { dcId: video.dcId, stage: video.stage }, source: { url: "u", author: "頻道" }, score: 1, status: "", notes: "", team: [], script: [], spans: [], hits: [], doc: video as never });
+    const row = videoRow({ id: "abc", title: "t", mode: null, modeLabel: "", site: { dcId: video.dcId, stage: video.stage }, source: { url: "u", author: "頻道" }, score: 1, status: "", team: [], script: [], spans: [], hits: [], doc: video as never });
     expect(row).toMatchObject({ id: "v:abc", mine: false, videoUrl: "u", author: { displayName: "頻道" } });
     expect(videoAxisPath("a-B_1")).toBe("/axes/v-a-B_1");
   });

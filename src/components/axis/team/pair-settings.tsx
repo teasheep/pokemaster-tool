@@ -138,7 +138,7 @@ function NumSelect({ value, options, onChange, disabled, label, text }: {
   );
 }
 
-function LevelPanel({ rec, editable, onPair, state }: PairSettingsProps & { state: PairState | null }) {
+function LevelPanel({ rec, engine, editable, onPair, state }: PairSettingsProps & { state: PairState | null }) {
   const setState = (change: Partial<PairState>) => state && onPair({ state: nextState(state, change, rec) });
   const exRoleKey = roleAssetToRole(rec.exRole);
   return (
@@ -184,6 +184,20 @@ function LevelPanel({ rec, editable, onPair, state }: PairSettingsProps & { stat
           {Array.from({ length: 4 }, (_, i) => <Sk key={i} className="h-14 rounded-md" delay={i * 80} />)}
         </div>
       )}
+      {/* 引擎沒有算的被動 (12/23 N33) */}
+      {engine?.gaps?.length ? (
+        <section className="mt-5">
+          <h3 className="text-xs font-medium text-(--ax-sub)">未計算</h3>
+          <ul className="mt-1 divide-y divide-(--ax-line)">
+            {engine.gaps.map((g) => (
+              <li key={g.name} className="py-2 text-sm">
+                <p className="font-medium">{g.name}</p>
+                <p className="text-xs leading-relaxed text-(--ax-sub)">{g.text}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </>
   );
 }

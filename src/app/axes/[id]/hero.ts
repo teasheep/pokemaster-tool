@@ -2,6 +2,7 @@
 import type { StageHeroData } from "@/components/axis/editor/stage-hero";
 import { defaultTitle, parseGvgId, periodsOf, shortDate, stageText, type PickMode, type TrainerNames } from "@/components/axis/home/stage-text";
 import { modeOf } from "@/lib/axis/doc";
+import { roundLabel } from "@/lib/gym/types";
 import type { EngineStages } from "@/lib/axis/engine-types";
 import { loadPairsForClient } from "@/lib/pairs/loader";
 
@@ -43,12 +44,14 @@ export async function heroOf(dcId: string, stage: number, sf: EngineStages | nul
   const { p, s } = find(names);
   if (!p || !s) return fallback;
   const year = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Taipei" }).slice(0, 4);
+  // 遊戲資料只到第幾輪 (目前 Ex12); 之後的血量 / 規則沿用最後一輪 = 推定
+  const guess = st.roundKey != null && s.dataRounds != null && st.roundKey > s.dataRounds ? `沿用 ${roundLabel(s.dataRounds)}` : undefined;
   const sub =
-    mode === "gvg" ? [`${st.period}道館戰`, `第 ${s.no} 關`, st.round].filter(Boolean).join(" · ")
+    mode === "gvg" ? [`${st.period}道館戰`, `第 ${s.no} 關`, st.round, guess ? "推定" : null].filter(Boolean).join(" · ")
     : mode === "dc" ? `傷害挑戰 · ${shortDate(p.start, year)}–${shortDate(p.end, year)}`
     : ["激鬥訓練", p.title !== "激鬥訓練" ? p.title : shortDate(p.start, year), p.stages.length > 1 ? `第 ${s.no} 關` : null].filter(Boolean).join(" · ");
   const boss = s.boss || s.foes[0] || "";
-  return { data: { sub, boss: boss ? `VS ${boss}` : st.modeLabel, weakId: s.weakId, art: s.trainer && names[s.trainer] ? s.trainer : null, foes: s.foes,
+  return { data: { sub, guess, boss: boss ? `VS ${boss}` : st.modeLabel, weakId: s.weakId, art: s.trainer && names[s.trainer] ? s.trainer : null, foes: s.foes,
     // 立繪只給圖鑑裡有的訓練家 (NPC 沒有圖, 不畫就不會多一個 404); 寶可夢的圖畫面上載不到就藏
     foeFaces: s.foeActors.map((a) => ({ trainer: a.trainer && names[a.trainer] ? a.trainer : null, monster: a.monster, trainerName: a.trainer ? names[a.trainer] ?? null : null })) }, names };
 }

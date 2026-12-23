@@ -35,7 +35,7 @@ export function EditToggle({ editing, onEdit, onDone }: { editing: boolean; onEd
   return (
     <Button
       size="sm"
-      variant={editing ? "default" : "outline"}
+      variant="outline"
       data-axis="edit-toggle"
       className="mr-1 h-8 px-2.5 pointer-coarse:min-h-10"
       onClick={editing ? onDone : onEdit}

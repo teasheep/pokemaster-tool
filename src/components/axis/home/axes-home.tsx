@@ -62,6 +62,8 @@ export type AxesHomeProps = {
   initialPanel?: boolean;
   /** 本機看版面用的假資料: 新增 / 複製 / 改名 / 刪除都不寫資料庫 */
   demo?: boolean;
+  /** 現在的引擎版本碼 */
+  engine?: string | null;
   /** 網址帶進來的一份軸 (?import=, load-home.ts 解好、照我的軸那一列畫) */
   imported?: { card: AxisCardData; doc: AxisDoc } | null;
 };
@@ -71,7 +73,7 @@ const errText = (err: unknown) => String((err as Error)?.message ?? err);
 /** 這個分頁看過的清單 (bfcacheId): 再看到同一個 = 按上一頁 / 下一頁回來的 */
 const seenLists = new Set<string>();
 
-export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: ownedIds = [], trainerNames, hasGym, initialNew, initialFilter = EMPTY_AXES_FILTER, initialOpen = [], initialTab = "mine", initialPage = 1, initialPanel = false, demo, imported = null }: AxesHomeProps) {
+export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: ownedIds = [], trainerNames, hasGym, initialNew, initialFilter = EMPTY_AXES_FILTER, initialOpen = [], initialTab = "mine", initialPage = 1, initialPanel = false, demo, engine = null, imported = null }: AxesHomeProps) {
   const [pickerOpen, setPickerOpen] = useState(initialNew);
   const [importOpen, setImportOpen] = useState(!!imported);
   const [importing, startImport] = useTransition();
@@ -147,7 +149,7 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: own
   const openSet = useMemo(() => new Set(openRows), [openRows]);
   const page = clampPage(wantPage, cards.length);
   const rows = cards.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-  useScores(rows, got, setGot, !demo);
+  useScores(rows, got, setGot, !demo, engine);
   const listRef = useRef<HTMLDivElement>(null);
   const goPage = (n: number) => {
     setPg({ key: listKey, page: n });

@@ -27,16 +27,16 @@ export function withScore(c: AxisCardData, got: ScoreMap): AxisCardData {
 }
 
 /** 下一份要算的: 缺分數的先; 知道現在的引擎是哪一版之後, 自己的軸裡版本不同的 (還不知道 = 拿第一份問) */
-export function nextToScore(rows: readonly AxisCardData[], got: ScoreMap): AxisCardData | null {
+export function nextToScore(rows: readonly AxisCardData[], got: ScoreMap, engine: string | null = null): AxisCardData | null {
   const left = rows.filter((c) => !got.has(scoreKey(c)) && !c.empty && (c.id || c.videoId));
   const miss = left.find(lacksScore);
   if (miss) return miss;
-  const fp = [...got.values()].find((g) => g.engine)?.engine ?? null;
+  const fp = engine ?? [...got.values()].find((g) => g.engine)?.engine ?? null;
   return left.find((c) => c.kind === "mine" && c.engine && c.engine !== fp) ?? null;
 }
 
-export function useScores(rows: readonly AxisCardData[], got: ScoreMap, setGot: React.Dispatch<React.SetStateAction<ScoreMap>>, on: boolean) {
-  const next = on ? nextToScore(rows, got) : null;
+export function useScores(rows: readonly AxisCardData[], got: ScoreMap, setGot: React.Dispatch<React.SetStateAction<ScoreMap>>, on: boolean, engine: string | null = null) {
+  const next = on ? nextToScore(rows, got, engine) : null;
   const busy = useRef<string | null>(null);
   const key = next ? scoreKey(next) : null;
   const qs = next ? (next.id ? `id=${encodeURIComponent(next.id)}` : `video=${encodeURIComponent(next.videoId!)}`) : null;

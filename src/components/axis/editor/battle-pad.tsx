@@ -33,7 +33,7 @@
 //       招式 = 遊戲的屬性色 (MOVE_TYPE_HEX: 一般灰 / 格鬥橘 / 龍藍綠…); 用完 / 不能按 = 暗的藍灰 (遊戲的「0/1」); 計量槽不夠 = 同一個顏色暗一階 (遊戲也是)
 //       計量槽格子 = 遊戲的青色小格; 拍招六角 = 遊戲那一顆: 還沒好 = 深色金屬六角 + 屬性圖 + 倒數數字掛在六角下緣 (白字深描邊), 好了 = 彩虹六角 + 亮黃外圈
 import { useId, useRef, useState } from "react";
-import { Check, ChevronDown, Loader2, Plus, Redo2, TriangleAlert, Undo2 } from "lucide-react";
+import { ChevronDown, Loader2, Plus, Redo2, TriangleAlert, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 
 import type { AxisDoc } from "@/lib/axis/doc";
@@ -258,7 +258,7 @@ function PairColumn({
           className={cn("flex min-w-0 flex-1 items-center gap-1 rounded-xl p-0.5 pr-1 text-left transition-colors duration-150 hover:bg-(--ax-fill-2) pointer-coarse:min-h-10 @[8rem]:gap-1.5 @[8rem]:pr-2 @[11rem]:gap-2", head && "lg:hidden")}
         >
           <PairFace rec={rec} rarity={e?.state.currentRarity} className="size-6 @[11rem]:size-7" />
-          <span className="min-w-0 truncate text-xs font-semibold @[11rem]:text-sm">{name}</span>
+          <span className="line-clamp-2 min-w-0 break-words text-[11px] font-semibold leading-[1.15] @[11rem]:text-sm">{name}</span>
         </button>
       </div>
       </div>
@@ -605,13 +605,13 @@ export function SaveMark({ save, className }: { save: "saved" | "saving" | "erro
   if (save === "error")
     return (
       <span className={cn("inline-flex items-center gap-1 px-1 text-[11px] font-medium text-destructive", className)}>
-        <TriangleAlert className="size-3.5" />沒存到
+        <TriangleAlert className="size-3.5" />儲存失敗
       </span>
     );
   return (
-    // 手機: 存好了就不佔位置 (上面那一條要放 復原 / 重做 / 場地圖 / 隊伍 / 收起)
+    // 存好了不畫 (12/23 W39: 跟「✓ 完成」兩個勾分不清); 桌機留著位置, 旁邊的鈕不會左右跳
     <span className={cn("grid size-8 place-items-center text-(--ax-faint)", save === "saved" && "max-lg:hidden", className)} title={save === "saving" ? "儲存中…" : "已儲存"} aria-label={save === "saving" ? "儲存中" : "已儲存"} role="status">
-      {save === "saving" ? <Loader2 className="size-3.5 animate-spin" /> : <Check className="size-3.5" />}
+      {save === "saving" ? <Loader2 className="size-3.5 animate-spin" /> : null}
     </span>
   );
 }

@@ -21,7 +21,7 @@ type EngineRpc = {
   run(body: EngineRunBody): Promise<EngineResult>;
   /** 只拿 grid (預設石盤) / gridFrom / gaps 與學院拍組會哪幾招 (moves 的 id); 招式與練度用 lib/game 的。state = 使用者改過的寶數 / 段數 → 石盤照這個練度配 */
   team(dcId: string, stage: number, team: TeamAsk[]): Promise<Pick<EnginePair, "grid" | "gridFrom" | "gaps" | "moves">[]>;
-  videos(): Promise<{ axes: VideoAxis[]; dcs?: EngineStages["dcs"] }>;
+  videos(): Promise<{ axes: VideoAxis[]; dcs?: EngineStages["dcs"]; /** 現在的引擎版本碼 (跟軸存的 engine 比) */ engine?: string }>;
   /** 只拿道館戰的 warnings (沒模擬的館主被動 / 規則) */
   stage(dcId: string, stage: number): Promise<{ gym?: { warnings?: string[] } }>;
 };

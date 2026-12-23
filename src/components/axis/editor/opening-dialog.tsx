@@ -53,10 +53,16 @@ export function OpeningDialog({ open, onOpenChange, foes, carry, cheer, types, e
       head={
         <div className="flex items-center gap-2">
           <DialogTitle className="min-w-0 flex-1 text-base font-semibold">開場狀態</DialogTitle>
+          {editable && foes.length > 1 && Object.keys(cur).length > 0 && (
+            <button type="button" onClick={() => onChange(foes.map(() => ({ ...cur })), cheer)}
+              className="rounded-md px-2 py-1 text-xs text-(--ax-sub) hover:bg-(--ax-fill-3) hover:text-foreground pointer-coarse:min-h-11">
+              套用至全體
+            </button>
+          )}
           {editable && any && (
             <button type="button" onClick={() => onChange(null, false)}
-              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-(--ax-sub) hover:bg-(--ax-fill-3) hover:text-foreground pointer-coarse:min-h-10">
-              <RotateCcw className="size-3.5" />全部清掉
+              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-(--ax-sub) hover:bg-(--ax-fill-3) hover:text-foreground pointer-coarse:min-h-11">
+              <RotateCcw className="size-3.5" />全部清除
             </button>
           )}
         </div>
@@ -69,7 +75,7 @@ export function OpeningDialog({ open, onOpenChange, foes, carry, cheer, types, e
           </button>
           {foes.length > 1 && (
             <div role="tablist" aria-label="哪一隻" className={segTrack}>
-              {foes.map((x, i) => (
+              {screenOrder(foes.length).map((i) => ({ x: foes[i]!, i })).map(({ x, i }) => (
                 <button key={i} type="button" role="tab" aria-selected={f === i} onClick={() => setFoe(i)} className={cn(segItem(f === i), "min-w-0")}>
                   <span className="text-xs text-(--ax-sub)">{x.pos}</span>
                   <span className="truncate">{x.name}</span>
@@ -182,9 +188,11 @@ function IconToggles({ list, on, onToggle, className }: { list: readonly (readon
   );
 }
 
+const rankText = (v: number) => (v > 0 ? `+${v}` : v < 0 ? `−${-v}` : "0");
+
 /** 能力一格: 遊戲的能力圖 (升 / 降, 角落是階數) + 名字 + −/＋ */
 function Stepper({ stat, label, value, onChange }: { stat: CarryStat; label: string; value: number; onChange: (v: number) => void }) {
-  const btn = "grid size-7 place-items-center rounded-md text-(--ax-sub) transition-colors hover:bg-(--ax-fill-3) hover:text-foreground disabled:opacity-30 pointer-coarse:size-10";
+  const btn = "grid size-7 place-items-center rounded-md text-(--ax-sub) transition-colors hover:bg-(--ax-fill-3) hover:text-foreground disabled:opacity-30 pointer-coarse:h-11 pointer-coarse:w-10";
   const it = carryItems({ ranks: { [stat]: value || 1 } })[0]!;
   return (
     <div className="flex items-center gap-0.5">
@@ -193,24 +201,37 @@ function Stepper({ stat, label, value, onChange }: { stat: CarryStat; label: str
       </span>
       <span className="min-w-0 flex-1 whitespace-nowrap text-sm">{label}</span>
       <button type="button" className={btn} disabled={value <= -6} onClick={() => onChange(value - 1)} aria-label={`${label} −1`}><Minus className="size-3.5" /></button>
-      <span className={cn("w-6 text-center text-sm tabular-nums", value ? "font-semibold" : "text-(--ax-sub)")}>{value > 0 ? `+${value}` : value < 0 ? `−${-value}` : "0"}</span>
+      {/* 數字本身可以直接選 (0 → −6 不用按六下, 12/23 W31) */}
+      <span className={cn("relative w-6 rounded-md text-center text-sm tabular-nums hover:bg-(--ax-fill-3) has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring", value ? "font-semibold" : "text-(--ax-sub)")}>
+        {rankText(value)}
+        <select aria-label={label} value={value} onChange={(e) => onChange(Number(e.target.value))} className="absolute -inset-y-3 inset-x-0 cursor-pointer opacity-0 disabled:cursor-default">
+          {Array.from({ length: 13 }, (_, i) => 6 - i).map((v) => (
+            <option key={v} value={v}>{rankText(v)}</option>
+          ))}
+        </select>
+      </span>
       <button type="button" className={btn} disabled={value >= 6} onClick={() => onChange(value + 1)} aria-label={`${label} +1`}><Plus className="size-3.5" /></button>
     </div>
   );
 }
 
-/** 排軸頁最上面那一行: 聲援 + 每一隻 (位置 · HP · 一排狀態圖); 倒下的 = 位置劃掉 + 紅色的 ✕ —— 全名在 title */
+/** 引擎的 中 / 右 / 左 → 畫面上的 左 中 右 */
+const screenOrder = (n: number) => (n === 3 ? [2, 0, 1] : Array.from({ length: n }, (_, i) => i));
+
+/** 排軸頁最上面那一行 (左 中 右; 三隻一樣只寫一次, 放不下就換行): 聲援 + 每一隻 (位置 · HP · 一排狀態圖); 倒下的 = 位置劃掉 + 紅色的 ✕ —— 全名在 title */
 export function CarrySummary({ carry, cheer, foes, className }: { carry: GymCarry[] | null | undefined; cheer: boolean; foes: OpeningFoe[]; className?: string }) {
-  const list = foes.map((x, i) => ({ x, i, c: cleanFoeCarry(carry?.[i]) })).filter(({ c }) => Object.keys(c).length > 0);
+  const all = screenOrder(foes.length).map((i) => ({ x: foes[i]!, i, c: cleanFoeCarry(carry?.[i]) }));
+  const same = all.length > 1 && all.every(({ c }) => Object.keys(c).length > 0 && JSON.stringify(c) === JSON.stringify(all[0]!.c));
+  const list = same ? all.slice(0, 1) : all.filter(({ c }) => Object.keys(c).length > 0);
   return (
-    <span className={cn("flex min-w-0 items-center gap-x-3 overflow-hidden", className)}>
+    <span className={cn("flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1", className)}>
       {cheer && <Megaphone className="size-3.5 shrink-0" aria-label="聲援" />}
       {list.map(({ x, i, c }) => {
         const down = c.hpPct != null && Math.round(c.hpPct) <= 0;
         const items = down ? [] : carryItems(c, `o${i}`);
         return (
-          <span key={i} className="inline-flex min-w-0 shrink-0 items-center gap-1.5">
-            {foes.length > 1 && <span className={cn("text-(--ax-sub)", down && "text-(--ax-faint) line-through")}>{x.pos}</span>}
+          <span key={i} className="inline-flex min-w-0 flex-wrap items-center gap-1.5">
+            {foes.length > 1 && <span className={cn("text-(--ax-sub)", down && "text-(--ax-faint) line-through")}>{same ? all.map((a) => a.x.pos).join(" ") : x.pos}</span>}
             {down ? (
               <StatusBadge it={statusItem("倒下")} size={15} />
             ) : (

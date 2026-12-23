@@ -28,6 +28,8 @@ export type AxisRow = {
   shares: AxisShare[];
   note: string;
   videoUrl: string | null;
+  /** 影片原標題 (只有影片軸 /axes/v-<id> 有) */
+  videoTitle?: string | null;
   forkedFrom: string | null;
   /** 存檔時算的分數 (engine 指紋不同 = 引擎改版過, 畫面要重算) */
   score: number | null;
@@ -114,7 +116,7 @@ export function videoRow(v: VideoAxis): AxisRow | null {
   if (!doc) return null;
   const channel = v.source.author?.trim();
   return {
-    id: `v:${v.id}`, title: videoTitle(v), dcId: doc.dcId, stage: doc.stage, doc, visibility: "private", shares: [], note: "", videoUrl: v.source.url, forkedFrom: null,
+    id: `v:${v.id}`, title: videoTitle(v), dcId: doc.dcId, stage: doc.stage, doc, visibility: "private", shares: [], note: "", videoUrl: v.source.url, videoTitle: v.source.title?.trim() || v.title, forkedFrom: null,
     score: v.score, engine: null, stats: null, createdAt: v.source.date ?? "", updatedAt: v.source.date ?? "", mine: false,
     author: channel ? { displayName: channel, lineName: null, avatarUrl: null } : null,
   };

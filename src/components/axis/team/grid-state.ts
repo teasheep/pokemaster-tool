@@ -108,17 +108,17 @@ export function toggleCell(cells: GridCell[], picked: readonly string[], cellId:
   if (lit.has(cellId)) {
     lit.delete(cellId);
     const reach = reachable(cells, lit);
-    if ([...lit].some((id) => !reach.has(id))) return { ok: false, why: "拿掉這一格, 後面點的會跟中心斷開" };
+    if ([...lit].some((id) => !reach.has(id))) return { ok: false, why: "未相連" };
     return { ok: true, picked: manualOf(cells, lit), off: c.free ? [...off, cellId] : off };
   }
   const lv = Math.min(5, Math.max(1, opt.bonusLevel));
-  if (c.level > lv) return { ok: false, why: `寶${c.level} 才能點` };
-  if (c.selectable === false && !c.free) return { ok: false, why: "這一格不能點" };
-  if (!touches(cells, lit, c)) return { ok: false, why: "要先點旁邊的格子" };
+  if (c.level > lv) return { ok: false, why: `需寶${c.level}` };
+  if (c.selectable === false && !c.free) return { ok: false, why: "無法選擇" };
+  if (!touches(cells, lit, c)) return { ok: false, why: "未相連" };
   if (c.kind === "learn" && cells.filter((o) => o.kind === "learn" && lit.has(o.cellId)).length >= MAX_LEARN_CELLS)
     return { ok: false, why: `學招格最多 ${MAX_LEARN_CELLS} 格` };
   const used = usedEnergy(cells, lit);
-  if (used + c.energy > opt.cap) return { ok: false, why: `能量不夠 (剩 ${opt.cap - used}, 這一格要 ${c.energy})` };
+  if (used + c.energy > opt.cap) return { ok: false, why: `能量不足 ${c.energy} / ${opt.cap - used}` };
   lit.add(cellId);
   return { ok: true, picked: manualOf(cells, lit), off: off.filter((x) => x !== cellId) };
 }

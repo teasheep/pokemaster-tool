@@ -38,12 +38,12 @@ describe("點一格", () => {
   it("相鄰才能點 (中心 / 自動格 / 已點的格子旁邊)", () => {
     expect(toggleCell(cells, [], "B", opt)).toEqual({ ok: true, picked: ["B"], off: [] });
     expect(toggleCell(cells, [], "D", opt)).toEqual({ ok: true, picked: ["D"], off: [] });
-    expect(toggleCell(cells, [], "C", opt)).toMatchObject({ ok: false, why: "要先點旁邊的格子" });
+    expect(toggleCell(cells, [], "C", opt)).toMatchObject({ ok: false, why: "未相連" });
     expect(toggleCell(cells, [], "F", opt)).toMatchObject({ ok: false });
   });
   it("寶數不夠點不了", () => {
-    expect(toggleCell(cells, ["B"], "C", { bonusLevel: 2, cap: 70 })).toMatchObject({ ok: false, why: "寶3 才能點" });
-    expect(toggleCell(cells, [], "D", { bonusLevel: 1, cap: 70 })).toMatchObject({ ok: false, why: "寶2 才能點" });
+    expect(toggleCell(cells, ["B"], "C", { bonusLevel: 2, cap: 70 })).toMatchObject({ ok: false, why: "需寶3" });
+    expect(toggleCell(cells, [], "D", { bonusLevel: 1, cap: 70 })).toMatchObject({ ok: false, why: "需寶2" });
   });
   it("超覺醒當寶5", () => {
     expect(toggleCell(cells, ["B"], "C", { bonusLevel: 9, cap: 70 }).ok).toBe(true);
@@ -57,7 +57,7 @@ describe("點一格", () => {
   });
   it("引擎標 selectable=false 的格子點不了", () => {
     const X = cell("X", 1, 0, 0, 1, { selectable: false });
-    expect(toggleCell([X], [], "X", opt)).toMatchObject({ ok: false, why: "這一格不能點" });
+    expect(toggleCell([X], [], "X", opt)).toMatchObject({ ok: false, why: "無法選擇" });
   });
   it("學院拍組: 學招格最多 3 格 (第 4 格擋下; 拿掉一格就又能點)", () => {
     const L = (id: string, x: number) => ({ ...cell(id, x, 0, 0, 1), kind: "learn" as const });
@@ -71,7 +71,7 @@ describe("點一格", () => {
     expect([...litOf(cells, [], ["A"])]).toEqual([]);
     expect(toggleCell(cells, [], "A", { ...opt, off: ["A"] })).toEqual({ ok: true, picked: [], off: [] });
     expect(toggleCell(cells, ["B"], "A", opt)).toMatchObject({ ok: false });
-    expect(toggleCell(cells, [], "B", { ...opt, off: ["A"] })).toMatchObject({ ok: false, why: "要先點旁邊的格子" });
+    expect(toggleCell(cells, [], "B", { ...opt, off: ["A"] })).toMatchObject({ ok: false, why: "未相連" });
   });
 });
 

@@ -827,7 +827,7 @@ function RowX({ title, onClick }: { title: string; onClick: () => void }) {
         e.stopPropagation();
         onClick();
       }}
-      className="-mr-0.5 grid size-5 place-items-center justify-self-end rounded-full text-(--ax-faint) transition-colors duration-150 hover:bg-destructive/10 hover:text-destructive pointer-coarse:size-7"
+      className="relative -mr-0.5 grid size-5 place-items-center pointer-coarse:after:absolute pointer-coarse:after:-inset-2 pointer-coarse:after:content-[''] justify-self-end rounded-full text-(--ax-faint) transition-colors duration-150 hover:bg-destructive/10 hover:text-destructive pointer-coarse:size-7"
     >
       <X className="size-3.5" />
     </button>
@@ -1221,6 +1221,8 @@ export function zeroRules(rules: readonly string[] | undefined): string | null {
 }
 
 type Ally = { name: string; face: React.ReactNode };
+/** 打 0 的原因 (引擎 rows[i].zero; rule = 那一輪的規則 zeroRules) */
+const ZERO_WHY: Record<Exclude<NonNullable<Row["zero"]>, "rule">, string> = { type: "非弱點屬性", miss: "未命中", charge: "蓄力", down: "對手已倒下" };
 function moveTexts(cmd: Cmd, r: Row | null, pair: EnginePair | undefined, ally?: Ally, zeroWhy?: string | null, target?: React.ReactNode) {
   const move = cmd.sync ? null : pair?.moves.find((m) => m.moveId === cmd.moveId);
   const name = cmd.sync ? pair?.sync.name || "拍招" : move?.name ?? `招式 ${cmd.moveId ?? "?"}`;
@@ -1230,7 +1232,8 @@ function moveTexts(cmd: Cmd, r: Row | null, pair: EnginePair | undefined, ally?:
   const lateLand = !!r?.late && !r.forced;
   // 有威力、打中了、還是 0 = 規則擋掉: 傷害那一欄寫 0 (Dmg), 那一輪的規則原文放 title —— 12/15 起不畫 🚫
   const zero = !!r && r.t != null && !bad && !cmd.paraSkip && (cmd.sync || (move?.power ?? 0) > 0) && !(r.dmg > 0);
-  const zeroTitle = zero ? (zeroWhy ? `傷害 0：${zeroWhy}` : "傷害 0") : null;
+  const zeroNote = r?.zero && r.zero !== "rule" ? ZERO_WHY[r.zero] : zeroWhy;
+  const zeroTitle = zero ? (zeroNote ? `傷害 0：${zeroNote}` : "傷害 0") : null;
   const meta =
     bad || lateLand || r?.defer || fx.length > 0 || target || ally ? (
       <>
@@ -1643,8 +1646,9 @@ function AddFoe({ nFoes, foeNames, moves, onAdd }: {
     setOpen(false);
   };
   return (
-    <li className={cn("rounded-xl transition-colors duration-150", open && "bg-(--ax-fill-2)")}>
-      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className={cn(GRID, "w-full rounded-xl px-2 py-[5px] text-left text-xs text-(--ax-sub) hover:bg-(--ax-fill)")}>
+    // 桌機黏在列表最底 (不用捲到底才找得到, 12/23 W29); 打開時列表的下緣不淡出 (axis-editor 的 has-[])
+    <li data-add-foe={open ? "open" : ""} className={cn("transition-colors duration-150 lg:sticky lg:bottom-0 lg:z-30 lg:bg-background", open && "rounded-xl bg-(--ax-fill-2) lg:bg-(--ax-fill-2)")}>
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className={cn(GRID, "w-full rounded-xl px-2 py-2 text-left text-sm font-medium text-(--ax-foe) hover:bg-(--ax-fill) pointer-coarse:min-h-11")}>
         <span />
         <span className="grid place-items-center">
           <Plus className="size-3.5 text-(--ax-foe)" />

@@ -9,7 +9,6 @@
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { ChevronDown, Loader2 } from "lucide-react";
 
-import { Chip } from "@/components/pair-filter-bar";
 import { Sk } from "@/components/skeletons";
 import { TypeIcon } from "@/components/sync-pair-badges";
 import { Badge } from "@/components/ui/badge";
@@ -37,6 +36,7 @@ import {
   type TrainerNames,
 } from "./home/stage-text";
 import { typeOfId } from "./team/team-state";
+import { chip, segItem, segTrack } from "./ui";
 
 export type PickedStage = { dcId: string; stage: number; title: string };
 
@@ -174,7 +174,7 @@ export function StagePicker({
 
   return (
     <div className="flex min-h-0 flex-col gap-4">
-      <nav className="flex border-b" role="tablist" aria-label="關卡種類">
+      <nav className={segTrack} role="tablist" aria-label="關卡種類">
         {PICK_MODES.map((m) => (
           <button
             key={m}
@@ -182,10 +182,7 @@ export function StagePicker({
             role="tab"
             aria-selected={mode === m}
             onClick={() => chooseMode(m)}
-            className={cn(
-              "inline-flex min-h-11 flex-1 items-center justify-center border-b-2 px-2 text-sm transition-colors sm:min-h-9",
-              mode === m ? "border-primary font-medium text-foreground" : "border-transparent text-(--ax-sub) hover:border-border hover:text-foreground",
-            )}
+            className={segItem(mode === m)}
           >
             {MODE_LABELS[m]}
           </button>
@@ -223,7 +220,7 @@ export function StagePicker({
               <PeriodRow p={period} today={today} active trailing={<ChevronDown className={cn("size-4 shrink-0 text-(--ax-sub) transition-transform", listOpen && "rotate-180")} />} />
             </button>
             {listOpen ? (
-              <div role="listbox" aria-label="期別" className="scroll-fade max-h-[45dvh] space-y-1.5 overflow-y-auto rounded-xl border bg-(--ax-fill) p-1.5">
+              <div role="listbox" aria-label="期別" className="scroll-fade max-h-[60dvh] space-y-0.5 overflow-y-auto">
                 {periods.map((p) => (
                   <button key={p.id} type="button" role="option" aria-selected={p.id === period.id} onClick={() => choosePeriod(p)} className="block w-full rounded-xl text-left">
                     <PeriodRow p={p} today={today} active={p.id === period.id} />
@@ -233,7 +230,8 @@ export function StagePicker({
             ) : null}
           </section>
 
-          {period.stages.length > 1 ? (
+          {/* 期別清單開著 = 下面先收起來 */}
+          {!listOpen && period.stages.length > 1 ? (
             <section role="radiogroup" aria-label="關卡" className={cn("grid gap-1.5", period.stages.length > 3 ? "grid-cols-4" : "grid-cols-3")}>
               {period.stages.map((s) => (
                 <StageTile key={s.key} s={s} active={stage?.key === s.key} portrait={period.stages.length <= 3} onClick={() => setStageKey(s.key)} />
@@ -241,13 +239,13 @@ export function StagePicker({
             </section>
           ) : null}
 
-          {stage && mode !== "gvg" ? (
+          {!listOpen && stage && mode !== "gvg" ? (
             <p className="text-xs text-(--ax-sub)">
               {stage.trio ? "三打" : "單挑"}：{stage.foes.join("、")}
             </p>
           ) : null}
 
-          {mode === "gvg" && stage ? (
+          {!listOpen && mode === "gvg" && stage ? (
             <section className="space-y-2">
               <Row label="輪">
                 {[1, 4].map((from) => {
@@ -256,15 +254,9 @@ export function StagePicker({
                   return (
                     <span key={from} role="group" aria-label={from === 1 ? "前三輪" : "延長輪"} className="flex flex-wrap gap-1.5">
                       {Array.from({ length: to - from + 1 }, (_, k) => from + k).map((n) => (
-                        <Chip
-                          key={n}
-                          active={r === n}
-                          onClick={() => setRound(n)}
-                          title={stage.dataRounds && n > stage.dataRounds ? `${roundLabel(n)} 推測` : undefined}
-                        >
-                          <span className="tabular-nums">{roundLabel(n)}</span>
-                          {stage.dataRounds && n > stage.dataRounds ? <span className="text-[10px] opacity-60">*</span> : null}
-                        </Chip>
+                        <button key={n} type="button" aria-pressed={r === n} onClick={() => setRound(n)} className={cn(chip(r === n), "tabular-nums pointer-coarse:h-11")}>
+                          {roundLabel(n)}
+                        </button>
                       ))}
                     </span>
                   );
@@ -272,23 +264,25 @@ export function StagePicker({
               </Row>
               <Row label="券">
                 {GVG_TICKETS.filter((x) => r > 3 || x.n === 3).map((x) => (
-                  <Chip key={x.n} active={t === x.n} onClick={() => setTickets(x.n)} title={r <= 3 ? "R1～R3 固定 3 張" : `開場氣魄 ${x.volt}`}>
+                  <button key={x.n} type="button" aria-pressed={t === x.n} onClick={() => setTickets(x.n)} title={`開場氣魄 ${x.volt}`} className={cn(chip(t === x.n), "pointer-coarse:h-11")}>
                     <span className="tabular-nums">{x.n} 張</span>
                     <span className="text-[10px] tabular-nums opacity-70">{x.sec} 秒</span>
-                  </Chip>
+                  </button>
                 ))}
               </Row>
-              <GymLine gym={gym} />
+              <GymLine gym={gym} guess={stage.dataRounds && r > stage.dataRounds ? `沿用 ${roundLabel(stage.dataRounds)}` : null} />
             </section>
           ) : null}
 
           {/* z-20: 關卡格的字是 relative z-10 (疊在頭目立繪上面), 不墊高的話捲動時會透到按鈕上 */}
-          <div className="sticky bottom-0 z-20 -mb-1 bg-popover pt-1">
-            <Button className="h-11 w-full text-base sm:h-10" disabled={!pick || busy} onClick={confirm}>
+          {!listOpen && (
+          <div className="sticky z-20 bg-popover pt-2 max-sm:-bottom-[calc(1rem+env(safe-area-inset-bottom))] max-sm:-mx-4 max-sm:-mb-[calc(1rem+env(safe-area-inset-bottom))] max-sm:px-4 max-sm:pb-[calc(1rem+env(safe-area-inset-bottom))] sm:-bottom-5 sm:-mx-5 sm:-mb-5 sm:px-5 sm:pb-5">
+            <Button className="h-11 w-full rounded-full bg-foreground text-base text-background hover:bg-foreground/90 sm:h-10" disabled={!pick || busy} onClick={confirm}>
               {busy ? <Loader2 className="size-4 animate-spin" /> : null}
               開始排軸
             </Button>
           </div>
+          )}
         </>
       )}
     </div>
@@ -334,8 +328,8 @@ function PeriodRow({ p, today, active, trailing }: { p: Period; today: string; a
   return (
     <div
       className={cn(
-        "relative flex min-h-16 items-center gap-2 overflow-hidden rounded-xl border px-3 py-2 transition-colors",
-        active ? "border-primary bg-card shadow-sm" : "bg-card/60 hover:bg-(--ax-fill-3)",
+        "relative flex min-h-16 items-center gap-2 overflow-hidden rounded-xl px-3 py-2 transition-colors",
+        active ? "bg-(--ax-fill-2)" : "hover:bg-(--ax-fill)",
       )}
     >
       <div className="relative z-10 min-w-0 flex-1 space-y-0.5">
@@ -380,8 +374,8 @@ function StageTile({ s, active, portrait, onClick }: { s: PeriodStage; active: b
       onClick={onClick}
       title={s.foes.join(" / ")}
       className={cn(
-        "relative flex min-h-14 min-w-0 flex-col items-start justify-center gap-0.5 overflow-hidden rounded-xl border px-2 py-1.5 text-left transition-[background-color,box-shadow,transform] active:scale-95",
-        active ? "border-primary bg-(--ax-fill-3) shadow-sm ring-1 ring-primary" : "bg-card hover:bg-(--ax-fill-3)",
+        "relative flex min-h-14 min-w-0 flex-col items-start justify-center gap-0.5 overflow-hidden rounded-xl px-2 py-1.5 text-left transition-[background-color,box-shadow,transform] active:scale-95",
+        active ? "bg-(--ax-fill-3) ring-2 ring-inset ring-foreground" : "bg-(--ax-fill) hover:bg-(--ax-fill-3)",
       )}
     >
       <span className="relative z-10 flex items-center gap-1 text-[11px] text-(--ax-sub)">
@@ -405,15 +399,13 @@ function StageTile({ s, active, portrait, onClick }: { s: PeriodStage; active: b
   );
 }
 
-/** 道館戰這一輪: 秒數 / 開場氣魄 / 三隻 HP / 規則 (引擎給的) */
-function GymLine({ gym }: { gym: EngineStageInfo["gym"] | null | undefined }) {
+/** 道館戰這一輪: 三隻 HP / 規則 (秒數在券那一排); 資料還沒到的輪次 = 推定 */
+function GymLine({ gym, guess }: { gym: EngineStageInfo["gym"] | null | undefined; guess: string | null }) {
   if (gym === undefined) return <Sk className="h-4 w-56" />;
   if (!gym) return null;
   return (
     <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs tabular-nums">
-      <span>
-        {gym.timeLimitSec} 秒 · 開場氣魄 {gym.syncBuffInit}
-      </span>
+      {guess ? <Badge variant="secondary" title={guess}>推定</Badge> : null}
       <span className="text-green-700 dark:text-green-400">HP {gym.foes.map((f) => wan(f.hp)).join(" / ")}</span>
       {gym.rules.map((x) => (
         <Badge key={x} variant="secondary" className="bg-red-500/15 text-red-700 dark:text-red-300">

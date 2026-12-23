@@ -91,7 +91,7 @@ export function AxisEditor({
   const [sel, setSel] = useState<number | null>(null);
   /** 出招鍵現在展開哪一對 (手機只攤開這一對) */
   /** 挑拍組的 modal: "add" = 加 (連選到滿); 0..2 = 換掉那一對; null = 關著 */
-  const [pickSlot, setPickSlot] = useState<"add" | number | null>(null);
+  const [pickSlot, setPickSlot] = useState<"add" | number | null>(row.mine && !row.doc.team.length && !row.doc.script.length ? "add" : null);
   /** 一對的設定 modal (關起來時 open = false, 內容留著讓關閉的動畫有東西畫) */
   const [pairDlg, setPairDlg] = useState<{ k: number; tab: PairTab; open: boolean } | null>(null);
   const [toolsOpen, setToolsOpen] = useState(false);
@@ -498,7 +498,9 @@ export function AxisEditor({
     authorKey: row.id,
     videoUrl: meta.videoUrl || null,
     gridIssue: gridIssues?.length ? ["石盤不合練度", ...gridIssues.map((x) => x.errors.join("\n"))].join("\n") : null,
-    videoEnemy: followsVideoEnemy(doc),
+    videoTitle: row.videoTitle,
+    // 影片軸本來就是照影片, 不用寫
+    videoEnemy: followsVideoEnemy(doc) && !row.id.startsWith("v:"),
     note: meta.note?.trim() || null,
     loginHref: loggedIn ? null : `/login?redirect=/axes/${row.id}`,
     build,
@@ -671,14 +673,10 @@ export function AxisEditor({
                 存到我的軸
               </Button>
             )}
-            {/* 手機: 站名列收起來了, 頭像選單 (同一個 UserMenu) 縮成這一顆 */}
-            {email != null && (
-              <span className="ml-0.5 flex sm:hidden">
-                <UserMenu email={email} compact />
-              </span>
-            )}
             </span>
           }
+          // 手機: 站名列收起來了, 頭像選單 (同一個 UserMenu) 縮成這一顆
+          corner={email != null ? <UserMenu email={email} compact /> : null}
           opening={
             isGym && (editable || carryParts.length || doc.cheer) ? (
               <button
@@ -718,7 +716,7 @@ export function AxisEditor({
 
         {/* 出招列表 (桌機: 左邊, 從上到下) */}
         {/* 手機: 最少留 3 招多一點的高度 —— 對手那一塊再高也不會把列表擠沒; 放不下就整塊捲 (出招鍵黏在底下) */}
-        <div className="scroll-fade min-h-[9rem] flex-1 overflow-y-auto lg:min-h-0 lg:pl-4">
+        <div className={cn("scroll-fade min-h-[9rem] flex-1 overflow-y-auto lg:min-h-0 lg:pl-4", editable && doc.script.length > 0 && "lg:[--ax-fade-inset-b:2.25rem] has-[[data-add-foe=open]]:[mask-image:none]")}>
           {doc.script.length ? (
             <AxisList
               doc={doc}

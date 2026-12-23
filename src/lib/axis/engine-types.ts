@@ -136,6 +136,8 @@ export type Row = {
   /** 這一招是物理還是特殊 (蓄力放出 / 極巨招看實際那一招, 拍招看這一對的拍招; poma-sim 12/19) —— 變化招 / 舊引擎沒有 */
   cat?: "physical" | "special";
   dmg: number; lo: number | null; hi: number | null; crit: number | null; miss: boolean; late: boolean; lock: number | null;
+  /** 打 0 的原因 (只有打 0 的列): 屬性不是弱點 / 道館那一輪的規則 / 沒打中 / 蓄力那一動 / 那一隻已經沒血 */
+  zero?: "type" | "rule" | "miss" | "charge" | "down";
   /** 骰子 (要害 / 降對手能力 / 隨機挑能力) 全好 ~ 全壞時這一招的傷害 [低, 高] —— 只有會浮動的那幾列有 (diceRange, 2026-12-16 使用者「不影響軸 但會讓傷害浮動的 … 在UI裡面標註顯示」) */
   dice?: [number, number];
   gauge: number | null; cd: number | null; skip: string | null; passives: string[];
@@ -281,7 +283,7 @@ export type EngineStages = {
 export type AxisHit = { row: number; seen: number; lo: number; hi: number; ok: boolean };
 export type VideoAxis = {
   id: string; title: string; mode: string | null; modeLabel: string; site: { dcId: string; stage: number } | null;
-  source: { url: string; author?: string | null; date?: string | null }; score: number | null; status: string; notes: string;
+  source: { url: string; author?: string | null; date?: string | null; title?: string | null }; score: number | null; status: string;
   team: { id: string; name: string; state: PairState; potential: number | null; grid: string[] | null; gear: PairGear | null }[];
   script: (Cmd & { t?: number })[]; spans: Span[]; hits: AxisHit[];
   /** 迎擊順位 (照 team 順序; 沒有 = 遊戲預設) */

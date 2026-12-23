@@ -20,6 +20,8 @@ export type AxisInfoData = {
   author: AxisRow["author"];
   authorKey: string;
   videoUrl: string | null;
+  /** 影片原標題 (影片軸; 軸的標題是作者 + 日期) */
+  videoTitle?: string | null;
   /** 石盤不合練度: 哪幾對 + 引擎給的原因 (title) */
   gridIssue: string | null;
   videoEnemy: boolean;
@@ -117,7 +119,7 @@ export function AxisInfoBody({ d, className }: { d: AxisInfoData; className?: st
         <div className={row}>
           <Video className={cn(NOTE_ICON, "mx-1 text-(--ax-sub)")} />
           <a href={d.videoUrl} target="_blank" rel="noreferrer" className="text-primary hover:underline">
-            看影片
+            {d.videoTitle || "看影片"}
           </a>
         </div>
       )}
@@ -162,14 +164,14 @@ export function AxisInfoButton({ d, className }: { d: AxisInfoData; className?: 
       <button
         type="button"
         onClick={() => setOpen(true)}
-        title="這份軸的資訊"
-        aria-label="這份軸的資訊"
+        title="資訊"
+        aria-label="資訊"
         className={cn("relative grid size-8 place-items-center rounded-lg transition-colors duration-150 hover:bg-(--ax-fill-2) hover:text-foreground pointer-coarse:size-10", className)}
       >
         <Info className="size-4" />
         {d.gridIssue && <span aria-hidden className="absolute right-1 top-1 size-1.5 rounded-full bg-amber-500 pointer-coarse:right-2 pointer-coarse:top-2" />}
       </button>
-      <AxisDialog open={open} onOpenChange={setOpen} title="這份軸">
+      <AxisDialog open={open} onOpenChange={setOpen} title="資訊">
         <AxisInfoBody d={d} className="px-4 pb-5" />
       </AxisDialog>
     </>
