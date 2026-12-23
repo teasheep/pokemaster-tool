@@ -90,21 +90,22 @@ export function AxisRow({
   return (
     <li
       className={cn(
-        "group relative isolate grid grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-x-3 py-2.5 transition-opacity duration-150",
+        "group relative isolate grid grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-x-3 py-2.5 transition-opacity duration-150 max-sm:gap-y-2",
+        // 手機兩行: 標題 / 關卡 · 誰的 (整行寬) → 三對 | 分數 + 鈕 (原本同一行擠, 券數與作者被切掉)
         "before:absolute before:-inset-x-2 before:inset-y-0.5 before:-z-10 before:rounded-lg before:transition-colors before:duration-150 before:content-[''] hover:before:bg-(--ax-fill) has-[a.stretch:active,button.stretch:active]:before:bg-(--ax-fill-2)",
         "sm:gap-x-5",
         card.kind === "mine" ? "sm:grid-cols-[2rem_auto_minmax(0,1fr)_9.5rem_auto]" : "sm:grid-cols-[2rem_auto_minmax(0,1fr)_minmax(0,11rem)_9.5rem_auto]",
       )}
     >
       {/* 弱點屬性 */}
-      <span className="grid size-8 place-items-center rounded-full bg-(--ax-fill-2)" title={stageLine}>
+      <span className="grid size-8 place-items-center rounded-full bg-(--ax-fill-2) max-sm:row-span-2 max-sm:row-start-1" title={stageLine}>
         {ty ? <TypeIcon type={ty} className="size-5" /> : null}
       </span>
 
-      {/* 桌機: 三對在標題前面 */}
-      <AxisFaces faces={card.faces} byId={byId} className="max-sm:hidden" />
+      {/* 桌機: 三對在標題前面; 手機: 在標題下面那一行 */}
+      <AxisFaces faces={card.faces} byId={byId} className="max-sm:col-start-2 max-sm:row-start-2" />
 
-      <span className="min-w-0">
+      <span className="min-w-0 max-sm:col-span-2 max-sm:col-start-2 max-sm:row-start-1">
         {editing && onRename ? (
           <TitleInput
             initial={card.title}
@@ -123,21 +124,17 @@ export function AxisRow({
         ) : (
           <span className="block truncate text-sm font-semibold leading-5">{title}</span>
         )}
-        {(card.title.trim() || card.gymName) && (
-          <span className="mt-0.5 flex min-w-0 gap-x-1.5 truncate text-xs leading-4 text-(--ax-sub)" title={stageLine}>
+        {(card.title.trim() || card.gymName || who) && (
+          <span className={cn("mt-0.5 flex min-w-0 items-center gap-x-1.5 whitespace-nowrap text-xs leading-4 text-(--ax-sub)", !card.title.trim() && !card.gymName && "sm:hidden")} title={stageLine}>
             {card.title.trim()
               ? stageParts.map((s, i) => (
-                  <span key={i} className={cn(i === 0 && "text-foreground/80", /^(R\d|Ex\d|\d+ 張)/.test(s) && "font-medium text-foreground/80")}>{s}</span>
+                  <span key={i} className={cn("shrink-0", i === 0 && "text-foreground/80", /^(R\d|Ex\d|\d+ 張)/.test(s) && "font-medium text-foreground/80")}>{s}</span>
                 ))
               : null}
             {card.gymName ? <span className="truncate">{card.title.trim() ? "· " : ""}{card.gymName}</span> : null}
+            {who && <span className="ml-auto flex min-w-0 pl-1.5 sm:hidden">{who}</span>}
           </span>
         )}
-        {/* 手機: 三對 + 誰的 在字的底下 */}
-        <span className="mt-2 flex min-w-0 items-center gap-3 text-xs text-(--ax-sub) sm:hidden">
-          <AxisFaces faces={card.faces} byId={byId} />
-          {who}
-        </span>
       </span>
 
       {card.kind !== "mine" && <span className="min-w-0 text-xs text-(--ax-sub) max-sm:hidden">{who}</span>}
@@ -149,7 +146,7 @@ export function AxisRow({
           aria-expanded={open}
           aria-label={open ? "收起傷害明細" : "展開傷害明細"}
           onClick={() => onToggle(card)}
-          className="relative z-10 col-start-3 row-start-1 -mr-1 flex items-start justify-end gap-0.5 self-start rounded-md py-0.5 pl-1.5 pr-0.5 text-right transition-colors hover:bg-(--ax-fill-2) sm:col-start-auto sm:row-start-auto sm:w-full sm:self-center"
+          className="relative z-10 col-start-3 row-start-2 -mr-1 flex items-start justify-end gap-0.5 self-start rounded-md py-0.5 pl-1.5 pr-0.5 text-right transition-colors hover:bg-(--ax-fill-2) sm:col-start-auto sm:row-start-auto sm:w-full sm:self-center"
         >
           {cls ? <DamageClassIcon cls={cls} className="mr-1.5 mt-px sm:mr-auto" /> : null}
           <span>
@@ -158,7 +155,7 @@ export function AxisRow({
           <ChevronDown className={cn("mt-0.5 size-4 shrink-0 text-(--ax-sub) transition-transform duration-200 ease-(--ax-ease)", open && "rotate-180")} />
         </button>
       ) : (
-        <span className="col-start-3 row-start-1 flex items-start justify-end self-start text-right sm:col-start-auto sm:row-start-auto sm:self-center">
+        <span className="col-start-3 row-start-2 flex items-start justify-end self-start text-right sm:col-start-auto sm:row-start-auto sm:self-center">
           {cls ? <DamageClassIcon cls={cls} className="mr-1.5 mt-px" /> : null}
           <span>
             <Score card={card} />
@@ -166,7 +163,7 @@ export function AxisRow({
         </span>
       )}
 
-      <span className="col-start-3 row-start-1 flex items-center justify-end gap-0.5 self-end text-(--ax-sub) empty:hidden sm:col-start-auto sm:row-start-auto sm:w-[4.5rem] sm:self-center">
+      <span className="col-start-3 row-start-2 flex items-center justify-end gap-0.5 self-end text-(--ax-sub) max-sm:pt-6 empty:hidden sm:col-start-auto sm:row-start-auto sm:w-[4.5rem] sm:self-center">
         {Vis && card.visibility ? (
           <span className="relative z-10 grid size-7 place-items-center" title={VISIBILITY_LABELS[card.visibility]}>
             <Vis className="size-3.5" aria-label={VISIBILITY_LABELS[card.visibility]} />

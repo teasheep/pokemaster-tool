@@ -260,7 +260,7 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: own
           type="button"
           aria-label="新增軸"
           onClick={() => setPickerOpen(true)}
-          className="ml-auto inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-foreground px-2.5 text-xs font-medium text-background transition-[opacity,scale] duration-150 hover:opacity-90 active:scale-95 sm:pr-3.5 pointer-coarse:h-10"
+          className="ml-auto inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-foreground px-2.5 text-xs font-medium text-background transition-[opacity,scale] duration-150 hover:opacity-90 active:scale-95 max-sm:size-10 max-sm:justify-center max-sm:px-0 sm:pr-3.5 pointer-coarse:h-10"
         >
           <Plus className="size-4" />
           <span className="max-sm:sr-only">新增軸</span>

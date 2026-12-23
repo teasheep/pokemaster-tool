@@ -22,7 +22,7 @@ export default function Loading() {
             {[0, 1, 2].map((i) => (
               <Sk key={i} className="h-4 w-16" delay={i * 50} />
             ))}
-            <Sk className="ml-auto h-8 w-20 rounded-full pointer-coarse:h-10 max-sm:w-9" />
+            <Sk className="ml-auto h-8 w-20 rounded-full pointer-coarse:h-10 max-sm:w-10" />
           </div>
           <div className="mb-2 flex flex-wrap items-center gap-2">
             <Sk className="h-9 w-[21.5rem] rounded-[10px] max-sm:w-full pointer-coarse:h-11" />
@@ -47,31 +47,26 @@ export default function Loading() {
 /** 一份軸一列 (AxisRow 的格線照抄; 手機: 三對在字的底下, 分數在右上) */
 function RowSkeleton({ delay }: { delay: number }) {
   return (
-    <li className="grid grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-x-3 py-2.5 sm:grid-cols-[2rem_auto_minmax(0,1fr)_9.5rem_auto] sm:gap-x-5">
-      <Sk className="size-8 rounded-full" delay={delay} />
-      <span className="flex shrink-0 items-center gap-1 max-sm:hidden">
+    <li className="grid grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-x-3 py-2.5 max-sm:gap-y-2 sm:grid-cols-[2rem_auto_minmax(0,1fr)_9.5rem_auto] sm:gap-x-5">
+      <Sk className="size-8 rounded-full max-sm:row-span-2 max-sm:row-start-1" delay={delay} />
+      <span className="flex shrink-0 items-center gap-1 max-sm:col-start-2 max-sm:row-start-2">
         {[0, 1, 2].map((p) => (
-          <Sk key={p} className="size-16 rounded-[18%]" delay={delay + p * 50} />
+          <Sk key={p} className="size-14 rounded-[18%] sm:size-16" delay={delay + p * 50} />
         ))}
       </span>
-      <span className="min-w-0">
+      <span className="min-w-0 max-sm:col-span-2 max-sm:col-start-2 max-sm:row-start-1">
         <span className="flex h-5 items-center">
           <Sk className="h-3.5 w-64 max-w-full" delay={delay} />
         </span>
         <span className="mt-0.5 flex h-4 items-center">
           <Sk className="h-3 w-44 max-w-full" delay={delay} />
         </span>
-        <span className="mt-2 flex items-center gap-1 sm:hidden">
-          {[0, 1, 2].map((p) => (
-            <Sk key={p} className="size-14 rounded-[18%]" delay={delay + p * 50} />
-          ))}
-        </span>
       </span>
-      <span className="col-start-3 row-start-1 flex h-5 items-center justify-end self-start sm:col-start-auto sm:row-start-auto sm:self-center">
+      <span className="col-start-3 row-start-2 flex h-5 items-center justify-end self-start sm:col-start-auto sm:row-start-auto sm:self-center">
         <Sk className="h-4 w-16 sm:w-20" delay={delay} />
       </span>
       {/* 右邊的鈕 (權限 / 影片 / 更多): 不畫, 只佔一樣的寬 —— 手機在右下角, 跟分數同一欄 */}
-      <span className="col-start-3 row-start-1 h-7 w-24 self-end pointer-coarse:h-10 sm:col-start-auto sm:row-start-auto sm:w-[4.5rem] sm:self-center" />
+      <span className="col-start-3 row-start-2 h-[52px] w-24 self-end pointer-coarse:h-16 sm:col-start-auto sm:row-start-auto sm:h-7 sm:w-[4.5rem] sm:self-center" />
     </li>
   );
 }
