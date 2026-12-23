@@ -25,6 +25,8 @@ import { cardImageUrl } from "@/components/sync-pair-card";
 import { PickPairDialog } from "@/components/axis/team/pick-pair";
 import { idOfType, ordersOf, typeOfId } from "@/components/axis/team/team-state";
 import { Button } from "@/components/ui/button";
+import { askSaveAfterLogin, takeSaveAfterLogin } from "@/lib/axis/save-after-login";
+import { foeFullName } from "@/lib/axis/foe-name";
 import { defaultOrders, followsVideoEnemy, modeOf, type AxisDoc, type AxisPair } from "@/lib/axis/doc";
 import type { Cmd, EnginePair, EngineResult, EngineStageInfo } from "@/lib/axis/engine-types";
 import { createAxis, deleteAxis, DRAFT_ID, myCopyOf, saveAxisStats, setAxisShares, updateAxis, VISIBILITY_LABELS, type AxisRow } from "@/lib/axis/rows";
@@ -399,7 +401,10 @@ export function AxisEditor({
     }
   };
   const fork = async (again = false) => {
-    if (!loggedIn) return router.push(`/login?redirect=/axes/${row.id}`);
+    if (!loggedIn) {
+      askSaveAfterLogin(row.id, Date.now());
+      return router.push(`/login?redirect=/axes/${row.id}`);
+    }
     // 同一支影片已經存過: 先問, 不然清單上會堆好幾份一樣的 (改過的不問 —— 開啟舊的那一份, 剛改的就沒了)
     const had = !again && !dirty && row.id.startsWith("v:") ? await myCopyOf(sb, row.id).catch(() => null) : null;
     if (had) return setDupId(had);
@@ -408,6 +413,15 @@ export function AxisEditor({
     if (dirty) guard.go({ href: `/axes/${id}` });
     else router.push(`/axes/${id}`);
   };
+
+  // 剛剛還是訪客時按了「存到我的軸」: 登入回來接著存
+  const forkRef = useRef(fork);
+  useEffect(() => {
+    forkRef.current = fork;
+  });
+  useEffect(() => {
+    if (loggedIn && takeSaveAfterLogin(row.id, Date.now()) && !row.mine) void Promise.resolve().then(() => forkRef.current());
+  }, [loggedIn, row.id, row.mine]);
 
   const loadVersions = useCallback(() => (axisId ? listVersions(sb, axisId) : Promise.resolve([])), [sb, axisId]);
   /** 還原歷史 = 放回畫面, 一樣要按儲存才生效 */
@@ -434,7 +448,7 @@ export function AxisEditor({
     const tr = (g ? g.trainer : "") || ff?.trainerName || "";
     return {
       pos: nFoes > 1 ? POS[i] ?? "" : "",
-      name: (tr && mon && tr !== mon ? `${tr} & ${mon}` : mon || tr) || (nFoes === 1 ? hero.boss.replace(/^VS\s*/, "") : "") || `第 ${i + 1} 隻`,
+      name: foeFullName(tr, mon) || (nFoes === 1 ? hero.boss.replace(/^VS\s*/, "") : "") || `第 ${i + 1} 隻`,
       face: ff && (ff.trainer || ff.monster) ? { trainer: ff.trainer, monster: ff.monster } : null,
     };
   });
@@ -558,6 +572,7 @@ export function AxisEditor({
     videoEnemy: followsVideoEnemy(doc) && !row.id.startsWith("v:"),
     note: meta.note?.trim() || null,
     loginHref: loggedIn ? null : `/login?redirect=/axes/${row.id}`,
+    onLogin: () => askSaveAfterLogin(row.id, Date.now()),
     build,
   };
   const openPair = (k: number, tab: PairTab = "level") => {

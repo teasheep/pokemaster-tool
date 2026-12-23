@@ -5,6 +5,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
+import { foeFullName } from "@/lib/axis/foe-name";
+
 import { gameOrder, type StatusItem } from "@/components/axis/editor/live-state";
 
 const read = (p: string) => readFileSync(p, "utf8");
@@ -24,7 +26,8 @@ describe("排軸頁 12/14", () => {
     expect(live).toMatch(/function FoeFace\(/);
     expect(live).toContain("{live.side.length > 0 && <FieldPills items={live.side} />}");
     expect(live).toContain('className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1.5 max-lg:hidden"');
-    expect(editor).toMatch(/`\$\{tr\} & \$\{mon\}`/);
+    expect(editor).toContain("foeFullName(tr, mon)");
+    expect([foeFullName("小剛", "大岩蛇"), foeFullName("", "大岩蛇"), foeFullName("小剛", null), foeFullName("大岩蛇", "大岩蛇")]).toEqual(["小剛 & 大岩蛇", "大岩蛇", "小剛", "大岩蛇"]);
   });
   it("拍組名字一律 pairName (人名 & 寶可夢名), 不再切成只剩訓練家", () => {
     expect(pad).toMatch(/export function pairFullName[\s\S]{0,200}pairName\(rec\)/);

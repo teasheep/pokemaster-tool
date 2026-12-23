@@ -22,7 +22,9 @@ export const dynamic = "force-dynamic";
  *
  * One Tap 不在這一頁掛載 —— 它在 root layout 的 GoogleOneTapSlot, 全站訪客都有。
  */
-export default function LoginPage() {
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
+  // view=1: 打開了沒有權限的排軸連結才被帶過來的 (不寫的話不知道為什麼跳到登入)
+  const { view } = await searchParams;
   return (
     // 垂直置中: main 是 body flex-col 裡的 flex-1, 這裡再把內容推到中間。
     // 手機上內容很短 (沒有輸入框, 不會有鍵盤把版面頂開), 置中同樣成立。
@@ -35,6 +37,7 @@ export default function LoginPage() {
             教練休息室
           </div>
           <h1 className="mt-6 text-2xl font-bold tracking-tight">登入</h1>
+          {view === "1" && <p className="mt-2 text-sm text-muted-foreground">登入後檢視</p>}
 
           <div className="mt-8 flex w-full justify-center">
             <Suspense fallback={null}>

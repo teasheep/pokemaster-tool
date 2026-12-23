@@ -28,6 +28,8 @@ export type AxisInfoData = {
   note: string | null;
   /** 訪客: 登入後存到我的軸 */
   loginHref: string | null;
+  /** 按了登入: 記著回來要接著存 */
+  onLogin?: () => void;
   /** 影片軸: 練度每一項怎麼來的 + 影片每一下對上幾下 (lib/axis/derived.ts); 沒有 = 不畫 */
   build: AxisBuildInfo | null;
 };
@@ -146,7 +148,7 @@ export function AxisInfoBody({ d, className }: { d: AxisInfoData; className?: st
         <div className={row}>
           <LogIn className={cn(NOTE_ICON, "mx-1 text-(--ax-sub)")} />
           <span>
-            <Link href={d.loginHref} className="text-primary hover:underline">登入</Link>後存到我的軸
+            <Link href={d.loginHref} onClick={d.onLogin} className="text-primary hover:underline">登入</Link>後存到我的軸
           </span>
         </div>
       )}

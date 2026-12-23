@@ -44,7 +44,7 @@ export default async function AxisPage({ params, searchParams }: { params: Promi
   const libraryAxis = library?.axes.find((a) => a.id === libraryId);
   const found = draft ? draft : libraryId ? (libraryAxis ? videoRow(libraryAxis) : null) : await getAxis(sb, id, user?.id ?? null);
   if (!found) {
-    if (!user) redirect(`/login?redirect=/axes/${encodeURIComponent(id)}`);
+    if (!user) redirect(`/login?view=1&redirect=/axes/${encodeURIComponent(id)}`);
     return (
       <main className="flex-1">
         <PageShell width="prose">

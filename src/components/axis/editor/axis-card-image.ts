@@ -14,6 +14,7 @@
 import { cardImageUrl } from "@/components/sync-pair-card";
 import { FONT, INK, TYPE_HEX, ellipsis, loadImages, makeCanvas, roundRect, tint, wrap } from "@/components/gym/export-image";
 import { TYPE_LABELS, typeIconUrl } from "@/data/sync-pairs";
+import { foeFullName } from "@/lib/axis/foe-name";
 import { chanceName, chanceShown, critRunKey, critRuns, legacyForced } from "@/lib/axis/chances";
 import type { AxisDoc } from "@/lib/axis/doc";
 import type { Chance, Cmd, EnginePair, EngineResult, EngineStageInfo, FlatGear, GearPiece, PairState, PotentialGroup, Row } from "@/lib/axis/engine-types";
@@ -204,7 +205,7 @@ function buildModel(input: AxisCardInput, gearData: SkillGearData | null): Model
   const gymFoes = info?.gym?.foes ?? [];
   const nFoes = gymFoes.length || result?.gym?.hpMax.length || info?.nFoes || hero.foes?.length || 1;
   const foeName = (i: number) =>
-    (gymFoes[i] ? gymFoes[i].pokemon || gymFoes[i].trainer : "") || hero.foes?.[i] || (nFoes === 1 ? hero.boss.replace(/^VS\s*/, "") : "") || `第 ${i + 1} 隻`;
+    foeFullName(gymFoes[i]?.trainer || hero.foeFaces?.[i]?.trainerName, gymFoes[i]?.pokemon || hero.foes?.[i]) || (nFoes === 1 ? hero.boss.replace(/^VS\s*/, "") : "") || `第 ${i + 1} 隻`;
   // 機率事件打好幾個對象、只有其中幾個發生時, 圖前面標是哪一隻 (三個點, 也是圖; 排軸頁的 tagOf)
   const foeTag = (t: number | undefined): Tag | null => (nFoes > 1 && t != null ? { foe: t } : null);
   // 打誰: 給隊友 = 那一對的卡面 / 單體 (target.ts 的 aimable) = 第幾隻 / 全體而且真的打到兩隻以上 = 全亮; 只有一隻對手就整欄不畫
@@ -394,7 +395,7 @@ function gearLine(slot: (typeof SET_SLOTS)[number], piece: GearPiece | null, dat
   const stats = Object.entries(piece.stats ?? {})
     .filter(([, v]) => Number(v) > 0)
     .map(([k, v]) => `${GEAR_STAT_ZH[k] ?? k}${v}`);
-  return { icon: GEAR_ICON[slot], kind: "skill", head: tags.join("・") || "技能裝備", side: stats.join(" ") };
+  return { icon: GEAR_ICON[slot], kind: "skill", head: tags.join("・"), side: stats.join(" ") };
 }
 
 // 一招後面那幾顆小圖 (12/15 起只畫發生了的, 不寫機率): 場地 / 領域 / 鬥陣 / 天氣 + 這次算發生的機率事件 (要害 / 麻痺 / 追加效果…)
@@ -988,16 +989,25 @@ function drawOpening(ctx: CanvasRenderingContext2D, m: Model, img: Img, y0: numb
   const colW = (BW - gap * (n - 1)) / n;
   const per = Math.max(1, Math.floor((colW + S * 0.3) / (S * 1.3)));
   let maxH = 0;
-  o.foes.forEach((fo, i) => {
-    const cx = BX + i * (colW + gap);
-    ctx.save();
-    if (fo.fainted) ctx.globalAlpha = 0.45;
+  // 名字 (訓練家 & 寶可夢) 一行放不下就分兩行; 有一隻兩行, 三隻的 HP 條一起往下 (對齊)
+  const heads = o.foes.map((fo) => {
     const hpTxt = fo.fainted ? "倒下" : fo.pct != null ? `${Math.max(1, Math.round(fo.pct * 100))}%` : "";
     const hpW = width(ctx, hpTxt, font(12, 700));
     const posW = fo.pos ? width(ctx, fo.pos, font(11, 500)) + 4 : 0;
-    if (fo.pos) text(ctx, fo.pos, cx, y + 8, font(11, 500), C.sub);
-    text(ctx, fo.name, cx + posW, y + 8, font(fitSize(ctx, fo.name, colW - posW - hpW - 6, 12, 600), 600), C.text);
-    text(ctx, hpTxt, cx + colW, y + 8, font(12, 700), fo.fainted ? C.sub : C.text, "right");
+    const room = colW - posW - hpW - 6;
+    const two = fitSize(ctx, fo.name, room, 12, 600) < 10.5 && fo.name.includes(" & ");
+    return { hpTxt, posW, room, lines: two ? fo.name.replace(" & ", " &\n").split("\n") : [fo.name] };
+  });
+  const top = y;
+  y += (Math.max(...heads.map((h) => h.lines.length)) - 1) * 14;
+  o.foes.forEach((fo, i) => {
+    const cx = BX + i * (colW + gap);
+    const { hpTxt, posW, room, lines } = heads[i]!;
+    ctx.save();
+    if (fo.fainted) ctx.globalAlpha = 0.45;
+    if (fo.pos) text(ctx, fo.pos, cx, top + 8, font(11, 500), C.sub);
+    lines.forEach((ln, k) => text(ctx, ln, cx + posW, top + 8 + k * 14, font(fitSize(ctx, ln, room, 12, 600), 600), C.text));
+    text(ctx, hpTxt, cx + colW, top + 8, font(12, 700), fo.fainted ? C.sub : C.text, "right");
     // HP 條
     roundRect(ctx, cx, y + 19, colW, 5, 2.5);
     ctx.fillStyle = C.fill2;
