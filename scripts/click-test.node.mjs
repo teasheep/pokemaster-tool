@@ -98,7 +98,7 @@ try {
   const jsErrors = [];
   page.on("pageerror", (e) => jsErrors.push(String(e.message).split("\n")[0]));
   page.on("console", (m) => {
-    if (m.type() === "error") jsErrors.push("console: " + m.text().slice(0, 160));
+    if (m.type() === "error") jsErrors.push("console: " + m.text().slice(0, 160) + (m.location().url ? " ← " + m.location().url.split("?")[0].replace(/^https?:\/\/[^/]+/, "") : ""));
   });
 
   const goto = (p) => page.goto(BASE + p, { waitUntil: "networkidle" });
