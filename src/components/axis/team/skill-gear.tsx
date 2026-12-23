@@ -223,7 +223,7 @@ function TagPicker({ tags, pairs, value, slot, onChange, onClose }: {
   const toggle = (id: number) => onChange(value.includes(id) ? value.filter((x) => x !== id) : value.length >= GEAR_MAX.tags ? value : [...value, id]);
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="scroll-fade max-h-[85dvh] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="max-h-[85dvh] sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{GEAR_SLOT_ZH[slot]}的主題</DialogTitle>
           <DialogDescription className="sr-only">{GEAR_SLOT_ZH[slot]}的主題</DialogDescription>
@@ -285,7 +285,7 @@ function SkillPicker({ skills, slot, value, onPick, onClose }: {
   }, [skills, q, on, cond, best, value]);
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="flex h-[min(40rem,88dvh)] flex-col gap-3 sm:max-w-lg">
+      <DialogContent ownLayout className="flex h-[min(40rem,88dvh)] flex-col gap-3 sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{GEAR_SLOT_ZH[slot]}的詞條</DialogTitle>
           <DialogDescription className="sr-only">{GEAR_SLOT_ZH[slot]}的詞條</DialogDescription>

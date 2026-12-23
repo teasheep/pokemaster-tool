@@ -174,7 +174,7 @@ describe("道館戰模板", () => {
 
   it("建立賽事的視窗不高過畫面: 只有模板那一段捲, 每一列不准被壓扁 (每多一回就再高 50px)", () => {
     const src = fs.readFileSync("src/app/gyms/[id]/create-battle-button.tsx", "utf8");
-    expect(src).toMatch(/<DialogContent className="flex max-h-\[calc\(100dvh-2rem\)\] flex-col">/);
+    expect(src).toMatch(/<DialogContent ownLayout className="flex max-h-\[calc\(100dvh-2rem\)\] flex-col">/);
     expect(src).toMatch(/className="scroll-fade grid min-h-0 auto-rows-max [^"]*overflow-y-auto[^"]*" data-tour="battle-template"/);
   });
 

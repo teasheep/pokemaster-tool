@@ -120,7 +120,7 @@ export function CreateBattleButton({ gymId }: { gymId: string }) {
         </Button>
       </DialogTrigger>
       {/* 矮的手機放不下全部模板 (每多一回就再高 50px): 視窗不高過畫面, 只有模板那一段自己捲 */}
-      <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col">
+      <DialogContent ownLayout className="flex max-h-[calc(100dvh-2rem)] flex-col">
         <DialogHeader>
           <DialogTitle>建立賽事</DialogTitle>
           <DialogDescription className="sr-only">選模板與賽事名稱</DialogDescription>

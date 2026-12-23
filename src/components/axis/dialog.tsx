@@ -29,6 +29,7 @@ export function AxisDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
+        ownLayout
         onInteractOutside={keepOpen ? (e) => e.preventDefault() : undefined}
         className={cn(
           "flex max-h-[min(90dvh,56rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-lg",

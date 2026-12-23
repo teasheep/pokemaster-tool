@@ -47,14 +47,26 @@ function DialogOverlay({
   )
 }
 
+/**
+ * 視窗一律不高過畫面 (手機橫放只剩 375px, 編輯成員的標題與「儲存」原本都在畫面外):
+ * 標題 (DialogHeader) 與按鈕列 (DialogFooter) 固定, 中間的東西自動包成一塊, 超過才自己捲。
+ * 自己排版、自己有捲動區的視窗傳 ownLayout (排軸的 AxisDialog / 建立賽事 / 詞條), 照 className 原樣。
+ */
 function DialogContent({
   className,
   children,
   showCloseButton = true,
+  ownLayout = false,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
+  ownLayout?: boolean
 }) {
+  const isPart = (c: React.ReactNode, part: unknown) => React.isValidElement(c) && c.type === part
+  const all = ownLayout ? [] : React.Children.toArray(children)
+  const head = all.filter((c) => isPart(c, DialogHeader))
+  const foot = all.filter((c) => isPart(c, DialogFooter))
+  const body = all.filter((c) => !head.includes(c) && !foot.includes(c))
   return (
     <DialogPortal>
       <DialogOverlay />
@@ -62,11 +74,23 @@ function DialogContent({
         data-slot="dialog-content"
         className={cn(
           "fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl bg-popover p-4 text-sm text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none sm:max-w-sm data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+          !ownLayout && "flex max-h-[calc(100dvh-2rem)] flex-col",
           className
         )}
         {...props}
       >
-        {children}
+        {ownLayout ? children : (
+          <>
+            {head}
+            {/* 負邊距 + 內距: 輸入框的外框光暈不會被捲動區切掉, 位置跟沒有這一層時一樣 */}
+            {body.length > 0 && (
+              <div data-slot="dialog-body" className="scroll-fade -mx-4 -my-1 grid min-h-0 auto-rows-max gap-4 overflow-y-auto overscroll-contain px-4 py-1">
+                {body}
+              </div>
+            )}
+            {foot}
+          </>
+        )}
         {showCloseButton && (
           <DialogPrimitive.Close data-slot="dialog-close" asChild>
             <Button
