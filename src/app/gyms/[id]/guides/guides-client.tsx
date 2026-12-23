@@ -7,6 +7,7 @@ import { useMemo, useState } from "react";
 import { BookOpen, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
+import { errText } from "@/lib/error-text";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -120,7 +121,7 @@ export function GuidesClient({
       setEditing(null);
       await refetch();
     } catch (e) {
-      toast.error("儲存失敗", { description: e instanceof Error ? e.message : undefined });
+      toast.error("儲存失敗", { description: errText(e) });
     } finally {
       setBusy(false);
     }
@@ -128,7 +129,7 @@ export function GuidesClient({
 
   async function remove(g: GuideRow) {
     const { error } = await supabase.from("gym_guides").delete().eq("id", g.id);
-    if (error) toast.error("刪除失敗", { description: error.message });
+    if (error) toast.error("刪除失敗", { description: errText(error) });
     else {
       toast.success("已刪除");
       await refetch();

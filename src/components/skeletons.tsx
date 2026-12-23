@@ -83,10 +83,23 @@ export function PageHeadingSkeleton({
 
 /**
  * 「看哪一批 + 看多少」那一列 (道館拍組 / 所有遊戲拍組 + 顯示全部 / 只看持有的):
- * /pairs 的 pairs-hub.tsx 與道館成員頁的 PairsPanel 是同一份 class, 骨架也只有這一份。
+ * 桌機 /pairs 與道館成員頁一樣; 手機成員頁把兩樣併成一排 (oneRow, 45px)。
  * 手機: 兩個分頁各 44px + 底線 (45) → 間距 8 → 藥丸 50 (外框 + p-0.5 + 44); 桌機同一列 39 (分頁 38 + 底線)。
  */
-export function ScopeRowSkeleton({ pill = true }: { pill?: boolean }) {
+export function ScopeRowSkeleton({ pill = true, oneRow = false }: { pill?: boolean; oneRow?: boolean }) {
+  if (oneRow)
+    return (
+      <div className="flex items-center gap-2 border-b sm:gap-3">
+        <div className="flex flex-1 sm:flex-none sm:gap-1">
+          {["w-14", "w-20"].map((w, i) => (
+            <div key={i} className="inline-flex min-h-11 items-center justify-center border-b-2 border-transparent px-1.5 sm:min-h-0 sm:px-4 sm:py-2">
+              <Sk className={cn("h-5", w)} delay={wave(i)} />
+            </div>
+          ))}
+        </div>
+        <Sk className="h-[2.875rem] w-36 shrink-0 rounded-full sm:mb-1 sm:ml-auto sm:h-[2.125rem]" delay={wave(2)} />
+      </div>
+    );
   return (
     <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3 sm:border-b">
       <div className="flex gap-1 border-b sm:border-b-0">
@@ -104,7 +117,7 @@ export function ScopeRowSkeleton({ pill = true }: { pill?: boolean }) {
           {["w-12", "w-14"].map((w, i) => (
             <div
               key={i}
-              className="flex min-h-11 flex-1 items-center justify-center rounded-full px-2.5 py-1 sm:min-h-0 sm:flex-none"
+              className="flex min-h-11 flex-1 items-center justify-center rounded-full px-2.5 py-1 sm:min-h-7 sm:flex-none"
             >
               <Sk className={cn("h-4", w)} delay={wave(i + 2)} />
             </div>
@@ -124,16 +137,17 @@ export function ScopeRowSkeleton({ pill = true }: { pill?: boolean }) {
 export function FilterBarSkeleton({ show = false }: { show?: boolean }) {
   return (
     <div className="space-y-2.5">
-      <div className="flex flex-wrap items-center gap-2">
-        <Sk className="h-8 w-56 pointer-coarse:h-11 max-sm:w-full" />
-        <Sk className="h-8 w-[118px] pointer-coarse:h-11" delay={100} />
+      <div className="flex items-center gap-2 sm:flex-wrap">
+        <Sk className="h-8 w-56 pointer-coarse:h-11 max-sm:w-auto max-sm:flex-1" />
+        <Sk className="h-8 w-[118px] pointer-coarse:h-11 max-sm:hidden" delay={100} />
         <Sk className="h-8 w-20 pointer-coarse:h-11" delay={200} />
         {/* components/gym/card-info-select.tsx: size="sm" 但 h-9 (觸控不加高, 只有命中區) */}
-        {show ? <Sk className="h-9 w-[4.5rem]" delay={300} /> : null}
+        {show ? <Sk className="h-9 w-9 max-sm:hidden" delay={300} /> : null}
       </div>
       {/* 手機常駐屬性列 (單列橫捲, 不換行) */}
       <div className="flex gap-1.5 overflow-hidden pb-1 sm:hidden" aria-hidden>
-        {range(8).map((i) => (
+        <Sk className="h-11 w-[118px] shrink-0" />
+        {range(6).map((i) => (
           <Sk key={i} className="h-11 w-11 shrink-0 rounded-full" delay={wave(i)} />
         ))}
       </div>

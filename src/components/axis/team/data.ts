@@ -3,6 +3,7 @@
 // 排軸工具 · 隊伍要的資料: 整本圖鑑 (挑拍組) / 一般潛能 / 自己的收藏 (帶入我的練度)
 import { useEffect, useState } from "react";
 
+import { errText } from "@/lib/error-text";
 import { useCatalogWithFullFallback } from "@/components/gym/pair-picker";
 import { CATALOG_VERSION } from "@/data/catalog-version";
 import type { PotentialGroup } from "@/lib/axis/engine-types";
@@ -69,7 +70,7 @@ export function useGridBoard(pairId: string, bonusLevel: number | null): GridLoa
     }
     p.then(
       (board) => alive && setGot({ key, board, error: null }),
-      (e: unknown) => alive && setGot({ key, board: null, error: e instanceof Error ? e.message : "石盤讀不到" })
+      (e: unknown) => alive && setGot({ key, board: null, error: errText(e) ?? "石盤讀不到" })
     );
     return () => {
       alive = false;

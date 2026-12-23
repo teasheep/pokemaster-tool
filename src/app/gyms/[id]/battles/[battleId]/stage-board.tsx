@@ -12,6 +12,7 @@ import { ChevronDown, Layers, Plus, Swords, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { DeleteLogDialog } from "./delete-log-dialog";
+import { errText } from "@/lib/error-text";
 import { Button, COARSE_HIT_AREA } from "@/components/ui/button";
 import {
   Select,
@@ -510,7 +511,7 @@ function StageCard({
       .from("battle_stages")
       .update({ weak_type: type })
       .eq("id", stage.id);
-    if (error) toast.error("更新屬性失敗", { description: error.message });
+    if (error) toast.error("更新屬性失敗", { description: errText(error) });
     else await onChanged();
   }
 
@@ -539,7 +540,7 @@ function StageCard({
         ticketsUsed: tickets,
       });
       if (!res.ok) {
-        toast.error("新增紀錄失敗", { description: res.error });
+        toast.error("新增紀錄失敗", { description: errText(res.error) });
         return;
       }
       const who =
@@ -572,7 +573,7 @@ function StageCard({
         .eq("stage_id", stage.id)
         .eq("round", r);
       if (error) {
-        toast.error("清除敘述失敗", { description: error.message });
+        toast.error("清除敘述失敗", { description: errText(error) });
         return;
       }
     } else {
@@ -581,7 +582,7 @@ function StageCard({
         { onConflict: "stage_id,round" }
       );
       if (error) {
-        toast.error("儲存敘述失敗", { description: error.message });
+        toast.error("儲存敘述失敗", { description: errText(error) });
         return;
       }
     }
@@ -593,7 +594,7 @@ function StageCard({
     try {
       const { error } = await supabase.from("battle_logs").delete().eq("id", log.id);
       if (error) {
-        toast.error("刪除紀錄失敗", { description: error.message });
+        toast.error("刪除紀錄失敗", { description: errText(error) });
         return;
       }
       // 退回失敗不能吞: 紀錄已刪但挑戰券沒退 = 帳從此少算, 要當場講
@@ -605,7 +606,7 @@ function StageCard({
       });
       if (adjErr) {
         toast.warning("已刪除紀錄, 但挑戰券退回失敗 — 請手動調整", {
-          description: adjErr.message,
+          description: errText(adjErr),
         });
       } else {
         toast.success(`已刪除紀錄, 退回 ${log.tickets_used} 張挑戰券`);
@@ -626,7 +627,7 @@ function StageCard({
         team_id: t.id,
       });
       if (error) {
-        toast.error("加入失敗", { description: error.message });
+        toast.error("加入失敗", { description: errText(error) });
         return;
       }
       toast.success(`${TYPE_LABELS[stage.weak_type]}關 加入「${t.name}」`);
@@ -637,7 +638,7 @@ function StageCard({
         .eq("stage_id", stage.id)
         .eq("team_id", t.id);
       if (error) {
-        toast.error("移除失敗", { description: error.message });
+        toast.error("移除失敗", { description: errText(error) });
         return;
       }
     }
@@ -716,7 +717,7 @@ function StageCard({
           aria-expanded={!collapsed}
           aria-label={collapsed ? "展開這一關" : "收合這一關"}
           className={cn(
-            "relative -my-1 inline-flex shrink-0 items-center justify-center rounded-full p-1 text-foreground/70 transition-colors hover:bg-background/60 hover:text-foreground",
+            "relative -my-1.5 inline-flex shrink-0 items-center justify-center rounded-full p-1.5 text-foreground/70 transition-colors hover:bg-background/60 hover:text-foreground",
             COARSE_HIT_AREA
           )}
         >
@@ -906,9 +907,7 @@ function StageCard({
                       <button
                         key={l.id}
                         onClick={mine || isAdmin ? () => setUndoTarget(l) : undefined}
-                        title={`${memberLabel(m)} 使用 ${l.tickets_used} 張挑戰券${
-                          mine || isAdmin ? " (點擊刪除此紀錄並退回)" : ""
-                        }`}
+                        title={`${memberLabel(m)}・${l.tickets_used} 張`}
                         // 頭像維持 24-28px 的密集列尺寸 (AGENTS), 只把命中區在觸控裝置撐到 44px
                         className={`inline-flex items-center gap-0.5 rounded-full border py-1 pl-1 pr-1.5 pointer-coarse:min-h-11 pointer-coarse:px-2 ${
                           mine || isAdmin ? "hover:border-destructive/60 active:scale-95" : ""
@@ -1000,7 +999,7 @@ function StageCard({
                             setAddRole("main");
                             setAddFor({ r, admin: false });
                           }}
-                          title="登記我在本輪的對戰紀錄 — 選角色 (主力/補刀/降抗) 與挑戰券張數"
+                          title="登記我在本輪的對戰紀錄"
                           aria-label="登記我在本輪的對戰紀錄"
                           className="inline-flex items-center justify-center rounded-full border p-2 text-muted-foreground transition-all hover:border-primary hover:text-primary active:scale-90 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
                         >
@@ -1276,14 +1275,14 @@ function StageRequiredPairs({
             { onConflict: "stage_id,pair_id" }
           );
           if (error) {
-            toast.error("儲存必要拍組失敗", { description: error.message });
+            toast.error("儲存必要拍組失敗", { description: errText(error) });
             return;
           }
         }
         let del = supabase.from("stage_required_pairs").delete().eq("stage_id", stage.id);
         if (next.length > 0) del = del.not("pair_id", "in", `(${next.map((p) => `"${p.pairId}"`).join(",")})`);
         const { error } = await del;
-        if (error) toast.error("儲存必要拍組失敗", { description: error.message });
+        if (error) toast.error("儲存必要拍組失敗", { description: errText(error) });
       });
       queue.current = run;
       await run;

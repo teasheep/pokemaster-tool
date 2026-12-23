@@ -13,6 +13,7 @@ import { useRouter } from "next/navigation";
 import { Check, ChevronsUpDown, Columns3, Copy, Download, Pencil, UserPlus, Users, X } from "lucide-react";
 import { toast } from "sonner";
 
+import { errText } from "@/lib/error-text";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -217,10 +218,7 @@ function useFullCatalog(url: string) {
     } catch (e) {
       inflight.current = null; // 失敗不留下壞掉的 promise, 再點一次還能重試
       // 使用者看得到的字一律繁中: 只有我們自己丟的訊息才往外顯示
-      const msg = e instanceof Error ? e.message : "";
-      toast.error("全圖鑑載入失敗", {
-        description: /[一-鿿]/.test(msg) ? msg : "網路或連線問題, 請再點一次",
-      });
+      toast.error("全圖鑑載入失敗", { description: errText(e) });
       return false;
     } finally {
       setLoading(false);
@@ -330,6 +328,8 @@ export function MembersClient({
     const have = new Set(catalog.map((p) => p.pairId));
     if (gymPairIds.some((id) => !have.has(id))) void loadFullCatalog();
   }, [gymPairIds, catalog, haveFullCatalog, loadFullCatalog]);
+  /** 全館有沒有人持有 (比較的挑拍組: 沒有人有的反灰) */
+  const ownedByAny = useMemo(() => new Set(Object.keys(grades.byPair)), [grades]);
   /** 進來先看誰: 自己; 顧問的練度不在這一館, 直接看全館拍組 */
   const home = viewer.memberId && !viewer.isAdvisor ? viewer.memberId : ALL_GYM;
   const [selectedId, setSelectedId] = useState<string | null>(
@@ -521,7 +521,7 @@ export function MembersClient({
           toast.error(full ? `道館已經滿 ${GYM_SEAT_CAP} 人` : approve ? "確認失敗" : "拒絕失敗", {
             description: full
               ? "剛才可能有別的管理員先放行了一位。重新整理看看目前的人數。"
-              : error.message,
+              : errText(error),
           });
           return;
         }
@@ -677,6 +677,9 @@ export function MembersClient({
             catalog={catalogAll}
             gymPairIds={gymPairIds}
             gymId={gymId}
+            catalogIsFull={haveFullCatalog}
+            onNeedFullCatalog={loadFullCatalog}
+            ownedByAny={ownedByAny}
           />
         ) : selectedId === ALL_GYM ? (
           <GymPairsClient
@@ -1159,7 +1162,7 @@ function MemberEditDialog({
             ? undefined
             : full
               ? "顧問不佔名額, 改成成員或管理員就要佔一個。先把一位成員移出道館再改。"
-              : error.message,
+              : errText(error),
         }
       );
       return;
@@ -1180,7 +1183,7 @@ function MemberEditDialog({
     if (error) {
       toast.error(
         error.message.includes("LAST_ADMIN") ? "道館至少要有一位管理員" : "移除失敗",
-        { description: error.message.includes("LAST_ADMIN") ? undefined : error.message }
+        { description: error.message.includes("LAST_ADMIN") ? undefined : errText(error) }
       );
       setConfirmRemove(false);
       return;
@@ -1376,7 +1379,7 @@ function ExportCsvButton({
       const today = new Date().toISOString().slice(0, 10);
       downloadCsv(`成員拍組_${today}.csv`, csv);
     } catch (e) {
-      toast.error("匯出失敗", { description: e instanceof Error ? e.message : undefined });
+      toast.error("匯出失敗", { description: errText(e) });
     } finally {
       setBusy(false);
     }
@@ -1387,9 +1390,11 @@ function ExportCsvButton({
       variant="outline"
       onClick={() => void run()}
       disabled={busy}
+      aria-label="匯出 CSV"
+      title="匯出 CSV"
     >
-      <Download className="mr-1 h-4 w-4" />
-      {busy ? "匯出中…" : "匯出 CSV"}
+      <Download className="h-4 w-4 sm:mr-1" />
+      <span className="max-sm:hidden">{busy ? "匯出中…" : "匯出 CSV"}</span>
     </Button>
   );
 }
@@ -1410,7 +1415,7 @@ function InviteCodes({
       {invite.code ? (
         <button
           onClick={() => void copy(invite.code!, "成員碼")}
-          className="inline-flex items-center gap-1 rounded border px-2 py-1 hover:bg-accent pointer-coarse:min-h-11 pointer-coarse:px-3"
+          className="inline-flex items-center gap-1 min-h-7 rounded border px-2 py-1 hover:bg-accent pointer-coarse:min-h-11 pointer-coarse:px-3"
           title="複製成員碼"
         >
           成員碼 <span className="font-mono">{invite.code}</span>
@@ -1420,7 +1425,7 @@ function InviteCodes({
       {invite.advisorCode ? (
         <button
           onClick={() => void copy(invite.advisorCode!, "顧問碼")}
-          className="inline-flex items-center gap-1 rounded border border-violet-500/50 px-2 py-1 text-violet-700 hover:bg-accent dark:text-violet-300 pointer-coarse:min-h-11 pointer-coarse:px-3"
+          className="inline-flex items-center gap-1 min-h-7 rounded border border-violet-500/50 px-2 py-1 text-violet-700 hover:bg-accent dark:text-violet-300 pointer-coarse:min-h-11 pointer-coarse:px-3"
           title="複製顧問碼"
         >
           顧問碼 <span className="font-mono">{invite.advisorCode}</span>
@@ -1716,7 +1721,7 @@ function PairsPanel({
         ...(job.extra.notes !== undefined ? { p_notes: job.extra.notes } : {}),
       });
       if (error) {
-        toast.error("更新失敗", { description: error.message });
+        toast.error("更新失敗", { description: errText(error) });
         onChanged(); // 重抓 = 回滾 (伺服器才是真相)
       }
       // 成功就**不重抓** —— 樂觀更新已經是正確的值, 而每點一次就重抓整份 member_pairs
@@ -1855,18 +1860,18 @@ function PairsPanel({
   return (
     <div className="space-y-3">
       {/* 與「全館拍組」同一種結構: 分頁決定看哪一批, 工具列只有 搜尋/排序/篩選。
-          手機: 分頁與持有開關各自佔滿一列 (44px 高); 桌機: 底線分頁 + 靠右藥丸同一列。
-          排法與 /pairs 的 pairs-hub 一模一樣 —— 同一件事不要長出第二種版面。 */}
-      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3 sm:border-b">
-      <nav className="flex gap-1 border-b sm:border-b-0">
+          桌機與 /pairs 的 pairs-hub 同一種排法; 手機這兩樣併成一排 (2026-12-23: 上面疊了八排控制, 第一張卡
+          在畫面底下才開始) —— /pairs 上面沒有成員那幾排, 字也長一截, 照舊各佔一排。 */}
+      <div className="flex items-center gap-2 max-sm:border-b sm:flex-wrap sm:gap-3 sm:border-b">
+      <nav className="flex flex-1 sm:flex-none sm:gap-1">
         {(["gym", "all"] as const).map((v) => (
           <button
             key={v}
             onClick={() => void switchScope(v)}
             disabled={v === "all" && fullCatalogLoading}
             className={cn(
-              "inline-flex min-h-11 flex-1 items-center justify-center gap-1 border-b-2 px-2 text-sm transition-colors",
-              "sm:min-h-0 sm:flex-none sm:px-4 sm:py-2",
+              "inline-flex min-h-11 items-center justify-center gap-1 whitespace-nowrap border-b-2 px-1.5 text-sm transition-colors",
+              "sm:min-h-0 sm:px-4 sm:py-2",
               scope === v
                 ? "border-primary font-medium text-foreground"
                 : "border-transparent text-muted-foreground hover:border-border hover:text-foreground"
@@ -1881,7 +1886,7 @@ function PairsPanel({
         ))}
       </nav>
       {/* 「看哪一批」(分頁) 與「看多少」(這顆) 是兩件事 —— 所以不進篩選列 */}
-      <div className="flex rounded-full border p-0.5 text-sm sm:mb-1 sm:ml-auto sm:text-xs">
+      <div className="flex shrink-0 rounded-full border p-0.5 text-xs sm:mb-1 sm:ml-auto">
         {(
           [
             [false, "顯示全部"],
@@ -1893,7 +1898,7 @@ function PairsPanel({
             onClick={() => setOwnedOnly(v)}
             className={cn(
               // 44px 是這顆藥丸自己的高度 (外框的 p-0.5 + border 不算觸控目標)
-              "min-h-11 flex-1 rounded-full px-2.5 py-1 transition-colors sm:min-h-0 sm:flex-none",
+              "min-h-10 whitespace-nowrap rounded-full px-2 py-1 transition-colors sm:min-h-7 sm:px-2.5",
               ownedOnly === v
                 ? "bg-accent font-medium text-foreground"
                 : "text-muted-foreground hover:text-foreground"

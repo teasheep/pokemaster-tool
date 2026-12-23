@@ -19,6 +19,7 @@ import Link from "next/link";
 import { Download, Layers } from "lucide-react";
 import { toast } from "sonner";
 
+import { errText } from "@/lib/error-text";
 import { Button } from "@/components/ui/button";
 import { SidePanel } from "@/components/ui/side-panel";
 import { PageHeading } from "@/components/page-shell";
@@ -258,7 +259,7 @@ export function PairsHub({
         { onConflict: "user_id,pair_id" }
       );
       if (error) {
-        toast.error("儲存失敗", { description: error.message });
+        toast.error("儲存失敗", { description: errText(error) });
         return;
       }
     }
@@ -470,7 +471,7 @@ export function PairsHub({
                 onClick={() => startViewTransition(() => setOwnedOnly(v))}
                 className={cn(
                   // 44px 是這顆藥丸自己的高度 (外框的 p-0.5 + border 不算觸控目標)
-                  "min-h-11 flex-1 rounded-full px-2.5 py-1 transition-colors sm:min-h-0 sm:flex-none",
+                  "min-h-11 flex-1 rounded-full px-2.5 py-1 transition-colors sm:min-h-7 sm:flex-none",
                   ownedOnly === v
                     ? "bg-accent font-medium text-foreground"
                     : "text-muted-foreground hover:text-foreground"

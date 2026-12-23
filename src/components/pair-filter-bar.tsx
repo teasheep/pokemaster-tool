@@ -74,7 +74,7 @@ export function Chip({
         // 手機加大到好按 (屬性 icon 只有 16px 時根本點不到);
         // pointer-coarse 再補一道 44px 下限 — 平板/觸控筆電是桌機寬度但一樣用手指點
         "inline-flex items-center gap-1 rounded-full border text-xs transition-all duration-150 active:scale-95",
-        "px-2.5 py-1 max-sm:min-h-11 max-sm:px-3 max-sm:py-2 max-sm:text-sm pointer-coarse:min-h-11",
+        "min-h-7 px-2.5 py-1 max-sm:min-h-11 max-sm:px-3 max-sm:py-2 max-sm:text-sm pointer-coarse:min-h-11",
         active
           ? cn("border-primary font-medium shadow-sm", activeClass ?? "bg-accent")
           : "text-muted-foreground hover:bg-accent hover:text-foreground"
@@ -181,12 +181,27 @@ export function PairFilterBar({
   // 第二層面向 (上游抄過來的四個) 預設收著 —— 一次攤開 120 顆 chip 沒有人找得到東西
   const [moreOpen, setMoreOpen] = useState(moreCountOf(filters) > 0);
   const [allThemes, setAllThemes] = useState(false);
+  // 桌機在篩選列、手機在屬性那條橫捲列最前面 —— 同一顆 (值在外面), 畫兩份
+  const sortSelect = (
+    <Select value={sortBy} onValueChange={(v) => onSortChange(v as PairSortKey)}>
+      <SelectTrigger className="w-[118px] shrink-0" aria-label="排序">
+        <SelectValue placeholder="排序" />
+      </SelectTrigger>
+      <SelectContent>
+        {PAIR_SORT_ORDER.map((s) => (
+          <SelectItem key={s} value={s}>
+            {PAIR_SORT_LABELS[s]}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
 
   return (
     <div className="space-y-2.5">
-      {/* 搜尋 + 排序 + 篩選開關 + 頁面控制項 (手機: 搜尋獨佔一行) */}
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative w-56 max-sm:w-full">
+      {/* 搜尋 + 排序 + 篩選開關 + 頁面控制項 (手機: 搜尋 + 篩選一排, 排序與頁面控制項併進下面那條橫捲列) */}
+      <div className="flex items-center gap-2 sm:flex-wrap">
+        <div className="relative w-56 max-sm:w-auto max-sm:min-w-0 max-sm:flex-1">
           <Search className="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={filters.search}
@@ -196,18 +211,7 @@ export function PairFilterBar({
           />
         </div>
 
-        <Select value={sortBy} onValueChange={(v) => onSortChange(v as PairSortKey)}>
-          <SelectTrigger className="w-[118px]">
-            <SelectValue placeholder="排序" />
-          </SelectTrigger>
-          <SelectContent>
-            {PAIR_SORT_ORDER.map((s) => (
-              <SelectItem key={s} value={s}>
-                {PAIR_SORT_LABELS[s]}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <div className="max-sm:hidden">{sortSelect}</div>
 
         <Button
           variant={advOpen || advCount > 0 ? "secondary" : "outline"}
@@ -228,14 +232,15 @@ export function PairFilterBar({
           <Button
             variant="ghost"
             onClick={() => onChange({ ...EMPTY_PAIR_FILTERS })}
-            className="pointer-coarse:min-h-11"
+            aria-label="清除篩選"
+            className="shrink-0 pointer-coarse:min-h-11 max-sm:min-w-11 max-sm:px-0"
           >
-            <X className="mr-1 h-4 w-4" />
-            清除
+            <X className="h-4 w-4 sm:mr-1" />
+            <span className="max-sm:hidden">清除</span>
           </Button>
         )}
 
-        {children}
+        <div className="contents max-sm:hidden">{children}</div>
         {trailing ? <div className="ml-auto flex items-center gap-2">{trailing}</div> : null}
       </div>
 
@@ -244,7 +249,9 @@ export function PairFilterBar({
           當「還有東西」的提示 (道館分頁列被切掉又看不出可捲, 使用者當場抱怨過)。
           這整塊在 sm 以上是 display:none, 桌機仍然只有展開面板裡那一組屬性 chips。 */}
       <div className="relative -mx-1 sm:hidden">
-        <div className="flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&>button]:shrink-0 [&::-webkit-scrollbar]:hidden">
+        <div className="flex items-center gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&>button]:shrink-0 [&::-webkit-scrollbar]:hidden">
+          {sortSelect}
+          {children}
           <Chip active={filters.types.length === 0} onClick={() => set({ types: [] })}>
             全部屬性
           </Chip>

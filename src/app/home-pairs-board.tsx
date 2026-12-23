@@ -179,7 +179,7 @@ export function HomePairsBoard({
               <PairChip trainerId={r.trainerId} pokemonId={r.pokemonId} />
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline gap-2">
-                  <span className="min-w-0 flex-1 truncate text-sm">{r.name}</span>
+                  <span className="line-clamp-2 min-w-0 flex-1 text-sm leading-snug">{r.name}</span>
                   <span className="font-mono text-xs tabular-nums text-muted-foreground">
                     <span
                       key={owners}

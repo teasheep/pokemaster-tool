@@ -40,6 +40,7 @@ import { toast } from "sonner";
 
 // 隱形的 44px 觸控命中區 (::before 覆蓋層, 完全不佔版面, 一個像素都不動視覺)。
 // 官方按鈕高度固定 40px < 44px, 這是唯一能同時滿足「官方尺寸」與「觸控目標 ≥44px」的做法。
+import { errText } from "@/lib/error-text";
 import { COARSE_HIT_AREA } from "@/components/ui/button";
 import { safeNextPath } from "@/lib/auth/post-login-destination";
 import { createClient } from "@/lib/supabase/client";
@@ -169,7 +170,7 @@ export function GoogleSignInButton({
     });
     if (error) {
       setLoading(false);
-      toast.error("Google 登入失敗", { description: error.message });
+      toast.error("Google 登入失敗", { description: errText(error) });
     }
     // 成功時瀏覽器會整頁導向 Google, 不用收 loading
   };

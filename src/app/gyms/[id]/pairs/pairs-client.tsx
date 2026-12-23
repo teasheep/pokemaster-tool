@@ -371,7 +371,7 @@ export function GymPairsClient({
                     {gymSet.has(detailPair.pairId) ? "已設為道館拍組" : "設為道館拍組"}
                   </span>
                   <span className="ml-auto text-xs text-muted-foreground">
-                    {gymSet.has(detailPair.pairId) ? "點擊取消" : "全館持有統計與道館戰看板會納入"}
+                    {gymSet.has(detailPair.pairId) ? "點擊取消" : null}
                   </span>
                 </button>
               ) : gymSet.has(detailPair.pairId) ? (

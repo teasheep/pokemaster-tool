@@ -17,6 +17,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { errText } from "@/lib/error-text";
 import { Badge } from "@/components/ui/badge";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
@@ -136,7 +137,7 @@ export function ConnectClient({
     const { data, error } = await createClient().rpc("rotate_my_export_token");
     setBusy(false);
     if (error) {
-      toast.error("重設失敗", { description: error.message });
+      toast.error("重設失敗", { description: errText(error) });
       return;
     }
     setKey(data ?? null);

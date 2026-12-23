@@ -16,6 +16,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { errText } from "@/lib/error-text";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -467,7 +468,7 @@ export function BattleClient({
   async function updateDates(patch: { starts_on?: string | null; ends_on?: string | null }) {
     const { error } = await supabase.from("gym_battles").update(patch).eq("id", battle.id);
     if (error) {
-      toast.error("更新日期失敗", { description: error.message });
+      toast.error("更新日期失敗", { description: errText(error) });
       return;
     }
     setDates((d) => ({
@@ -482,7 +483,7 @@ export function BattleClient({
     const v = raw.trim();
     if (!v || v === battle.name) return;
     const { error } = await supabase.from("gym_battles").update({ name: v }).eq("id", battle.id);
-    if (error) toast.error("改名失敗", { description: error.message });
+    if (error) toast.error("改名失敗", { description: errText(error) });
     else {
       toast.success(`已改名「${v}」`);
       router.refresh();
@@ -493,7 +494,7 @@ export function BattleClient({
   async function deleteBattle() {
     const { error } = await supabase.from("gym_battles").delete().eq("id", battle.id);
     if (error) {
-      toast.error("刪除失敗", { description: error.message });
+      toast.error("刪除失敗", { description: errText(error) });
       return;
     }
     toast.success(`已刪除「${battle.name}」`);
@@ -578,7 +579,7 @@ export function BattleClient({
                 onClick={() => setRenaming(true)}
                 title="改賽事名稱"
                 aria-label="改賽事名稱"
-                className="inline-flex shrink-0 items-center justify-center rounded p-1.5 text-muted-foreground transition-colors hover:text-foreground pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+                className="inline-flex min-h-7 min-w-7 shrink-0 items-center justify-center rounded p-1.5 text-muted-foreground transition-colors hover:text-foreground pointer-coarse:min-h-11 pointer-coarse:min-w-11"
               >
                 <Pencil className="h-3.5 w-3.5" />
               </button>
@@ -599,7 +600,7 @@ export function BattleClient({
               onChange={(e) => void updateDates({ starts_on: e.target.value || null })}
               className="h-7 min-w-0 flex-1 text-xs sm:w-[128px] sm:flex-none"
             />
-            ~
+            –
             <Input
               type="date"
               value={dates.endsOn ?? ""}
@@ -921,7 +922,7 @@ function TicketRail({
       p_delta: patch.delta ?? 0,
       p_cap_delta: patch.capDelta ?? 0,
     });
-    if (error) toast.error("更新挑戰券失敗", { description: error.message });
+    if (error) toast.error("更新挑戰券失敗", { description: errText(error) });
     else await onChanged();
   }
 
@@ -967,7 +968,7 @@ function TicketRail({
       })),
       { onConflict: "battle_id,member_id", ignoreDuplicates: true }
     );
-    if (error) toast.error("發放挑戰券失敗", { description: error.message });
+    if (error) toast.error("發放挑戰券失敗", { description: errText(error) });
     else {
       toast.success(`已為 ${missing.length} 位成員發放挑戰券 (30/30)`);
       await onChanged();
@@ -1176,7 +1177,7 @@ function BattleLogsCard({
         ticketsUsed: used,
       });
       if (!res.ok) {
-        toast.error("新增紀錄失敗", { description: res.error });
+        toast.error("新增紀錄失敗", { description: errText(res.error) });
         return;
       }
       if (res.deductWarning) {
@@ -1195,7 +1196,7 @@ function BattleLogsCard({
   async function remove(log: BattleLogRow) {
     const { error } = await supabase.from("battle_logs").delete().eq("id", log.id);
     if (error) {
-      toast.error("刪除紀錄失敗", { description: error.message });
+      toast.error("刪除紀錄失敗", { description: errText(error) });
       return;
     }
     if (log.tickets_used > 0) {
@@ -1206,7 +1207,7 @@ function BattleLogsCard({
         p_delta: log.tickets_used,
       });
       if (adjErr) {
-        toast.warning("已刪除紀錄, 但挑戰券退回失敗 (請手動調整)", { description: adjErr.message });
+        toast.warning("已刪除紀錄, 但挑戰券退回失敗 (請手動調整)", { description: errText(adjErr) });
       } else {
         toast.success(`已刪除紀錄, 退回 ${log.tickets_used} 張挑戰券`);
       }

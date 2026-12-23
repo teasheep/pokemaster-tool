@@ -52,7 +52,7 @@ export function PageHeading({
   return (
     // 手機的標題與內容之間不需要 20px — 第一屏要盡快看到卡片牆/清單
     <div className="mb-3 flex flex-wrap items-end justify-between gap-2 sm:mb-5">
-      <div className="min-w-0">
+      <div className="min-w-0 flex-1 basis-40">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <h1 className="text-xl font-bold tracking-tight sm:text-2xl">{title}</h1>
           {beside}

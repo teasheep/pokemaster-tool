@@ -16,6 +16,7 @@ import Link from "next/link";
 import { ChevronLeft, ChevronRight, CopyPlus, History, Redo2, Undo2, Users } from "lucide-react";
 import { toast } from "sonner";
 
+import { errText } from "@/lib/error-text";
 import { AxisDialog } from "@/components/axis/dialog";
 import { useFullCatalog, useGeneralPotentials } from "@/components/axis/team/data";
 import { GearSetDialog, type GearPairInfo } from "@/components/axis/team/gear-set";
@@ -201,7 +202,7 @@ export function AxisEditor({
           setCalcDoc(doc);
         } else setCalc((c) => ({ ...c, error: j.error ?? `計算失敗 (${r.status})` }));
       } catch (e) {
-        if (my === seq.current && (e as Error)?.name !== "AbortError") setCalc((c) => ({ ...c, error: String((e as Error)?.message ?? e) }));
+        if (my === seq.current && (e as Error)?.name !== "AbortError") setCalc((c) => ({ ...c, error: errText(e) ?? "讀取失敗" }));
       } finally {
         if (my === seq.current) setComputing(false);
       }
@@ -271,7 +272,7 @@ export function AxisEditor({
         setSave("saved");
       } catch (e) {
         setSave("error");
-        toast.error(`儲存失敗：${String((e as Error)?.message ?? e)}`);
+        toast.error("儲存失敗", { description: errText(e) });
       }
     };
     pending.current = run;
@@ -369,7 +370,7 @@ export function AxisEditor({
       router.push(`/axes/${id}?edit=1`);
       toast.success("已存到我的軸");
     } catch (e) {
-      toast.error(`儲存失敗：${String((e as Error)?.message ?? e)}`);
+      toast.error("儲存失敗", { description: errText(e) });
     }
   };
 

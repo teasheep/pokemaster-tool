@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Clock, Plus, Shield, Users } from "lucide-react";
 import { toast } from "sonner";
 
+import { errText } from "@/lib/error-text";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -69,7 +70,7 @@ export function GymsClient({
       });
       const res = readGymRpc(data, error);
       if (res.error) {
-        toast.error("建立道館失敗", { description: res.error });
+        toast.error("建立道館失敗", { description: errText(res.error) });
         return;
       }
       setCreateOpen(false);
@@ -86,7 +87,7 @@ export function GymsClient({
       const { data, error } = await supabase.rpc("join_gym", { p_code: inviteCode.trim() });
       const res = readGymRpc(data, error);
       if (res.error) {
-        toast.error("加入失敗", { description: res.error });
+        toast.error("加入失敗", { description: errText(res.error) });
         return;
       }
       setJoinOpen(false);
@@ -239,7 +240,7 @@ function PendingGyms({ pending }: { pending: PendingGym[] }) {
     try {
       const { error } = await supabase.rpc("cancel_join_request", { p_gym: gymId });
       if (error) {
-        toast.error("取消失敗", { description: error.message });
+        toast.error("取消失敗", { description: errText(error) });
         return;
       }
       toast.success("已取消申請");

@@ -11,6 +11,7 @@ import { useMemo, useState } from "react";
 import { Swords } from "lucide-react";
 import { toast } from "sonner";
 
+import { errText } from "@/lib/error-text";
 import { Button } from "@/components/ui/button";
 import { SidePanel } from "@/components/ui/side-panel";
 import {
@@ -119,7 +120,7 @@ export function ReportRunSheet({
         ticketsUsed: tickets,
       });
       if (!res.ok) {
-        toast.error("登記失敗", { description: res.error });
+        toast.error("登記失敗", { description: errText(res.error) });
         return;
       }
       const who = forMe ? "" : `${memberLabel(targetMember ?? { displayName: "成員" })} `;

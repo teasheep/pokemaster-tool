@@ -5,6 +5,7 @@
 import { useEffect, useState } from "react";
 import { Loader2, RotateCcw } from "lucide-react";
 
+import { errText } from "@/lib/error-text";
 import { AxisDialog } from "@/components/axis/dialog";
 import { Button } from "@/components/ui/button";
 import type { AxisDoc } from "@/lib/axis/doc";
@@ -31,7 +32,7 @@ export function HistoryDialog({
     let alive = true;
     load().then(
       (v) => alive && (setList(v), setErr("")),
-      (e: unknown) => alive && (setList([]), setErr(String((e as Error)?.message ?? e))),
+      (e: unknown) => alive && (setList([]), setErr(errText(e) ?? "讀取失敗")),
     );
     return () => {
       alive = false;

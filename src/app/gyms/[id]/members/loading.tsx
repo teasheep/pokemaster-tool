@@ -24,7 +24,7 @@ export default function Loading() {
       <span className="sr-only" role="status">
         載入中
       </span>
-      <PageHeadingSkeleton width="w-32" actions={["h-7 w-[5.5rem]"]} />
+      <PageHeadingSkeleton width="w-32" actions={["h-7 w-10 sm:w-[5.5rem]"]} />
       <div className="grid gap-4 lg:grid-cols-[260px_1fr] lg:gap-6">
         {/* 手機: 選成員 (頭像 + 名字 + 身分) */}
         <div className="min-w-0 lg:hidden">
@@ -57,7 +57,7 @@ export default function Loading() {
               </div>
             </div>
             <div className="space-y-3 text-sm">
-              <ScopeRowSkeleton />
+              <ScopeRowSkeleton oneRow />
               <FilterBarSkeleton show />
               <div className="min-h-dvh">
                 <PairWallSkeleton sections={3} cards={8} />

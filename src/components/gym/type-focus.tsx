@@ -15,6 +15,7 @@
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
+import { errText } from "@/lib/error-text";
 import { TypeFocusGridSkeleton } from "@/components/skeletons";
 import { TypeBadge, TypeIcon } from "@/components/sync-pair-badges";
 import { ALL_TYPES, TYPE_COLORS, TYPE_LABELS } from "@/data/sync-pairs";
@@ -94,7 +95,7 @@ export function useMyTypeFocus(gymId: string | null, memberId: string | null) {
             .eq("kind", kind)
             .eq("type", type);
       if (error && error.code !== "23505") {
-        toast.error("更新失敗", { description: error.message });
+        toast.error("更新失敗", { description: errText(error) });
         // 只把這一格轉回去, 不還原整份快照 — 這期間別的格子可能也被按過
         flip();
       }

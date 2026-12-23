@@ -6,6 +6,7 @@
 import { toast } from "sonner";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { errText } from "@/lib/error-text";
 import { pairLabel, pairName } from "@/lib/pairs/name";
 import type { ClientPairRecord } from "@/lib/pairs/types";
 import type { SyncPairType } from "@/lib/supabase/types";
@@ -46,7 +47,7 @@ export async function setGymPair(
         { onConflict: "gym_id,pair_label", ignoreDuplicates: true }
       );
     if (error) {
-      toast.error("設為道館拍組失敗", { description: error.message });
+      toast.error("設為道館拍組失敗", { description: errText(error) });
       return false;
     }
     toast.success(`已設為道館拍組: ${name}`);
@@ -59,7 +60,7 @@ export async function setGymPair(
     .eq("gym_id", gymId)
     .eq("pair_id", pair.pairId);
   if (error) {
-    toast.error("移出道館拍組失敗", { description: error.message });
+    toast.error("移出道館拍組失敗", { description: errText(error) });
     return false;
   }
   toast.success(`已移出道館拍組: ${name}`);

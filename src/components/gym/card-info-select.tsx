@@ -32,7 +32,7 @@ export function CardInfoSelect({
           size="sm"
           aria-label="卡片顯示"
           title="卡片顯示"
-          className={cn("h-9 w-9 px-0", serializeCardInfo(value) !== null && "border-primary bg-accent text-foreground")}
+          className={cn("h-9 w-9 shrink-0 px-0 pointer-coarse:h-11 pointer-coarse:w-11", serializeCardInfo(value) !== null && "border-primary bg-accent text-foreground")}
         >
           <Eye className="h-4 w-4" />
         </Button>

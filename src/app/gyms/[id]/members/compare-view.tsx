@@ -182,6 +182,9 @@ export function CompareView({
   catalog,
   gymPairIds,
   gymId,
+  catalogIsFull,
+  onNeedFullCatalog,
+  ownedByAny,
 }: {
   /** 比得到的人 = 正式成員 (顧問的練度不屬於這一館, 0072) */
   members: CompareMember[];
@@ -189,10 +192,14 @@ export function CompareView({
   defaultMemberIds: string[];
   state: CompareState;
   setState: Dispatch<SetStateAction<CompareState>>;
-  /** 頁面的圖鑑子集 (道館名單 ∪ 全館持有) —— 比較只列有人持有的, 子集就夠 */
+  /** 頁面的圖鑑子集 (道館名單 ∪ 全館持有); 挑拍組要搜得到整本, 打開搜尋面板才抓 */
   catalog: ClientPairRecord[];
   gymPairIds: string[];
   gymId: string;
+  catalogIsFull: boolean;
+  onNeedFullCatalog: () => unknown;
+  /** 全館有人持有的 pairId —— 不在裡面的在搜尋面板反灰 */
+  ownedByAny: ReadonlySet<string>;
 }) {
   const supabase = useMemo(() => createClient(), []);
   const { members: picked, types, scope, show, pairs: pickedPairs, sort, cards, res } = state;
@@ -401,6 +408,11 @@ export function CompareView({
     [catalogById, pickedPairs],
   );
   const pickedSet = useMemo(() => new Set(pickedPairs), [pickedPairs]);
+  // 挑了子集以外的 (沒有人有的) 再重新整理: 子集畫不出來, 要整本
+  const needFull = !catalogIsFull && (pickingPair || pickedPairs.some((id) => !catalogById.has(id)));
+  useEffect(() => {
+    if (needFull) void onNeedFullCatalog();
+  }, [needFull, onNeedFullCatalog]);
   const loadingAny = missing.length > 0;
 
   /** 每個屬性要列哪幾組 (最新上架在前, 與卡牆預設排序一樣) —— 跟成員怎麼排無關, 先算 */
@@ -702,6 +714,7 @@ export function CompareView({
               catalog={catalog}
               chosen={pickedSet}
               full={pickedPairs.length >= MAX_COMPARE_PAIRS}
+              ownedByAny={ownedByAny}
               countLabel={`已選 ${pickedPairs.length}/${MAX_COMPARE_PAIRS}`}
               onToggle={togglePair}
               onClose={() => setPickingPair(false)}

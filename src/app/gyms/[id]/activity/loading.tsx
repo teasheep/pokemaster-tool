@@ -6,8 +6,7 @@ import { ActivityListSkeleton, PageHeadingSkeleton, Sk } from "@/components/skel
  * 只回傳內容 — main / PageShell / 道館 tabs 都在 gyms/[id]/layout.tsx。
  *
  * 篩選列照一般成員畫 (管理員最前面多一個成員下拉)。chips 的寬度照字數抓
- * (text-sm 一個字 14px + px-3 + 邊框), 所以斷行跟真的一起斷: 390 寬的手機「類型」4 + 3 兩排、日期一排,
- * 360 寬再多斷一排, 一顆 44px 高; 桌機全部一排 (30px), 日期那一組靠右。
+ * (text-sm 一個字 14px + px-3 + 邊框), 桌機全部一排 (30px), 日期那一組靠右; 手機是兩個並排的下拉 (44px)。
  * 清單跟 activity-client 第一次撈資料時畫的是同一個元件 (ActivityListSkeleton),
  * 這一頁的 server 端不撈紀錄, 所以骨架之後還有一段 client 的載入 —— 兩段長得一樣才不會跳兩次。
  *
@@ -26,12 +25,16 @@ export default function Loading() {
       <PageHeadingSkeleton width="w-24" />
       <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-1 gap-2 sm:hidden">
+            <Sk className="h-11 flex-1 rounded-lg" />
+            <Sk className="h-11 flex-1 rounded-lg" delay={60} />
+          </div>
+          <div className="hidden flex-wrap gap-1.5 sm:flex">
             {KIND_CHIPS.map((w, i) => (
               <Sk key={i} className={`h-11 rounded-full sm:h-[30px] ${w}`} delay={i * 60} />
             ))}
           </div>
-          <div className="flex flex-wrap gap-1.5 sm:ml-auto">
+          <div className="hidden flex-wrap gap-1.5 sm:ml-auto sm:flex">
             {RANGE_CHIPS.map((w, i) => (
               <Sk key={i} className={`h-11 rounded-full sm:h-[30px] ${w}`} delay={i * 60} />
             ))}

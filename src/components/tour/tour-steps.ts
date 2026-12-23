@@ -156,7 +156,7 @@ export const TRACKS: TourTrackDef[] = [
         target: "nav-pairs",
         at: "/pairs",
         title: "先去「拍組」",
-        body: "你自己點點看 —— 桌機在上面那排，手機在螢幕最下面。這一頁只有你自己的資料。",
+        body: "這一頁只有你自己的資料。",
         advance: { on: "path", path: "/pairs" },
       },
       {
@@ -205,7 +205,7 @@ export const TRACKS: TourTrackDef[] = [
         target: "member-row",
         at: "gym:/members",
         title: "點任何一位成員",
-        body: "右邊就會列出他的持有拍組與練度。第一項的「全館拍組」則是整館的 ★ 名單加持有率 —— 誰還缺哪一張一眼看得出來。剛貼完邀請碼的話這一頁還打不開：要等管理員在名冊上按確認，你的申請才會變成正式成員。",
+        body: "列出他的持有拍組與練度。第一項的「全館拍組」則是整館的 ★ 名單加持有率 —— 誰還缺哪一張一眼看得出來。剛貼完邀請碼的話這一頁還打不開：要等管理員在名冊上按確認，你的申請才會變成正式成員。",
         advance: { on: "click" },
         // 手機/平板的名冊收在 bottom sheet 裡, 沒打開就框不到任何東西 (member-row 不存在)。
         // member-picker 只在 < lg 看得見, 所以這段補充只會出現在需要的人眼前。

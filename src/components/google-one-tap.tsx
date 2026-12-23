@@ -19,6 +19,7 @@ import { useEffect, useRef } from "react";
 import Script from "next/script";
 import { toast } from "sonner";
 
+import { errText } from "@/lib/error-text";
 import { generateOneTapNonce } from "@/lib/auth/one-tap-nonce";
 import { safeNextPath } from "@/lib/auth/post-login-destination";
 import { createClient } from "@/lib/supabase/client";
@@ -88,7 +89,7 @@ export function GoogleOneTap({ clientId }: { clientId: string | null }) {
         nonce: rawNonce, // Supabase 收 raw, Google 收 hashed (見 one-tap-nonce.ts)
       });
       if (error) {
-        toast.error("Google 登入失敗", { description: error.message });
+        toast.error("Google 登入失敗", { description: errText(error) });
         return;
       }
 
@@ -124,7 +125,7 @@ export function GoogleOneTap({ clientId }: { clientId: string | null }) {
       window.location.assign(`/auth/one-tap?next=${encodeURIComponent(next)}`);
     } catch (e) {
       toast.error("Google 登入失敗", {
-        description: e instanceof Error ? e.message : "請改按頁面上的「使用 Google 登入」。",
+        description: errText(e) ?? "請改按頁面上的「使用 Google 登入」。",
       });
     }
   }

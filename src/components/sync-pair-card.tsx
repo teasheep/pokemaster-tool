@@ -497,6 +497,15 @@ export const SyncPairCard = memo(function SyncPairCard({
                   }
                 : undefined
             }
+            className={onCountClick ? "group/count" : undefined}
+            style={onCountClick ? { cursor: "pointer" } : undefined}
+          >
+            {onCountClick && <title>寶數 +1</title>}
+            {/* 可點的範圍**不跟著六角放大** (2026-12-23 L68: 原本包在會放大 1.32 倍的那一組裡,
+                滑過去就長到卡片正中央 → 點卡片想開側板變成寶數 +1)。只有左下角這一塊, 離正中央 (64,64) 要有距離 */}
+            {onCountClick && <rect x="-6" y="78" width="56" height="52" fill="transparent" />}
+          <g
+            pointerEvents={onCountClick ? "none" : undefined}
             className={cn(
               "origin-[19px_108px] transition-transform duration-150 ease-out motion-reduce:transition-none",
               // 可點的提示 = **六角本身放大**, 不要在它後面透出一顆圓
@@ -505,19 +514,14 @@ export const SyncPairCard = memo(function SyncPairCard({
               // 圓形本來是要當光暈, 但那個形狀跟遊戲裡的六角對不起來, 看起來像多一層東西。
               // 觸控裝置沒有 hover → 常駐放大一點點, 不然完全沒有「這裡可以點」的線索。
               onCountClick &&
-                "group/count hover:scale-[1.32] active:scale-95 pointer-coarse:scale-105",
+                "group-hover/count:scale-[1.32] group-active/count:scale-95 pointer-coarse:scale-105",
               // 陰影只是讓放大的六角從卡面上浮起來, 不是要壓一塊黑影
               // (2026-09-10 使用者:「陰影有點深, 我想要亮一點點的陰影」)
               onCountClick &&
-                "hover:[filter:drop-shadow(0_1px_2px_rgb(0_0_0/0.28))]",
+                "group-hover/count:[filter:drop-shadow(0_1px_2px_rgb(0_0_0/0.28))]",
               pop && "animate-count-pop"
             )}
-            style={onCountClick ? { cursor: "pointer" } : undefined}
           >
-            {/* 可點時只留原生 tooltip —— 放大就是提示本身 (見上面 className 的註解) */}
-            {onCountClick && <title>點一下 +1 (寶數 → 超覺醒 → 歸零)</title>}
-            {/* 放大的可點區域 (透明) — 左下象限都算, sm 卡換算約 45×42px 觸控目標 */}
-            {onCountClick && <rect x="-6" y="72" width="60" height="56" fill="transparent" />}
             <image
               href={
                 superAwakening > 0
@@ -556,6 +560,7 @@ export const SyncPairCard = memo(function SyncPairCard({
                 );
               })()}
             </g>
+          </g>
           </g>
         )}
 

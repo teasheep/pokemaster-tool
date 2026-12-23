@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {ChevronDown, Swords} from "lucide-react";
 
+import { errText } from "@/lib/error-text";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { TypeIcon } from "@/components/sync-pair-badges";
@@ -92,7 +93,7 @@ export function BattlesIndexClient({
     const v = value.trim() || null;
     if (v === b.summary) return;
     const { error } = await createClient().from("gym_battles").update({ summary: v }).eq("id", b.id);
-    if (error) toast.error("儲存失敗", { description: error.message });
+    if (error) toast.error("儲存失敗", { description: errText(error) });
     else router.refresh();
   }
 
@@ -178,7 +179,7 @@ export function BattlesIndexClient({
                     key={`${b.id}-summary-${b.summary ?? ""}`}
                     defaultValue={b.summary ?? ""}
                     maxLength={200}
-                    placeholder="＋ 結算備註 (例: 全服排名 / 這次的檢討)"
+                    placeholder="＋ 結算備註"
                     onBlur={(e) => void saveSummary(b, e.target.value)}
                     className="w-full rounded border border-transparent bg-transparent px-1 py-1 text-sm text-muted-foreground outline-none transition-colors hover:border-border focus:border-primary focus:bg-background focus:text-foreground pointer-coarse:min-h-11"
                   />

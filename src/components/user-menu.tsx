@@ -13,6 +13,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { errText } from "@/lib/error-text";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { MemberAvatar, memberLabel, type MemberCardData } from "@/components/gym/member-card";
@@ -29,7 +30,7 @@ export function UserMenu({ email, me, compact }: { email: string; me?: MemberCar
   const onLogout = async () => {
     const { error } = await supabase.auth.signOut();
     if (error) {
-      toast.error("登出失敗", { description: error.message });
+      toast.error("登出失敗", { description: errText(error) });
       return;
     }
     toast.success("已登出");

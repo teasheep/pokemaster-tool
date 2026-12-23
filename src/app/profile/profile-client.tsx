@@ -6,6 +6,7 @@ import { useRef, useState } from "react";
 import { Camera, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
+import { errText } from "@/lib/error-text";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -41,7 +42,7 @@ export function ProfileClient({
       setInfo((i) => ({ ...i, avatarUrl: url }));
       toast.success("頭貼已更新");
     } catch (e) {
-      toast.error("上傳失敗", { description: e instanceof Error ? e.message : undefined });
+      toast.error("上傳失敗", { description: errText(e) });
     } finally {
       setUploading(false);
     }
@@ -55,7 +56,7 @@ export function ProfileClient({
       .update({ availability: v })
       .eq("user_id", userId);
     if (error) {
-      toast.error("儲存失敗", { description: error.message });
+      toast.error("儲存失敗", { description: errText(error) });
       return;
     }
     setInfo((i) => ({ ...i, availability: v }));
@@ -76,7 +77,7 @@ export function ProfileClient({
       );
       toast.success("已儲存");
     } catch (e) {
-      toast.error("儲存失敗", { description: e instanceof Error ? e.message : undefined });
+      toast.error("儲存失敗", { description: errText(e) });
     }
   }
 

@@ -12,6 +12,7 @@ import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
 
+import { errText } from "@/lib/error-text";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -72,7 +73,7 @@ export function CreateBattleButton({ gymId }: { gymId: string }) {
         .select("id")
         .single();
       if (error || !data) {
-        toast.error("建立失敗", { description: error?.message });
+        toast.error("建立失敗", { description: errText(error) });
         return;
       }
 

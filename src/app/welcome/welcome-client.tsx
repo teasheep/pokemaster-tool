@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { Camera, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
+import { errText } from "@/lib/error-text";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -45,7 +46,7 @@ export function WelcomeClient({
       setAvatarUrl(url);
       toast.success("頭貼已上傳");
     } catch (e) {
-      toast.error("上傳失敗", { description: e instanceof Error ? e.message : undefined });
+      toast.error("上傳失敗", { description: errText(e) });
     } finally {
       setUploading(false);
     }
@@ -71,7 +72,7 @@ export function WelcomeClient({
         const { data, error } = await supabase.rpc("join_gym", { p_code: code });
         const res = readGymRpc(data, error);
         if (res.error) {
-          toast.error("加入道館失敗", { description: res.error });
+          toast.error("加入道館失敗", { description: errText(res.error) });
           setSaving(false);
           return;
         }
@@ -92,7 +93,7 @@ export function WelcomeClient({
       router.push(hasGym ? next : "/gyms");
       router.refresh();
     } catch (e) {
-      toast.error("儲存失敗", { description: e instanceof Error ? e.message : undefined });
+      toast.error("儲存失敗", { description: errText(e) });
       setSaving(false);
     }
   }

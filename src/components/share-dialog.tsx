@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Check, Copy, ExternalLink, Loader2, RefreshCw, Share2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
+import { errText } from "@/lib/error-text";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -77,7 +78,7 @@ export function ShareDialog() {
     const { error } = await supabase.from("shares").delete().eq("token", token);
     setBusy(false);
     if (error) {
-      toast.error("停用失敗", { description: error.message });
+      toast.error("停用失敗", { description: errText(error) });
       return;
     }
     setToken(null);
@@ -104,7 +105,7 @@ export function ShareDialog() {
       .single();
     setBusy(false);
     if (error || !data) {
-      toast.error(token ? "重新產生失敗" : "建立連結失敗", { description: error?.message });
+      toast.error(token ? "重新產生失敗" : "建立連結失敗", { description: errText(error) });
       return;
     }
     setToken(data.token);

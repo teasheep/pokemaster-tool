@@ -14,6 +14,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, Download, Plus, X } from "lucide-react";
 import { toast } from "sonner";
 
+import { errText } from "@/lib/error-text";
 import { Chip } from "@/components/pair-filter-bar";
 import { Badge } from "@/components/ui/badge";
 import { Button, COARSE_HIT_AREA } from "@/components/ui/button";
@@ -460,7 +461,7 @@ export function BattlePlan({
     const prev = draftQueue.current.get(id) ?? Promise.resolve();
     const next = prev.then(async () => {
       const { error } = await supabase.from("battle_plan_drafts").update(payload).eq("id", id);
-      if (error) toast.error("分頁儲存失敗", { description: error.message });
+      if (error) toast.error("分頁儲存失敗", { description: errText(error) });
     });
     draftQueue.current.set(id, next);
     return next;
@@ -501,7 +502,7 @@ export function BattlePlan({
       .single();
     setCreating(false);
     if (error || !data) {
-      toast.error("新增分頁失敗", { description: error?.message ?? "" });
+      toast.error("新增分頁失敗", { description: errText(error) });
       return;
     }
     const row = normalizeDraftRow(data);
@@ -528,7 +529,7 @@ export function BattlePlan({
       .eq("id", id)
       .select("id");
     if (error) {
-      toast.error("刪除分頁失敗", { description: error.message });
+      toast.error("刪除分頁失敗", { description: errText(error) });
       return;
     }
     // RLS 擋下的刪除不會報錯, 只是 0 列 (例如管理員剛被降級) —— 不要讓畫面以為刪掉了
@@ -594,7 +595,7 @@ export function BattlePlan({
     };
   }, []);
   const failed = (what: string, message: string) => {
-    toast.error(`${what}失敗`, { description: message });
+    toast.error(`${what}失敗`, { description: errText(message) });
     void refetch();
   };
   const noteRef = useRef<HTMLTextAreaElement>(null);
@@ -1211,7 +1212,7 @@ export function BattlePlan({
                 value={plan.note}
                 maxLength={2000}
                 rows={4}
-                placeholder="例：降抗順序、注意事項"
+                placeholder="敘述"
                 ref={noteRef}
                 onChange={(e) => changeNote(e.target.value)}
                 onBlur={(e) => void saveNote(e.target.value)}

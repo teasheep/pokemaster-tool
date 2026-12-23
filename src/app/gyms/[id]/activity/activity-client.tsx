@@ -18,6 +18,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { toast } from "sonner";
 
+import { errText } from "@/lib/error-text";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -291,7 +292,7 @@ export function ActivityClient({
         if (since) q = q.gte("created_at", since);
       }
       const { data, error } = await q;
-      if (error) toast.error("讀取紀錄失敗", { description: error.message });
+      if (error) toast.error("讀取紀錄失敗", { description: errText(error) });
       return (data ?? []) as ActivityRow[];
     },
     [supabase, gymId, memberFilter, kindFilter, days, from, to]
@@ -347,7 +348,7 @@ export function ActivityClient({
       <div className="flex flex-wrap items-center gap-2">
         {isAdmin ? (
           <Select value={memberFilter} onValueChange={setMemberFilter}>
-            <SelectTrigger className="w-[170px]">
+            <SelectTrigger className="w-full sm:w-[170px]" aria-label="成員">
               <SelectValue placeholder="成員" />
             </SelectTrigger>
             <SelectContent>
@@ -363,9 +364,24 @@ export function ActivityClient({
             </SelectContent>
           </Select>
         ) : null}
-        {/* 類型用 chips (只有幾種, 下拉多一次點擊) */}
+        {/* 手機: 類型與日期各一個下拉 (chips 要四、五排, 第一筆紀錄被推到畫面一半以下) */}
+        <div className="flex min-w-0 flex-1 gap-2 sm:hidden">
+          <Select value={kindFilter} onValueChange={setKindFilter}>
+            <SelectTrigger className="min-w-0 flex-1" aria-label="紀錄類型"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {ACTIVITY_KINDS.map((k) => <SelectItem key={k} value={k}>{k === "all" ? "全部類型" : KIND_LABELS[k]}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <Select value={days} onValueChange={setDays}>
+            <SelectTrigger className="min-w-0 flex-1" aria-label="日期範圍"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {ACTIVITY_RANGES.map((d) => <SelectItem key={d} value={d}>{d === "all" ? "全部日期" : RANGE_LABELS[d]}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
+        {/* 桌機: 類型用 chips (只有幾種, 下拉多一次點擊) */}
         {/* 兩組各有一顆「全部」 → 給群組名, 不然讀螢幕的人只聽得到兩個「全部」 */}
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="紀錄類型">
+        <div className="hidden flex-wrap gap-1.5 sm:flex" role="group" aria-label="紀錄類型">
           {ACTIVITY_KINDS.map((k) => (
             <button key={k} onClick={() => setKindFilter(k)} className={chip(kindFilter === k)}>
               {k === "all" ? "全部" : KIND_LABELS[k]}
@@ -376,7 +392,7 @@ export function ActivityClient({
         {/* 日期範圍 (2026-09-10 使用者要求)。做成 chips 與類型同一套長相 ——
             一整排比下拉少一次點擊, 而且看得出現在在看哪一段。
             「自訂」再往下長出兩個日期框 (只在選中時出現, 不然這一列會太長)。 */}
-        <div className="flex flex-wrap gap-1.5 sm:ml-auto" role="group" aria-label="日期範圍">
+        <div className="hidden flex-wrap gap-1.5 sm:ml-auto sm:flex" role="group" aria-label="日期範圍">
           {ACTIVITY_RANGES.map((d) => (
             <button key={d} onClick={() => setDays(d)} className={chip(days === d)}>
               {RANGE_LABELS[d]}
@@ -417,9 +433,7 @@ export function ActivityClient({
             >
               清除日期
             </Button>
-          ) : (
-            <span className="text-xs text-muted-foreground">兩端留白 = 不限</span>
-          )}
+          ) : null}
         </div>
       ) : null}
 
@@ -431,7 +445,7 @@ export function ActivityClient({
         >
           {showNoop
             ? `收起改了又改回來的 ${noopCount} 筆`
-            : `另有 ${noopCount} 筆改了又改回來 — 顯示`}
+            : `另有 ${noopCount} 筆改了又改回來`}
         </button>
       ) : null}
 
@@ -447,8 +461,8 @@ export function ActivityClient({
       ) : groups.length === 0 ? (
         <div className="rounded-xl border border-dashed bg-card/50 p-10 text-center text-sm text-muted-foreground">
           {days === "all"
-            ? "尚無紀錄 — 之後的拍組練度、糖果、挑戰券、道館拍組、人員異動都會出現在這裡"
-            : `這段時間內沒有紀錄 — 換一段時間或按「全部」看看`}
+            ? "尚無紀錄"
+            : "這段時間沒有紀錄"}
         </div>
       ) : (
         <div className="space-y-2">
@@ -462,6 +476,7 @@ export function ActivityClient({
                   actor={g.actorId ? (memberByUser.get(g.actorId) ?? null) : null}
                   target={a.member_id ? (memberById.get(a.member_id) ?? null) : null}
                   when={fmt(a.created_at)}
+                  tagged={kindFilter !== "member"}
                 />
               );
             }
@@ -616,11 +631,14 @@ function MemberEventRow({
   actor,
   target,
   when,
+  tagged,
 }: {
   row: ActivityRow;
   actor: MemberLite | null;
   target: MemberLite | null;
   when: string;
+  /** 只看「人員」時不掛「人員」標籤 (每一列都一樣) */
+  tagged: boolean;
 }) {
   const s = memberSentence(row);
   const targetName = target ? memberLabel(target) : (row.target ?? "已退出的成員");
@@ -638,7 +656,7 @@ function MemberEventRow({
       <span className="text-muted-foreground">{s.verb}</span>
       {s.object ? <Who m={target} name={targetName} /> : null}
       {s.tail ? <span className="text-muted-foreground">{s.tail}</span> : null}
-      <span className={cn("rounded px-1.5 py-0.5 text-xs", KIND_STYLES.member)}>{KIND_LABELS.member}</span>
+      {tagged ? <span className={cn("rounded px-1.5 py-0.5 text-xs", KIND_STYLES.member)}>{KIND_LABELS.member}</span> : null}
       <span className="ml-auto text-xs tabular-nums text-muted-foreground">{when}</span>
     </div>
   );

@@ -21,6 +21,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { errText } from "@/lib/error-text";
 import { Input } from "@/components/ui/input";
 import { GYM_NAME_MAX, cleanGymName } from "@/lib/gym/gym-name";
 import { createClient } from "@/lib/supabase/client";
@@ -66,7 +67,7 @@ export function GymSwitcher({
     const { data, error } = await supabase.from("gyms").update({ name: v }).eq("id", current.gymId).select("id");
     if (error || !data?.length) {
       setPending(null);
-      toast.error("改名失敗", { description: error?.message ?? "只有管理員能改道館名稱" });
+      toast.error("改名失敗", { description: errText(error) ?? "只有管理員能改道館名稱" });
       return;
     }
     toast.success(`已改名「${v}」`);
@@ -168,7 +169,7 @@ export function GymSwitcher({
           }}
           title="改道館名稱"
           aria-label="改道館名稱"
-          className="inline-flex shrink-0 items-center justify-center rounded p-1.5 text-muted-foreground transition-colors hover:text-foreground pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+          className="inline-flex min-h-7 min-w-7 shrink-0 items-center justify-center rounded p-1.5 text-muted-foreground transition-colors hover:text-foreground pointer-coarse:min-h-11 pointer-coarse:min-w-11"
         >
           <Pencil className="h-3.5 w-3.5" />
         </button>

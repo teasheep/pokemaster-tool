@@ -21,6 +21,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { errText } from "@/lib/error-text";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -117,7 +118,7 @@ function TagSelect({ value, onChange }: { value: TeamTag; onChange: (tag: TeamTa
     <DropdownMenu>
       <DropdownMenuTrigger
         className={cn(
-          "inline-flex shrink-0 items-center gap-0.5 rounded px-1.5 py-0.5 text-[11px] font-semibold max-sm:min-h-11 max-sm:text-xs",
+          "inline-flex min-h-7 shrink-0 items-center gap-0.5 rounded px-1.5 py-0.5 text-[11px] font-semibold max-sm:min-h-11 max-sm:text-xs",
           TAG_STYLES[value].chip
         )}
         aria-label="改分類"
@@ -143,7 +144,7 @@ function TypeSelect({ value, onChange }: { value: SyncPairType; onChange: (type:
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        className="inline-flex shrink-0 items-center gap-0.5 rounded px-0.5 py-0.5 hover:bg-accent max-sm:min-h-11"
+        className="inline-flex shrink-0 items-center gap-0.5 rounded px-0.5 py-0.5 hover:bg-accent min-h-7 max-sm:min-h-11"
         aria-label={`改屬性 (目前: ${TYPE_LABELS[value]})`}
         title={TYPE_LABELS[value]}
       >
@@ -296,7 +297,7 @@ export function TeamFitRows({
         type="button"
         onClick={() => setMode((m) => (m === "pinned" ? "closed" : "pinned"))}
         aria-expanded={open}
-        title="符合 / 寶數不足 — 展開看名單"
+        title="符合 / 寶數不足"
         className="flex min-h-7 items-center gap-3 rounded-full border px-2.5 text-xs tabular-nums transition-colors hover:bg-accent pointer-coarse:min-h-11 pointer-coarse:px-3"
       >
         {shown.map((r) => (
@@ -476,7 +477,7 @@ export function TeamLibrary({
   async function patchTeam(teamId: string, patch: Partial<TeamRow>) {
     const { error } = await supabase.from("gym_teams").update(patch).eq("id", teamId);
     if (error) {
-      toast.error("更新失敗", { description: error.message });
+      toast.error("更新失敗", { description: errText(error) });
       return;
     }
     await onChanged();
@@ -521,7 +522,7 @@ export function TeamLibrary({
           );
           for (const r of await Promise.all(jobs)) if (r.error) throw r.error;
         } catch (e) {
-          toast.error("儲存拍組失敗", { description: e instanceof Error ? e.message : undefined });
+          toast.error("儲存拍組失敗", { description: errText(e) });
           // 失敗 → 丟掉這一隊的樂觀值, 讓畫面退回伺服器的真相
           setDraftPairs((d) => {
             const next = { ...d };
@@ -570,7 +571,7 @@ export function TeamLibrary({
       .single();
     setBusy(false);
     if (error || !data) {
-      toast.error("新增失敗", { description: error?.message });
+      toast.error("新增失敗", { description: errText(error) });
       return;
     }
     await onChanged();
@@ -579,7 +580,7 @@ export function TeamLibrary({
 
   async function remove(t: TeamRow) {
     const { error } = await supabase.from("gym_teams").delete().eq("id", t.id);
-    if (error) toast.error("刪除失敗", { description: error.message });
+    if (error) toast.error("刪除失敗", { description: errText(error) });
     else {
       toast.success("已刪除隊伍");
       await onChanged();
@@ -616,7 +617,7 @@ export function TeamLibrary({
           onClick={() => setScope("all")}
           className={cn(
             "inline-flex min-h-11 items-center justify-center rounded-full border px-1 text-xs transition-all active:scale-95",
-            "sm:min-h-0 sm:px-2.5 sm:py-1",
+            "sm:min-h-7 sm:px-2.5 sm:py-1",
             scope === "all"
               ? "border-primary bg-accent font-medium shadow-sm"
               : "text-muted-foreground hover:bg-accent"
@@ -632,7 +633,7 @@ export function TeamLibrary({
             aria-label={TYPE_LABELS[t]}
             className={cn(
               "inline-flex min-h-11 items-center justify-center gap-1 rounded-full border px-1 text-xs transition-all active:scale-95",
-              "sm:min-h-0 sm:px-2 sm:py-1",
+              "sm:min-h-7 sm:px-2 sm:py-1",
               scope === t
                 ? "border-primary bg-accent font-medium shadow-sm"
                 : "text-muted-foreground hover:bg-accent"
@@ -739,19 +740,26 @@ export function TeamLibrary({
                         ) : null}
                         {isAdmin ? (
                           // 名稱就地改 (離開輸入框存檔) — 不用先按編輯鈕
-                          <input
+                          <textarea
                             key={`${t.id}-${t.name}`}
                             defaultValue={t.name}
                             maxLength={30}
+                            rows={1}
+                            aria-label="隊伍名稱"
+                            onKeyDown={(e) => {
+                              if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+                              e.preventDefault();
+                              e.currentTarget.blur();
+                            }}
                             onBlur={(e) => {
-                              const v = e.target.value.trim();
+                              const v = e.target.value.replace(/\s+/g, " ").trim();
                               if (v && v !== t.name) void patchTeam(t.id, { name: v });
                             }}
                             // 手機一律 16px + 44px 高: 小於 16px 的輸入框在 iOS 聚焦時會整頁放大
-                            className="min-w-0 flex-1 rounded border border-transparent bg-transparent px-1 py-0.5 font-medium outline-none transition-colors hover:border-border focus:border-primary focus:bg-background max-sm:min-h-11 max-sm:text-base"
+                            className="field-sizing-content min-w-0 flex-1 resize-none rounded border border-transparent bg-transparent px-1 py-0.5 font-medium outline-none transition-colors hover:border-border focus:border-primary focus:bg-background max-sm:min-h-11 max-sm:py-2 max-sm:text-base"
                           />
                         ) : (
-                          <span className="min-w-0 flex-1 truncate font-medium">{t.name}</span>
+                          <span className="line-clamp-2 min-w-0 flex-1 font-medium">{t.name}</span>
                         )}
                         {isOn ? (
                           <Badge variant="outline" className="gap-0.5 text-[10px] max-sm:text-xs">
@@ -831,7 +839,7 @@ export function TeamLibrary({
                                 <TeamPairs pairs={pairsOf(t.id)} catalog={mergedCatalog} />
                               ) : (
                                 <span className="block px-6 py-3 text-center text-xs text-muted-foreground max-sm:min-h-11 max-sm:py-3.5 max-sm:text-sm">
-                                  點一下選拍組
+                                  選拍組
                                 </span>
                               )}
                             </button>
@@ -865,7 +873,7 @@ export function TeamLibrary({
                                   if (v !== t.note) void patchTeam(t.id, { note: v });
                                 }}
                                 // 手機 16px (iOS 聚焦不放大) + 44px 高
-                                className="w-full rounded border border-transparent bg-transparent px-1 py-0.5 text-xs text-muted-foreground outline-none transition-colors hover:border-border focus:border-primary focus:bg-background focus:text-foreground max-sm:min-h-11 max-sm:text-base"
+                                className="w-full rounded border border-transparent bg-transparent px-1 py-1.5 text-xs text-muted-foreground outline-none transition-colors hover:border-border focus:border-primary focus:bg-background focus:text-foreground max-sm:min-h-11 max-sm:text-base"
                               />
                             ) : t.note ? (
                               <p className="px-1 text-xs text-muted-foreground">{t.note}</p>

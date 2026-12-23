@@ -393,7 +393,7 @@ export function PairPicker({
                     type="button"
                     disabled={readOnly}
                     onClick={() => setOpen(true)}
-                    title="點擊開面板換拍組"
+                    title="換拍組"
                     className="block rounded-xl transition-transform hover:-translate-y-0.5 active:scale-95 disabled:pointer-events-none"
                   >
                     {/* 道館端顯示一律原始星級 (只管持有/寶數); 左下寶數可點 +1 */}
@@ -508,6 +508,7 @@ export function PairSearchPanel({
   allowedPairIds,
   filterType,
   fullCatalogUrl,
+  ownedByAny,
 }: {
   ref?: React.Ref<HTMLDivElement>;
   style?: React.CSSProperties;
@@ -527,6 +528,8 @@ export function PairSearchPanel({
   /** 這個屬性排最前 (無限縮時也是預設的屬性快篩) */
   filterType?: SyncPairType;
   fullCatalogUrl?: string;
+  /** 有給 = 不在裡面的 (全館沒有人持有) 反灰排最後, 照樣選得到 */
+  ownedByAny?: ReadonlySet<string>;
 }) {
   const [query, setQuery] = useState("");
   const allowedSet = useMemo(
@@ -586,9 +589,13 @@ export function PairSearchPanel({
           const pb = b.type === filterType ? 0 : 1;
           if (pa !== pb) return pa - pb;
         }
+        if (ownedByAny) {
+          const d = Number(ownedByAny.has(b.pairId)) - Number(ownedByAny.has(a.pairId));
+          if (d) return d;
+        }
         return cmp(a, b);
       });
-  }, [catalog, fullCatalog, query, typeFilter, allowedSet, showAll, filterType]);
+  }, [catalog, fullCatalog, query, typeFilter, allowedSet, showAll, filterType, ownedByAny]);
 
   return (
     <div ref={ref} style={style} className={cn("space-y-2 rounded-xl border p-2.5", className)}>
@@ -674,17 +681,20 @@ export function PairSearchPanel({
           : results.map((c) => {
               const isChosen = chosen.has(c.pairId);
               const blocked = !isChosen && full;
+              const nobody = ownedByAny != null && !ownedByAny.has(c.pairId);
               return (
                 <button
                   key={c.pairId}
                   onClick={() => onToggle(c.pairId)}
                   disabled={blocked}
+                  data-nobody={nobody || undefined}
                   className={cn(
                     "flex flex-col items-center gap-0.5 rounded-lg p-1 transition-all hover:-translate-y-0.5 hover:bg-accent active:scale-95",
+                    nobody && !isChosen && "opacity-60 grayscale",
                     blocked &&
                       "cursor-not-allowed opacity-40 hover:translate-y-0 hover:bg-transparent"
                   )}
-                  title={isChosen ? `${pairName(c)} — 點擊移除` : pairName(c)}
+                  title={nobody ? `${pairName(c)}：無人持有` : pairName(c)}
                 >
                   <SyncPairCard
                     pair={c}
@@ -703,7 +713,7 @@ export function PairSearchPanel({
         {!loadingCatalog && results.length === 0 ? (
           <p className="col-span-full p-3 text-center text-xs text-muted-foreground">
             {allowedSet && !showAll
-              ? "候選池找不到 — 勾「全圖鑑」搜整本, 或先到道館成員拍組頁把拍組加進名單"
+              ? "道館拍組裡沒有"
               : "找不到拍組"}
           </p>
         ) : null}
