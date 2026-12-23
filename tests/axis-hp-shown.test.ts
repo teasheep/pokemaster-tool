@@ -12,10 +12,17 @@ describe("HP % 的顯示", () => {
     expect(foeCarryParts({ hpPct: 89.39 })).toEqual(["90%"]);
   });
   it("剩一點點 = 1%, 0 = 0 (倒下); 不會超過 100", () => {
-    expect([0.01, 0.3, 1, 0, 99.6, 100].map(hpPctShown)).toEqual([1, 1, 1, 0, 100, 100]);
+    expect([0.01, 0.3, 1, 0, 100].map(hpPctShown)).toEqual([1, 1, 1, 0, 100]);
     expect(foeCarryParts({ hpPct: 0.3 })).toEqual(["1%"]);
     expect(foeCarryParts({ hpPct: 0 })).toEqual(["倒下"]);
     expect([hpLeftShown(0.2, 5e6), hpLeftShown(1, 5e6), hpLeftShown(0, 5e6), hpLeftShown(5e6, 5e6)]).toEqual([1, 1, 0, 100]);
+  });
+  it("沒滿就最多 99, 真的滿血才 100: 影片 p770uqRyR6g 掉 0.25% / 剩 99.85% 都寫 99", () => {
+    expect([98.2, 99, 99.6, 99.75, 99.85, 99.99].map(hpPctShown)).toEqual([99, 99, 99, 99, 99, 99]);
+    expect(foeCarryParts({ hpPct: 99.75 })).toEqual(["99%"]);
+    expect([5e6 - 1, 5e6 * 0.9975, 5e6 * 0.9985].map((left) => hpLeftShown(left, 5e6))).toEqual([99, 99, 99]);
+    // 設定 100% = 滿血, 引擎四捨五入成整數也還是 100
+    for (const full of [123457, 1234567.4, 4999999.5, 8000001]) expect(hpLeftShown(Math.round(full), full)).toBe(100);
   });
   it("整數 % 不會因為小數誤差或引擎取整多 1", () => {
     for (let p = 1; p <= 100; p++) {
