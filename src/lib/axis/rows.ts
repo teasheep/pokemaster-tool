@@ -101,6 +101,11 @@ export async function getAxis(sb: Db, id: string, me: string | null): Promise<Ax
   return { ...toRow({ ...(o as unknown as Raw), user_id: "" }, null, { displayName: String(o.author_name ?? ""), lineName: (o.author_line as string | null) ?? null, avatarUrl: (o.author_avatar as string | null) ?? null }), mine: !!o.mine };
 }
 
+/** 影片軸的標題 = 作者 + 影片日期 (2026-12-23 抓問題 W13 W14: 關卡 / 分數下一行就有, 不重複寫; 影片原標題放資訊視窗) */
+export function videoTitle(v: Pick<VideoAxis, "source">): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v.source.date ?? "");
+  return [v.source.author?.trim(), m ? `${m[1]}/${Number(m[2])}/${Number(m[3])}` : ""].filter(Boolean).join(" ");
+}
 /** 影片軸的網址 /axes/v-<id> (唯讀) */
 export const videoAxisPath = (videoId: string) => `/axes/v-${encodeURIComponent(videoId)}`;
 /** 影片軸 → 排軸頁的一列: 不是任何人的 (mine: false = 改不動), 「存到我的軸」才有自己的一份 (id = forked_from 的寫法 `v:<id>`) */
@@ -109,7 +114,7 @@ export function videoRow(v: VideoAxis): AxisRow | null {
   if (!doc) return null;
   const channel = v.source.author?.trim();
   return {
-    id: `v:${v.id}`, title: v.title, dcId: doc.dcId, stage: doc.stage, doc, visibility: "private", shares: [], note: "", videoUrl: v.source.url, forkedFrom: null,
+    id: `v:${v.id}`, title: videoTitle(v), dcId: doc.dcId, stage: doc.stage, doc, visibility: "private", shares: [], note: "", videoUrl: v.source.url, forkedFrom: null,
     score: v.score, engine: null, stats: null, createdAt: v.source.date ?? "", updatedAt: v.source.date ?? "", mine: false,
     author: channel ? { displayName: channel, lineName: null, avatarUrl: null } : null,
   };

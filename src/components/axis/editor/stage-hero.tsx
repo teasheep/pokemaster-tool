@@ -18,7 +18,7 @@ import { Dices, Loader2, TriangleAlert } from "lucide-react";
 import { typeIconUrl, TYPE_LABELS } from "@/data/sync-pairs";
 import { modeOf, type AxisDoc } from "@/lib/axis/doc";
 import type { EngineResult } from "@/lib/axis/engine-types";
-import { gapText, videoGap } from "@/lib/axis/video-gap";
+import { gapText, heroGap } from "@/lib/axis/video-gap";
 import { cn } from "@/lib/utils";
 import { typeOfId } from "../team/team-state";
 import { scaleRange, wan, wanRange } from "./format";
@@ -67,8 +67,10 @@ export function StageHero({
     : null;
   const gap =
     !doc.videoScore || !result ? null
-    : modeOf(doc.dcId) === "gvg" ? (g?.points != null ? videoGap(doc.videoScore, g.points, g.points) : null)
-    : range ? videoGap(doc.videoScore, range[0], range[1]) : null;
+    : modeOf(doc.dcId) === "gvg" ? (g?.points != null ? heroGap(doc.videoScore, g.points, g.points) : null)
+    : range ? heroGap(doc.videoScore, range[0], range[1]) : null;
+  // 道館戰最大的字 = 分 (首頁、圖卡同一個單位; 12/23 W04), 傷害區間放小字
+  const points = g?.points ?? null;
   const GAP = "text-amber-800 dark:text-amber-300";
   return (
     <header className="shrink-0 border-b border-(--ax-line) px-1 pb-2 lg:px-0 lg:pb-2.5">
@@ -122,9 +124,10 @@ export function StageHero({
               {/* 算的期間: 分數照舊 (不淡), 旁邊一顆小轉圈 —— 絕對定位, 出現 / 消失時分數不會被推 (原本插在前面, 每點一招分數左右晃一下) */}
               <div className="relative flex items-center justify-end text-[1.35rem] font-semibold tabular-nums leading-none tracking-tight lg:text-[1.6rem]">
                 {computing && <Loader2 aria-label="計算中" className="absolute -left-5 top-1/2 size-3.5 -translate-y-1/2 animate-spin text-(--ax-faint)" />}
-                <Tween values={range!} />
+                {points != null ? <><Tween values={[points, points]} exact /><span className="ml-1 text-sm">分</span></> : <Tween values={range!} />}
               </div>
               <div className="mt-1 flex items-center justify-end gap-2.5 whitespace-nowrap text-[11px] tabular-nums leading-tight text-(--ax-sub)">
+                {points != null && <span>{wanRange(range![0], range![1])}</span>}
                 {/* 骰子浮動 (2026-12-16 使用者:「骰子骰到降防的這種運氣事件 就是不影響軸 但會讓傷害浮動的 可以嘗試在UI裡面標註顯示」):
                     要害 / 降對手能力 / 隨機挑能力 全好 ~ 全壞時的總分 (引擎 diceRange); 改過的開關照使用者的 */}
                 {result.dice && (
@@ -138,7 +141,7 @@ export function StageHero({
                 {doc.videoScore ? (
                   modeOf(doc.dcId) === "gvg" ? (
                     <span className={cn(gap != null && GAP)}>
-                      影片 <span className={cn("font-semibold", gap == null && "text-foreground")}>{doc.videoScore.toLocaleString("en-US")} 分</span>
+                      影片 <span className={cn("font-semibold", gap == null && "text-foreground")}>{doc.videoScore.toLocaleString("en-US")}</span>
                       {gap != null && <span className="ml-1 font-semibold">{gapText(gap)}</span>}
                     </span>
                   ) : (
@@ -151,7 +154,6 @@ export function StageHero({
                 {g && (
                   <span>
                     <span className={g.cleared ? "font-medium text-[oklch(0.5_0.12_155)] dark:text-[oklch(0.78_0.13_155)]" : "font-medium text-(--ax-foe)"}>{g.cleared ? "打倒" : "未打倒"}</span>
-                    {g.points != null && <span className="ml-1 font-semibold text-foreground">{g.points.toLocaleString("en-US")} 分</span>}
                   </span>
                 )}
               </div>
@@ -183,7 +185,7 @@ export function StageHero({
 }
 
 /** 總分 (區間 低–高, 使用者 12/12:「傷害要是區間」) 跑到新的值 (0.5 秒, 先快後慢); 兩頭一起跑 */
-function Tween({ values }: { values: [number, number] }) {
+function Tween({ values, exact = false }: { values: [number, number]; /** 寫完整的數字 (道館戰的分), 不寫「萬」 */ exact?: boolean }) {
   const [lo, hi] = values;
   const [shown, setShown] = useState<[number, number]>([lo, hi]);
   const from = useRef<[number, number]>([lo, hi]);
@@ -208,5 +210,5 @@ function Tween({ values }: { values: [number, number] }) {
     id = requestAnimationFrame(step);
     return () => cancelAnimationFrame(id);
   }, [lo, hi]);
-  return <span className="whitespace-nowrap">{wanRange(shown[0], shown[1])}</span>;
+  return <span className="whitespace-nowrap">{exact ? Math.round(shown[1]).toLocaleString("en-US") : wanRange(shown[0], shown[1])}</span>;
 }

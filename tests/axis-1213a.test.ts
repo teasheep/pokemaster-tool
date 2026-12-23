@@ -49,7 +49,9 @@ describe("道館戰的影片分數是「分」(sim 7elx), 傷害挑戰 / 激鬥�
   it("gvg = 千分位 + 分; 其他 = 萬", () => {
     const hero = read("src/components/axis/editor/stage-hero.tsx");
     expect(hero).toContain('modeOf(doc.dcId) === "gvg" ? (');
-    expect(hero).toContain('{doc.videoScore.toLocaleString("en-US")} 分</span>');
+    // 12/23 W04 W05: 最大的字 = 算出來的分, 影片那一個不再重複寫「分」
+    expect(hero).toContain('{doc.videoScore.toLocaleString("en-US")}</span>');
+    expect(hero).toMatch(/points != null \? <><Tween values=\{\[points, points\]\} exact \/><span[^>]*>分<\/span>/);
     expect(hero).toContain("{wan(doc.videoScore)}");
   });
 });

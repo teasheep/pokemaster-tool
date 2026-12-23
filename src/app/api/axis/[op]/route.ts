@@ -51,7 +51,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ op: string }> }
         const { result } = await runDoc(v ? withVideoTimes(row.doc, v) : row.doc);
         const out = { stats: damageSplit(result, row.doc.team.length), score: result?.score ?? null, engine: result?.engine ?? null };
         // 引擎更新過、分數不一樣 = 不蓋掉存的分數 (排軸頁的「重算」由使用者按; 12/22)
-        if (row.mine && result && (row.score == null || row.score === out.score)) await saveAxisStats(sb, row.id, out);
+        if (row.mine && result && (row.score == null || row.score === Math.round(out.score ?? NaN))) await saveAxisStats(sb, row.id, out);
         return ok(out);
       }
       if (vid && /^[\w:-]{1,80}$/.test(vid)) {

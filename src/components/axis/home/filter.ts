@@ -166,6 +166,8 @@ export function sortValue(c: AxisCardData, dmg: DamageClass | null = null): numb
     const v = c.stats?.all[dmg === "physical" ? "p" : "s"][2];
     return v == null ? null : v;
   }
+  // 道館戰排「分」; 還沒算出分的排在後面 (彼此照傷害)
+  if (c.label.mode === "gvg" && c.kind !== "video") return c.stats?.pts != null ? 1e12 + c.stats.pts : c.score;
   return c.score;
 }
 

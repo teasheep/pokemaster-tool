@@ -29,6 +29,7 @@ export function TypeCountRow({
   counts,
   unit,
   mark,
+  hideEmpty = false,
   className,
 }: {
   value: SyncPairType | "all";
@@ -37,6 +38,8 @@ export function TypeCountRow({
   /** title / 讀屏的量詞: 拍組「對」/ 軸「份」 */
   unit: string;
   mark?: SyncPairType | null;
+  /** 0 的不列 (首頁; 挑拍組照舊淡掉) */
+  hideEmpty?: boolean;
   /** 橫捲時要撐到螢幕邊 (-mx-* px-*), 照外面那一層的留白給 */
   className?: string;
 }) {
@@ -57,7 +60,7 @@ export function TypeCountRow({
           全部
           <span className="mt-1 text-[10px] tabular-nums opacity-70">{counts.get("all") ?? 0}</span>
         </button>
-        {ALL_TYPES.map((t) => {
+        {ALL_TYPES.filter((t) => !hideEmpty || value === t || (counts.get(t) ?? 0) > 0).map((t) => {
           const n = counts.get(t) ?? 0;
           const on = value === t;
           return (

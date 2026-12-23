@@ -23,6 +23,12 @@ export type AxisCardData = {
   label: StageText;
   title: string;
   score: number | null;
+  /** 存分數的那一版引擎 (跟現在的不同 = 首頁重算一次, 分數變了就標出來) */
+  engine?: string | null;
+  /** 還沒有任何出招 (分數寫「尚無出招」) */
+  empty?: boolean;
+  /** 引擎更新後重算出來不一樣: 差幾成 (存的分數不動, 排軸頁的「重算」才換) */
+  stale?: number | null;
   /** 傷害明細 (物理 / 特殊 × 每一隻 / 每一對; 展開那一列 + 物理 / 特殊篩選): 我的 / 道館的 = axes.stats (0094), 影片軸 = data/video-axis-stats.json; 還沒算過 = null (展開時才現算) */
   stats: AxisStats | null;
   /** 排「最新」用: 我的軸 / 道館的軸 = 最後改的時間; 影片軸 = 影片日期 (軸庫有寫才有) */

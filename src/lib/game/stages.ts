@@ -18,12 +18,12 @@ const stageRow = (i: number, theme: string, foes: GameFoe[]): EngineStage => ({ 
 const challengeRow = (d: GameChallenge) => ({ id: d.id, title: d.title, start: day(d.start), end: day(d.end), stages: d.stages.map((s, i) => stageRow(i, s.theme, s.foes)) });
 const jstMs = (s: string) => Date.parse(`${s.replaceAll("/", "-").replace(" ", "T")}:00+09:00`);
 
-/** 關卡清單: 每週傷害挑戰 (這一關 + 之後三關) → 激鬥訓練 (新到舊) → 打完的每週傷害挑戰 (新到舊); 道館戰新到舊 */
+/** 關卡清單: 每週傷害挑戰 (這一關 + 之後已經公布的全部, 12/23) → 激鬥訓練 (新到舊) → 打完的每週傷害挑戰 (新到舊); 道館戰新到舊 */
 export async function gameStages(now = Date.now()): Promise<EngineStages> {
   const [{ strong, weekly }, gym] = await Promise.all([loadChallenges(), loadGymFoes()]);
   const live = weekly.filter((q) => jstMs(q.end) >= now), ended = weekly.filter((q) => jstMs(q.end) < now).reverse();
   return {
-    dcs: [...live.slice(0, 4), ...strong, ...ended].map(challengeRow),
+    dcs: [...live, ...strong, ...ended].map(challengeRow),
     gvg: [...gym].reverse().map((e) => ({
       id: e.id, nth: e.nth, title: `第${e.nth}回道館戰`, start: day(e.start), end: day(e.end), provisional: false,
       stages: e.stages.map((s, i) => ({ ...stageRow(i, "", s.foes), enemy: s.foes.map((f) => f.pokemon).join(" / "), leader: s.foes[0].trainerName, rounds: Math.max(s.scores.length, MAX_ROUND), dataRounds: s.scores.length })),

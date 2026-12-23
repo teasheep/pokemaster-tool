@@ -3,7 +3,7 @@
 // 排軸清單展開那一列 = 這份軸的傷害明細 (2026-12-19 使用者:「在軸的UI上 分出哪些是物理傷害 哪些是特殊傷害 然後分別對三隻造成了多少傷害」
 //   「還有我方的三隻分別出了多少傷害跟比例」「感覺可以是把軸展開 然後跟點進去 有一點分別的那種感覺」→ 選「排軸首頁清單那一列展開」)
 //   一張小表: 列 = 我方三對 (小卡面) + 物理 + 特殊; 欄 = 對手 (左 中 右 = 三個點, 單體關不畫) + 合計 + 比例
-//   數字一律區間「低–高」(wanRange, 跟排軸頁同一支); 比例照期望值; 0 = 空著
+//   數字一律區間「低–高」(wanRange, 跟排軸頁同一支); 比例照期望值; 沒打到寫 0, 整列都是 0 的物理 / 特殊不列; 手機合計與比例排在最前面 (12/23)
 //   ⚠ 「每一對打了全隊幾成」12/13 在排軸頁被否決 (tests/axis-no-share.test.ts), 12/19 使用者要的是清單展開這一份 —— 只在這裡, 不要搬進排軸頁
 //   明細是存檔時算好的 (axes.stats / data/video-axis-stats.json); 沒有的第一次展開才叫 /api/axis/stats 現算 (自己的軸算完順手存回去)
 import { useEffect, useState } from "react";
@@ -14,7 +14,7 @@ import type { ClientPairRecord } from "@/lib/pairs/types";
 import { cn } from "@/lib/utils";
 
 import { wanRange } from "../editor/format";
-import { PairFace } from "../face";
+import { PairFace, useMedia } from "../face";
 import type { AxisCardData } from "./card-data";
 import { DamageClassIcon } from "./damage-class-icon";
 
@@ -68,7 +68,7 @@ function FoeDots({ foe }: { foe: number }) {
 const pct = (part: number, total: number) => (total > 0 ? `${Math.round((part / total) * 100)}%` : "");
 const has = (d: Dmg3) => d[1] > 0 || d[2] > 0;
 const Num = ({ d, strong = false }: { d: Dmg3; strong?: boolean }) =>
-  has(d) ? <span className={cn("whitespace-nowrap tabular-nums", strong && "font-semibold")}>{wanRange(d[0], d[1])}</span> : null;
+  has(d) ? <span className={cn("whitespace-nowrap tabular-nums", strong && "font-semibold")}>{wanRange(d[0], d[1])}</span> : <span className="tabular-nums text-(--ax-faint)">0</span>;
 
 /** 比例: 數字 + 一條細條 (照期望值) */
 function Share({ part, total }: { part: number; total: number }) {
@@ -86,6 +86,7 @@ function Share({ part, total }: { part: number; total: number }) {
 
 export function AxisBreakdown({ card, byId, load }: { card: AxisCardData; byId: ReadonlyMap<string, ClientPairRecord>; load: Load }) {
   const { stats, state } = load;
+  const narrow = useMedia("(max-width: 639.98px)");
   if (state === "loading") return <BreakdownSkeleton />;
   if (!stats) return <p className="py-3 text-center text-xs text-(--ax-sub)">{state === "error" ? "無法計算" : "尚無出招"}</p>;
 
@@ -110,37 +111,48 @@ export function AxisBreakdown({ card, byId, load }: { card: AxisCardData; byId: 
   }
   // 物理 / 特殊 = 跟那一列展開鈕前面同一組圖 (damage-class-icon.tsx), 名字在 title
   for (const [key, c] of [["p", "physical"], ["s", "special"]] as const) {
+    if (!has(stats.all[key])) continue;
     const label = DAMAGE_CLASS_LABELS[c];
-    lines.push({ key, head: <DamageClassIcon cls={c} className="mx-auto" />, title: label, cells: foes.map((i) => stats.foes[i]?.[key] ?? [0, 0, 0]), tot: stats.all[key], sep: key === "p" });
+    lines.push({ key, head: <DamageClassIcon cls={c} className="mx-auto" />, title: label, cells: foes.map((i) => stats.foes[i]?.[key] ?? [0, 0, 0]), tot: stats.all[key], sep: !lines.some((l) => l.sep) });
   }
 
   return (
     <div className="scroll-fade-x -mx-2 overflow-x-auto px-2 pb-1" title={cls ? DAMAGE_CLASS_LABELS[cls] : undefined}>
-      <div role="table" className="grid min-w-max items-center gap-x-4 text-xs" style={{ gridTemplateColumns: `1.75rem ${foes.map(() => "minmax(max-content,1fr)").join(" ")} minmax(max-content,1fr) auto` }}>
+      <div role="table" className="grid min-w-max items-center gap-x-4 text-xs" style={{ gridTemplateColumns: narrow ? `1.75rem max-content auto ${foes.map(() => "minmax(max-content,1fr)").join(" ")}` : `1.75rem ${foes.map(() => "minmax(max-content,1fr)").join(" ")} minmax(max-content,1fr) auto` }}>
         <div role="row" className="contents">
           <span role="columnheader" />
-          {foes.map((i) => (
-            <span key={i} role="columnheader" title={FOE_NAME[i]} className="flex h-6 items-center justify-end">
-              <FoeDots foe={i} />
-            </span>
-          ))}
-          <span role="columnheader" className="flex h-6 items-center justify-end text-[11px] text-(--ax-sub)">合計</span>
-          <span role="columnheader" />
+          {(() => {
+            const each = foes.map((i) => (
+              <span key={i} role="columnheader" title={FOE_NAME[i]} className="flex h-6 items-center justify-end">
+                <FoeDots foe={i} />
+              </span>
+            ));
+            const tot = [
+              <span key="tot" role="columnheader" className="flex h-6 items-center justify-end text-[11px] text-(--ax-sub)">合計</span>,
+              <span key="pct" role="columnheader" />,
+            ];
+            return narrow ? [...tot, ...each] : [...each, ...tot];
+          })()}
         </div>
         {lines.map((l) => (
           <div key={l.key} role="row" className={cn("contents", l.sep && "[&>*]:border-t [&>*]:border-(--ax-line) [&>*]:pt-1.5")}>
             <span role="rowheader" title={l.title} className="flex min-h-8 items-center">{l.head}</span>
-            {l.cells.map((d, j) => (
-              <span key={j} role="cell" className="flex min-h-8 items-center justify-end text-foreground/85">
-                <Num d={d} />
-              </span>
-            ))}
-            <span role="cell" className="flex min-h-8 items-center justify-end">
-              <Num d={l.tot} strong />
-            </span>
-            <span role="cell" className="flex min-h-8 items-center justify-end text-(--ax-sub)">
-              <Share part={l.tot[2]} total={total[2]} />
-            </span>
+            {(() => {
+              const each = l.cells.map((d, j) => (
+                <span key={j} role="cell" className="flex min-h-8 items-center justify-end text-foreground/85">
+                  <Num d={d} />
+                </span>
+              ));
+              const tot = [
+                <span key="tot" role="cell" className="flex min-h-8 items-center justify-end">
+                  <Num d={l.tot} strong />
+                </span>,
+                <span key="pct" role="cell" className="flex min-h-8 items-center justify-end text-(--ax-sub)">
+                  <Share part={l.tot[2]} total={total[2]} />
+                </span>,
+              ];
+              return narrow ? [...tot, ...each] : [...each, ...tot];
+            })()}
           </div>
         ))}
       </div>

@@ -19,6 +19,8 @@ export type AxisStats = {
   pairs: Split[];
   /** 我方第 k 對打第 i 隻: pf[k][i] (單體關 = 每一對只有一格) */
   pf: Split[][];
+  /** 道館戰的分 (打倒分數 / 照打掉的血量; 12/23 首頁跟排軸頁一樣寫分) */
+  pts?: number;
 };
 export type DamageClass = "physical" | "special" | "mixed";
 export const DAMAGE_CLASSES: readonly DamageClass[] = ["physical", "special", "mixed"];
@@ -45,7 +47,7 @@ function perFoe(r: Row): [number, number, number][] {
 }
 
 /** 引擎的結果 → 傷害明細; 沒有傷害 / 舊引擎 (每一列都沒有 cat) = null */
-export function damageSplit(result: Pick<EngineResult, "rows"> | null | undefined, nPairs = 3): AxisStats | null {
+export function damageSplit(result: (Pick<EngineResult, "rows"> & { gym?: { points?: number } | null }) | null | undefined, nPairs = 3): AxisStats | null {
   if (!result?.rows?.length) return null;
   const hit = result.rows.filter((r) => r.dmg > 0 || r.per?.some((d) => d > 0));
   if (!hit.length || !hit.some((r) => r.cat)) return null;
@@ -70,7 +72,8 @@ export function damageSplit(result: Pick<EngineResult, "rows"> | null | undefine
       }
     });
   }
-  return { v: 1, all: round(all), foes: foes.map(round), pairs: pairs.map(round), pf: pf.map((xs) => xs.map(round)) };
+  const pts = result.gym?.points;
+  return { v: 1, all: round(all), foes: foes.map(round), pairs: pairs.map(round), pf: pf.map((xs) => xs.map(round)), ...(pts != null ? { pts: Math.round(pts) } : {}) };
 }
 
 /** 讀回來的 jsonb 不保證形狀 (手改 / 舊版): 讀不懂 = null */
@@ -81,7 +84,7 @@ export function readStats(x: unknown): AxisStats | null {
   const sp = (s: unknown): s is Split => !!s && typeof s === "object" && d3((s as Split).p) && d3((s as Split).s);
   if (o.v !== 1 || !sp(o.all) || !Array.isArray(o.foes) || !o.foes.every(sp) || !Array.isArray(o.pairs) || !o.pairs.every(sp)) return null;
   const pf = Array.isArray(o.pf) && o.pf.every((xs) => Array.isArray(xs) && xs.every(sp)) ? o.pf.slice(0, 3).map((xs) => xs.slice(0, 3)) : [];
-  return { v: 1, all: o.all, foes: o.foes.slice(0, 3), pairs: o.pairs.slice(0, 3), pf };
+  return { v: 1, all: o.all, foes: o.foes.slice(0, 3), pairs: o.pairs.slice(0, 3), pf, ...(typeof o.pts === "number" && Number.isFinite(o.pts) ? { pts: o.pts } : {}) };
 }
 
 /** 一格的合計 (物理 + 特殊) */

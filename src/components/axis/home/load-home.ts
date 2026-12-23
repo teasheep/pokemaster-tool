@@ -6,7 +6,7 @@ import "server-only";
 import { modeOf, type AxisDoc } from "@/lib/axis/doc";
 import type { EngineStages, VideoAxis } from "@/lib/axis/engine-types";
 import { engine } from "@/lib/axis/engine";
-import { listAxes, type AxisRow } from "@/lib/axis/rows";
+import { listAxes, videoTitle, type AxisRow } from "@/lib/axis/rows";
 import { getMyGyms } from "@/lib/gym/queries";
 import { loadPairsForClient } from "@/lib/pairs/loader";
 import type { ClientPairRecord } from "@/lib/pairs/types";
@@ -81,6 +81,8 @@ export async function loadAxesHome(userId: string, { demo = false, importDoc = n
     label: stageText(r.dcId, r.stage, sf, trainerNames, videoDcs),
     title: r.title,
     score: r.score,
+    engine: r.engine,
+    empty: !r.doc.script.length,
     stats: r.stats,
     date: r.updatedAt,
     // 道館戰不比: 影片上的是打倒分數 (100,000), 存的是傷害 —— 單位不同 (12/23 使用者看到 +15866.7%)
@@ -104,13 +106,14 @@ export async function loadAxesHome(userId: string, { demo = false, importDoc = n
     dcId: v.site!.dcId,
     stage: v.site!.stage,
     label: stageText(v.site!.dcId, v.site!.stage, sf, trainerNames, videoDcs),
-    title: v.title,
+    title: videoTitle(v),
     score: v.score,
     stats: readStats((videoStats as Record<string, { stats?: unknown }>)[v.id]?.stats),
     date: v.source.date ?? null,
     faces: videoFaces(v),
     author: null,
-    channel: v.source.author?.trim() || null,
+    // 作者已經在標題
+    channel: null,
     visibility: null,
     gymName: null,
     videoUrl: v.source.url,

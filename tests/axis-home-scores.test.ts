@@ -1,0 +1,38 @@
+// 首頁補分數 (2026-12-23 抓問題 W04 W07 W08 N05)
+import { describe, expect, it } from "vitest";
+import { lacksScore, nextToScore, NO_SCORES, scoreKey, withScore, type ScoreMap } from "@/components/axis/home/use-scores";
+import { sortAxes } from "@/components/axis/home/filter";
+import { damageSplit, readStats } from "@/lib/axis/damage-split";
+import type { AxisCardData } from "@/components/axis/home/card-data";
+
+const card = (o: Partial<AxisCardData>): AxisCardData => ({ key: "a", id: "a", videoId: null, kind: "mine", score: null, stats: null, engine: "e1", empty: false, date: "d", label: { mode: "dc" }, ...o }) as AxisCardData;
+const stats = (pts?: number) => ({ v: 1 as const, all: { p: [1, 1, 1], s: [0, 0, 0] }, foes: [], pairs: [], pf: [], ...(pts ? { pts } : {}) }) as never;
+
+describe("首頁補分數", () => {
+  it("空的軸不算; 沒分數 / 道館戰沒有「分」要算", () => {
+    expect(lacksScore(card({ empty: true }))).toBe(false);
+    expect(lacksScore(card({}))).toBe(true);
+    expect(lacksScore(card({ score: 5, label: { mode: "gvg" } as never }))).toBe(true);
+    expect(lacksScore(card({ score: 5, stats: stats(9), label: { mode: "gvg" } as never }))).toBe(false);
+  });
+  it("引擎換版 → 自己的軸重算一次; 同一版不再算", () => {
+    const a = card({ score: 5 }), b = card({ key: "b", id: "b", score: 6, engine: "e2" });
+    expect(nextToScore([a, b], NO_SCORES)?.key).toBe("a");
+    const got: ScoreMap = new Map([[scoreKey(a), { score: 5, stats: null, engine: "e2" }]]);
+    expect(nextToScore([a, b], got)).toBeNull();
+  });
+  it("分數變了: 存的不動, 標差幾成; 改過的軸不吃舊的那一次", () => {
+    const a = card({ score: 100 });
+    const got: ScoreMap = new Map([[scoreKey(a), { score: 90, stats: null, engine: "e2" }]]);
+    expect(withScore(a, got)).toMatchObject({ score: 100 });
+    expect(withScore(a, got).stale).toBeCloseTo(-0.1);
+    expect(withScore({ ...a, date: "d2" }, got).stale).toBeUndefined();
+  });
+  it("道館戰存「分」, 排序照分", () => {
+    const row = { i: 0, actor: 0, dmg: 10, per: [10], cat: "physical" } as never;
+    expect(readStats(JSON.parse(JSON.stringify(damageSplit({ rows: [row], gym: { points: 349014.2 } }))))?.pts).toBe(349014);
+    const g = { mode: "gvg" } as never;
+    const xs = [card({ key: "x", score: 9e8, label: g }), card({ key: "y", score: 1, stats: stats(200), label: g }), card({ key: "z", score: 1, stats: stats(300), label: g })];
+    expect(sortAxes(xs, "score").map((c) => c.key)).toEqual(["z", "y", "x"]);
+  });
+});

@@ -111,8 +111,9 @@ export function skipView(s: string): SkipView {
 }
 
 /** 傷害那一欄寫 0 (2026-12-15 使用者:「禁止符號其實有點莫名其妙 是不是寫0就好了」): 這一招有出手 (t 有值)、有威力、傷害還是 0
- *  —— 沒打中 / 道館戰那一輪的規則擋掉都是; 麻痺沒動 (paraSkip) 與拍招不算。排軸頁的 Dmg 與匯出圖卡同一條 */
+ *  —— 沒打中 / 道館戰那一輪的規則擋掉都是, 拍招也算 (12/23 N15); 麻痺沒動 (paraSkip) 不算。排軸頁的 Dmg 與匯出圖卡同一條 */
 export function zeroHit(cmd: Cmd, r: Row | null | undefined, pair: EnginePair | undefined): boolean {
-  if (!r || r.t == null || cmd.sync || cmd.paraSkip || r.dmg > 0) return false;
+  if (!r || r.t == null || cmd.paraSkip || r.dmg > 0) return false;
+  if (cmd.sync) return true;
   return (pair?.moves.find((m) => m.moveId === cmd.moveId)?.power ?? 0) > 0;
 }

@@ -73,7 +73,7 @@ describe("排軸頁", () => {
   });
   it("引擎更新過、分數不一樣時不自動蓋掉存的分數 (排軸頁與清單的明細都是)", () => {
     expect(ed).toContain("row.score !== Math.round(score)) return;");
-    expect(readFileSync("src/app/api/axis/[op]/route.ts", "utf8")).toContain("row.score == null || row.score === out.score");
+    expect(readFileSync("src/app/api/axis/[op]/route.ts", "utf8")).toContain("row.score == null || row.score === Math.round(out.score");
   });
   it("還原之前先留現在這一版, 留不成就不還原", () => {
     const r = ed.slice(ed.indexOf("const restore = async"), ed.indexOf("已還原"));

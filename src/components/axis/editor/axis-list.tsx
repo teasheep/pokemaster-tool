@@ -365,7 +365,8 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
     if (!cmd) return false;
     const r = rowsByI.get(i) ?? null;
     const p = detailParts(cmd, r, pairs[cmd.actor], nFoes, downFoes, teamNames.length);
-    return p.showCrit || p.showTargets || p.showAlly || (editable && offKeys.length > 0) || chipsOf(i, true).length > 0 || randomOf(i, undefined, !r?.chances, false, false).length > 0;
+    // 手機: 收著的那一列只顯示, 碼錶也在抽屜裡才按得到 (2026-12-23 使用者選「手機點開才能按」)
+    return p.showCrit || p.showTargets || p.showAlly || (editable && offKeys.length > 0) || (narrow && forceToggle(i).length > 0) || chipsOf(i, true).length > 0 || randomOf(i, undefined, !r?.chances, false, false).length > 0;
   };
   const sheetOpen = narrow && sheet && sel != null && canOpen(sel);
 
@@ -461,7 +462,8 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
                 <span className="text-right tabular-nums text-(--ax-faint)">{clockS(limit, it.t)}</span>
                 <FoeTick />
                 <span className="col-span-2 flex min-w-0 items-center gap-2">
-                  <span className="truncate">{nFoes > 1 ? `${it.c.pos}　` : ""}{it.c.why}</span>
+                  {nFoes > 1 && <span className="shrink-0">{it.c.pos}</span>}
+                  <CancelMark why={it.c.why} />
                   <span className="h-px min-w-4 flex-1 bg-(--ax-line)" />
                 </span>
               </li>
@@ -1227,7 +1229,7 @@ function moveTexts(cmd: Cmd, r: Row | null, pair: EnginePair | undefined, ally?:
   const bad = (noShow(r) ? null : r?.skip) ?? (r?.miss && !cmd.paraSkip ? "沒打中" : null);
   const lateLand = !!r?.late && !r.forced;
   // 有威力、打中了、還是 0 = 規則擋掉: 傷害那一欄寫 0 (Dmg), 那一輪的規則原文放 title —— 12/15 起不畫 🚫
-  const zero = !!r && r.t != null && !bad && !cmd.paraSkip && !cmd.sync && (move?.power ?? 0) > 0 && !(r.dmg > 0);
+  const zero = !!r && r.t != null && !bad && !cmd.paraSkip && (cmd.sync || (move?.power ?? 0) > 0) && !(r.dmg > 0);
   const zeroTitle = zero ? (zeroWhy ? `傷害 0：${zeroWhy}` : "傷害 0") : null;
   const meta =
     bad || lateLand || r?.defer || fx.length > 0 || target || ally ? (
@@ -1307,13 +1309,14 @@ function Dmg({ r, sync, max, pending, vd, zero }: { r: Row | null; sync: boolean
   );
 }
 
-/** 影片軸: 時鐘底下淡淡一行影片上這一招的時間 (12/12 sim / gym: 不給輸入秒數, 但要看得出來跟影片差多少);
- *  差超過 2 秒或引擎裡沒出手 (時間到) = 琥珀色。還在算 (rowMs undefined) 不標 */
+/** 影片軸: 時鐘底下一行影片上這一招的時間 (12/12 sim / gym: 不給輸入秒數, 但要看得出來跟影片差多少);
+ *  差超過 2 秒或引擎裡沒出手 (時間到) 才畫 (12/23 W10: 每一列兩個時間讀不懂)。還在算 (rowMs undefined) 不畫 */
 function VideoClock({ vt, rowMs, limit }: { vt: number; rowMs: number | null | undefined; limit: number }) {
   const off = rowMs !== undefined && videoOff(vt, rowMs);
+  if (!off) return null;
   const v = clockS(limit, vt * 1000);
   return (
-    <span className={cn("mt-0.5 inline-flex items-center gap-px text-[10px]", off ? "font-semibold text-amber-600 dark:text-amber-400" : "opacity-70")} title={`影片 ${v}`}>
+    <span className="mt-0.5 inline-flex items-center gap-px text-[10px] font-semibold text-amber-600 dark:text-amber-400" title={`影片 ${v}`}>
       <Clapperboard className="size-2.5 shrink-0" aria-label="影片" />
       {v}
     </span>
@@ -1369,7 +1372,8 @@ function MoveLine({
           </span>
         </span>
         {meta || toggles.length > 0 || (pending && power > 0) ? (
-          <span className="mt-0.5 flex min-h-[18px] flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] leading-4 text-(--ax-sub) lg:mt-1">
+          // 手機 (< sm) 這一行只顯示、按不到: 點哪裡都是點開那一招 (2026-12-23 使用者選「手機點開才能按」—— 想看細節卻按到開關, 軸就被改掉); 桌機照舊收著就能按
+          <span className="mt-0.5 flex min-h-[18px] flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] leading-4 text-(--ax-sub) max-sm:pointer-events-none lg:mt-1">
             {meta}
             {toggles}
           </span>
@@ -1451,6 +1455,12 @@ function foeKeysOf(result: EngineResult | null, doc: AxisDoc): string[] {
   return [...fr.map((_, k) => (vIdx[k] != null ? `v${vIdx[k]}` : `f${k}`)), ...(result?.cancels ?? []).map((_, k) => `c${k}`)];
 }
 
+/** 影片軸: 對手那一次沒出手 (「畏縮沒出手」「麻痺不動」) = 那個狀態的圖, 跟 AI 軸同一種畫法; 認不得的才寫字 */
+function CancelMark({ why }: { why: string }) {
+  const status = why.match(/^(畏縮|麻痺|睡眠|冰凍|混亂)/)?.[1];
+  return status ? <Named name={status} title={`${status}：無法行動`} /> : <span className="truncate">{why}</span>;
+}
+
 /** 連續的敵方行動 = 一條: 時間 | 菱形 | 「對手 N 動」+ 名字一行 (拍招粗體、沒動 = 圖、改過的琥珀點) | 展開鈕; 點開 = 底下一列一列 (FoeLine) */
 function FoeGroup({ items, limit, pos, edits, fresh, hold, onRelease, children }: {
   items: Extract<Item, { kind: "foe" }>[]; limit: number; pos: boolean; edits: EnemyEdit[]; fresh: boolean;
@@ -1530,7 +1540,9 @@ function FoeLine({
   const av = e?.avail;
   const canEdit = editable && !!e && !!av && (av.moves.length > 0 || av.para || av.flinch || !!edited);
   // 點得開 = 改得了招式, 或影片軸移過 (可以改回照影片)
-  const canOpen = canEdit || !!onReset;
+  // 手機: 收著時機率開關只顯示 (跟我方那一列同一條), 所以有開關的也要點得開
+  const narrow = useMedia("(max-width: 639.98px)");
+  const canOpen = canEdit || !!onReset || (narrow && chanceEditable && !!it.chances?.some(chanceShown));
   const nameOf = (id: number) => names.find((m) => m.moveId === id)?.name ?? `招式 ${id}`;
   const pick = (x: EnemyEdit | { foe: number; n: number; clear: true }) => {
     onEdit(x);
@@ -1576,7 +1588,11 @@ function FoeLine({
               ))}
             {it.pinned && <span className="size-1.5 shrink-0 rounded-full bg-amber-500" aria-label="移過" />}
           </button>
-          {toggles.length > 0 && <span className="flex shrink-0 items-center gap-2">{toggles}</span>}
+          {toggles.length > 0 && (
+            <span onClick={narrow && !open ? flip : undefined} className="flex shrink-0 items-center gap-2">
+              <span className={cn("flex items-center gap-2", !open && "max-sm:pointer-events-none")}>{toggles}</span>
+            </span>
+          )}
           <span className="h-px min-w-4 flex-1 bg-(--ax-line)" />
         </span>
         <button type="button" disabled={!canOpen} onClick={flip} tabIndex={-1} aria-hidden data-drag-ok className={cn("grid w-4 place-items-center", !canOpen && "cursor-default")}>

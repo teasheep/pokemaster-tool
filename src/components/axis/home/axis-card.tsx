@@ -9,7 +9,7 @@
 //     點標題 / 整列照舊是進排軸頁; 展開的那一塊疊在整列連結上面 (z-10), 點表格不會跳頁
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, Link2, Lock, MoreHorizontal, Play, Users } from "lucide-react";
+import { ChevronDown, Link2, Lock, MoreHorizontal, Play, RefreshCw, Users } from "lucide-react";
 
 import { MemberAvatar, memberLabel } from "@/components/gym/member-card";
 import { TypeIcon } from "@/components/sync-pair-badges";
@@ -26,6 +26,7 @@ import { AxisBreakdown, useAxisStats } from "./axis-breakdown";
 import { DamageClassIcon } from "./damage-class-icon";
 import { typeOfId } from "../team/team-state";
 import type { AxisCardData } from "./card-data";
+import { defaultTitle } from "./stage-text";
 import { gapText } from "@/lib/axis/video-gap";
 
 const VIS_ICON: Record<AxisVisibility, typeof Lock> = { private: Lock, gym: Users, link: Link2 };
@@ -77,7 +78,9 @@ export function AxisRow({
   const [editing, setEditing] = useState(false);
   const stageParts = [label.modeLabel, label.period, label.stage, label.round].filter(Boolean) as string[];
   const stageLine = stageParts.join(" · ");
-  const title = card.title.trim() || stageLine;
+  // 標題就是關卡那幾個字 (新增軸的預設) = 不重複寫第二行 (12/23 W14)
+  const named = !!card.title.trim() && card.title.trim() !== defaultTitle(label);
+  const title = named ? card.title.trim() : stageLine;
   const who = card.author ? (
     <span className="flex min-w-0 items-center gap-1.5">
       <MemberAvatar member={{ id: card.key, ...card.author }} size="sm" className="size-5 text-[9px]" />
@@ -90,22 +93,22 @@ export function AxisRow({
   return (
     <li
       className={cn(
-        "group relative isolate grid grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-x-3 py-2.5 transition-opacity duration-150 max-sm:gap-y-2",
-        // 手機兩行: 標題 / 關卡 · 誰的 (整行寬) → 三對 | 分數 + 鈕 (原本同一行擠, 券數與作者被切掉)
+        "group relative isolate grid grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-x-3 py-2.5 transition-opacity duration-150 max-lg:gap-y-2",
+        // 手機 / 平板 (< 1024) 兩行: 標題 / 關卡 · 誰的 (整行寬) → 三對 | 分數 + 鈕 (原本同一行擠, 券數與作者被切掉)
         "before:absolute before:-inset-x-2 before:inset-y-0.5 before:-z-10 before:rounded-lg before:transition-colors before:duration-150 before:content-[''] hover:before:bg-(--ax-fill) has-[a.stretch:active,button.stretch:active]:before:bg-(--ax-fill-2)",
-        "sm:gap-x-5",
-        card.kind === "mine" ? "sm:grid-cols-[2rem_auto_minmax(0,1fr)_9.5rem_auto]" : "sm:grid-cols-[2rem_auto_minmax(0,1fr)_minmax(0,11rem)_9.5rem_auto]",
+        "lg:gap-x-5",
+        card.kind !== "shared" ? "lg:grid-cols-[2rem_auto_minmax(0,1fr)_9.5rem_auto]" : "lg:grid-cols-[2rem_auto_minmax(0,1fr)_minmax(0,11rem)_9.5rem_auto]",
       )}
     >
-      {/* 弱點屬性 */}
-      <span className="grid size-8 place-items-center rounded-full bg-(--ax-fill-2) max-sm:row-span-2 max-sm:row-start-1" title={stageLine}>
+      {/* 弱點屬性 (認不出來的關卡不畫圓, 位置留著) */}
+      <span className={cn("grid size-8 place-items-center rounded-full max-lg:row-span-2 max-lg:row-start-1", ty && "bg-(--ax-fill-2)")} title={stageLine}>
         {ty ? <TypeIcon type={ty} className="size-5" /> : null}
       </span>
 
       {/* 桌機: 三對在標題前面; 手機: 在標題下面那一行 */}
-      <AxisFaces faces={card.faces} byId={byId} className="max-sm:col-start-2 max-sm:row-start-2" />
+      <AxisFaces faces={card.faces} byId={byId} className="max-lg:col-start-2 max-lg:row-start-2" />
 
-      <span className="min-w-0 max-sm:col-span-2 max-sm:col-start-2 max-sm:row-start-1">
+      <span className="min-w-0 max-lg:col-span-2 max-lg:col-start-2 max-lg:row-start-1">
         {editing && onRename ? (
           <TitleInput
             initial={card.title}
@@ -124,20 +127,20 @@ export function AxisRow({
         ) : (
           <span className="block truncate text-sm font-semibold leading-5">{title}</span>
         )}
-        {(card.title.trim() || card.gymName || who) && (
-          <span className={cn("mt-0.5 flex min-w-0 items-center gap-x-1.5 whitespace-nowrap text-xs leading-4 text-(--ax-sub)", !card.title.trim() && !card.gymName && "sm:hidden")} title={stageLine}>
-            {card.title.trim()
+        {(named || card.gymName || who) && (
+          <span className={cn("mt-0.5 flex min-w-0 items-center gap-x-1.5 whitespace-nowrap text-xs leading-4 text-(--ax-sub)", !named && !card.gymName && "lg:hidden")} title={stageLine}>
+            {named
               ? stageParts.map((s, i) => (
                   <span key={i} className={cn("shrink-0", i === 0 && "text-foreground/80", /^(R\d|Ex\d|\d+ 張)/.test(s) && "font-medium text-foreground/80")}>{s}</span>
                 ))
               : null}
-            {card.gymName ? <span className="truncate">{card.title.trim() ? "· " : ""}{card.gymName}</span> : null}
-            {who && <span className="ml-auto flex min-w-0 pl-1.5 sm:hidden">{who}</span>}
+            {card.gymName ? <span className="truncate">{named ? "· " : ""}{card.gymName}</span> : null}
+            {who && <span className="ml-auto flex min-w-0 pl-1.5 lg:hidden">{who}</span>}
           </span>
         )}
       </span>
 
-      {card.kind !== "mine" && <span className="min-w-0 text-xs text-(--ax-sub) max-sm:hidden">{who}</span>}
+      {card.kind === "shared" && <span className="min-w-0 text-xs text-(--ax-sub) max-lg:hidden">{who}</span>}
 
       {/* 分數 (完整數字); 可以展開的 = 分數 + ⌄ 是一顆鈕 (展開傷害明細) */}
       {onToggle ? (
@@ -146,16 +149,16 @@ export function AxisRow({
           aria-expanded={open}
           aria-label={open ? "收起傷害明細" : "展開傷害明細"}
           onClick={() => onToggle(card)}
-          className="relative z-10 col-start-3 row-start-2 -mr-1 flex items-start justify-end gap-0.5 self-start rounded-md py-0.5 pl-1.5 pr-0.5 text-right transition-colors hover:bg-(--ax-fill-2) sm:col-start-auto sm:row-start-auto sm:w-full sm:self-center"
+          className="relative z-10 col-start-3 row-start-2 -mr-1 flex items-start justify-end gap-0.5 self-start rounded-md py-0.5 pl-1.5 pr-0.5 text-right transition-colors hover:bg-(--ax-fill-2) lg:col-start-auto lg:row-start-auto lg:w-full lg:self-center"
         >
-          {cls ? <DamageClassIcon cls={cls} className="mr-1.5 mt-px sm:mr-auto" /> : null}
+          {cls ? <DamageClassIcon cls={cls} className="mr-1.5 mt-px lg:mr-auto" /> : null}
           <span>
             <Score card={card} />
           </span>
           <ChevronDown className={cn("mt-0.5 size-4 shrink-0 text-(--ax-sub) transition-transform duration-200 ease-(--ax-ease)", open && "rotate-180")} />
         </button>
       ) : (
-        <span className="col-start-3 row-start-2 flex items-start justify-end self-start text-right sm:col-start-auto sm:row-start-auto sm:self-center">
+        <span className="col-start-3 row-start-2 flex items-start justify-end self-start text-right lg:col-start-auto lg:row-start-auto lg:self-center">
           {cls ? <DamageClassIcon cls={cls} className="mr-1.5 mt-px" /> : null}
           <span>
             <Score card={card} />
@@ -163,7 +166,7 @@ export function AxisRow({
         </span>
       )}
 
-      <span className="col-start-3 row-start-2 flex items-center justify-end gap-0.5 self-end text-(--ax-sub) max-sm:pt-6 empty:hidden sm:col-start-auto sm:row-start-auto sm:w-[4.5rem] sm:self-center">
+      <span className="col-start-3 row-start-2 flex items-center justify-end gap-0.5 self-end text-(--ax-sub) max-lg:pt-6 empty:hidden lg:col-start-auto lg:row-start-auto lg:w-[4.5rem] lg:self-center">
         {Vis && card.visibility ? (
           <span className="relative z-10 grid size-7 place-items-center" title={VISIBILITY_LABELS[card.visibility]}>
             <Vis className="size-3.5" aria-label={VISIBILITY_LABELS[card.visibility]} />
@@ -185,7 +188,7 @@ export function AxisRow({
       </span>
 
       {open && (
-        <div className="ax-expand-in relative z-10 col-span-full mt-2 rounded-lg bg-(--ax-fill) px-2 py-1.5 sm:ml-[calc(2rem+1.25rem)]">
+        <div className="ax-expand-in relative z-10 col-span-full mt-2 rounded-lg bg-(--ax-fill) px-2 py-1.5 lg:ml-[calc(2rem+1.25rem)]">
           <AxisBreakdown card={card} byId={byId} load={load} />
         </div>
       )}
@@ -194,11 +197,20 @@ export function AxisRow({
 }
 
 function Score({ card }: { card: AxisCardData }) {
+  // 道館戰一律寫「分」(跟排軸頁最大的字、圖卡同一個); 還沒算出分的先寫傷害
+  const pts = card.label.mode !== "gvg" ? null : card.kind === "video" ? card.score : (card.stats?.pts ?? null);
+  const n = pts ?? card.score;
   return (
     <>
       <span className="block text-[15px] font-semibold leading-5 tabular-nums">
-        {card.score != null ? <>{card.score.toLocaleString("en-US")}{card.kind === "video" && card.label.mode === "gvg" && <span className="ml-0.5 text-xs font-medium text-(--ax-sub)">分</span>}</> : <span className="text-sm font-normal text-(--ax-faint)">—</span>}
+        {n != null ? <>{n.toLocaleString("en-US")}{pts != null && <span className="ml-0.5 text-xs font-medium text-(--ax-sub)">分</span>}</> : <span className="text-xs font-normal text-(--ax-sub)">{card.empty ? "尚無出招" : "—"}</span>}
       </span>
+      {card.stale != null && (
+        <span title="重算" className="flex items-center justify-end gap-0.5 text-[11px] font-medium leading-tight text-amber-800 dark:text-amber-300">
+          <RefreshCw aria-label="重算" className="size-3" />
+          {gapText(card.stale)}
+        </span>
+      )}
       {card.gap != null && <span className="block text-[11px] font-medium leading-tight text-amber-800 dark:text-amber-300">{gapText(card.gap)}</span>}
     </>
   );

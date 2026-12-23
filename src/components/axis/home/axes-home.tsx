@@ -31,6 +31,7 @@ import { AxisDialog } from "../dialog";
 import { segItem, segTrack } from "../ui";
 import { StagePickerPanel, type PickedStage } from "../stage-picker";
 import { AxisRow } from "./axis-card";
+import { NO_SCORES, useScores, withScore, type ScoreMap } from "./use-scores";
 import { AxesFilterBar } from "./axes-filter-bar";
 import type { AxisCardData } from "./card-data";
 import {
@@ -124,7 +125,8 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: own
   );
 
   // 篩選三份清單共用; 打字時輸入框先動, 清單晚一個 frame 跟上 (影片軸一多, 一列三張卡面)
-  const lists = useMemo(() => ({ mine, shared: hasGym ? shared : [], videos }), [mine, shared, videos, hasGym]);
+  const [got, setGot] = useState<ScoreMap>(NO_SCORES);
+  const lists = useMemo(() => ({ mine: mine.map((c) => withScore(c, got)), shared: (hasGym ? shared : []).map((c) => withScore(c, got)), videos: videos.map((c) => withScore(c, got)) }), [mine, shared, videos, hasGym, got]);
   const text = useMemo(() => {
     const nameOf = (id: string) => {
       const r = byId.get(id);
@@ -145,6 +147,7 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: own
   const openSet = useMemo(() => new Set(openRows), [openRows]);
   const page = clampPage(wantPage, cards.length);
   const rows = cards.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  useScores(rows, got, setGot, !demo);
   const listRef = useRef<HTMLDivElement>(null);
   const goPage = (n: number) => {
     setPg({ key: listKey, page: n });
@@ -252,7 +255,7 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: own
               )}
             >
               {label}
-              <span className="text-xs font-normal tabular-nums text-(--ax-sub)">{hits[k].length}</span>
+              <span className="text-xs font-normal tabular-nums text-(--ax-sub)">{lists[k].length}</span>
             </button>
           ))}
         </div>
@@ -267,7 +270,7 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: own
         </button>
       </div>
 
-      <AxesFilterBar filter={filter} onChange={setFilter} facets={facets} byId={byId} panel={panel} onPanel={setPanel} />
+      <AxesFilterBar filter={filter} onChange={setFilter} facets={facets} total={cards.length} byId={byId} panel={panel} onPanel={setPanel} />
 
       <div ref={listRef} role="tabpanel" className="scroll-mt-14">
         {/* 排序 + 頁碼: 黏在站名列 (h-14) 下面, 捲到哪裡都換得了頁 */}

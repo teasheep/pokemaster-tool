@@ -9,6 +9,13 @@ export function videoGap(video: number | null | undefined, lo: number | null | u
   return (near - video) / video;
 }
 
+/** 差不到 0.5% 不標 (跟影片一樣時原本會寫橘色的「−0.0%」) —— 總分與道館戰分數; 逐招的比對 (rowVideoOff) 照舊嚴格 */
+export const HERO_GAP = 0.005;
+export function heroGap(video: number | null | undefined, lo: number | null | undefined, hi: number | null | undefined): number | null {
+  const d = videoGap(video, lo, hi);
+  return d != null && Math.abs(d) >= HERO_GAP ? d : null;
+}
+
 /** 首頁清單只有一個分數 (存檔時的引擎分數): 差超過 2% 才標 */
 export const LIST_GAP = 0.02;
 export function listGap(video: number | null | undefined, score: number | null | undefined): number | null {

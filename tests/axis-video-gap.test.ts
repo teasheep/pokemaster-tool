@@ -1,7 +1,7 @@
 // 影片軸跑完有落差要看得到 (2026-12-14 使用者:「這種跑完有落差的 要做出提示」)
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { gapText, listGap, rowVideoOff, videoGap } from "@/lib/axis/video-gap";
+import { gapText, heroGap, listGap, rowVideoOff, videoGap } from "@/lib/axis/video-gap";
 import { emptyDoc, normalizeDoc } from "@/lib/axis/doc";
 import { toRunBody } from "@/lib/axis/engine";
 import type { EnginePair } from "@/lib/axis/engine-types";
@@ -42,7 +42,7 @@ describe("接在哪裡", () => {
     expect(readFileSync("src/lib/axis/video-gap.ts", "utf8")).not.toMatch(/^["']use client["']/m);
   });
   it("排軸頁的總分與首頁清單都吃它", () => {
-    expect(readFileSync("src/components/axis/editor/stage-hero.tsx", "utf8")).toContain("videoGap(doc.videoScore");
+    expect(readFileSync("src/components/axis/editor/stage-hero.tsx", "utf8")).toContain("heroGap(doc.videoScore");
     expect(readFileSync("src/components/axis/home/load-home.ts", "utf8")).toContain("listGap(r.doc.videoScore, r.score)");
   });
 });
@@ -79,5 +79,12 @@ describe("每一招: 影片每一隻的數字 (vd) 對引擎每一隻的區間",
     expect(doc.script[1]!.vd).toBeUndefined();
     const pairs = [{ id: "1", state: { level: 200, bonusLevel: 5, currentRarity: 5, exRoleEnabled: false }, potential: null, grid: [] }] as unknown as EnginePair[];
     expect(JSON.stringify(toRunBody(doc, pairs, null)!.script)).not.toMatch(/"vd"|"vt"/);
+  });
+});
+
+describe("heroGap (總分旁邊那一個)", () => {
+  it("差不到 0.5% 不標 (原本跟影片一樣也寫橘色的 −0.0%)", () => {
+    expect(heroGap(347_833, 349_014, 349_014)).toBeNull();
+    expect(heroGap(100_000, 99_000, 99_000)).toBeCloseTo(-0.01, 6);
   });
 });

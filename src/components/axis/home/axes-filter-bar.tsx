@@ -17,13 +17,14 @@ import { pairName } from "@/lib/pairs/name";
 import type { ClientPairRecord } from "@/lib/pairs/types";
 import { cn } from "@/lib/utils";
 
-import { PairFace } from "../face";
+import { AxisDialog } from "../dialog";
+import { PairFace, useMedia } from "../face";
 import { scrollPressedIntoView, SearchBox, TypeCountRow } from "../filters";
 import { chip, segItem, segTrack } from "../ui";
 import { DAMAGE_CLASS_LABELS, DAMAGE_CLASSES } from "@/lib/axis/damage-split";
 
 import { DamageClassIcon } from "./damage-class-icon";
-import { EMPTY_AXES_FILTER, hasAxesFilter, MAX_FILTER_PAIRS, panelCount, type AxesFacets, type AxesFilter } from "./filter";
+import { EMPTY_AXES_FILTER, MAX_FILTER_PAIRS, panelCount, type AxesFacets, type AxesFilter } from "./filter";
 import { MODE_LABEL, PICK_MODES, type PickMode } from "./stage-text";
 
 const count = (on: boolean) => cn("text-[11px] tabular-nums", on ? "opacity-70" : "text-(--ax-sub)");
@@ -34,6 +35,7 @@ export function AxesFilterBar({
   filter,
   onChange,
   facets,
+  total,
   byId,
   panel,
   onPanel,
@@ -41,6 +43,8 @@ export function AxesFilterBar({
   filter: AxesFilter;
   onChange: (f: AxesFilter) => void;
   facets: AxesFacets;
+  /** 現在這一份清單篩完剩幾份 */
+  total: number;
   /** 拍組那一排的卡面 (首頁那一份圖鑑子集) */
   byId: ReadonlyMap<string, ClientPairRecord>;
   /** 篩選面板開著 */
@@ -73,61 +77,13 @@ export function AxesFilterBar({
   ];
   const full = filter.pairs.length >= MAX_FILTER_PAIRS;
 
-  return (
-    <div className="mb-2 space-y-2">
-      <div className="flex flex-wrap items-center gap-2">
-        <div role="radiogroup" aria-label="種類" className={cn(segTrack, "max-sm:w-full")}>
-          {modes.map((m) => {
-            const on = filter.mode === m;
-            return (
-              <button
-                key={m ?? "all"}
-                type="button"
-                role="radio"
-                aria-checked={on}
-                // 期別 / 第幾關 / 輪 / 券跟著種類走: 換種類就清掉
-                onClick={() => set({ mode: m, period: null, stage: null, round: null, tix: null })}
-                // 手機照字的長短分寬度 (四個一樣寬的話「傷害挑戰 12」在 360 寬擠不下)
-                className={cn(segItem(on), "whitespace-nowrap max-sm:flex-auto max-sm:px-1.5 sm:flex-none sm:px-3")}
-              >
-                {m ? MODE_LABEL[m] : "全部"}
-                <span className={count(on)}>{facets.modes[m ?? "all"]}</span>
-              </button>
-            );
-          })}
-        </div>
-        <SearchBox value={filter.q} onChange={(q) => set({ q })} placeholder="拍組、標題、作者" className="min-w-0 flex-1 sm:max-w-72" />
-        <button
-          type="button"
-          aria-expanded={panel}
-          aria-controls="axes-filter-panel"
-          onClick={() => onPanel(!panel)}
-          className={cn(
-            "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg px-3 text-sm transition-colors duration-150 pointer-coarse:h-11",
-            panel ? "bg-foreground text-background" : "bg-(--ax-fill-2) hover:bg-(--ax-fill-3)",
-          )}
-        >
-          <SlidersHorizontal className="size-4" />
-          篩選
-          {picked > 0 && <span className="text-xs font-semibold tabular-nums">{picked}</span>}
-        </button>
-      </div>
+  const narrow = useMedia("(max-width: 639.98px)");
+  const canClear = picked > 0 || !!filter.q.trim();
+  // 清除不動排序
+  const clear = () => onChange({ ...EMPTY_AXES_FILTER, sort: filter.sort });
 
-      {(hasAxesFilter(filter) && (active.length > 0 || filter.mode || filter.q.trim())) && (
-        <div className="flex flex-wrap items-center gap-1">
-          {!panel && active.map((a) => (
-            <button key={a.key} type="button" aria-label={`移除 ${a.label}`} onClick={() => set(a.off)} className={cn(filterChip(true), "max-w-full")}>
-              <span className="truncate">{a.label}</span>
-              <X className="size-3.5 shrink-0" />
-            </button>
-          ))}
-          {/* 清除不動排序 */}
-          <button type="button" onClick={() => onChange({ ...EMPTY_AXES_FILTER, sort: filter.sort })} className={filterChip(false)}>清除</button>
-        </div>
-      )}
-
-      {panel && (
-      <div id="axes-filter-panel" className="animate-fade-in space-y-3 rounded-xl bg-(--ax-fill) px-3 py-3 max-sm:-mx-3 max-sm:rounded-none">
+  const fields = (
+    <>
 
       <TypeCountRow
         value={filter.type ?? "all"}
@@ -135,12 +91,13 @@ export function AxesFilterBar({
         onChange={(t) => set({ type: t === "all" || t === filter.type ? null : t })}
         counts={facets.types}
         unit="份"
+        hideEmpty
         className="-mx-3 px-3 sm:mx-0 sm:px-0"
       />
 
       {(filter.dmg || DAMAGE_CLASSES.some((k) => facets.dmg[k] > 0)) && (
         <ChipRow label="傷害" active={filter.dmg}>
-          {DAMAGE_CLASSES.map((k) => {
+          {DAMAGE_CLASSES.filter((k) => facets.dmg[k] > 0 || filter.dmg === k).map((k) => {
             const on = filter.dmg === k;
             return (
               <button key={k} type="button" aria-pressed={on} onClick={() => set({ dmg: on ? null : k })} className={cn(filterChip(on, !on && !facets.dmg[k]), "gap-1.5")}>
@@ -189,7 +146,7 @@ export function AxesFilterBar({
 
       {filter.mode && facets.periods.length > 1 && (
         <ChipRow label="期別" active={filter.period}>
-          {facets.periods.map((p) => {
+          {facets.periods.filter((p) => p.n > 0 || filter.period === p.key).map((p) => {
             const on = filter.period === p.key;
             return (
               <button key={p.key} type="button" aria-pressed={on} onClick={() => set({ period: on ? null : p.key, stage: null, round: null, tix: null })} className={filterChip(on, !on && !p.n)}>
@@ -203,7 +160,7 @@ export function AxesFilterBar({
 
       {filter.mode && facets.stages.length > 0 && (
         <ChipRow label="第幾關" active={filter.stage}>
-          {facets.stages.map((s) => {
+          {facets.stages.filter((s) => s.n > 0 || filter.stage === s.key).map((s) => {
             const on = filter.stage === s.key;
             return (
               <button key={s.key} type="button" aria-pressed={on} onClick={() => set({ stage: on ? null : s.key })} className={filterChip(on, !on && !s.n)}>
@@ -217,7 +174,7 @@ export function AxesFilterBar({
 
       {filter.mode === "gvg" && facets.rounds.length > 1 && (
         <ChipRow label="輪" active={filter.round}>
-          {facets.rounds.map((r) => {
+          {facets.rounds.filter((r) => r.n > 0 || filter.round === r.key).map((r) => {
             const on = filter.round === r.key;
             return (
               <button key={r.key} type="button" aria-pressed={on} onClick={() => set({ round: on ? null : r.key, tix: on || r.key <= 3 ? null : filter.tix })} className={filterChip(on, !on && !r.n)}>
@@ -231,7 +188,7 @@ export function AxesFilterBar({
 
       {filter.mode === "gvg" && facets.tix.length > 1 && (filter.round == null || filter.round > 3) && (
         <ChipRow label="券" active={filter.tix}>
-          {facets.tix.map((t) => {
+          {facets.tix.filter((t) => t.n > 0 || filter.tix === t.key).map((t) => {
             const on = filter.tix === t.key;
             return (
               <button key={t.key} type="button" aria-pressed={on} onClick={() => set({ tix: on ? null : t.key })} className={filterChip(on, !on && !t.n)}>
@@ -242,8 +199,82 @@ export function AxesFilterBar({
           })}
         </ChipRow>
       )}
+    </>
+  );
+
+  return (
+    <div className="mb-2 space-y-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <div role="radiogroup" aria-label="種類" className={cn(segTrack, "max-sm:w-full")}>
+          {modes.map((m) => {
+            const on = filter.mode === m;
+            return (
+              <button
+                key={m ?? "all"}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                // 期別 / 第幾關 / 輪 / 券跟著種類走: 換種類就清掉
+                onClick={() => set({ mode: m, period: null, stage: null, round: null, tix: null })}
+                // 手機照字的長短分寬度 (四個一樣寬的話「傷害挑戰 12」在 360 寬擠不下)
+                className={cn(segItem(on), "whitespace-nowrap max-sm:flex-auto max-sm:px-1.5 sm:flex-none sm:px-3")}
+              >
+                {m ? MODE_LABEL[m] : "全部"}
+                <span className={count(on)}>{facets.modes[m ?? "all"]}</span>
+              </button>
+            );
+          })}
+        </div>
+        <SearchBox value={filter.q} onChange={(q) => set({ q })} placeholder="拍組、標題、作者" className="min-w-0 flex-1 sm:max-w-72" />
+        <button
+          type="button"
+          aria-expanded={panel}
+          aria-controls="axes-filter-panel"
+          onClick={() => onPanel(!panel)}
+          className={cn(
+            "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg px-3 text-sm transition-colors duration-150 pointer-coarse:h-11",
+            panel ? "bg-foreground text-background" : "bg-(--ax-fill-2) hover:bg-(--ax-fill-3)",
+          )}
+        >
+          <SlidersHorizontal className="size-4" />
+          篩選
+          {picked > 0 && <span className="text-xs font-semibold tabular-nums">{picked}</span>}
+        </button>
+        {canClear && <button type="button" onClick={clear} className={cn(filterChip(false), "max-sm:hidden")}>清除</button>}
       </div>
+
+      {!panel && active.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1">
+          {active.map((a) => (
+            <button key={a.key} type="button" aria-label={`移除 ${a.label}`} onClick={() => set(a.off)} className={cn(filterChip(true), "max-w-full")}>
+              <span className="truncate">{a.label}</span>
+              <X className="size-3.5 shrink-0" />
+            </button>
+          ))}
+          <button type="button" onClick={clear} className={cn(filterChip(false), "sm:hidden")}>清除</button>
+        </div>
       )}
+
+      {/* 手機 = 底部抽屜 (攤在頁面上會佔滿一個螢幕, 看不到清單) */}
+      {narrow ? (
+        <AxisDialog
+          open={panel}
+          onOpenChange={onPanel}
+          title="篩選"
+          foot={
+            <div className="flex gap-2">
+              <button type="button" disabled={!canClear} onClick={clear} className="h-11 rounded-full bg-(--ax-fill-2) px-5 text-sm disabled:opacity-35">清除</button>
+              <button type="button" onClick={() => onPanel(false)} className="h-11 flex-1 rounded-full bg-foreground text-sm font-medium text-background">
+                顯示 {total} 份
+              </button>
+            </div>
+          }
+        >
+          <div className="space-y-4">{fields}</div>
+        </AxisDialog>
+      ) : panel ? (
+        <div id="axes-filter-panel" className="animate-fade-in space-y-3 rounded-xl bg-(--ax-fill) px-3 py-3">{fields}</div>
+      ) : null}
     </div>
   );
 }
@@ -258,7 +289,7 @@ function ChipRow({ label, active, scroll = false, children }: { label: string; a
       ref={ref}
       role="group"
       aria-label={label}
-      className={cn("scroll-fade-x relative -mx-3 flex gap-1 overflow-x-auto px-3", scroll ? "items-end sm:mx-0 sm:px-0" : "sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0")}
+      className={cn("scroll-fade-x relative -mx-3 flex gap-1 overflow-x-auto px-3", scroll ? "items-end py-0.5 sm:mx-0 sm:px-0.5" : "sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0")}
     >
       {children}
     </div>
