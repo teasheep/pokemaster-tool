@@ -1,11 +1,12 @@
 "use client";
 
 // 首頁這一頁的列: 還沒有分數的補算, 引擎更新過的對一次 (2026-12-23 抓問題 W07 W08 N05)
-//   只算這一頁看得到的, 一次一份; 走 /api/axis/stats (自己的軸、分數沒變 = 順手存回去, 下次不用再算)
-//   分數變了 = 存的不動, 那一列標差幾成 (排軸頁的「重算」由使用者按, 12/22)
+//   只算這一頁看得到的, 一次一份; 走 /api/axis/stats (自己的軸算完就存回去, 下次不用再算)
+//   引擎換版後分數變了 = 自己的軸直接顯示新的 (12/23 使用者:「不用 直接換」)
 import { useEffect, useRef } from "react";
 
 import { readStats, type AxisStats } from "@/lib/axis/damage-split";
+import { listGap } from "@/lib/axis/video-gap";
 
 import type { AxisCardData } from "./card-data";
 
@@ -22,8 +23,9 @@ export function withScore(c: AxisCardData, got: ScoreMap): AxisCardData {
   const g = got.get(scoreKey(c));
   if (!g || g.score == null) return c;
   const now = Math.round(g.score);
-  const stale = c.score != null && c.kind !== "video" && c.score > 0 && c.score !== now ? now / c.score - 1 : null;
-  return { ...c, score: c.score ?? (c.kind === "video" ? (g.stats?.pts ?? now) : now), stats: lacksScore(c) || !c.stats ? (g.stats ?? c.stats) : c.stats, stale };
+  const mine = c.kind === "mine";
+  const score = mine ? now : (c.score ?? (c.kind === "video" ? (g.stats?.pts ?? now) : now));
+  return { ...c, score, gap: c.videoScore ? listGap(c.videoScore, score) : c.gap, stats: mine || lacksScore(c) || !c.stats ? (g.stats ?? c.stats) : c.stats };
 }
 
 /** 下一份要算的: 缺分數的先; 知道現在的引擎是哪一版之後, 自己的軸裡版本不同的 (還不知道 = 拿第一份問) */

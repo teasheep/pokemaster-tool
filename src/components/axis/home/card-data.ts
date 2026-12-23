@@ -23,18 +23,18 @@ export type AxisCardData = {
   label: StageText;
   title: string;
   score: number | null;
-  /** 存分數的那一版引擎 (跟現在的不同 = 首頁重算一次, 分數變了就標出來) */
+  /** 存分數的那一版引擎 (跟現在的不同 = 首頁重算一次, 分數直接換) */
   engine?: string | null;
   /** 還沒有任何出招 (分數寫「尚無出招」) */
   empty?: boolean;
-  /** 引擎更新後重算出來不一樣: 差幾成 (存的分數不動, 排軸頁的「重算」才換) */
-  stale?: number | null;
   /** 傷害明細 (物理 / 特殊 × 每一隻 / 每一對; 展開那一列 + 物理 / 特殊篩選): 我的 / 道館的 = axes.stats (0094), 影片軸 = data/video-axis-stats.json; 還沒算過 = null (展開時才現算) */
   stats: AxisStats | null;
   /** 排「最新」用: 我的軸 / 道館的軸 = 最後改的時間; 影片軸 = 影片日期 (軸庫有寫才有) */
   date: string | null;
   /** 影片軸: 存檔時的引擎分數跟影片差超過 2% (lib/axis/video-gap.ts 的 listGap; 正 = 引擎多) */
   gap?: number | null;
+  /** 影片上的分數 (傷害; 道館戰是「分」不比 = null): 分數換成新引擎的之後 gap 跟著重算 (use-scores.ts) */
+  videoScore?: number | null;
   faces: AxisFace[];
   /** 道館成員分享的軸: 誰建的 */
   author: AxisRow["author"];

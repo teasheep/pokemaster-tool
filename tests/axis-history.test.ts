@@ -67,9 +67,17 @@ describe("排軸頁: 打開就能改, 按儲存才存 (2026-12-23 使用者:「�
     expect(r).toContain("edit(() => v.doc)");
     expect(r).not.toMatch(/Axis\(sb/);
   });
-  it("存著的分數跟重算的不一樣 = 等使用者按重算, 不自動蓋掉 (排軸頁與清單的明細都是)", () => {
-    expect(ed).toContain("if (savedScore != null && savedScore !== score) return;");
-    expect(readFileSync("src/app/api/axis/[op]/route.ts", "utf8")).toContain("row.score == null || row.score === Math.round(out.score");
+  it("引擎換版後分數不一樣 = 直接換, 沒有「重算」要按 (12/23 使用者:「不用 直接換」「我不想再去按重算」)", () => {
+    const fx = ed.slice(ed.indexOf("const settled ="), ed.indexOf("// 名稱 / 分享不算內容"));
+    expect(fx).toContain("!dirty && !computing && calcDoc === doc"); // 沒按儲存的試排不可以寫進去
+    expect(fx).toContain("if (!settled ||");
+    expect(fx).not.toMatch(/savedScore !== score/);
+    for (const f of ["src/components/axis/editor/axis-editor.tsx", "src/components/axis/editor/save-bar.tsx", "src/components/axis/home/axis-card.tsx"]) expect(readFileSync(f, "utf8"), f).not.toMatch(/「重算|>重算|"重算|RecalcButton/);
+  });
+  it("算的期間內容又存過 = 不寫 (舊分數不可以配到新內容); 沒算出分數也不寫", () => {
+    const route = readFileSync("src/app/api/axis/[op]/route.ts", "utf8");
+    expect(route).toContain("if (row.mine && out.score != null) await saveAxisStats(sb, row.id, out, row.updatedAt);");
+    expect(readFileSync("src/lib/axis/rows.ts", "utf8")).toContain('if (ifUpdatedAt) q = q.eq("updated_at", ifUpdatedAt);');
   });
 });
 

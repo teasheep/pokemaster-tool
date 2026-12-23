@@ -175,13 +175,16 @@ export async function updateAxis(sb: Db, id: string, patch: Partial<{ title: str
 }
 
 /** 補傷害明細 (打開自己的軸 / 清單展開時現算): 只寫 stats / score / engine —— 0094 的 trigger 讓 updated_at 不動 (清單的「最新」不被洗掉)
+ *  ifUpdatedAt = 算的是哪一次存的內容: 那之後內容又存過就不寫 (舊分數不可以配到新內容)
  *  0094 還沒套 = 什麼都不寫 (不退回只寫分數: 舊的 trigger 會把 updated_at 改成現在); 失敗不丟例外, 這只是快取 */
-export async function saveAxisStats(sb: Db, id: string, v: { stats: AxisStats | null; score: number | null; engine: string | null }): Promise<boolean> {
-  const { error } = await sb
+export async function saveAxisStats(sb: Db, id: string, v: { stats: AxisStats | null; score: number | null; engine: string | null }, ifUpdatedAt?: string): Promise<boolean> {
+  let q = sb
     .from("axes")
     .update({ stats: v.stats as unknown as Json, score: v.score == null ? null : Math.round(v.score), engine: v.engine })
     .eq("id", id);
-  return !error;
+  if (ifUpdatedAt) q = q.eq("updated_at", ifUpdatedAt);
+  const { data, error } = await q.select("id");
+  return !error && !!data?.length;
 }
 
 /** 分享到哪幾館 = 整份換掉: 先 upsert 這幾館, **成功了才**刪掉不在清單裡的

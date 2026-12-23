@@ -62,7 +62,7 @@ export default async function AxisPage({ params, searchParams }: { params: Promi
   // 12/12 以前從影片軸複製的: 影片上每一招的秒數 / 影片分數沒有跟著存 —— 從引擎的影片軸補回來 (只給畫面, 存檔時才會一起寫進去)
   const videoId = found.forkedFrom?.startsWith("v:") && !found.doc.script.some((c) => c.vt != null) ? found.forkedFrom.slice(2) : null;
   //   第一次的計算也要用補過秒數的那一份 —— 每一招都有秒數時敵方照順序插 (enemyForRun 的 after), 不然 server 算的跟之後 client 重算的不一樣
-  //   引擎沒回應也是丟給 error.tsx: 沒補秒數就算的話分數會不一樣, 跳出不該有的「重算」
+  //   引擎沒回應也是丟給 error.tsx: 沒補秒數就算的話分數會不一樣, 而自己的軸會直接存成那個錯的分數
   const vids = videoId ? await engine().then((e) => e.videos()) : library;
   const video: VideoAxis | null = vids?.axes.find((a) => a.id === videoId) ?? null;
   const row = video ? { ...found, doc: withVideoTimes(found.doc, video) } : found;

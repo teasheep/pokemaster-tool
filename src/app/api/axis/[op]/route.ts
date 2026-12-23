@@ -1,7 +1,7 @@
 // 排軸工具: 前端拿排軸資料的唯一入口 (/api/axis/<op>) —— 遊戲資料在 lib/game, 要算的才叫計算引擎 (lib/axis/engine.ts)
 //   GET  stages / videos / stage?dc=&s= / grid?id=&b=&s= (一對的整張石盤, s = 石盤段數 0..5 可省)
 //        stats?id=<軸> | stats?video=<影片軸> → { stats, score, engine } (排軸清單展開那一列的傷害明細; 還沒存過明細的才叫:
-//        軸照 RLS 讀 (看得到才算), 自己的軸算完順手存回去 (saveAxisStats, 不動 updated_at))
+//        軸照 RLS 讀 (看得到才算), 自己的軸算完存回去, 引擎換版分數變了也直接換 (saveAxisStats, 不動 updated_at))
 //   POST team { dcId, stage, team: [{ id, potential?, grid? }] } → 三對的招式與預設練度
 //   POST run  { doc: AxisDoc }                                    → { pairs, result } (沒改過的練度 / 潛能 / 石盤用引擎預設)
 //   授權: 要登入 (不在 middleware 的 PUBLIC_ROUTES; 這裡自己再擋一次, AGENTS「middleware 樂觀放行」)
@@ -50,8 +50,8 @@ export async function GET(req: Request, ctx: { params: Promise<{ op: string }> }
         const v = fromVideo ? (await e.videos().catch(() => null))?.axes.find((a) => a.id === fromVideo) : null;
         const { result } = await runDoc(v ? withVideoTimes(row.doc, v) : row.doc);
         const out = { stats: damageSplit(result, row.doc.team.length), score: result?.score ?? null, engine: result?.engine ?? null };
-        // 引擎更新過、分數不一樣 = 不蓋掉存的分數 (排軸頁的「重算」由使用者按; 12/22)
-        if (row.mine && result && (row.score == null || row.score === Math.round(out.score ?? NaN))) await saveAxisStats(sb, row.id, out);
+        // 引擎換版後分數不一樣 = 直接換 (12/23 使用者:「不用 直接換」); 沒算出分數不寫, 算的期間內容被改過也不寫 (舊分數不可以配到新內容)
+        if (row.mine && out.score != null) await saveAxisStats(sb, row.id, out, row.updatedAt);
         return ok(out);
       }
       if (vid && /^[\w:-]{1,80}$/.test(vid)) {

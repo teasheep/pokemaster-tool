@@ -50,11 +50,5 @@ export function rowVideoOff(
   return out;
 }
 
-/** −8.3% / +2.1%; 四捨五入會變成 0.0 的多寫一位 (+0.03%), 再小寫 <0.01% —— 分數真的不一樣, 不可以寫成 0 */
-export function gapText(d: number): string {
-  if (!d) return "0.0%";
-  const p = Math.abs(d * 100);
-  if (p < 0.005) return "<0.01%";
-  const one = p.toFixed(1);
-  return `${d > 0 ? "+" : "−"}${one === "0.0" ? p.toFixed(2) : one}%`;
-}
+/** −8.3% / +2.1% */
+export const gapText = (d: number): string => `${d > 0 ? "+" : "−"}${Math.abs(d * 100).toFixed(1)}%`;

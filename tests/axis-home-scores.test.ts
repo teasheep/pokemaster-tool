@@ -21,12 +21,19 @@ describe("首頁補分數", () => {
     const got: ScoreMap = new Map([[scoreKey(a), { score: 5, stats: null, engine: "e2" }]]);
     expect(nextToScore([a, b], got)).toBeNull();
   });
-  it("分數變了: 存的不動, 標差幾成; 改過的軸不吃舊的那一次", () => {
-    const a = card({ score: 100 });
-    const got: ScoreMap = new Map([[scoreKey(a), { score: 90, stats: null, engine: "e2" }]]);
-    expect(withScore(a, got)).toMatchObject({ score: 100 });
-    expect(withScore(a, got).stale).toBeCloseTo(-0.1);
-    expect(withScore({ ...a, date: "d2" }, got).stale).toBeUndefined();
+  it("引擎換版分數變了: 自己的直接換成新的 (明細一起), 別人的不動; 改過的軸不吃舊的那一次", () => {
+    const a = card({ score: 100, stats: stats(1) });
+    const got: ScoreMap = new Map([[scoreKey(a), { score: 90, stats: stats(2), engine: "e2" }]]);
+    expect(withScore(a, got)).toMatchObject({ score: 90, stats: { pts: 2 } });
+    expect(withScore({ ...a, kind: "shared" } as AxisCardData, got)).toMatchObject({ score: 100, stats: { pts: 1 } });
+    expect(withScore({ ...a, date: "d2" }, got).score).toBe(100);
+    expect(withScore(a, new Map([[scoreKey(a), { score: null, stats: null, engine: null, error: true }]])).score).toBe(100);
+  });
+  it("分數換成新的 → 跟影片差幾成也照新的算", () => {
+    const a = card({ score: 50, videoScore: 100, gap: -0.5 });
+    const at = (score: number): ScoreMap => new Map([[scoreKey(a), { score, stats: null, engine: "e2" }]]);
+    expect(withScore(a, at(100)).gap).toBeNull();
+    expect(withScore(a, at(110)).gap).toBeCloseTo(0.1);
   });
   it("道館戰存「分」, 排序照分", () => {
     const row = { i: 0, actor: 0, dmg: 10, per: [10], cat: "physical" } as never;

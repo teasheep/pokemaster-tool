@@ -9,7 +9,7 @@
 //     點標題 / 整列照舊是進排軸頁; 展開的那一塊疊在整列連結上面 (z-10), 點表格不會跳頁
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { Check, ChevronDown, Link2, Lock, MoreHorizontal, Play, RefreshCw, Users } from "lucide-react";
+import { Check, ChevronDown, Link2, Lock, MoreHorizontal, Play, Users } from "lucide-react";
 
 import { MemberAvatar, memberLabel } from "@/components/gym/member-card";
 import { TypeIcon } from "@/components/sync-pair-badges";
@@ -247,12 +247,6 @@ function Score({ card }: { card: AxisCardData }) {
       <span className="block text-[15px] font-semibold leading-5 tabular-nums">
         {n != null ? <>{n.toLocaleString("en-US")}{pts != null && <span className="ml-0.5 text-xs font-medium text-(--ax-sub)">分</span>}</> : <span className="text-xs font-normal text-(--ax-sub)">{card.empty ? "尚無出招" : "—"}</span>}
       </span>
-      {card.stale != null && (
-        <span title="重算" className="flex items-center justify-end gap-0.5 text-[11px] font-medium leading-tight text-amber-800 dark:text-amber-300">
-          <RefreshCw aria-label="重算" className="size-3" />
-          {gapText(card.stale)}
-        </span>
-      )}
       {card.gap != null && <span className="block text-[11px] font-medium leading-tight text-amber-800 dark:text-amber-300">{gapText(card.gap)}</span>}
     </>
   );

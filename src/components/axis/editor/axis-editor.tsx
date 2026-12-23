@@ -53,7 +53,7 @@ import { BattlePad, pairFullName, ResetButton, SaveMark, type PadState, type Sav
 import { AllyHp, AllyStatus, FieldPills, FoeRow, liveStateAt } from "./live-state";
 import { AxisCardButton } from "./axis-card-button";
 import { AxisInfoButton, type AxisBuildInfo, type AxisInfoData } from "./axis-info";
-import { RecalcButton, SaveButton, SavedCopyDialog, type ScoreDrift } from "./save-bar";
+import { SaveButton, SavedCopyDialog } from "./save-bar";
 import { playFx } from "./fx-play";
 import { HistoryDialog } from "./history-dialog";
 import { LeaveDialog, useLeaveGuard } from "./leave-guard";
@@ -270,23 +270,16 @@ export function AxisEditor({
       setSaving(false);
     }
   };
-  // 引擎更新過, 重算出來跟存的分數不一樣: 存的不自動換掉 (12/22 使用者: 確認過的軸分數不要自己變), 標題列一顆「重算」按了才換
   const settled = row.mine && !!axisId && !dirty && !computing && calcDoc === doc;
-  const drift: ScoreDrift | null = settled && savedScore != null && score != null && savedScore !== score ? { from: savedScore, to: score } : null;
-  // 分數 / 明細不算內容, 照舊自己補 (0094 之前存的 / 按儲存時還沒算完的) —— updated_at 不動 (rows.ts saveAxisStats); 分數不一樣的等使用者按重算
+  // 分數 / 明細不算內容, 自己補 —— 引擎換版後分數不一樣也直接換 (12/23 使用者:「不用 直接換」「我不想再去按重算」); updated_at 不動 (rows.ts saveAxisStats)
+  //   只在沒有未儲存的改動、算完的就是這一份時才寫: 試排的分數不可以寫進存著的那一份
   useEffect(() => {
     if (!settled || !axisId || statsOf.current === doc || score == null || statsJson === "null") return;
-    if (savedScore != null && savedScore !== score) return;
     if (doc === row.doc && row.stats && row.engine === fp && row.score === score) return;
     statsOf.current = doc;
-    void saveAxisStats(sb, axisId, { stats: JSON.parse(statsJson), score, engine: fp }).then((ok) => ok && setSavedScore(score));
-  }, [settled, axisId, doc, score, savedScore, statsJson, fp, row, sb]);
-  const recalc = async () => {
-    if (!axisId) return;
-    await snapshotAxis(sb, axisId);
-    if (await saveAxisStats(sb, axisId, { stats: JSON.parse(statsJson), score, engine: fp })) setSavedScore(score);
-    else toast.error("儲存失敗");
-  };
+    // 還沒在這一頁存過 = 只在內容還是打開時那一份才寫 (別的分頁剛存了新內容的話, 舊分數不可以蓋上去)
+    void saveAxisStats(sb, axisId, { stats: JSON.parse(statsJson), score, engine: fp }, doc === row.doc ? row.updatedAt : undefined).then((ok) => ok && setSavedScore(score));
+  }, [settled, axisId, doc, score, statsJson, fp, row, sb]);
 
   // 名稱 / 分享不算內容: 在分享那個視窗裡改了就存 (0.7 秒合併, 離開前立刻送)
   const pending = useRef<null | (() => Promise<void>)>(null);
@@ -703,7 +696,6 @@ export function AxisEditor({
                 {onReset && <ResetButton onReset={onReset} />}
               </span>
             )}
-            {drift && <RecalcButton drift={drift} onApply={() => void recalc()} />}
             {/* 新的軸還沒有存檔: 歷史 / 分享等建檔了才有 */}
             {row.mine && axisId && (
               <button type="button" className={cn(iconBtn, "max-lg:hidden")} title="歷史紀錄" aria-label="歷史紀錄" onClick={() => setHistoryOpen(true)}>
