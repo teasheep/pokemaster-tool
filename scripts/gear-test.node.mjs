@@ -1,4 +1,4 @@
-// 「裝備」的端對端證明 (0098): 真的頁面填 → 真的資料庫 → 同館看得到、別人改不動、館外看不到。
+// 「裝備套裝」(0098) 與「裝備」(0099) 的端對端證明: 真的頁面填 → 真的資料庫 → 同館看得到、別人改不動、館外看不到。
 //
 // 為什麼要有這支: 預覽頁 (/pairs/gear-preview) 是假資料, 證明不了「有存進去」與「誰看得到」;
 // 而「看不到」在畫面上跟「沒有資料」長得一樣, 所以權限那一半直接拿測試帳號的 JWT 打 PostgREST。
@@ -102,6 +102,16 @@ try {
   // ── 4. 刪掉整套 ──
   await p.getByRole("button", { name: "刪除", exact: true }).first().click(); await p.getByRole("button", { name: "確定刪除", exact: true }).first().click(); await p.waitForTimeout(2500);
   check(must(await admin.from("user_gear_sets").select("id").eq("user_id", me.id), "刪完").length === 0 && (await on()) === "", "刪除整套, 套用的一起刪");
+  // 裝備 (0099): 一筆一件, 只有本人看得到
+  await p.goto(`${BASE}/resources?tab=pieces`); const form = p.locator("[data-item-form]"); await form.waitFor();
+  await form.locator("[data-form-slot=Pin]").click(); const hp = form.getByLabel("胸針 HP", { exact: true }); await hp.fill("63"); await hp.blur();
+  await form.getByRole("button", { name: "主題" }).click(); await p.getByRole("dialog").getByRole("button", { name: "岩石", exact: true }).click(); await p.keyboard.press("Escape"); await p.waitForTimeout(1500);
+  const items = async () => must(await admin.from("user_gear_items").select("*").eq("user_id", me.id), "裝備"); const it = (await items())[0];
+  check(it?.slot === "Pin" && it.hp === 65 && it.tags.length === 1, "登記一件裝備, 存進資料庫", JSON.stringify([it?.slot, it?.hp, it?.tags]));
+  await p.reload(); await p.locator("[data-gear-item]").first().waitFor(); check((await p.locator("[data-gear-item]").count()) === 1, "裝備重新整理還在");
+  check(((await mate.cli.from("user_gear_items").select("id")).data ?? []).length === 0, "同館的人看不到裝備");
+  await mate.cli.from("user_gear_items").update({ hp: 5 }).eq("id", it.id); await mate.cli.from("user_gear_items").delete().eq("id", it.id); check((await items())[0]?.hp === 65, "同館的人改不動也刪不掉裝備");
+  check(!!(await newAnon().from("user_gear_items").select("id")).error, "訪客讀不了裝備");
   check(p.errs.length + q.errs.length === 0, "沒有前端錯誤, 裝備的請求沒有失敗的", [...p.errs, ...q.errs].slice(0, 4).join(" | "));
 } catch (e) {
   check(false, "中途停掉", String(e.message).slice(0, 300));
