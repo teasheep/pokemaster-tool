@@ -14,7 +14,7 @@ import { useMyGear } from "@/lib/pairs/use-gear";
 import { useMyGearItems } from "@/lib/pairs/use-gear-items";
 import { useUrlState } from "@/lib/use-url-state";
 import { cn } from "@/lib/utils";
-import type { ResourceParams, ResourceTab } from "./resource-tabs";
+import { PIECES_IN_TABS, type ResourceParams, type ResourceTab } from "./resource-tabs";
 
 const TABS: { key: ResourceTab; label: string }[] = [
   { key: "items", label: "道具" },
@@ -24,7 +24,7 @@ const TABS: { key: ResourceTab; label: string }[] = [
 ];
 
 /**
- * 我的資源 — 四個分頁 (2026-12-23 使用者:「把我的背包改成我的資源 然後道具一頁 裝備一頁 屬性一頁
+ * 我的資源 — 四個分頁, 「裝備」的入口先隱藏 (PIECES_IN_TABS) (2026-12-23 使用者:「把我的背包改成我的資源 然後道具一頁 裝備一頁 屬性一頁
  * 這樣子 layout 也改成跟其他頁一樣寬版的」):
  *   道具 = 有幾個 (member_candies) / 裝備套裝 = 四個數字, 給比較與選人看的 (0098) /
  *   裝備 = 手上的一件一件 (0099, 只有自己看得到; 12/24 使用者:「不會計入比較、選人」) / 屬性 = 想投入・已投入較多 (0056)
@@ -40,8 +40,8 @@ export function ResourcesClient({ gymId, memberId, initialTab, initialSet, initi
   const gear = useMyGear(true);
   const pieces = useMyGearItems();
   const [picked, setPicked] = useState<ResourceTab>(initialTab);
-  // 資料庫還沒有那張表 (0098 / 0099 沒套) = 沒有那個分頁
-  const tabs = TABS.filter((t) => (t.key !== "gear" || gear.status !== "off") && (t.key !== "pieces" || pieces.status !== "off"));
+  // 資料庫還沒有那張表 (0098 / 0099 沒套) = 沒有那個分頁; 「裝備」的入口先隱藏, 從網址進來的才有
+  const tabs = TABS.filter((t) => (t.key !== "gear" || gear.status !== "off") && (t.key !== "pieces" || (pieces.status !== "off" && (PIECES_IN_TABS || initialTab === "pieces"))));
   const tab = tabs.some((t) => t.key === picked) ? picked : "items";
   // 裝備開過就留著 (切走再回來, 填到一半的還在)
   const [seen, setSeen] = useState<ReadonlySet<ResourceTab>>(new Set([initialTab]));

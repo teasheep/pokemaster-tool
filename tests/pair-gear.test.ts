@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { cleanFlat, FLAT_MAX, GEAR_VALUE_KEYS, GEAR_VALUES, snapTo, stepBy } from "@/lib/axis/gear-set";
 import { cleanGear, GEAR_NAME_MAX, gearFromFlat, gearLabel, gearMissing, gearTitle, gearToDb, gearToFlat, applyGear, dropGear, mergeGear, undoGear, type GearData, type GearSetRow } from "@/lib/pairs/gear";
-import { parseResourceParams } from "@/app/resources/resource-tabs";
+import { PIECES_IN_TABS, parseResourceParams } from "@/app/resources/resource-tabs";
 import { bulkPlan, gearTagsOf, matchTags, tagCounts } from "@/lib/pairs/gear-tags";
 import type { SkillGearData } from "@/lib/axis/skill-gear";
 
@@ -195,7 +195,9 @@ describe("我的資源的四個分頁", () => {
   it("沒加入道館也有裝備; 資料庫還沒有裝備 = 沒有那個分頁", () => {
     const src = read("src/app/resources/resources-client.tsx");
     expect(src).toContain('(tab === "items" || tab === "types") && !memberId');
-    expect(src).toContain('t.key !== "pieces" || pieces.status !== "off"');
+    expect(src).toContain('t.key !== "pieces" || (pieces.status !== "off" && (PIECES_IN_TABS || initialTab === "pieces"))');
+    // 12/24 使用者:「入口隱藏」—— 分頁不出現, 網址照樣進得去 (要開回來先問)
+    expect(PIECES_IN_TABS).toBe(false);
     expect(src).toContain('t.key !== "gear" || gear.status !== "off"');
   });
 

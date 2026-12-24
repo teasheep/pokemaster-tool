@@ -7,6 +7,10 @@ import { pickParam } from "@/lib/url-params";
 export const RESOURCE_TABS = ["items", "gear", "pieces", "types"] as const;
 export type ResourceTab = (typeof RESOURCE_TABS)[number];
 
+/** 「裝備」(一件一件) 的入口先隱藏 (2026-12-24 使用者:「左右的用法為什麼是反過來的 不太能理解 這一頁也先隱藏好了」「入口隱藏」)。
+ *  直接打 /resources?tab=pieces 照樣進得去, 填過的都留著; 版面重做完再改回 true */
+export const PIECES_IN_TABS: boolean = false;
+
 type Raw = Record<string, string | string[] | undefined>;
 const word = (v: string | string[] | undefined, re: RegExp) => (typeof v === "string" && re.test(v) ? v : null);
 
