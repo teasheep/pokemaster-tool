@@ -201,6 +201,13 @@ describe("我的資源的四個分頁", () => {
     expect(src).toContain('t.key !== "gear" || gear.status !== "off"');
   });
 
+  it("裝備跟裝備套裝同一種用法: 左邊窄清單選, 右邊寬的填 (12/24 使用者:「左右的用法為什麼是反過來的」)", () => {
+    const cols = "lg:grid-cols-[17rem_minmax(0,1fr)]";
+    for (const f of ["gear-page.tsx", "item-page.tsx"]) expect(read(`src/components/gear/${f}`), f).toContain(cols);
+    const src = read("src/components/gear/item-page.tsx");
+    expect(src.indexOf("<ItemCard")).toBeLessThan(src.indexOf('aria-label="填寫"'));
+  });
+
   it("「我的背包」不要長回來", () => {
     for (const f of ["src/components/site-header.tsx", "src/components/mobile-tab-bar.tsx", "src/app/resources/page.tsx", "src/app/privacy/page.tsx", "src/components/tour/tour-steps.ts", "src/components/gear/gear-field.tsx"]) expect(read(f), f).not.toContain("我的背包");
   });

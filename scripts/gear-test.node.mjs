@@ -105,7 +105,7 @@ try {
   // 裝備 (0099): 一筆一件, 只有本人看得到
   await p.goto(`${BASE}/resources?tab=pieces`); const form = p.locator("[data-item-form]"); await form.waitFor();
   await form.locator("[data-form-slot=Pin]").click(); const hp = form.getByLabel("胸針 HP", { exact: true }); await hp.fill("63"); await hp.blur();
-  await form.getByRole("button", { name: "主題" }).click(); await p.getByRole("dialog").getByRole("button", { name: "岩石", exact: true }).click(); await p.keyboard.press("Escape"); await p.waitForTimeout(1500);
+  await form.locator("[data-tag=岩石]").click(); await p.waitForTimeout(1500);
   const items = async () => must(await admin.from("user_gear_items").select("*").eq("user_id", me.id), "裝備"); const it = (await items())[0];
   check(it?.slot === "Pin" && it.hp === 65 && it.tags.length === 1, "登記一件裝備, 存進資料庫", JSON.stringify([it?.slot, it?.hp, it?.tags]));
   await p.reload(); await p.locator("[data-gear-item]").first().waitFor(); check((await p.locator("[data-gear-item]").count()) === 1, "裝備重新整理還在");

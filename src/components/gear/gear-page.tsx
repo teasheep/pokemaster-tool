@@ -234,7 +234,7 @@ export function GearPage({ gear, shown, initialSet, initialPair }: {
 }
 
 /** 選著的那一列捲進左欄看得到的地方 (只捲左欄自己) */
-function intoView(el: HTMLLIElement | null) {
+export function intoView(el: HTMLLIElement | null) {
   const box = el?.parentElement;
   if (!el || !box || box.scrollHeight <= box.clientHeight) return;
   const top = el.offsetTop - box.offsetTop;

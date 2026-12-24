@@ -10,9 +10,9 @@ export function ItemCard({ item, tagById, skillById, on, onPick }: {
 }) {
   return (
     <button type="button" aria-pressed={on} onClick={onPick} data-gear-item={item.id} data-slot={item.slot}
-      className={cn("flex w-full gap-2.5 rounded-xl border p-2.5 text-left transition-colors", on ? "border-foreground bg-(--ax-fill-2)" : "hover:bg-(--ax-fill)")}>
+      className={cn("flex min-h-14 w-full gap-2.5 rounded-lg px-2 py-2 text-left transition-colors", on ? "bg-(--ax-fill-3)" : "hover:bg-(--ax-fill-2)")}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={GEAR_ICON[item.slot]} alt={GEAR_SLOT_ZH[item.slot]} title={GEAR_SLOT_ZH[item.slot]} draggable={false} className="size-11 shrink-0" />
+      <img src={GEAR_ICON[item.slot]} alt={GEAR_SLOT_ZH[item.slot]} title={GEAR_SLOT_ZH[item.slot]} draggable={false} className="size-9 shrink-0" />
       <span className="min-w-0 flex-1 space-y-1 text-xs">
         {item.tags.length > 0 && (
           <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-medium">
