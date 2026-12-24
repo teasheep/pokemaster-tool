@@ -12,6 +12,7 @@
 import { ALL_TYPES, TYPE_LABELS } from "@/data/sync-pairs";
 import { DAMAGE_CLASS_LABELS, damageClass, DAMAGE_CLASSES, type DamageClass } from "@/lib/axis/damage-split";
 import type { AxisMode } from "@/lib/axis/doc";
+import { formatTaipeiDateTime } from "@/lib/gym/pairs-updated";
 import { roundLabel } from "@/lib/gym/types";
 import { shortId } from "@/lib/url-params";
 import type { SyncPairType } from "@/lib/supabase/types";
@@ -368,5 +369,8 @@ export type HomeSection = "mine" | "shared" | "videos";
 const SECTIONS: readonly HomeSection[] = ["mine", "shared", "videos"];
 export const parseTab = (raw: Raw): HomeSection => SECTIONS.find((s) => s === first(raw)) ?? "mine";
 export const parsePage = (raw: Raw): number => (/^[1-9]\d{0,2}$/.test(first(raw) ?? "") ? Number(first(raw)) : 1);
+/** 其他版本那幾列的時間; 影片軸不寫 —— 日期已經在標題裡, 而且只有日期沒有時間 (硬寫會變成假的 08:00, 2026-12-25) */
+export const versionTime = (c: Pick<AxisCardData, "kind" | "date">): string | null => (c.kind === "video" ? null : formatTaipeiDateTime(c.date));
+
 /** 第幾頁 (超過最後一頁 = 最後一頁; 篩選變少時不會停在空白頁) */
 export const clampPage = (n: number | undefined, total: number) => Math.min(Math.max(1, n ?? 1), Math.max(1, Math.ceil(total / PAGE_SIZE)));

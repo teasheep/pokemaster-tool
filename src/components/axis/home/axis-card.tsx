@@ -18,7 +18,6 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { GRADE_LABELS } from "@/lib/gym/types";
 import { damageClass } from "@/lib/axis/damage-split";
 import { VISIBILITY_LABELS, videoAxisPath, type AxisVisibility } from "@/lib/axis/rows";
-import { formatTaipeiDateTime } from "@/lib/gym/pairs-updated";
 import { pairName } from "@/lib/pairs/name";
 import type { ClientPairRecord } from "@/lib/pairs/types";
 import { cn } from "@/lib/utils";
@@ -29,6 +28,7 @@ import { DamageClassIcon } from "./damage-class-icon";
 import { typeOfId } from "../team/team-state";
 import type { AxisCardData } from "./card-data";
 import { defaultTitle } from "./stage-text";
+import { versionTime } from "./filter";
 import { gapText } from "@/lib/axis/video-gap";
 
 const VIS_ICON: Record<AxisVisibility, typeof Lock> = { private: Lock, gym: Users, link: Link2 };
@@ -74,7 +74,7 @@ export function AxisRow({
   onToggle?: (card: AxisCardData) => void;
   /** 同一關同一隊的其他版本 (收在這一列底下) */
   versions?: { n: number; open: boolean; onToggle: () => void };
-  /** 寫最後改的時間 (攤開的其他版本: 光看標題分不出差在哪) */
+  /** 寫最後改的時間 (攤開的其他版本: 光看標題分不出差在哪; 影片軸不寫) */
   dated?: boolean;
   /** 選取中: 整列 = 勾 / 不勾 (不進排軸頁), 選單與看影片收起來 */
   select?: { on: boolean; onToggle: () => void };
@@ -92,7 +92,7 @@ export function AxisRow({
   // 標題就是關卡那幾個字 (新增軸的預設) = 不重複寫第二行 (12/23 W14)
   const named = !!card.title.trim() && card.title.trim() !== defaultTitle(label);
   const title = named ? card.title.trim() : stageLine;
-  const when = dated ? formatTaipeiDateTime(card.date) : null;
+  const when = dated ? versionTime(card) : null;
   // 從影片存下來的 (標題已經有頻道名就不重複寫)
   const from = card.fromVideo == null ? null : card.fromVideo && !card.title.includes(card.fromVideo) ? `來自影片：${card.fromVideo}` : "來自影片";
   const who = card.author ? (
