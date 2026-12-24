@@ -14,7 +14,7 @@ import { gridBoard } from "@/lib/game/grid";
 import { gamePair, type TeamAsk } from "@/lib/game/pairs";
 import { gameStageInfo, gameStages, stageWeak } from "@/lib/game/stages";
 import { generalPotentials, loadPotentials } from "@/lib/pairs/potentials";
-import type { EnemyEdit, EnginePair, FlatWhen, GearSlot, EngineResult, EngineStageInfo, EngineStages, PotentialGroup, VideoAxis } from "./engine-types";
+import type { EnemyEdit, EnginePair, FlatWhen, GearSlot, EngineResult, EngineStageInfo, EngineStages, PotentialGroup, VideoAxis, VideoAxisLight } from "./engine-types";
 import type { GridBoard } from "@/components/axis/team/grid-state";
 
 /** 計算引擎 (poma-engine, WorkerEntrypoint) 的方法 —— 改要兩邊一起改。
@@ -23,12 +23,15 @@ type EngineRpc = {
   run(body: EngineRunBody): Promise<EngineResult>;
   /** 只拿 grid (預設石盤) / gridFrom / gaps 與學院拍組會哪幾招 (moves 的 id); 招式與練度用 lib/game 的。state = 使用者改過的寶數 / 段數 → 石盤照這個練度配 */
   team(dcId: string, stage: number, team: TeamAsk[]): Promise<Pick<EnginePair, "grid" | "gridFrom" | "gaps" | "moves">[]>;
-  videos(): Promise<{ axes: VideoAxis[]; dcs?: EngineStages["dcs"]; /** 現在的引擎版本碼 (跟軸存的 engine 比) */ engine?: string }>;
+  /** 影片軸清單 (輕的, 一支不到 1 KB) + 軸用到的舊期別; engine = 現在的引擎版本碼 (跟軸存的 engine 比) */
+  videoIndex(): Promise<{ axes: VideoAxisLight[]; dcs?: EngineStages["dcs"]; engine?: string }>;
+  /** 一支影片軸的整份; 沒有這一支 = null */
+  video(id: string): Promise<VideoAxis | null>;
   /** 只拿道館戰的 warnings (沒模擬的館主被動 / 規則) */
   stage(dcId: string, stage: number): Promise<{ gym?: { warnings?: string[] } }>;
 };
 /** 排軸的資料入口: 遊戲資料 (本地) + 計算引擎 */
-export type AxisEngine = Pick<EngineRpc, "run" | "videos"> & {
+export type AxisEngine = Pick<EngineRpc, "run" | "videoIndex" | "video"> & {
   stages(): Promise<EngineStages>;
   stage(dcId: string, stage: number): Promise<EngineStageInfo>;
   potentials(): Promise<PotentialGroup[]>;
@@ -90,7 +93,7 @@ async function remote(): Promise<EngineRpc> {
         throw new Error(msg);
       }
     }) as EngineRpc[K];
-  return { run: wrap("run"), team: wrap("team"), videos: wrap("videos"), stage: wrap("stage") };
+  return { run: wrap("run"), team: wrap("team"), videoIndex: wrap("videoIndex"), video: wrap("video"), stage: wrap("stage") };
 }
 
 /** 關卡 / 潛能 / 石盤 / 招式從公開的遊戲資料回答 (lib/game), 真的要算的才叫引擎 —— 引擎停著時, 看關卡與石盤照樣可以 */
@@ -106,7 +109,8 @@ export async function engine(): Promise<AxisEngine> {
     },
     notSimulated: async (dcId, stage) => (await (await remote()).stage(dcId, stage).catch(() => null))?.gym?.warnings ?? [],
     run: async (body) => (await remote()).run(body),
-    videos: async () => (await remote()).videos(),
+    videoIndex: async () => (await remote()).videoIndex(),
+    video: async (id) => (await remote()).video(id),
   };
 }
 

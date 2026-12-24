@@ -298,3 +298,5 @@ export type VideoAxis = {
   /** 整份軸 (排軸頁存的那個格式) —— 有就照這一份 (docFromVideo), 上面那幾欄給清單畫卡片用 */
   doc?: Record<string, unknown>;
 };
+/** 影片軸清單的一列 (引擎 videoIndex()): 只有首頁畫得到的那幾欄, 沒有出招 —— 整份打開才拿 (video(id)) */
+export type VideoAxisLight = Pick<VideoAxis, "id" | "title" | "mode" | "modeLabel" | "site" | "source" | "score" | "status"> & { team: Pick<VideoAxis["team"][number], "id" | "state">[] };

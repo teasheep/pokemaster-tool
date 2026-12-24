@@ -4,7 +4,7 @@ import "server-only";
 //   axes 表一律走 lib/axis/rows.ts 的 listAxes (gym 的; 首頁與排軸頁共用一份查詢, 不另寫)
 //   一律不丟例外 —— 引擎沒開 / 表讀不到時, 那一塊空著, 頁面照樣畫得出來
 import { modeOf } from "@/lib/axis/doc";
-import type { EngineStages, VideoAxis } from "@/lib/axis/engine-types";
+import type { EngineStages, VideoAxisLight } from "@/lib/axis/engine-types";
 import { engine } from "@/lib/axis/engine";
 import { listAxes, listTrash, videoTitle, type AxisRow } from "@/lib/axis/rows";
 import { requestNowMs } from "@/lib/gym/pairs-updated";
@@ -45,7 +45,7 @@ export async function loadAxesHome(userId: string, { demo = false }: { demo?: bo
   const [eng, real, gyms, fullCatalog, mineIds, trashRows] = await Promise.all([
     engine()
       .then(async (e) => {
-        const [sf, vids] = await Promise.all([e.stages().catch(() => null), e.videos().catch(() => null)]);
+        const [sf, vids] = await Promise.all([e.stages().catch(() => null), e.videoIndex().catch(() => null)]);
         return { sf, vids };
       })
       .catch(() => ({ sf: null, vids: null })),
@@ -67,9 +67,9 @@ export async function loadAxesHome(userId: string, { demo = false }: { demo?: bo
   ]);
   const rows = demo ? (await import("./demo")).demoRows(gyms[0]?.id ?? "demo-gym") : real;
   const sf: EngineStages | null = eng.sf;
-  const videoList: VideoAxis[] = (eng.vids?.axes ?? []).filter((v) => v.site && /^https?:\/\//.test(v.source?.url ?? ""));
+  const videoList: VideoAxisLight[] = (eng.vids?.axes ?? []).filter((v) => v.site && /^https?:\/\//.test(v.source?.url ?? ""));
   // 軸庫自己帶的期別 (關卡清單已經拿掉的舊一期每週傷害挑戰; 沒帶就退回只寫種類)
-  const videoDcs = ((eng.vids as { dcs?: EngineStages["dcs"] } | null)?.dcs ?? []).filter((d) => d && Array.isArray(d.stages));
+  const videoDcs = (eng.vids?.dcs ?? []).filter((d) => d && Array.isArray(d.stages));
 
   const trainerNames = namesOf(fullCatalog, sf);
   const gymName = new Map(gyms.map((g) => [g.id, g.name]));

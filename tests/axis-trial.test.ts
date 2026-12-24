@@ -37,5 +37,5 @@ describe("有沒存的: 標出來 / 還原 / 離開時問一次", () => {
 
 it("影片軸讀取失敗不寫「找不到此排軸」: 丟給 error.tsx 重試 (L70)", () => {
   const page = read("src/app/axes/[id]/page.tsx");
-  expect(page).toContain("const library = libraryId && user ? await engine().then((e) => e.videos()) : null;");
+  expect(page).toContain("const libraryAxis = libraryId && user ? await engine().then((e) => e.video(libraryId)) : null;");
 });

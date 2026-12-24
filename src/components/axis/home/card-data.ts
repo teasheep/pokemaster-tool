@@ -4,7 +4,7 @@
 //   ⚠ 這個檔不可以標 "use client": server 的 load-home.ts 用它組卡片
 import type { AxisStats } from "@/lib/axis/damage-split";
 import type { AxisDoc } from "@/lib/axis/doc";
-import type { PairState, VideoAxis } from "@/lib/axis/engine-types";
+import type { PairState, VideoAxisLight } from "@/lib/axis/engine-types";
 import type { AxisRow, AxisVisibility } from "@/lib/axis/rows";
 import type { StageText } from "./stage-text";
 
@@ -57,4 +57,4 @@ export function faceOf(id: string, state: PairState | null | undefined): AxisFac
 }
 
 export const docFaces = (doc: AxisDoc): AxisFace[] => doc.team.slice(0, 3).map((p) => faceOf(p.id, p.state));
-export const videoFaces = (v: VideoAxis): AxisFace[] => v.team.slice(0, 3).map((p) => faceOf(p.id, p.state));
+export const videoFaces = (v: Pick<VideoAxisLight, "team">): AxisFace[] => v.team.slice(0, 3).map((p) => faceOf(p.id, p.state));

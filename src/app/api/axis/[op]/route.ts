@@ -1,5 +1,5 @@
 // 排軸工具: 前端拿排軸資料的唯一入口 (/api/axis/<op>) —— 遊戲資料在 lib/game, 要算的才叫計算引擎 (lib/axis/engine.ts)
-//   GET  stages / videos / stage?dc=&s= / grid?id=&b=&s= (一對的整張石盤, s = 石盤段數 0..5 可省)
+//   GET  stages / videos (影片軸清單, 沒有出招) / stage?dc=&s= / grid?id=&b=&s= (一對的整張石盤, s = 石盤段數 0..5 可省)
 //        stats?id=<軸> | stats?video=<影片軸> → { stats, score, engine } (排軸清單展開那一列的傷害明細; 還沒存過明細的才叫:
 //        軸照 RLS 讀 (看得到才算), 自己的軸算完存回去, 引擎換版分數變了也直接換 (saveAxisStats, 不動 updated_at))
 //   POST team { dcId, stage, team: [{ id, potential?, grid? }] } → 三對的招式與預設練度
@@ -27,7 +27,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ op: string }> }
   try {
     const e = await engine();
     if (op === "stages") return ok(await e.stages(), "private, max-age=300");
-    if (op === "videos") return ok(await e.videos(), "private, max-age=300");
+    if (op === "videos") return ok(await e.videoIndex(), "private, max-age=300");
     if (op === "stage") {
       const dc = url.searchParams.get("dc"), s = Number(url.searchParams.get("s") ?? 0);
       if (!dc || !Number.isInteger(s) || s < 0 || s > 20) return bad("關卡不對");
@@ -47,7 +47,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ op: string }> }
         if (!row) return bad("找不到這份軸", 404);
         // 12/12 以前從影片軸複製的: 跟排軸頁一樣先補影片上的秒數 (敵方照順序插), 不然算出來跟打開那一頁的不一樣
         const fromVideo = row.forkedFrom?.startsWith("v:") && !row.doc.script.some((c) => c.vt != null) ? row.forkedFrom.slice(2) : null;
-        const v = fromVideo ? (await e.videos().catch(() => null))?.axes.find((a) => a.id === fromVideo) : null;
+        const v = fromVideo ? await e.video(fromVideo).catch(() => null) : null;
         const { result } = await runDoc(v ? withVideoTimes(row.doc, v) : row.doc);
         const out = { stats: damageSplit(result, row.doc.team.length), score: result?.score ?? null, engine: result?.engine ?? null };
         // 引擎換版後分數不一樣 = 直接換 (12/23 使用者:「不用 直接換」); 沒算出分數不寫, 算的期間內容被改過也不寫 (舊分數不可以配到新內容)
@@ -55,7 +55,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ op: string }> }
         return ok(out);
       }
       if (vid && /^[\w:-]{1,80}$/.test(vid)) {
-        const v = (await e.videos()).axes.find((a) => a.id === vid);
+        const v = await e.video(vid);
         const doc = v ? docFromVideo(v) : null;
         if (!doc) return bad("找不到這份影片軸", 404);
         const { result } = await runDoc(doc);

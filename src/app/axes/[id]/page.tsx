@@ -40,8 +40,7 @@ export default async function AxisPage({ params, searchParams }: { params: Promi
   if (id === DRAFT_ID && !draft) redirect("/axes?new=1");
   const libraryId = /^v-(.+)$/.exec(decodeURIComponent(id))?.[1] ?? null;
   // 引擎沒回應 = 丟給 error.tsx (可以重試); 不可以當成「找不到此排軸」 (12/23 L70)
-  const library = libraryId && user ? await engine().then((e) => e.videos()) : null;
-  const libraryAxis = library?.axes.find((a) => a.id === libraryId);
+  const libraryAxis = libraryId && user ? await engine().then((e) => e.video(libraryId)) : null;
   const found = draft ? draft : libraryId ? (libraryAxis ? videoRow(libraryAxis) : null) : await getAxis(sb, id, user?.id ?? null);
   if (!found) {
     if (!user) redirect(`/login?view=1&redirect=/axes/${encodeURIComponent(id)}`);
@@ -63,8 +62,7 @@ export default async function AxisPage({ params, searchParams }: { params: Promi
   const videoId = found.forkedFrom?.startsWith("v:") && !found.doc.script.some((c) => c.vt != null) ? found.forkedFrom.slice(2) : null;
   //   第一次的計算也要用補過秒數的那一份 —— 每一招都有秒數時敵方照順序插 (enemyForRun 的 after), 不然 server 算的跟之後 client 重算的不一樣
   //   引擎沒回應也是丟給 error.tsx: 沒補秒數就算的話分數會不一樣, 而自己的軸會直接存成那個錯的分數
-  const vids = videoId ? await engine().then((e) => e.videos()) : library;
-  const video: VideoAxis | null = vids?.axes.find((a) => a.id === videoId) ?? null;
+  const video: VideoAxis | null = videoId ? await engine().then((e) => e.video(videoId)) : null;
   const row = video ? { ...found, doc: withVideoTimes(found.doc, video) } : found;
   const [initial, stages, gyms, me] = await Promise.all([
     runDoc(start ?? row.doc).catch((e: unknown) => ({ error: calcErrorText(502, String((e as Error)?.message ?? e)) })),
@@ -74,7 +72,7 @@ export default async function AxisPage({ params, searchParams }: { params: Promi
   ]);
   // 關卡清單已經拿掉的舊一期 (每週傷害挑戰): 影片軸那份檔自己帶著那一期的對手 (首頁同一份), 沒有它最上面那張卡就沒有對手
   const known = !!stages?.dcs.some((d) => d.id === row.dcId) || !!parseGvgId(row.dcId) || modeOf(row.dcId) === "custom";
-  const extra = known ? [] : ((vids ?? (await engine().then((e) => e.videos()).catch(() => null)))?.dcs ?? []).filter((d) => d?.id === row.dcId);
+  const extra = known ? [] : ((await engine().then((e) => e.videoIndex()).catch(() => null))?.dcs ?? []).filter((d) => d?.id === row.dcId);
   const sf = withExtraDcs(stages, extra);
   const hero = await heroOf(row.dcId, row.stage, sf);
   const st = stageText(row.dcId, row.stage, sf, hero.names);
