@@ -124,7 +124,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   上游欄位改名 / 列數大減會停下來不換 (讀那一欄的程式會靜靜拿到空值) → 先改程式再 `npm run data:refresh -- --accept`。
   讀法 `src/lib/game/` (關卡 `stages.ts` / 一對拍組 `pairs.ts` / 全部資料 `detail.ts` / 能力值 `stats.ts` / 石盤 `grid.ts`); 潛能 = `pair-potentials.json`、裝備 = `skill-gear.json`、道館每輪規則與 HP = `gvg-stage-rules.json` —— **一種資料只有一份**, 不要再抄一份到別處。
   還要問引擎的只有四件: 算一份軸 (run) / 預設石盤 (team 的 grid) / 影片軸 (videoIndex / video) / 哪些沒模擬 (gaps, warnings)。
-  **影片軸的清單與整份分開拿** (2026-12-24 使用者:「現在的軸還不夠多」, 27 → 274 支): 首頁只拿 `videoIndex()` (一支不到 1 KB, 沒有出招), 打開 / 現算明細才 `video(id)` ——
+  **影片軸的清單與整份分開拿** (2026-12-24 使用者:「現在的軸還不夠多」, 27 → 274 → 324 支): 首頁只拿 `videoIndex()` (一支不到 1 KB, 沒有出招), 打開 / 現算明細才 `video(id)` ——
   不要再讓首頁搬整份 (3 MB)。上架 = QA 帳號 → poma-sim `tools/video/library.mjs` (每一下傷害都剛好是影片的數字、影片公開才進) → 重新打包引擎 → `scripts/dev/video-axis-stats.node.mjs`。線上先換引擎再換網站 (舊引擎沒有這兩支)。
   ⚠ `lib/game` 只給 server 端用 (石盤 1.8 MB), 標 use client 的檔案不可以 import (`tests/game-data.test.ts` 擋)。
   `tests/game-data-engine.test.ts` 在旁邊有引擎的電腦上全拍組 (含能力值)、全關卡逐欄比對, 只更新一邊會變紅。
