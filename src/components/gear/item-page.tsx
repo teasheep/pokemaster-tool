@@ -10,11 +10,12 @@ import { ListFilter, Plus } from "lucide-react";
 import { toast } from "sonner";
 
 import type { PieceParams } from "@/app/resources/resource-tabs";
+import { Collapse, Glide } from "@/components/motion";
 import { AxisDialog } from "@/components/axis/dialog";
 import { useMedia } from "@/components/axis/face";
 import { SearchBox } from "@/components/axis/filters";
 import { useSkillGear } from "@/components/axis/team/skill-gear";
-import { chip, segItem, segTrack } from "@/components/axis/ui";
+import { chip, segGlide, segItem, segTrack } from "@/components/axis/ui";
 import { ItemPageSkeleton } from "@/components/skeletons";
 import { Button } from "@/components/ui/button";
 import type { GearSlot } from "@/lib/axis/engine-types";
@@ -114,6 +115,7 @@ export function ItemPage({ mine, shown, initial }: { mine: MyGearItems; /** 現�
                   <span className="text-[10px] tabular-nums opacity-60">{k === "all" ? found.length : found.filter((x) => x.slot === k).length}</span>
                 </button>
               ))}
+              <Glide className={segGlide} />
             </div>
             <div className="flex items-center gap-2">
               <SearchBox value={query} onChange={(q) => { setHold(null); setQuery(q); }} placeholder="搜尋主題或詞條" className="min-w-0 flex-1" />
@@ -121,12 +123,12 @@ export function ItemPage({ mine, shown, initial }: { mine: MyGearItems; /** 現�
                 <ListFilter className="size-3.5" />主題{pick.size > 0 && <span className="text-[10px] tabular-nums">{pick.size}</span>}
               </button>
             </div>
-            {open && (
-              <div className="space-y-2 max-sm:px-2">
+            <Collapse open={open} className="-mt-2">
+              <div className="mt-2 space-y-2 max-sm:px-2">
                 <GearTagRows narrow tags={data.tags.filter((t) => used.has(t.id))} pick={pick} counts={tagCounts(inSlot.map((x) => x.tags), pick, data.tags)} unit="件"
                   onFlip={(id) => { setHold(null); setPick((s) => { const n = new Set(s); if (!n.delete(id)) n.add(id); return n; }); }} />
               </div>
-            )}
+            </Collapse>
           </div>
         )}
         {list.length > 0 ? (

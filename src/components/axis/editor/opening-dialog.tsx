@@ -10,6 +10,7 @@
 import { useState } from "react";
 import { Megaphone, Minus, Plus, RotateCcw } from "lucide-react";
 
+import { Glide } from "@/components/motion";
 import { DialogTitle } from "@/components/ui/dialog";
 import { TYPE_LABELS } from "@/data/sync-pairs";
 import { CARRY_AILMENTS, CARRY_CRIT, CARRY_HINDRANCES, CARRY_STATS, cleanFoeCarry, foeCarryParts, rebuffId, rebuffZh, setFoeCarry, toggleStatus } from "@/lib/axis/carry";
@@ -19,7 +20,7 @@ import { hpPctShown } from "@/lib/axis/hp";
 import { cn } from "@/lib/utils";
 import { AxisDialog } from "../dialog";
 import { typeOfId } from "../team/team-state";
-import { chip, segItem, segTrack } from "../ui";
+import { chip, segGlide, segItem, segTrack } from "../ui";
 import { carryItems, StatusBadge, statusItem } from "./live-state";
 
 export type OpeningFoe = { pos: string; name: string };
@@ -83,6 +84,7 @@ export function OpeningDialog({ open, onOpenChange, foes, carry, cheer, types, e
                   {foeCarryParts(carry?.[i]).length > 0 && <span className="size-1.5 shrink-0 rounded-full bg-foreground/70" aria-label="有設定" />}
                 </button>
               ))}
+              <Glide className={segGlide} />
             </div>
           )}
         </div>
@@ -129,6 +131,7 @@ export function OpeningDialog({ open, onOpenChange, foes, carry, cheer, types, e
                           {x === 0 ? "—" : `↓${-x}`}
                         </button>
                       ))}
+                      <Glide className={segGlide} />
                     </div>
                   </div>
                 );

@@ -13,6 +13,7 @@
 import { useState } from "react";
 import { RotateCcw } from "lucide-react";
 
+import { Collapse, Glide } from "@/components/motion";
 import { Button } from "@/components/ui/button";
 import { DialogTitle } from "@/components/ui/dialog";
 import { ALL_TYPES, TYPE_LABELS } from "@/data/sync-pairs";
@@ -23,7 +24,7 @@ import { statusIconOf } from "@/lib/axis/status-icons";
 import { cn } from "@/lib/utils";
 import { AxisDialog } from "../dialog";
 import { GearValueName, StepField } from "../step-field";
-import { segItem, segTrack } from "../ui";
+import { segGlide, segItem, segTrack } from "../ui";
 import { FlatTile } from "./flat-tile";
 import { SkillPieceEditor, useSkillGear, type GearPairInfo } from "./skill-gear";
 import { idOfType, typeOfId } from "./team-state";
@@ -300,6 +301,7 @@ export function GearSetDialog({ open, onOpenChange, set, custom, weak, pairs, ed
             {label}
           </button>
         ))}
+        <Glide className={segGlide} />
       </div>
       {flat ? (
         <FlatEditor pairs={pairs} flat={flat} editable={editable} onChange={(f) => change({ flat: f })} />
@@ -398,6 +400,7 @@ function PieceRow({ slot, piece, pairs, themesReady, editable, onKind, onPiece, 
                 {label}
               </button>
             ))}
+            <Glide className={segGlide} />
           </div>
           <span className="ml-auto"><EffectFaces piece={piece} pairs={pairs} themesReady={themesReady} /></span>
         </div>
@@ -431,8 +434,8 @@ function TypePiece({ slot, piece, pairs, editable, onChange }: {
           </span>
         ))}
       </div>
-      {open && editable && (
-        <div className="grid grid-cols-9 gap-1 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-1" role="radiogroup" aria-label="屬性">
+      <Collapse open={open && editable} className="-mt-2">
+        <div className="mt-2 grid grid-cols-9 gap-1" role="radiogroup" aria-label="屬性">
           {ALL_TYPES.map((name) => {
             const ty = idOfType(name)!;
             const mine = teamTypes.has(ty);
@@ -455,7 +458,7 @@ function TypePiece({ slot, piece, pairs, editable, onChange }: {
             );
           })}
         </div>
-      )}
+      </Collapse>
     </div>
   );
 }

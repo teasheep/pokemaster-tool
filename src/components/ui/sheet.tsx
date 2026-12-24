@@ -29,13 +29,13 @@ function SheetContent({
   return (
     <SheetPrimitive.Portal>
       <SheetPrimitive.Overlay
-        className="fixed inset-0 z-50 bg-black/20 duration-150 supports-backdrop-filter:backdrop-blur-xs data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0"
+        className="t-overlay fixed inset-0 z-50 bg-black/20 supports-backdrop-filter:backdrop-blur-xs"
       />
       <SheetPrimitive.Content
         data-slot="sheet-content"
         className={cn(
-          "fixed inset-y-0 right-0 z-50 flex w-full max-w-sm flex-col gap-4 overflow-y-auto border-l bg-popover p-5 text-sm text-popover-foreground shadow-lg duration-200 outline-none",
-          "data-open:animate-in data-open:slide-in-from-right data-closed:animate-out data-closed:slide-out-to-right",
+          "fixed inset-y-0 right-0 z-50 flex w-full max-w-sm flex-col gap-4 overflow-y-auto border-l bg-popover p-5 text-sm text-popover-foreground shadow-lg outline-none",
+          "t-sheet-right",
           className
         )}
         {...props}

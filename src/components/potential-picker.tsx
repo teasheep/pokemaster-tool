@@ -14,6 +14,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Check, ChevronDown, Plus, Search, X } from "lucide-react";
 
+import { Collapse } from "@/components/motion";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -156,7 +157,7 @@ export function PotentialPicker({
         </button>
       )}
 
-      {open && !disabled ? (
+      <Collapse open={open && !disabled}>
         <div className="space-y-2 rounded-lg border p-2">
           <div className="flex gap-1" role="tablist">
             {(["special", "general"] as const).map((t) => (
@@ -271,7 +272,7 @@ export function PotentialPicker({
             </div>
           )}
         </div>
-      ) : null}
+      </Collapse>
     </div>
   );
 }

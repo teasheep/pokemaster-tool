@@ -12,6 +12,7 @@ import { ChevronDown, Layers, Plus, Swords, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { DeleteLogDialog } from "./delete-log-dialog";
+import { Collapse } from "@/components/motion";
 import { errText } from "@/lib/error-text";
 import { Button, COARSE_HIT_AREA } from "@/components/ui/button";
 import {
@@ -725,7 +726,8 @@ function StageCard({
         </button>
       </div>
 
-      <div className={cn("space-y-3 p-3", collapsed && "hidden")}>
+      <Collapse open={!collapsed} keep>
+      <div className="space-y-3 p-3">
         {/* 挑戰隊伍 — 一關可多套, 每套各自列出「可打」成員 (排刀就是按隊分配人) */}
         <div className="space-y-2">
           <div className="flex items-center gap-2">
@@ -769,7 +771,7 @@ function StageCard({
             </button>
           </div>
 
-          <div className={cn(!teamsOpen && "hidden sm:block")}>
+          <Collapse open={teamsOpen} mobileOnly>
           {stageTeamList.length === 0 ? (
             <button
               onClick={() => setTeamSheetOpen(true)}
@@ -841,7 +843,7 @@ function StageCard({
               onChanged={onChanged}
             />
           ) : null}
-          </div>
+          </Collapse>
         </div>
 
         {/* 各輪次: 直接看到每輪誰打了幾券, 行內挑戰 (舊輪預設收合) */}
@@ -1044,6 +1046,7 @@ function StageCard({
           ) : null}
         </div>
       </div>
+      </Collapse>
 
       {/* 刪除紀錄確認 — 動的是全館共享紀錄, 手機誤觸不能直接刪 */}
       <DeleteLogDialog

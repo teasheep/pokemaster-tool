@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Check, Copy, ExternalLink, Loader2, RefreshCw, Share2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
+import { IconSwap } from "@/components/motion";
 import { errText } from "@/lib/error-text";
 import { Button } from "@/components/ui/button";
 import {
@@ -137,7 +138,7 @@ export function ShareDialog() {
             <div className="flex gap-2">
               <Input readOnly value={url} className="font-mono text-xs" onFocus={(e) => e.target.select()} />
               <Button onClick={copy} className="shrink-0">
-                {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                <IconSwap on={copied} a={<Copy className="h-4 w-4" />} b={<Check className="h-4 w-4" />} />
               </Button>
             </div>
             {expiryText ? (

@@ -11,6 +11,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Check, ChevronDown, Link2, Lock, MoreHorizontal, Play, Users } from "lucide-react";
 
+import { Collapse } from "@/components/motion";
 import { MemberAvatar, memberLabel } from "@/components/gym/member-card";
 import { TypeIcon } from "@/components/sync-pair-badges";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -227,11 +228,11 @@ export function AxisRow({
         {onRename || onDelete ? <CardMenu card={card} onRename={() => setEditing(true)} onDelete={onDelete} /> : null}
       </span>
 
-      {open && (
-        <div className="ax-expand-in relative z-10 col-span-full mt-2 rounded-lg bg-(--ax-fill) px-2 py-1.5 lg:ml-[calc(2rem+1.25rem)]">
+      <Collapse open={!!open} className="relative z-10 col-span-full">
+        <div className="mt-2 rounded-lg bg-(--ax-fill) px-2 py-1.5 lg:ml-[calc(2rem+1.25rem)]">
           <AxisBreakdown card={card} byId={byId} load={load} />
         </div>
-      )}
+      </Collapse>
     </li>
   );
 }

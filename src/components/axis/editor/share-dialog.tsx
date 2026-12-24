@@ -4,14 +4,15 @@
 //   入口 = 排軸頁最上面右上角那一顆 (圖示照現在的權限: 鎖 / 道館 / 連結); 以前攤在頁面最下面
 //   內容: 名稱 (選填) / 誰看得到 (只有自己 / 道館成員可以看 / 有連結就能看) + 分享到哪幾館 / 影片連結 / 備註 / 刪除
 import { useState } from "react";
-import { Link2, Lock, Trash2, Users } from "lucide-react";
+import { Check, Link2, Lock, Trash2, Users } from "lucide-react";
 import { toast } from "sonner";
 
+import { Glide, IconSwap, Swap } from "@/components/motion";
 import { Button } from "@/components/ui/button";
 import { VISIBILITY_LABELS, type AxisShare, type AxisVisibility } from "@/lib/axis/rows";
 import { cn } from "@/lib/utils";
 import { AxisDialog } from "../dialog";
-import { segItem, segTrack } from "../ui";
+import { segGlide, segItem, segTrack } from "../ui";
 
 export type AxisMeta = { title: string; visibility: AxisVisibility; shares: AxisShare[]; note: string; videoUrl: string | null };
 
@@ -28,6 +29,7 @@ export function ShareDialog({ open, onOpenChange, id, meta, stageLabel, gyms, on
   onDelete: () => Promise<void>;
 }) {
   const [confirm, setConfirm] = useState(false);
+  const [copied, setCopied] = useState(false);
   const [video, setVideo] = useState(meta.videoUrl ?? "");
   const vis: AxisVisibility[] = ["private", "gym", "link"];
   return (
@@ -53,15 +55,16 @@ export function ShareDialog({ open, onOpenChange, id, meta, stageLabel, gyms, on
                 </button>
               );
             })}
+            <Glide className={segGlide} />
           </div>
           {meta.visibility === "link" && (
             <Button
               size="sm"
               variant="outline"
               className="mt-2 pointer-coarse:min-h-11"
-              onClick={() => navigator.clipboard.writeText(`${location.origin}/axes/${id}`).then(() => toast.success("已複製連結"), () => toast.error("複製失敗"))}
+              onClick={() => navigator.clipboard.writeText(`${location.origin}/axes/${id}`).then(() => { toast.success("已複製連結"); setCopied(true); setTimeout(() => setCopied(false), 1500); }, () => toast.error("複製失敗"))}
             >
-              <Link2 className="mr-1 size-4" />
+              <IconSwap on={copied} className="mr-1" a={<Link2 className="size-4" />} b={<Check className="size-4" />} />
               複製連結
             </Button>
           )}
@@ -113,7 +116,7 @@ export function ShareDialog({ open, onOpenChange, id, meta, stageLabel, gyms, on
         <div className="flex justify-end border-t pt-3">
           <Button size="sm" variant={confirm ? "destructive" : "ghost"} className="pointer-coarse:min-h-11" onClick={() => (confirm ? void onDelete() : setConfirm(true))} onBlur={() => setConfirm(false)}>
             <Trash2 className="mr-1 size-4" />
-            {confirm ? "再按一次刪除" : "刪除排軸"}
+            <Swap value={confirm ? "再按一次刪除" : "刪除排軸"} />
           </Button>
         </div>
       </div>

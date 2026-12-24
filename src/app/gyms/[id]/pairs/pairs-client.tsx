@@ -11,6 +11,7 @@
 import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 
+import { Glide } from "@/components/motion";
 import { SidePanel } from "@/components/ui/side-panel";
 import { GradeBadge } from "@/components/gym/gym-ui";
 import { PairTypeGrid, type GridItem } from "@/components/gym/pair-type-grid";
@@ -303,6 +304,7 @@ export function GymPairsClient({
         {(["gym", "all"] as const).map((v) => (
           <button
             key={v}
+            data-on={scope === v}
             onClick={() => void switchScope(v)}
             disabled={v === "all" && fullCatalogLoading}
             className={cn(
@@ -320,6 +322,7 @@ export function GymPairsClient({
             ) : null}
           </button>
         ))}
+        <Glide kind="line" className="bg-primary" />
       </nav>
 
       <PairFilterBar

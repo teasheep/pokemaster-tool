@@ -13,6 +13,7 @@ import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { BookOpen, Backpack, ListOrdered, Shield, type LucideIcon } from "lucide-react";
 
+import { Glide } from "@/components/motion";
 import { cn } from "@/lib/utils";
 import { AXES_IN_NAV } from "@/lib/axis/nav";
 
@@ -45,6 +46,7 @@ function TabInner({ tab, active }: { tab: Tab; active: boolean }) {
     <>
       <span
         aria-hidden
+        data-tab-line={active}
         className={cn(
           "pointer-events-none absolute inset-x-4 top-0 h-0.5 rounded-full bg-primary",
           "transition-opacity duration-150 motion-reduce:transition-none",
@@ -77,7 +79,7 @@ export function MobileTabBar({ signedIn }: { signedIn: boolean }): React.ReactEl
         {tabs.map((t) => {
           const active = pathname === t.href || pathname.startsWith(`${t.href}/`);
           return (
-            <li key={t.href} className="flex-1">
+            <li key={t.href} data-on={active} className="flex-1">
               <Link
                 href={t.href}
                 data-tour={t.tour}
@@ -94,6 +96,7 @@ export function MobileTabBar({ signedIn }: { signedIn: boolean }): React.ReactEl
             </li>
           );
         })}
+        <Glide as="li" kind="top" className="bg-primary bg-clip-content px-4" />
       </ul>
     </nav>
   );

@@ -857,6 +857,13 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   **驗證方法**: 用 playwright 開**真的那個 Chrome** (`channel: "chrome"`, headed);
   `reducedMotion: null` 照系統設定、`"no-preference"` 模擬一般訪客。
   自帶的 headless shell 預設就是 no-preference, 這條驗不出來 (前科就是這樣漏掉的)。
+- **全站動效只有一份** (2026-12-24 使用者:「幫我查 transitions.dev 然後把所有適合的能應用的都套進來」「現在的動效太生硬 缺乏質感」):
+  樣式與數值 `app/motion.css` (節奏參考 transitions.dev 的免費配方), 元件 `components/motion.tsx`, DOM 小工具 `lib/motion.ts`。新畫面照用, 不要再自己寫 `animate-in` / `transition-all`:
+  選中會滑過去 = 那一排最後放 `<Glide>` (靠 aria-selected / aria-checked / aria-pressed / data-on 認哪一顆, **新的分段一定要標其中一個**, 不然滑塊不出現);
+  展開收合 = `<Collapse>` (父層有 space-y 時自己 `-mt-N` + 內容 `mt-N`, 收到底才不會跳); 複製打勾 = `<IconSwap>`; 換字 / 換數字 = `<Swap>`; 分頁換一整塊內容 = `<TabPage>`; 表格重排 = `useFlip`; 輸入錯誤 = `shake()`。
+  側板的離場 = 卸載後放一份複製品演完 (`playExit`), 不要為了離場把舊內容留在 state。沒寫時間的 transition-* 一律 200ms 先快後慢 (motion.css 的 @theme)。
+  第一次打開頁面 / 換頁 / 換篩選不做進場, 卡牆不逐張動。減少動態時: 整張滑進來 / 縮放 / 換位置改成短距離 + 淡入, 滑塊與展開照做 (見上一條, 這台 Windows 就關著動畫效果)。
+  ⚠ 改了 motion.css 畫面沒動 = next dev 沒重編, 把 globals.css 再存一次檔; 驗證要一格一格量位置 (截圖看不出來)。
 - **使用教學是全站唯一的導覽層** (`components/tour/`, 2026-09-06 使用者指定): 兩條路 —
   「我是道館負責人 → 我要建立道館」與「我是成員 → 我要管理拍組資訊」,
   **第一次登入落地時自己跳一次**, 之後從**頭像選單**的「使用教學」再叫。

@@ -13,6 +13,7 @@ import { useRouter } from "next/navigation";
 import { Check, ChevronsUpDown, Columns3, Copy, Download, Pencil, UserPlus, Users, X } from "lucide-react";
 import { toast } from "sonner";
 
+import { Glide, IconSwap, Swap } from "@/components/motion";
 import { errText } from "@/lib/error-text";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -1278,7 +1279,7 @@ function MemberEditDialog({
             onClick={() => void removeFromGym()}
             disabled={busy}
           >
-            {confirmRemove ? "確定移出道館?" : isSelf ? "退出道館" : "移出道館"}
+            <Swap value={confirmRemove ? "確定移出道館?" : isSelf ? "退出道館" : "移出道館"} />
           </Button>
           <Button
             onClick={save}
@@ -1408,9 +1409,12 @@ function InviteCodes({
 }: {
   invite: { code: string | null; advisorCode: string | null };
 }) {
+  const [copied, setCopied] = useState<string | null>(null);
   const copy = async (code: string, kind: string) => {
     await navigator.clipboard.writeText(code);
     toast.success(`${kind}已複製`);
+    setCopied(code);
+    setTimeout(() => setCopied(null), 1500);
   };
   return (
     <div className="flex flex-wrap items-center gap-1.5 text-xs" data-tour="invite-codes">
@@ -1421,7 +1425,7 @@ function InviteCodes({
           title="複製成員碼"
         >
           成員碼 <span className="font-mono">{invite.code}</span>
-          <Copy className="h-3 w-3" />
+          <IconSwap on={copied === invite.code} a={<Copy className="h-3 w-3" />} b={<Check className="h-3 w-3 text-emerald-500" />} />
         </button>
       ) : null}
       {invite.advisorCode ? (
@@ -1431,7 +1435,7 @@ function InviteCodes({
           title="複製顧問碼"
         >
           顧問碼 <span className="font-mono">{invite.advisorCode}</span>
-          <Copy className="h-3 w-3" />
+          <IconSwap on={copied === invite.advisorCode} a={<Copy className="h-3 w-3" />} b={<Check className="h-3 w-3 text-emerald-500" />} />
         </button>
       ) : null}
     </div>
@@ -1875,6 +1879,7 @@ function PairsPanel({
         {(["gym", "all"] as const).map((v) => (
           <button
             key={v}
+            data-on={scope === v}
             onClick={() => void switchScope(v)}
             disabled={v === "all" && fullCatalogLoading}
             className={cn(
@@ -1892,6 +1897,7 @@ function PairsPanel({
             ) : null}
           </button>
         ))}
+        <Glide kind="line" className="bg-primary" />
       </nav>
       {/* 「看哪一批」(分頁) 與「看多少」(這顆) 是兩件事 —— 所以不進篩選列 */}
       <div className="flex shrink-0 rounded-full border p-0.5 text-xs sm:mb-1 sm:ml-auto">
@@ -1903,6 +1909,7 @@ function PairsPanel({
         ).map(([v, label]) => (
           <button
             key={label}
+            aria-pressed={ownedOnly === v}
             onClick={() => setOwnedOnly(v)}
             className={cn(
               // 44px 是這顆藥丸自己的高度 (外框的 p-0.5 + border 不算觸控目標)
@@ -1915,6 +1922,7 @@ function PairsPanel({
             {label}
           </button>
         ))}
+        <Glide className="rounded-full bg-accent" />
       </div>
       </div>
 

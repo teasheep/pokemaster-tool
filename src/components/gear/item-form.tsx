@@ -2,8 +2,9 @@
 
 // 一件裝備的填寫 (由上到下 = 遊戲那一列的順序): 部位 / 主題 / 能力值 + 詞條。改了就存, 沒有「儲存」鈕
 //   主題直接點 (跟裝備套裝的標籤同一個長相), 不另外跳視窗; 裝備頁右邊與手機的底部抽屜是同一個
+import { Glide } from "@/components/motion";
 import { SkillPieceEditor } from "@/components/axis/team/skill-gear";
-import { segItem, segTrack } from "@/components/axis/ui";
+import { segGlide, segItem, segTrack } from "@/components/axis/ui";
 import { GEAR_ICON, GEAR_MAX, GEAR_SLOT_ZH, GEAR_SLOTS, type SkillGearData } from "@/lib/axis/skill-gear";
 import { itemPiece, withPiece, withSlot, type GearItem } from "@/lib/pairs/gear-items";
 import { cn } from "@/lib/utils";
@@ -22,6 +23,7 @@ export function ItemForm({ item, data, onEdit, onRemove }: { item: GearItem; dat
               <img src={GEAR_ICON[k]} alt="" draggable={false} className="size-7" />{GEAR_SLOT_ZH[k]}
             </button>
           ))}
+          <Glide className={segGlide} />
         </div>
         {onRemove && <RemoveButton onRemove={onRemove} className="ml-auto" />}
       </div>

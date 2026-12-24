@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Clock, Plus, Shield, Users } from "lucide-react";
 import { toast } from "sonner";
 
+import { shake } from "@/lib/motion";
 import { errText } from "@/lib/error-text";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -70,6 +71,7 @@ export function GymsClient({
       });
       const res = readGymRpc(data, error);
       if (res.error) {
+        shake(document.getElementById("gym-create-code"));
         toast.error("建立道館失敗", { description: errText(res.error) });
         return;
       }
@@ -87,6 +89,7 @@ export function GymsClient({
       const { data, error } = await supabase.rpc("join_gym", { p_code: inviteCode.trim() });
       const res = readGymRpc(data, error);
       if (res.error) {
+        shake(document.getElementById("join-code"));
         toast.error("加入失敗", { description: errText(res.error) });
         return;
       }

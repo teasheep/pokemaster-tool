@@ -9,6 +9,7 @@
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { ChevronDown, Loader2 } from "lucide-react";
 
+import { Collapse, Glide } from "@/components/motion";
 import { Sk } from "@/components/skeletons";
 import { TypeIcon } from "@/components/sync-pair-badges";
 import { Badge } from "@/components/ui/badge";
@@ -36,7 +37,7 @@ import {
   type TrainerNames,
 } from "./home/stage-text";
 import { typeOfId } from "./team/team-state";
-import { chip, segItem, segTrack } from "./ui";
+import { chip, segGlide, segItem, segTrack } from "./ui";
 
 export type PickedStage = { dcId: string; stage: number; title: string };
 
@@ -187,6 +188,7 @@ export function StagePicker({
             {MODE_LABELS[m]}
           </button>
         ))}
+        <Glide className={segGlide} />
       </nav>
 
       {failed ? (
@@ -219,15 +221,15 @@ export function StagePicker({
             >
               <PeriodRow p={period} today={today} active trailing={<ChevronDown className={cn("size-4 shrink-0 text-(--ax-sub) transition-transform", listOpen && "rotate-180")} />} />
             </button>
-            {listOpen ? (
-              <div role="listbox" aria-label="期別" className="scroll-fade max-h-[60dvh] space-y-0.5 overflow-y-auto">
+            <Collapse open={listOpen} className="-mt-1.5">
+              <div role="listbox" aria-label="期別" className="scroll-fade mt-1.5 max-h-[60dvh] space-y-0.5 overflow-y-auto">
                 {periods.map((p) => (
                   <button key={p.id} type="button" role="option" aria-selected={p.id === period.id} onClick={() => choosePeriod(p)} className="block w-full rounded-xl text-left">
                     <PeriodRow p={p} today={today} active={p.id === period.id} />
                   </button>
                 ))}
               </div>
-            ) : null}
+            </Collapse>
           </section>
 
           {/* 期別清單開著 = 下面先收起來 */}

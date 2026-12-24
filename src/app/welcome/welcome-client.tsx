@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { Camera, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
+import { shake } from "@/lib/motion";
 import { errText } from "@/lib/error-text";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -72,6 +73,7 @@ export function WelcomeClient({
         const { data, error } = await supabase.rpc("join_gym", { p_code: code });
         const res = readGymRpc(data, error);
         if (res.error) {
+          shake(document.getElementById("invite"));
           toast.error("加入道館失敗", { description: errText(res.error) });
           setSaving(false);
           return;
@@ -158,6 +160,7 @@ export function WelcomeClient({
         <div className="space-y-1.5">
           <Label>邀請碼</Label>
           <Input
+            id="invite"
             value={inviteCode}
             onChange={(e) => setInviteCode(e.target.value.toUpperCase())}
             placeholder="12 碼"

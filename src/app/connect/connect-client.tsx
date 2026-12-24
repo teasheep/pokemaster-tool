@@ -17,6 +17,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Glide, IconSwap, TabPage } from "@/components/motion";
 import { errText } from "@/lib/error-text";
 import { Badge } from "@/components/ui/badge";
 import { createClient } from "@/lib/supabase/client";
@@ -59,11 +60,7 @@ function CopyButton({
       title={title}
       className="inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs transition-colors hover:bg-accent"
     >
-      {done ? (
-        <Check className="h-3.5 w-3.5 text-emerald-500" />
-      ) : (
-        (icon ?? <Copy className="h-3.5 w-3.5" />)
-      )}
+      <IconSwap on={done} a={icon ?? <Copy className="h-3.5 w-3.5" />} b={<Check className="h-3.5 w-3.5 text-emerald-500" />} />
       {label}
     </button>
   );
@@ -207,6 +204,7 @@ export function ConnectClient({
           {TABS.map((t) => (
             <button
               key={t.id}
+              data-on={tab === t.id}
               onClick={() => setTab(t.id)}
               className={cn(
                 "border-b-2 px-3 py-2 text-sm whitespace-nowrap transition-colors max-sm:min-h-11 max-sm:flex-1 max-sm:px-1 max-sm:text-xs",
@@ -218,9 +216,10 @@ export function ConnectClient({
               {t.label}
             </button>
           ))}
+          <Glide kind="line" className="bg-primary" />
         </div>
         {/* 一段一顆複製鈕, 放在指令外面; 指令換行不左右捲 */}
-        <div className="mt-3 space-y-3">
+        <TabPage at={TABS.findIndex((t) => t.id === tab)} className="mt-3 space-y-3">
           {snippets[tab].map((s) => (
             <div key={s.label ?? tab}>
               <div className="mb-1 flex min-h-7 items-center justify-between gap-2 text-xs text-muted-foreground">
@@ -232,7 +231,7 @@ export function ConnectClient({
               </pre>
             </div>
           ))}
-        </div>
+        </TabPage>
       </div>
 
       {/* 回傳結構 — 需要時才展開 */}

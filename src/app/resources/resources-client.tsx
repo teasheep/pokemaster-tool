@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 
+import { Glide } from "@/components/motion";
 import { CANDY_GROUPS, CandyBar, useMyCandies } from "@/components/gym/candy";
 import { TYPE_FOCUS_KINDS, TypeFocusBlock, useMyTypeFocus } from "@/components/gym/type-focus";
 import { GearPage } from "@/components/gear/gear-page";
@@ -44,6 +45,7 @@ export function ResourcesClient({ gymId, memberId, initialTab, initialSet, initi
   const tabs = TABS.filter((t) => (t.key !== "gear" || gear.status !== "off") && (t.key !== "pieces" || (pieces.status !== "off" && (PIECES_IN_TABS || initialTab === "pieces"))));
   const tab = tabs.some((t) => t.key === picked) ? picked : "items";
   // 裝備開過就留著 (切走再回來, 填到一半的還在)
+  const [moved, setMoved] = useState(false);
   const [seen, setSeen] = useState<ReadonlySet<ResourceTab>>(new Set([initialTab]));
   useUrlState({ tab: tab === "items" ? null : tab });
   // 抓取一律在 effect: 寫在 render 階段的話第一次 render 必定沒資料。
@@ -54,6 +56,8 @@ export function ResourcesClient({ gymId, memberId, initialTab, initialSet, initi
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [memberId]);
   const counts = res.counts;
+  // 點過分頁才演 (第一次打開頁面不演); 收著的那一頁打開時 display 一變就會重播
+  const page = moved ? "t-page" : undefined;
 
   return (
     <div className="space-y-4">
@@ -61,7 +65,7 @@ export function ResourcesClient({ gymId, memberId, initialTab, initialSet, initi
       <nav className="flex gap-1 border-b" aria-label="我的資源">
         {tabs.map(({ key, label }) => (
           <button key={key} type="button" aria-current={tab === key ? "page" : undefined} data-tab={key}
-            onClick={() => { setPicked(key); setSeen((s) => new Set(s).add(key)); }}
+            onClick={() => { setPicked(key); setMoved(true); setSeen((s) => new Set(s).add(key)); }}
             className={cn(
               "inline-flex min-h-11 flex-1 items-center justify-center border-b-2 px-2 text-sm transition-colors sm:min-h-0 sm:flex-none sm:px-4 sm:py-2 pointer-coarse:min-h-11",
               tab === key ? "border-primary font-medium text-foreground" : "border-transparent text-muted-foreground hover:border-border hover:text-foreground",
@@ -69,6 +73,7 @@ export function ResourcesClient({ gymId, memberId, initialTab, initialSet, initi
             {label}
           </button>
         ))}
+        <Glide kind="line" className="bg-primary" />
       </nav>
 
       {(tab === "items" || tab === "types") && !memberId ? (
@@ -80,7 +85,7 @@ export function ResourcesClient({ gymId, memberId, initialTab, initialSet, initi
         </div>
       ) : tab === "items" ? (
         // 分組顯示 —— 19 種擠成一排看不出哪些是同一類。寬螢幕 = 七欄對齊, 突破界限與其他同一排
-        <section className="rounded-xl border bg-card p-3 sm:p-4">
+        <section className={cn("rounded-xl border bg-card p-3 sm:p-4", page)}>
           {counts ? (
             <div className="grid gap-x-2 gap-y-3 xl:grid-cols-7">
               {CANDY_GROUPS.map((g, i) => (
@@ -95,7 +100,7 @@ export function ResourcesClient({ gymId, memberId, initialTab, initialSet, initi
           )}
         </section>
       ) : tab === "types" ? (
-        <div className="grid gap-3 sm:gap-4 lg:grid-cols-2">
+        <div className={cn("grid gap-3 sm:gap-4 lg:grid-cols-2", page)}>
           {TYPE_FOCUS_KINDS.map((kind) => (
             <section key={kind} className="rounded-xl border bg-card p-3 sm:p-4">
               <TypeFocusBlock kind={kind} selected={focus.focus?.[kind] ?? null} onToggle={focus.toggle} half />
@@ -105,12 +110,12 @@ export function ResourcesClient({ gymId, memberId, initialTab, initialSet, initi
       ) : null}
 
       {seen.has("gear") && gear.status !== "off" && (
-        <div hidden={tab !== "gear"}>
+        <div hidden={tab !== "gear"} className={page}>
           <GearPage gear={gear} shown={tab === "gear"} initialSet={initialSet} initialPair={initialPair} />
         </div>
       )}
       {seen.has("pieces") && pieces.status !== "off" && (
-        <div hidden={tab !== "pieces"}>
+        <div hidden={tab !== "pieces"} className={page}>
           <ItemPage mine={pieces} shown={tab === "pieces"} initial={initialPieces} />
         </div>
       )}

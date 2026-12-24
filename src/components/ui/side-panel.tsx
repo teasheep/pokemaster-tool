@@ -9,9 +9,10 @@
 //   - 底部安全區: iPhone 的 home indicator 會壓住最後一列內容 → pb 帶 env(safe-area-inset-bottom)。
 //   - 把手可下拉關閉 (拖過 96px 放手就關); 把手是 sm:hidden, 桌機根本點不到,
 //     所以拖曳狀態在桌機永遠是 0 = 桌機不會多出任何 inline style。
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { XIcon } from "lucide-react";
 
+import { playExit } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 
@@ -37,6 +38,19 @@ function SidePanelBody({ onClose, title, children, className }: Omit<SidePanelPr
   // { startY, y } = 這次下拉的起點與目前位移; null = 沒在拖
   const [drag, setDrag] = useState<{ startY: number; y: number } | null>(null);
   const startedRef = useRef(false);
+  const panelRef = useRef<HTMLElement>(null);
+
+  // 離場: 真的被拿掉了才演 (StrictMode 的假卸載節點還在)。下一張側板已經開著就不演, 直接換過去
+  useLayoutEffect(() => {
+    const node = panelRef.current;
+    const parent = node?.parentElement ?? null;
+    return () => {
+      const top = node?.scrollTop ?? 0;
+      queueMicrotask(() => {
+        if (node && !node.isConnected && !document.querySelector('[data-tour="side-panel"]')) playExit(node, parent, top);
+      });
+    };
+  }, []);
 
   /**
    * Esc 關閉。上面還開著選單 / 視窗時那一下是給它們的 (Radix 會 preventDefault), 正在打字時也不關。
@@ -73,7 +87,9 @@ function SidePanelBody({ onClose, title, children, className }: Omit<SidePanelPr
 
   return (
     <aside
+      ref={panelRef}
       className={cn(
+        "t-panel",
         // 桌機: 右側欄; 手機: 下半 bottom sheet — 上半卡片牆保持可見可點,
         // 「開著側板點其他卡切換」的流程在手機也成立
         "fixed z-50 flex flex-col gap-4 overflow-y-auto bg-popover text-sm text-popover-foreground shadow-2xl",
@@ -81,10 +97,7 @@ function SidePanelBody({ onClose, title, children, className }: Omit<SidePanelPr
         // 底部安全區 (iPhone home indicator) — 最後一列按鈕才不會被吃掉
         "max-sm:pb-[calc(1rem+env(safe-area-inset-bottom))]",
         "sm:inset-y-0 sm:right-0 sm:w-full sm:max-w-sm sm:border-l sm:p-5",
-        "max-sm:animate-in max-sm:slide-in-from-bottom sm:animate-in sm:slide-in-from-right duration-200 motion-reduce:animate-none",
-        // 放手後彈回原位。拖曳中必須**明確**關掉 transition —— base 那個沒有 variant 的
-        // duration-200 只設 transition-duration 不設 transition-property, 少了下面這條
-        // transition-property 會退回初始值 all, 手指拖動時面板反而用 200ms 追在後面。
+        // 放手後彈回原位; 拖曳中關掉 transition, 不然面板會慢半拍追著手指
         drag ? "max-sm:transition-none" : "max-sm:transition-transform max-sm:duration-200",
         className
       )}

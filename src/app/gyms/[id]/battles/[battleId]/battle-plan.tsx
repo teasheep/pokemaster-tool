@@ -14,6 +14,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, Download, Plus, X } from "lucide-react";
 import { toast } from "sonner";
 
+import { Collapse, Swap } from "@/components/motion";
 import { errText } from "@/lib/error-text";
 import { Chip } from "@/components/pair-filter-bar";
 import { Badge } from "@/components/ui/badge";
@@ -1021,7 +1022,7 @@ export function BattlePlan({
                 COARSE_HIT_AREA,
               )}
             >
-              {confirmDelete === row.id ? "確定刪除" : <X className="h-3.5 w-3.5" />}
+              {confirmDelete === row.id ? <span className="t-text">確定刪除</span> : <X className="h-3.5 w-3.5" />}
             </button>
           </span>
         ))}
@@ -1076,7 +1077,7 @@ export function BattlePlan({
           </Button>
         ) : null}
       </div>
-      {open ? (
+      <Collapse open={open}>{() => (
         <div className="space-y-3 border-t p-3">
           {/* 分頁: 正式 + 全館加的 (每個分頁寫著是誰加的)。顧問看得到但不能加 */}
           {canEdit || drafts.length ? (
@@ -1160,7 +1161,7 @@ export function BattlePlan({
                   onClick={() => void deleteDraft()}
                   onBlur={() => setConfirmDeleteDraft(false)}
                 >
-                  {confirmDeleteDraft ? "確定刪除" : "刪除分頁"}
+                  <Swap value={confirmDeleteDraft ? "確定刪除" : "刪除分頁"} />
                 </Button>
               ) : null}
             </div>
@@ -1231,7 +1232,7 @@ export function BattlePlan({
             )}
           </div>
         </div>
-      ) : null}
+      )}</Collapse>
 
       <SidePanel
         open={!!editRow}

@@ -311,7 +311,7 @@ export function TeamFitRows({
       {/* 高度動畫: grid 0fr→1fr, auto 高度也能滑順展開 */}
       <div
         className={cn(
-          "grid transition-[grid-template-rows,opacity] duration-200 ease-out",
+          "grid transition-[grid-template-rows,opacity] duration-250",
           open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
         )}
       >

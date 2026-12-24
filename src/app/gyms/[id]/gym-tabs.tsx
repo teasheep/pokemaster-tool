@@ -15,6 +15,7 @@ import {
   subscribeGymUrls,
   type GymSection,
 } from "@/lib/gym/tab-memory";
+import { Glide } from "@/components/motion";
 import { cn } from "@/lib/utils";
 
 /**
@@ -94,6 +95,7 @@ export function GymTabs({ gymId }: { gymId: string }) {
           // 目前這個分頁 = 回到它的首頁 (例如從單場看板回賽事一覽); 其他分頁 = 回到上次停的地方
           href={isActive(t) ? t.href : (rememberedOf(t.section) ?? t.href)}
           data-tour={t.tour}
+          aria-current={isActive(t) ? "page" : undefined}
           className={cn(
             // 等寬之後文字置中; 觸控裝置把每格撐到 44px (pointer-coarse, 與寬度無關)
             "relative flex items-center justify-center whitespace-nowrap border-b-2 px-2 py-2 text-sm transition-colors",
@@ -107,6 +109,7 @@ export function GymTabs({ gymId }: { gymId: string }) {
           <TabPending />
         </Link>
       ))}
+      <Glide kind="line" className="bg-primary" />
     </nav>
   );
 }

@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@import "./motion.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -445,13 +446,13 @@
 .ax-gauge-part { background: #2b8fb0; }
 /* 數字換了 (引擎算完): 淡淡地浮上來 —— 只有真的變了的那幾個 (React key = 數字本身) */
 @keyframes ax-num-in {
-  from { opacity: 0.35; transform: translateY(2px); }
+  from { opacity: 0; transform: translateY(0.3em); filter: blur(0.06em); }
   to { opacity: 1; transform: none; }
 }
 @utility ax-num-in {
-  animation: ax-num-in 0.22s var(--ax-ease) both;
+  animation: ax-num-in 0.4s var(--ax-ease) both;
   @media (prefers-reduced-motion: reduce) {
-    animation: none;
+    animation: fade-in 0.2s ease both;
   }
 }
 /* 選中的那一招底下那條「接在這裡」: 從左邊畫出來 */

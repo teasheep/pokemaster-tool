@@ -9,6 +9,8 @@ import { cn } from "@/lib/utils";
 
 const press = "transition-[background-color,color,box-shadow,scale] duration-150 ease-(--ax-ease) active:scale-[0.97]";
 
+/** 裡面最後放一顆 <Glide className={segGlide} /> = 白滑塊滑過去 */
+export const segGlide = "rounded-lg bg-card shadow-[0_1px_2px_rgb(0_0_0/0.08),0_0_0_0.5px_rgb(0_0_0/0.06)]";
 export const segTrack = "flex gap-0.5 rounded-[10px] bg-(--ax-fill-2) p-0.5";
 export const segItem = (on: boolean) =>
   cn(

@@ -9,6 +9,7 @@
 import { useState } from "react";
 import { ChevronDown, Search, SlidersHorizontal, X } from "lucide-react";
 
+import { Collapse } from "@/components/motion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -275,8 +276,8 @@ export function PairFilterBar({
       </div>
 
       {/* 篩選面板 (分組 chips) */}
-      {advOpen && (
-        <div className="space-y-2 rounded-lg border bg-muted/30 px-3 py-2.5">
+      <Collapse open={advOpen} className="-mt-2.5">{() => (
+        <div className="mt-2.5 space-y-2 rounded-lg border bg-muted/30 px-3 py-2.5">
           {/* 屬性在手機已經常駐在上面那條橫捲列了, 這裡只留給桌機 (面向沒有增減, 只是位置不同) */}
           <div className="max-sm:hidden">
             <FacetGroup label="屬性">
@@ -379,8 +380,8 @@ export function PairFilterBar({
             </button>
           </div>
 
-          {moreOpen && (
-            <div className="space-y-2">
+          <Collapse open={moreOpen} className="-mt-2">{() => (
+            <div className="mt-2 space-y-2">
               {/* 弱點 = 這隻寶可夢怕什麼屬性 (道館戰在挑的就是這個) */}
               <FacetGroup label="弱點">
                 {ALL_TYPES.map((t) => (
@@ -457,9 +458,9 @@ export function PairFilterBar({
                 </FacetGroup>
               ))}
             </div>
-          )}
+          )}</Collapse>
         </div>
-      )}
+      )}</Collapse>
     </div>
   );
 }

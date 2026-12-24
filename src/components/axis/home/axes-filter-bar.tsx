@@ -13,6 +13,7 @@ import { useEffect, useRef } from "react";
 import { SlidersHorizontal, X } from "lucide-react";
 
 import { TYPE_LABELS } from "@/data/sync-pairs";
+import { Collapse, Glide } from "@/components/motion";
 import { pairName } from "@/lib/pairs/name";
 import type { ClientPairRecord } from "@/lib/pairs/types";
 import { cn } from "@/lib/utils";
@@ -20,7 +21,7 @@ import { cn } from "@/lib/utils";
 import { AxisDialog } from "../dialog";
 import { PairFace, useMedia } from "../face";
 import { scrollPressedIntoView, SearchBox, TypeCountRow } from "../filters";
-import { chip, segItem, segTrack } from "../ui";
+import { chip, segGlide, segItem, segTrack } from "../ui";
 import { DAMAGE_CLASS_LABELS, DAMAGE_CLASSES } from "@/lib/axis/damage-split";
 
 import { DamageClassIcon } from "./damage-class-icon";
@@ -224,6 +225,7 @@ export function AxesFilterBar({
               </button>
             );
           })}
+          <Glide className={segGlide} />
         </div>
         <SearchBox value={filter.q} onChange={(q) => set({ q })} placeholder="拍組、標題、作者" className="min-w-0 flex-1 sm:max-w-72" />
         <button
@@ -246,7 +248,7 @@ export function AxesFilterBar({
       {!panel && active.length > 0 && (
         <div className="flex flex-wrap items-center gap-1">
           {active.map((a) => (
-            <button key={a.key} type="button" aria-label={`移除 ${a.label}`} onClick={() => set(a.off)} className={cn(filterChip(true), "max-w-full")}>
+            <button key={a.key} type="button" aria-label={`移除 ${a.label}`} onClick={() => set(a.off)} className={cn(filterChip(true), "t-chip max-w-full")}>
               <span className="truncate">{a.label}</span>
               <X className="size-3.5 shrink-0" />
             </button>
@@ -272,9 +274,12 @@ export function AxesFilterBar({
         >
           <div className="space-y-4">{fields}</div>
         </AxisDialog>
-      ) : panel ? (
-        <div id="axes-filter-panel" className="animate-fade-in space-y-3 rounded-xl bg-(--ax-fill) px-3 py-3">{fields}</div>
-      ) : null}
+      ) : (
+        // 上面那一列的間距 (space-y-2) 收著時由 -mt-2 抵掉, 收合到底才不會再跳一下
+        <Collapse open={panel} className="-mt-2">
+          <div id="axes-filter-panel" className="mt-2 space-y-3 rounded-xl bg-(--ax-fill) px-3 py-3">{fields}</div>
+        </Collapse>
+      )}
     </div>
   );
 }

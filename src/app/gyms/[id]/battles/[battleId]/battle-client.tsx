@@ -16,6 +16,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { Swap } from "@/components/motion";
 import { errText } from "@/lib/error-text";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -632,10 +633,10 @@ export function BattleClient({
               <span
                 className={cn(
                   "flex h-4 w-7 items-center rounded-full p-0.5 transition-colors",
-                  showRules ? "justify-end bg-primary" : "justify-start bg-muted-foreground/30"
+                  showRules ? "bg-primary" : "bg-muted-foreground/30"
                 )}
               >
-                <span className="h-3 w-3 rounded-full bg-background shadow-sm" />
+                <span className={cn("h-3 w-3 rounded-full bg-background shadow-sm transition-transform duration-250", showRules && "translate-x-3")} />
               </span>
               規則
             </Button>
@@ -653,7 +654,7 @@ export function BattleClient({
             {/* 「我還剩幾張」直接寫在鈕上 — 最高頻的疑問 (12/23 起桌機也有) */}
             {myTicket ? (
               <span className="tabular-nums text-muted-foreground">
-                {myTicket.remaining}/{myTicket.cap}
+                <Swap kind="num" value={myTicket.remaining} />/{myTicket.cap}
               </span>
             ) : null}
           </Button>

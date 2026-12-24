@@ -18,6 +18,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { toast } from "sonner";
 
+import { Collapse } from "@/components/motion";
 import { errText } from "@/lib/error-text";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -536,7 +537,7 @@ export function ActivityClient({
                 </button>
 
                 {/* 第二層: 這一組真的改了哪幾張 (拍組用站內原本的卡片, 其餘用對應圖示) */}
-                {open ? (
+                <Collapse open={open}>{() => (
                   <div className="flex flex-wrap justify-center gap-1 border-t bg-muted/20 px-3 py-2.5 sm:justify-start sm:gap-2.5">
                     {g.items.map((a) => {
                       const d = describe(a);
@@ -606,7 +607,7 @@ export function ActivityClient({
                       );
                     })}
                   </div>
-                ) : null}
+                )}</Collapse>
               </div>
             );
           })}

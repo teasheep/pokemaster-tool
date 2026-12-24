@@ -9,6 +9,7 @@
 //   值一律「使用者改過的 > 引擎預設」; 改過的那一頁分頁上有一個點, 分頁那一排右邊的「預設」退回去
 import { Repeat, RotateCcw, Trash2 } from "lucide-react";
 
+import { Glide, TabPage } from "@/components/motion";
 import { Sk } from "@/components/skeletons";
 import { DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
@@ -21,7 +22,7 @@ import type { ClientPairRecord } from "@/lib/pairs/types";
 import { cn } from "@/lib/utils";
 import { AxisDialog } from "../dialog";
 import { buildOf, GridPower, PairCard } from "../face";
-import { segItem, segTrack } from "../ui";
+import { segGlide, segItem, segTrack } from "../ui";
 import { useGridBoard } from "./data";
 import { GridBoardView } from "./grid-board";
 import { gridCap, manualOf } from "./grid-state";
@@ -88,6 +89,7 @@ export function PairDialog({ open, onOpenChange, tab, onTab, ...p }: PairSetting
               {changed[k] && <span className="size-1.5 rounded-full bg-amber-500" aria-label="已變更" title="已變更" />}
             </button>
           ))}
+          <Glide className={segGlide} />
         </div>
           {editable && (
             <button type="button" onClick={reset} disabled={!changed[tab]} aria-hidden={!changed[tab]}
@@ -98,9 +100,11 @@ export function PairDialog({ open, onOpenChange, tab, onTab, ...p }: PairSetting
         </div>
       }
     >
-      {tab === "level" && <LevelPanel {...p} state={state} />}
-      {tab === "grid" && <GridPanel {...p} state={state} />}
-      {tab === "potential" && <PotentialPanel {...p} />}
+      <TabPage at={PAIR_TABS.findIndex(([k]) => k === tab)}>
+        {tab === "level" && <LevelPanel {...p} state={state} />}
+        {tab === "grid" && <GridPanel {...p} state={state} />}
+        {tab === "potential" && <PotentialPanel {...p} />}
+      </TabPage>
     </AxisDialog>
   );
 }

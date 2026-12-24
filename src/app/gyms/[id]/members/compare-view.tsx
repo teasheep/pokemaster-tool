@@ -65,6 +65,7 @@ import {
   type CandyCounts,
   type CandyType,
 } from "@/components/gym/candy";
+import { Glide, useFlip } from "@/components/motion";
 import { CardInfoSelect } from "@/components/gym/card-info-select";
 import { GradeBadge } from "@/components/gym/gym-ui";
 import {
@@ -760,6 +761,7 @@ export function CompareView({
             <button
               key={v}
               type="button"
+              data-on={scope === v}
               onClick={() => setScope(v)}
               className={cn(
                 "-mb-px inline-flex min-h-11 flex-1 items-center justify-center gap-1 whitespace-nowrap border-b-2 px-2 text-sm transition-colors",
@@ -772,6 +774,7 @@ export function CompareView({
               {v === "gym" ? "道館拍組" : "所有遊戲拍組"}
             </button>
           ))}
+          <Glide kind="line" className="bg-primary" />
         </nav>
         <div className="ml-auto flex shrink-0 items-center gap-1 pb-1">
           {activeSort.length > 0 ? (
@@ -821,6 +824,7 @@ export function CompareView({
                   {v ? <LayoutGrid className="h-4 w-4" /> : <Rows3 className="h-4 w-4" />}
                 </button>
               ))}
+              <Glide className="bg-accent" />
             </div>
           ) : null}
         </div>
@@ -1130,8 +1134,9 @@ function DenseTable({
   sortRank: (pairId: string) => number;
   onSort: (pairId: string) => void;
 }) {
+  const flip = useFlip<HTMLDivElement>([...g.columns.map((m) => m.id), "|", ...g.rows.map((r) => r.rec.pairId)].join());
   return (
-    <div className={TABLE_BOX} data-compare-layout="dense">
+    <div ref={flip} className={TABLE_BOX} data-compare-layout="dense">
       <table className={TABLE}>
         <thead>
           <tr className="[&>*]:border-b [&>*]:bg-muted">
@@ -1142,6 +1147,7 @@ function DenseTable({
                 scope="col"
                 className="px-0.5 pb-1 pt-1.5 align-bottom font-normal"
                 data-compare-pair={rec.pairId}
+                data-flip={rec.pairId}
               >
                 <SortButton
                   rank={sortRank(rec.pairId)}
@@ -1175,7 +1181,7 @@ function DenseTable({
             <tr key={m.id} className={DENSE_ROW}>
               <MemberHead m={m} />
               {g.rows.map(({ rec, cells }) => (
-                <td key={rec.pairId} className="h-9 px-0.5 text-center align-middle" data-compare-cell={m.id}>
+                <td key={rec.pairId} className="h-9 px-0.5 text-center align-middle" data-compare-cell={m.id} data-flip={`${m.id}/${rec.pairId}`}>
                   <DenseCell item={cells[mi] ?? null} />
                 </td>
               ))}
@@ -1197,6 +1203,7 @@ function MemberHead({ m }: { m: CompareMember }) {
       scope="row"
       className="sticky left-0 z-10 bg-card px-2 py-0 text-left align-middle font-normal"
       data-compare-member={m.id}
+      data-flip={m.id}
     >
       <span className="flex w-28 items-center gap-1.5 sm:w-36" title={memberLabel(m)}>
         <MemberAvatar member={m} size="sm" className="h-7 w-7 shrink-0 text-[11px]" />

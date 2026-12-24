@@ -20,8 +20,10 @@ function Checkbox({
       {...props}
     >
       <CheckboxPrimitive.Indicator
+        // 一直掛著: 勾勾才有得描, 取消才淡得掉
+        forceMount
         data-slot="checkbox-indicator"
-        className="grid place-content-center text-current transition-none [&>svg]:size-3.5"
+        className="t-check grid place-content-center text-current [&>svg]:size-3.5"
       >
         <CheckIcon
         />

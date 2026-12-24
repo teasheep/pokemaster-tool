@@ -1,0 +1,122 @@
+/* ── 全站動效 (2026-12-24 使用者:「我覺得現在的動效太生硬 缺乏質感」) ──
+   節奏與數值參考 transitions.dev (https://transitions.dev, 免費配方可用在自己的專案), 照我們的版面重寫。
+   規則:
+   - 進場慢一點、離場快而且安靜; 曲線一律 --ease-out-soft (= 排軸的 --ax-ease)
+   - 只回應操作: 第一次打開頁面 / 換頁 / 換篩選不做進場, 卡牆不逐張動
+   - 減少動態 = 大的移動 (整張側板 / 視窗縮放 / 整列換位置) 改成短距離 + 淡入; 手指底下的小動作 (滑塊 / 展開 / 勾勾 / 按下) 照做。
+     「reduced 不是 removed」: 這台開發機的 Windows 就關著動畫效果, 全部拿掉 = 使用者看到的永遠是硬切
+   - 寫成一般 class (不進 layer), 蓋得過 Tailwind 的 utilities; 元件在 components/motion.tsx */
+@theme {
+  /* 沒有另外寫的 transition-* 都吃這兩個 (Tailwind 預設 150ms ease-in-out, 收得很急) */
+  --default-transition-duration: 200ms;
+  --default-transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+:root {
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-swap: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes t-fade-in { from { opacity: 0; } }
+@keyframes t-fade-out { to { opacity: 0; } }
+
+/* 視窗: 從 96% 長出來; 遮罩只淡入 */
+@keyframes t-modal-in { from { opacity: 0; scale: 0.96; } }
+@keyframes t-modal-out { to { opacity: 0; scale: 0.96; } }
+.t-overlay[data-state="open"] { animation: t-fade-in 0.25s var(--ease-out-soft); }
+.t-overlay[data-state="closed"] { animation: t-fade-out 0.18s ease both; }
+.t-modal[data-state="open"] { animation: t-modal-in 0.25s var(--ease-out-soft); }
+.t-modal[data-state="closed"] { animation: t-modal-out 0.15s ease both; }
+
+/* 下拉: 從按的那顆長出來 (transform-origin 由 Radix 給) */
+@keyframes t-pop-in { from { opacity: 0; scale: 0.97; } }
+@keyframes t-pop-out { to { opacity: 0; scale: 0.99; } }
+.t-pop[data-state="open"]:not([data-align-trigger="true"]) { animation: t-pop-in 0.25s var(--ease-out-soft); }
+.t-pop[data-state="open"][data-align-trigger="true"] { animation: t-fade-in 0.15s ease; }
+.t-pop[data-state="closed"] { animation: t-pop-out 0.15s ease both; }
+
+/* 側板 / 底部抽屜: 整張從邊緣滑進來。--t-from 是起點 (減少動態時只剩 16px, 靠淡入) */
+@keyframes t-sheet-in { from { opacity: var(--t-sheet-o, 1); transform: var(--t-from); } }
+@keyframes t-sheet-out { to { opacity: var(--t-sheet-o, 1); transform: var(--t-from); } }
+.t-panel { --t-from: translateX(100%); animation: t-sheet-in 0.4s var(--ease-out-soft); }
+.t-sheet-right { --t-from: translateX(100%); }
+.t-sheet-right[data-state="open"] { animation: t-sheet-in 0.4s var(--ease-out-soft); }
+.t-sheet-right[data-state="closed"] { animation: t-sheet-out 0.25s var(--ease-out-soft) both; }
+@media (width < 40rem) {
+  .t-panel { --t-from: translateY(100%); }
+  .t-modal-sheet { --t-from: translateY(100%); }
+  .t-modal-sheet[data-state="open"] { animation: t-sheet-in 0.4s var(--ease-out-soft); }
+  .t-modal-sheet[data-state="closed"] { animation: t-sheet-out 0.25s var(--ease-out-soft) both; }
+}
+
+/* 滑動指示 (分段的白滑塊 / 分頁的底線): 位置由 Glide 量, 這裡只管怎麼移 */
+[data-glide] { position: relative; isolation: isolate; }
+.t-glide { position: absolute; left: 0; top: 0; z-index: -1; pointer-events: none; opacity: 0; }
+.t-glide[data-on] { opacity: 1; }
+.t-glide[data-move] { transition: transform 0.25s var(--ease-out-soft), width 0.25s var(--ease-out-soft), height 0.25s var(--ease-out-soft), opacity 0.15s ease; }
+/* 滑塊接手之後, 選中那一格自己的底 / 底線就不畫 (server 畫出來的第一眼還是靠它) */
+[data-glide="fill"] > :is([aria-selected="true"], [aria-checked="true"], [aria-pressed="true"], [data-on="true"]) { background-color: transparent; box-shadow: none; }
+[data-glide="line"] > :is([aria-selected="true"], [aria-current="page"], [data-on="true"]) { border-color: transparent; }
+
+[data-glide="top"] [data-tab-line="true"] { opacity: 0; }
+
+/* 展開 / 收合: 高度 + 淡入; 展開完才放開 overflow (卡片左下角的六角會超出來) */
+.t-collapse { display: grid; grid-template-rows: 1fr; }
+.t-collapse > div { min-height: 0; min-width: 0; }
+.t-collapse[data-phase="opening"] { animation: t-collapse-in 0.25s var(--ease-out-soft); }
+.t-collapse[data-phase="closing"] { animation: t-collapse-out 0.2s var(--ease-out-soft) both; }
+.t-collapse:is([data-phase="opening"], [data-phase="closing"]) > div { overflow: hidden; }
+.t-collapse[data-phase="closed"] { display: none; }
+@keyframes t-collapse-in { from { grid-template-rows: 0fr; opacity: 0; } }
+@keyframes t-collapse-out { to { grid-template-rows: 0fr; opacity: 0; } }
+@media (width >= 40rem) {
+  .t-collapse-mobile { display: grid !important; animation: none !important; }
+  .t-collapse-mobile > div { overflow: visible !important; }
+}
+details { interpolate-size: allow-keywords; }
+details::details-content { height: 0; overflow: clip; opacity: 0; transition: height 0.25s var(--ease-out-soft), opacity 0.2s ease, content-visibility 0.25s allow-discrete; }
+details[open]::details-content { height: auto; opacity: 1; }
+
+/* 兩個圖示互換 (複製 → 打勾): 疊在同一格, 舊的縮小糊掉、新的長出來 */
+.t-icons { display: inline-grid; place-items: center; }
+.t-icons > * { grid-area: 1 / 1; transition: opacity 0.25s var(--ease-swap), scale 0.25s var(--ease-swap), filter 0.25s var(--ease-swap); }
+.t-icons:not([data-on]) > :last-child, .t-icons[data-on] > :first-child { opacity: 0; scale: 0.25; filter: blur(3px); }
+/* 明暗主題: next-themes 換主題那一刻會關掉所有 transition, 所以用 animation */
+@keyframes t-theme-in { from { opacity: 0; scale: 0.25; rotate: var(--t-turn, 90deg); filter: blur(3px); } }
+[data-turned] > svg { animation: t-theme-in 0.35s var(--ease-out-soft); }
+
+/* 字換了 (刪除 → 確定刪除) / 數字變了 */
+@keyframes t-text-in { from { opacity: 0; transform: translateY(4px); filter: blur(2px); } }
+.t-text { display: inline-block; animation: t-text-in 0.2s var(--ease-out-soft); }
+@keyframes t-num-in { from { opacity: 0; transform: translateY(0.3em); filter: blur(0.06em); } }
+.t-num { display: inline-block; animation: t-num-in 0.4s var(--ease-out-soft); }
+
+/* 點分頁換一整塊內容 (不是卡牆) */
+@keyframes t-page-in { from { opacity: 0; transform: translateX(calc(var(--t-dir, 1) * 8px)); filter: blur(2px); } }
+.t-page { animation: t-page-in 0.25s var(--ease-out-soft); }
+
+/* 新增的一列 / 一顆 chip */
+@keyframes t-row-in { from { opacity: 0; transform: translateY(-4px); } }
+.t-row { animation: t-row-in 0.25s var(--ease-out-soft); }
+@keyframes t-chip-in { from { opacity: 0; scale: 0.9; } }
+.t-chip { animation: t-chip-in 0.2s var(--ease-out-soft); }
+
+/* 勾選框: 底先變色, 勾勾一筆畫出來; 取消就直接淡掉 */
+.t-check path { stroke-dasharray: 23; stroke-dashoffset: 23; opacity: 0; transition: opacity 0.12s ease, stroke-dashoffset 0s 0.12s; }
+.t-check[data-state="checked"] path { stroke-dashoffset: 0; opacity: 1; transition: opacity 0.05s ease, stroke-dashoffset 0.35s var(--ease-out-soft); }
+
+/* 提示 (sonner): 出來時多一點點模糊收乾淨, 曲線跟全站一樣 */
+.cn-toast[data-sonner-toast] { transition: transform 0.35s var(--ease-out-soft), opacity 0.35s var(--ease-out-soft), height 0.35s var(--ease-out-soft), filter 0.35s var(--ease-out-soft), box-shadow 0.2s; }
+.cn-toast[data-sonner-toast][data-mounted="false"], .cn-toast[data-sonner-toast][data-removed="true"] { filter: blur(2px); }
+
+@media (prefers-reduced-motion: reduce) {
+  .t-modal[data-state="open"], .t-pop[data-state="open"] { animation-name: t-fade-in !important; }
+  .t-modal[data-state="closed"], .t-pop[data-state="closed"] { animation-name: t-fade-out !important; }
+  .t-panel, .t-sheet-right { --t-from: translateX(16px); --t-sheet-o: 0; }
+  @media (width < 40rem) {
+    .t-panel, .t-modal-sheet { --t-from: translateY(16px); --t-sheet-o: 0; }
+    .t-modal-sheet[data-state="open"] { animation-name: t-sheet-in !important; }
+    .t-modal-sheet[data-state="closed"] { animation-name: t-sheet-out !important; }
+  }
+  /* sonner 自己會把減少動態的 transition 全部關掉 → 留淡入淡出 */
+  .cn-toast[data-sonner-toast] { transition: opacity 0.25s ease, filter 0.25s ease !important; }
+}

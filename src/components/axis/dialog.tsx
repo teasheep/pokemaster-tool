@@ -5,6 +5,7 @@
 //   手機 = 從下面滑上來的一張 (跟站上的側板一樣是 bottom sheet), 桌機 = 置中
 //   head = 標題那一塊 (固定), bar = 標題下面固定的一條 (分頁), children = 會捲的內容 —— 捲的是內容那一層, 標題與分頁不跟著捲
 //   石盤的黏頂列用 GRID_STICKY.dialog (top-0): 捲動的那一層沒有上邊距
+import { useSmoothHeight } from "@/components/motion";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
@@ -28,9 +29,11 @@ export function AxisDialog({
   children: React.ReactNode;
   className?: string;
 }) {
+  const size = useSmoothHeight();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
+        ref={size}
         ownLayout
         // 提示 (toast) 上的鈕在視窗外面: 按「復原」不可以順便把視窗關掉
         onInteractOutside={(e) => { if (keepOpen || (e.target as HTMLElement | null)?.closest?.("[data-sonner-toaster]")) e.preventDefault(); }}
@@ -38,7 +41,7 @@ export function AxisDialog({
         className={cn(
           "flex max-h-[min(90dvh,56rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-lg",
           // 手機: 貼著底部、整個寬, 上面兩個角圓的
-          "max-sm:top-auto max-sm:bottom-0 max-sm:max-h-[92dvh] max-sm:max-w-full max-sm:translate-y-0 max-sm:rounded-b-none max-sm:pb-[env(safe-area-inset-bottom)]",
+          "t-modal-sheet max-sm:top-auto max-sm:bottom-0 max-sm:max-h-[92dvh] max-sm:max-w-full max-sm:translate-y-0 max-sm:rounded-b-none max-sm:pb-[env(safe-area-inset-bottom)]",
           className,
         )}
       >

@@ -4,6 +4,7 @@
 //   裝備頁右欄與手機的底部抽屜是同一個; 改了就存, 沒有「儲存」鈕 (道具 / 屬性 / 練度全站都是)
 import { useState } from "react";
 
+import { Swap } from "@/components/motion";
 import { FlatEditor } from "@/components/axis/team/gear-set";
 import { Sk } from "@/components/skeletons";
 import { Button } from "@/components/ui/button";
@@ -39,7 +40,7 @@ export function RemoveButton({ onRemove, className }: { onRemove: () => void; cl
   return (
     <Button variant={sure ? "destructive" : "ghost"} className={cn("shrink-0 pointer-coarse:min-h-11", className)} onBlur={() => setSure(false)}
       onClick={() => (sure ? onRemove() : setSure(true))} data-gear-remove>
-      {sure ? "確定刪除" : "刪除"}
+      <Swap value={sure ? "確定刪除" : "刪除"} />
     </Button>
   );
 }

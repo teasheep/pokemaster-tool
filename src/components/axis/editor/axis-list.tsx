@@ -32,6 +32,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Popover } from "radix-ui";
 import { ArrowRight, ChevronDown, Clapperboard, Dices, Hourglass, Plus, RotateCcw, RotateCw, X } from "lucide-react";
 
+import { Collapse, Glide } from "@/components/motion";
 import { followsVideoEnemy, forceOf, noShow, setForce, type AxisDoc } from "@/lib/axis/doc";
 import { addFoe, canResetFoe, dragAddedFoe, dragAiFoe, dragVideoFoe, editsMove, hasAiFoes, removeAiFoe, removeAiFoeAdd, removeVideoFoe, resetVideoFoe, sentFoes, unplayedFoes, videoFoeIndex } from "@/lib/axis/foe-order";
 import type { CancelRow, Chance, Cmd, EffectWindow, EnemyEdit, EnemyRow, EnginePair, EngineResult, EngineStageInfo, FoeMoves, FoeRow, Row, Span } from "@/lib/axis/engine-types";
@@ -46,7 +47,7 @@ import { cn } from "@/lib/utils";
 import { PairFace, useMedia } from "../face";
 import { AxisDialog } from "../dialog";
 import { DialogTitle } from "@/components/ui/dialog";
-import { chip, iconBtn, segItem, segTrack } from "../ui";
+import { chip, iconBtn, segGlide, segItem, segTrack } from "../ui";
 import { moveColor, pairFullName } from "./battle-pad";
 import { useRowDrag, type DragSrc } from "./row-drag";
 import { MoveInfoDialog, type MoveInfoOf } from "./move-info";
@@ -1685,16 +1686,17 @@ function AddFoe({ nFoes, foeNames, moves, onAdd }: {
         </span>
         <span>對手</span>
       </button>
-      {open && (
-        <div className="flex animate-fade-in flex-col items-start gap-1.5 px-2 pb-2 pl-[4.5rem] lg:pl-[5rem]">
+      <Collapse open={open}>
+        <div className="flex flex-col items-start gap-1.5 px-2 pb-2 pl-[4.5rem] lg:pl-[5rem]">
           {order.length > 1 && (
             <div className={segTrack}>
               {order.map((f) => (
-                <button key={f} type="button" className={segItem(f === foe)} onClick={() => setFoe(f)}>
+                <button key={f} type="button" data-on={f === foe} className={segItem(f === foe)} onClick={() => setFoe(f)}>
                   {FOE_POS[f]}
                   {foeNames[f] ? ` ${foeNames[f]}` : ""}
                 </button>
               ))}
+              <Glide className={segGlide} />
             </div>
           )}
           <div className="flex flex-wrap gap-1">
@@ -1711,7 +1713,7 @@ function AddFoe({ nFoes, foeNames, moves, onAdd }: {
             )}
           </div>
         </div>
-      )}
+      </Collapse>
     </li>
   );
 }
@@ -1775,10 +1777,11 @@ function RowDetail({
           <Section label="目標">
             <span className={cn(segTrack, "inline-flex")}>
               {targets.map((f) => (
-                <button key={f} type="button" disabled={!editable} className={cn(segItem((cmd.target ?? 0) === f), "min-h-7 flex-none px-3 text-xs")} onClick={() => patch({ target: f === 0 ? undefined : f })}>
+                <button key={f} type="button" disabled={!editable} data-on={(cmd.target ?? 0) === f} className={cn(segItem((cmd.target ?? 0) === f), "min-h-7 flex-none px-3 text-xs")} onClick={() => patch({ target: f === 0 ? undefined : f })}>
                   {FOE_POS[f]}
                 </button>
               ))}
+              <Glide className={segGlide} />
             </span>
           </Section>
         )}
@@ -1874,6 +1877,7 @@ function Tri({ value, labels, onChange, disabled }: { value: boolean | undefined
           {l}
         </button>
       ))}
+      <Glide className={segGlide} />
     </span>
   );
 }

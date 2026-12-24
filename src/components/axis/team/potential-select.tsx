@@ -7,12 +7,13 @@
 import { useMemo, useState } from "react";
 import { Check, ChevronDown, Search } from "lucide-react";
 
+import { Collapse, Glide } from "@/components/motion";
 import { CookieIcon } from "@/components/potential-picker";
 import { Input } from "@/components/ui/input";
 import type { PotentialGroup, PotentialOpt, SpecialPotentials } from "@/lib/axis/engine-types";
 import { cookieIcon, splitTier, type GeneralCookieKey, type PotentialCookieKind } from "@/lib/pairs/potentials";
 import { cn } from "@/lib/utils";
-import { listRow, segItem, segTrack } from "../ui";
+import { listRow, segGlide, segItem, segTrack } from "../ui";
 
 const COOKIE_KINDS = new Set(["exclusive", "tower1", "tower2", "gym"]);
 const GENERAL_KEYS = new Set(["red", "blue", "yellow", "pink", "purple"]);
@@ -106,8 +107,8 @@ export function PotentialSelect({ value, common, special, general, onChange, edi
         ) : null}
       </div>
 
-      {open && editable ? (
-        <div className="space-y-2 pt-1">
+      <Collapse open={open && editable} className="-mt-1.5">
+        <div className="space-y-2 pt-2.5">
           {/* 不帶 + 常用 (要害2 / 計數加速 那幾個, 引擎 stage 給的) */}
           <div className="space-y-1">
             <OptionRow name="無潛能" desc="" icon={null} selected={value == null} onClick={() => pick(null)} />
@@ -124,6 +125,7 @@ export function PotentialSelect({ value, common, special, general, onChange, edi
                 {t === "special" ? "特殊潛能" : "一般潛能"}
               </button>
             ))}
+            <Glide className={segGlide} />
           </div>
 
           {activeTab === "special" ? (
@@ -186,7 +188,7 @@ export function PotentialSelect({ value, common, special, general, onChange, edi
             </div>
           )}
         </div>
-      ) : null}
+      </Collapse>
     </div>
   );
 }

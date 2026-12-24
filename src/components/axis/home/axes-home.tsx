@@ -19,6 +19,7 @@ import { useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight, ListChecks, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
+import { Collapse, Glide, Swap } from "@/components/motion";
 import { deleteAxes, draftPath, restoreAxes, isAxisGone, updateAxis } from "@/lib/axis/rows";
 import { pairName } from "@/lib/pairs/name";
 import type { ClientPairRecord } from "@/lib/pairs/types";
@@ -26,7 +27,7 @@ import { createClient } from "@/lib/supabase/client";
 import { rememberAxesUrl } from "@/lib/axis/nav";
 import { useUrlState } from "@/lib/use-url-state";
 
-import { segItem, segTrack } from "../ui";
+import { segGlide, segItem, segTrack } from "../ui";
 import { StagePickerPanel, type PickedStage } from "../stage-picker";
 import { AxisRow } from "./axis-card";
 import { NO_SCORES, useScores, withScore, type ScoreMap } from "./use-scores";
@@ -286,9 +287,10 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: own
               )}
             >
               {label}
-              <span className="text-xs font-normal tabular-nums text-(--ax-sub)">{totals[k]}</span>
+              <span className="text-xs font-normal tabular-nums text-(--ax-sub)"><Swap kind="num" value={totals[k]} /></span>
             </button>
           ))}
+          <Glide kind="line" className="bg-foreground" />
         </div>
         <button
           type="button"
@@ -330,6 +332,7 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: own
                     {sortLabel(k, filter)}
                   </button>
                 ))}
+                <Glide className={segGlide} />
               </div>
               {tab === "mine" && (
                 <div className="flex items-center gap-1 sm:gap-1.5">
@@ -362,14 +365,16 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: own
                   </li>
                 )}
                 <AxisRow card={c} byId={byId} select={selectOf(c)} open={!selecting && openSet.has(openToken(c))} onToggle={selecting ? undefined : toggle} versions={others.length ? { n: others.length, open: versSet.has(token), onToggle: () => toggleVers(token) } : undefined} {...mineOps} />
-                {others.length > 0 && (selecting || versSet.has(token)) && (
-                  <li className="ax-expand-in border-(--ax-line) max-sm:-mx-2 max-sm:rounded-lg max-sm:bg-(--ax-fill) max-sm:px-2 sm:ml-4 sm:border-l-2 sm:pl-4">
+                {others.length > 0 && (
+                  <Collapse as="li" open={selecting || versSet.has(token)}>
+                    <div className="border-(--ax-line) max-sm:-mx-2 max-sm:rounded-lg max-sm:bg-(--ax-fill) max-sm:px-2 sm:ml-4 sm:border-l-2 sm:pl-4">
                     <ul className="divide-y divide-(--ax-line)">
                       {others.map((v) => (
                         <AxisRow key={v.key} card={v} byId={byId} select={selectOf(v)} open={!selecting && openSet.has(openToken(v))} onToggle={selecting ? undefined : toggle} dated {...mineOps} />
                       ))}
                     </ul>
-                  </li>
+                    </div>
+                  </Collapse>
                 )}
               </Fragment>
             ))}

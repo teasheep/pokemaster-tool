@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {ChevronDown, Swords} from "lucide-react";
 
+import { Collapse } from "@/components/motion";
 import { errText } from "@/lib/error-text";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -148,7 +149,7 @@ export function BattlesIndexClient({
             </button>
 
 
-            {open ? (
+            <Collapse open={open}>
               <div className="space-y-3 border-t px-4 py-3">
                 {/* 每一關打成怎樣: 屬性 + 該關出刀券數 (只有屬性看不出東西)。
                     手機 4 欄 = 8 關兩排看完 (2 欄要排四排, 一支手機塞不下) */}
@@ -206,7 +207,7 @@ export function BattlesIndexClient({
                   )}
                 </div>
               </div>
-            ) : null}
+            </Collapse>
           </div>
         );
       })}

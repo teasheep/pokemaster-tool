@@ -19,6 +19,7 @@ import Link from "next/link";
 import { Download, Layers } from "lucide-react";
 import { toast } from "sonner";
 
+import { Glide } from "@/components/motion";
 import { errText } from "@/lib/error-text";
 import { Button } from "@/components/ui/button";
 import { SidePanel } from "@/components/ui/side-panel";
@@ -447,6 +448,7 @@ export function PairsHub({
           {(signedIn && hasGym ? (["gym", "all"] as const) : (["all"] as const)).map((v) => (
             <button
               key={v}
+              data-on={tab === v}
               onClick={() => startViewTransition(() => setTab(v))}
               className={cn(
                 "inline-flex min-h-11 flex-1 items-center justify-center border-b-2 px-2 text-sm transition-colors",
@@ -459,6 +461,7 @@ export function PairsHub({
               {TAB_LABELS[v]}
             </button>
           ))}
+          <Glide kind="line" className="bg-primary" />
         </nav>
         {signedIn ? (
           <div className="flex rounded-full border p-0.5 text-sm sm:mb-1 sm:ml-auto sm:text-xs">
@@ -470,6 +473,7 @@ export function PairsHub({
             ).map(([v, label]) => (
               <button
                 key={label}
+                aria-pressed={ownedOnly === v}
                 onClick={() => startViewTransition(() => setOwnedOnly(v))}
                 className={cn(
                   // 44px 是這顆藥丸自己的高度 (外框的 p-0.5 + border 不算觸控目標)
@@ -482,6 +486,7 @@ export function PairsHub({
                 {label}
               </button>
             ))}
+            <Glide className="rounded-full bg-accent" />
           </div>
         ) : null}
       </div>
