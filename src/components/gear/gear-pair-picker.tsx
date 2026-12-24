@@ -8,17 +8,15 @@ import { useMemo, useState } from "react";
 
 import { SearchBox } from "@/components/axis/filters";
 import { useSkillGear } from "@/components/axis/team/skill-gear";
-import { typeOfId } from "@/components/axis/team/team-state";
-import { chip } from "@/components/axis/ui";
 import { Sk } from "@/components/skeletons";
 import { SyncPairCard } from "@/components/sync-pair-card";
 import { Button } from "@/components/ui/button";
-import { typeIconUrl } from "@/data/sync-pairs";
-import { bulkPlan, gearTagsOf, matchTags, TAG_KINDS, tagCounts } from "@/lib/pairs/gear-tags";
+import { bulkPlan, gearTagsOf, matchTags, tagCounts } from "@/lib/pairs/gear-tags";
 import { pairHaystack } from "@/lib/pairs/filter";
 import { pairComparator, pairName } from "@/lib/pairs/name";
 import type { ClientPairRecord } from "@/lib/pairs/types";
 import { cn } from "@/lib/utils";
+import { GearTagRows } from "./gear-tag-rows";
 
 export function GearPairPicker({ setId, catalog, chosen, otherOf, onToggle, onBulk, inDialog }: {
   setId: string;
@@ -71,36 +69,7 @@ export function GearPairPicker({ setId, catalog, chosen, otherOf, onToggle, onBu
       {!data ? (
         <Sk className="h-32 rounded-xl" />
       ) : (
-        TAG_KINDS.map(({ key, label }) => (
-          <div key={key} role="group" aria-label={label}
-            className={key === "type" ? "grid grid-cols-9 gap-0.5 sm:flex sm:flex-wrap" : "scroll-fade-x -mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0"}>
-            {key === "type" ? (
-              data.tags.filter((t) => t.kind === key).map((t) => {
-                const on = pick.has(t.id), n = counts.get(t.id) ?? 0;
-                return (
-                  <button key={t.id} type="button" aria-pressed={on} aria-label={`${t.name} ${n} 對`} title={`${t.name} · ${n} 對`} onClick={() => flip(t.id)} data-tag={t.name}
-                    className={cn("flex h-11 flex-col items-center justify-center rounded-xl transition-[background-color,opacity] duration-150 sm:w-8 xl:w-9", on ? "bg-foreground text-background" : "hover:bg-(--ax-fill-2)", !on && !n && "opacity-35")}>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={typeIconUrl(typeOfId(t.type!)!)} alt="" draggable={false} className="size-5" />
-                    <span className={cn("mt-1 text-[10px] leading-none tabular-nums", on ? "font-medium" : "text-(--ax-sub)")}>{n}</span>
-                  </button>
-                );
-              })
-            ) : (
-              <div className="flex w-max gap-1 sm:w-auto sm:flex-wrap">
-                {data.tags.filter((t) => t.kind === key).map((t) => {
-                  const on = pick.has(t.id), n = counts.get(t.id) ?? 0;
-                  return (
-                    <button key={t.id} type="button" aria-pressed={on} onClick={() => flip(t.id)} data-tag={t.name} className={cn(chip(on), "shrink-0 whitespace-nowrap", !on && !n && "opacity-40")}>
-                      {t.name}
-                      <span className="text-[10px] tabular-nums opacity-60">{n}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        ))
+        <GearTagRows tags={data.tags} pick={pick} counts={counts} unit="對" onFlip={flip} />
       )}
       {filtering && <div className={cn("sticky z-10 -mx-4 flex min-h-11 flex-wrap items-center gap-x-2 gap-y-1.5 px-4 py-1.5", inDialog ? "top-0 bg-popover" : "top-14 bg-card")} data-gear-bar>
         <button type="button" onClick={() => { setFirst(chosen); setPick(new Set()); setQuery(""); }} className="-ml-1.5 rounded-md px-1.5 py-1 text-xs text-(--ax-sub) hover:bg-(--ax-fill-2) hover:text-foreground pointer-coarse:min-h-11 pointer-coarse:min-w-11">清除</button>

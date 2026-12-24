@@ -565,6 +565,21 @@ export function CandyBarSkeleton({ wide = false }: { /** /resources 的寬版 (�
 }
 
 /** 裝備頁 (gear-page.tsx) 讀取中: 左欄一套一列 56px + 右欄; 手機只有左欄那一塊 */
+/** 我的資源 · 裝備 (components/gear/item-page.tsx): 左邊清單 + 右欄填寫 */
+export function ItemPageSkeleton() {
+  return (
+    <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-4 xl:grid-cols-[minmax(0,1fr)_24rem]">
+      <div className="space-y-3 rounded-xl border bg-card p-3 sm:p-4">
+        <Sk className="h-9 w-full rounded-lg pointer-coarse:h-11" />
+        <div className="grid gap-2 sm:grid-cols-[repeat(auto-fill,minmax(17rem,1fr))]">
+          {range(6).map((i) => <Sk key={i} className="h-28 w-full rounded-xl" delay={wave(i + 1)} />)}
+        </div>
+      </div>
+      <Sk className="h-72 w-full rounded-xl max-lg:hidden" delay={100} />
+    </div>
+  );
+}
+
 export function GearPageSkeleton() {
   return (
     <div className="lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start lg:gap-4 xl:grid-cols-[20rem_minmax(0,1fr)]">

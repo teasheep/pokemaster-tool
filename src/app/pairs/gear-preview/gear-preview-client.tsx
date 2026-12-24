@@ -15,6 +15,9 @@ import type { ClientPairRecord } from "@/lib/pairs/types";
 import type { SyncPairType } from "@/lib/supabase/types";
 import { cn } from "@/lib/utils";
 
+/** 真的詞條編號, 每 13 個挑一個 (資料檔不可以頂層 import) */
+const SKILL_IDS = [30010203, 30010703, 30011104, 30011504, 30012002, 30012403, 30012804, 30013302, 30013702, 30014103, 30014601, 30015002, 30015405, 30020301, 30020704, 30021105, 30021602, 30022003, 30022404, 30022902, 30023303, 30023703, 30024201, 30024602, 30025003, 30025503, 30030303, 30030705, 30031203, 30031604, 30032005, 30032503, 30032904, 30033305, 30033803, 30034204, 30034605];
+
 export type PreviewView = "res" | "empty" | "compare" | "plan" | "panel";
 const TABS: { key: PreviewView; label: string }[] = [
   { key: "res", label: "我的資源" },
@@ -44,10 +47,20 @@ const KINDS: Omit<SetRow, "id" | "created_at">[] = [
 /** 左欄看得到捲動: 15 套以上 */
 const MORE = ["火", "水", "草", "電", "冰", "格鬥", "地面", "飛行", "超能力", "龍", "惡", "鋼"].map((n, i) => ({ name: `${n}屬性`, move_pct: (i * 7) % 24, sync_pct: (i * 5) % 22, atk: ((i * 25) % 105) - ((i * 25) % 5), spa: 100 - ((i * 20) % 105) + (((i * 20) % 105) > 100 ? 5 : 0) }));
 
+type ItemRow = { id: string; slot: string; tags: number[]; skills: number[]; hp: number; atk: number; def: number; spa: number; spd: number; spe: number; created_at: string };
+/** 120 件: 白值都在遊戲的範圍裡, 詞條是真的編號 */
+const fakeItems = (): ItemRow[] => Array.from({ length: 120 }, (_, i) => {
+  const slot = ["Bracelet", "Bandana", "Pin"][i % 3]!, five = (lo: number, hi: number, k: number) => lo + 5 * roll(i + 1, k, (hi - lo) / 5 + 1), z = { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
+  const main = slot === "Bracelet" ? { atk: five(40, 80, 1), ...(i % 2 ? { hp: five(10, 30, 2) } : {}), ...(i % 5 ? { def: five(10, 30, 3) } : {}) } : slot === "Bandana" ? { spa: five(40, 80, 1), ...(i % 2 ? { spd: five(10, 30, 2) } : {}) } : { hp: five(40, 100, 1), ...(i % 2 ? { atk: five(10, 20, 2), spa: five(10, 20, 3) } : { spe: five(10, 30, 4) }) };
+  const type = 20010001 + roll(i + 1, 7, 18), tags = [type, ...(i % 3 ? [20020001 + roll(i + 1, 8, 9)] : []), ...(i % 4 === 0 ? [[20030001, 20030004, 20030010][roll(i + 1, 9, 3)]!] : [])];
+  const skills = Array.from({ length: 1 + roll(i + 1, 10, 3) }, (_, k) => SKILL_IDS[roll(i + 1, 11 + k, SKILL_IDS.length)]!);
+  return { id: `${(0xc1000000 + i).toString(16)}-0000-4000-8000-000000000000`, slot, tags, skills, ...z, ...main, created_at: `2026-12-${String(1 + Math.floor(i / 24)).padStart(2, "0")}T${String(i % 24).padStart(2, "0")}:00:00+00:00` };
+});
+
 let pairs: ClientPairRecord[] = [];
-const db = { sets: [] as SetRow[], on: new Map<string, string>(), candies: {} as Record<string, number>, focus: [] as { kind: string; type: string }[] };
+const db = { sets: [] as SetRow[], on: new Map<string, string>(), items: [] as ItemRow[], candies: {} as Record<string, number>, focus: [] as { kind: string; type: string }[] };
 /** 重新整理還在 (真的那一份在資料庫, 這裡放這個瀏覽器分頁) */
-const KEEP = "gear-preview:3";
+const KEEP = "gear-preview:4";
 const keepKey = () => (new URLSearchParams(window.location.search).get("view") === "empty" ? `${KEEP}:empty` : KEEP);
 const persist = () => sessionStorage.setItem(keepKey(), JSON.stringify({ ...db, on: [...db.on] }));
 let loadedKey = "";
@@ -67,6 +80,7 @@ function seed(catalog: ClientPairRecord[], view: PreviewView) {
   db.candies = { universal: 128, strike: 14, tech: 9, support: 21, sprint: 3, superawakening: 2, cake_strike: 5, cake_tech: 1, cake_field: 12, power_up: 40, daily_ticket: 6 };
   db.focus = [{ kind: "want", type: "fire" }, { kind: "want", type: "dragon" }, { kind: "invested", type: "water" }];
   db.sets = view === "empty" ? [] : [...KINDS.slice(0, 4), ...MORE].map((k, i) => ({ id: `${(0xa1b20000 + i).toString(16)}-0000-4000-8000-000000000000`, created_at: `2026-12-0${1 + Math.floor(i / 9)}T0${i % 9}:00:00+00:00`, ...k }));
+  db.items = view === "empty" ? [] : fakeItems();
   if (view === "empty") return;
   const mine = pairs.filter((_, pi) => gradeAt(0, pi) > 0);
   mine.slice(0, 14).forEach((p, i) => db.on.set(p.pairId, db.sets[i < 9 ? 0 : i < 12 ? 1 : 2]!.id));
@@ -98,6 +112,17 @@ function answer(url: URL, method: string, body: unknown): unknown {
     else for (const r of [body].flat() as { pair_id: string; set_id: string }[]) {
       if (!db.sets.some((s) => s.id === r.set_id)) throw new Error("foreign key");
       db.on.set(r.pair_id, r.set_id);
+    }
+    persist();
+    return [];
+  }
+  if (table === "user_gear_items") {
+    if (method === "GET") return db.items;
+    if (method === "DELETE") db.items = db.items.filter((x) => !list("id").includes(x.id));
+    else for (const row of [body].flat() as ItemRow[]) {
+      const st = [row.hp, row.atk, row.def, row.spa, row.spd, row.spe];
+      if (st.some((v) => v % 5) || st.filter(Boolean).length > 3 || row.tags.length > 3 || row.skills.length > 3) throw new Error("check");
+      db.items = db.items.some((x) => x.id === row.id) ? db.items.map((x) => (x.id === row.id ? row : x)) : [...db.items, row];
     }
     persist();
     return [];

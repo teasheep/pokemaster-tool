@@ -1,4 +1,4 @@
-// 拍組的裝備 (0098): 一套 = 物攻白值 / 特攻白值 / 招式傷害 % / 拍招傷害 %, 套用到幾組拍組
+// 裝備套裝 (0098; 12/24 前叫「裝備」, 一件一件登記的那一份 = gear-items.ts): 一套 = 物攻白值 / 特攻白值 / 招式傷害 % / 拍招傷害 %, 套用到幾組拍組
 //   2026-12-23 使用者:「最簡單的 招式+0~45% 拍招+0~45% 物攻白質 0~100 特攻白質 0~100 這樣子 然後可以選套用到哪些拍組」
 //   四格的意思 = 排軸「填數值」(GearSet.flat) 那四格, 上限 / 名稱 / 圖也是同一份 (FLAT_MAX / GEAR_VALUES)
 //   這個檔不可以標 "use client" (匯出圖與測試也 import)
@@ -35,10 +35,10 @@ export const gearFromFlat = (f: FlatGear): GearValues => cleanGear({ move: f.mov
 export const gearTitle = (g: GearValues) =>
   GEAR_VALUE_KEYS.filter((k) => g[k] > 0).map((k) => `${GEAR_VALUES[k].name} +${g[k]}${GEAR_VALUES[k].unit}`).join(" / ");
 export const gearEmpty = (g: GearValues) => GEAR_VALUE_KEYS.every((k) => g[k] <= 0);
-/** 選單 / 卡面上這一套叫什麼: 沒取名的 = 裝備 + 第幾套 */
+/** 選單 / 卡面上這一套叫什麼: 沒取名的 = 套裝 + 第幾套 */
 export const gearLabel = (sets: readonly GearSetRow[], id: string) => {
   const i = sets.findIndex((s) => s.id === id);
-  return i < 0 ? "" : sets[i]!.name.trim() || `裝備 ${i + 1}`;
+  return i < 0 ? "" : sets[i]!.name.trim() || `套裝 ${i + 1}`;
 };
 
 export type DbSet = { id: string; name: string; move_pct: number; sync_pct: number; atk: number; spa: number; created_at: string };

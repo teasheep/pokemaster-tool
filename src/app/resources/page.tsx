@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "我的資源", ...NOINDEX };
 
 export const dynamic = "force-dynamic";
 
-/** 我的資源 — 道具 / 裝備 / 屬性三個分頁 (resources-client.tsx) */
+/** 我的資源 — 道具 / 裝備套裝 / 裝備 / 屬性四個分頁 (resources-client.tsx) */
 export default async function ResourcesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const [user, sp] = await Promise.all([getSessionUser(), searchParams]);
   if (!user) redirect("/login?redirect=/resources");

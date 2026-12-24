@@ -856,6 +856,13 @@ export type Database = {
         Update: { set_id?: string };
         Relationships: [];
       };
+      // 0099 裝備清單: 一件一列, 只有本人讀寫得到 (道館看不到)
+      user_gear_items: {
+        Row: { id: string; user_id: string; slot: string; tags: number[]; skills: number[]; hp: number; atk: number; def: number; spa: number; spd: number; spe: number; created_at: string };
+        Insert: { id?: string; user_id?: string; slot: string; tags?: number[]; skills?: number[]; hp?: number; atk?: number; def?: number; spa?: number; spd?: number; spe?: number; created_at?: string };
+        Update: { slot?: string; tags?: number[]; skills?: number[]; hp?: number; atk?: number; def?: number; spa?: number; spd?: number; spe?: number };
+        Relationships: [];
+      };
       // 0095 排軸的歷史紀錄: 只有作者讀得到; 寫入只走 snapshot_axis 與 axes 的 trigger
       axis_versions: {
         Row: { id: string; axis_id: string; doc: Json; score: number | null; engine: string | null; created_at: string };

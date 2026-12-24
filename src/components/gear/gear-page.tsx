@@ -1,6 +1,6 @@
 "use client";
 
-// 我的資源 · 裝備 (2026-12-23 使用者:「主要是呈現方式跟填寫位置 我覺得值得全面性的考慮一下」)
+// 我的資源 · 裝備套裝 (2026-12-23 使用者:「主要是呈現方式跟填寫位置 我覺得值得全面性的考慮一下」)
 //   桌機 = 左欄一套一列 + 右欄直接填選著的那一套; 手機 / 平板 = 清單, 點一套 = 底部抽屜 (右欄同一個元件)
 //   改了就存; 一次動很多的 (一鍵加入 / 移除 / 從別套換過來 / 刪除) 提示上有「復原」
 //   新的一套 (draft) 有填數字才寫進資料庫: 之前選的拍組先記在這一頁, 寫的時候一起套上去; 什麼都沒填的不留
@@ -170,7 +170,7 @@ export function GearPage({ gear, shown, initialSet, initialPair }: {
   if (gear.status === "error" || owned.failed)
     return (
       <p className="flex items-center gap-2 text-sm text-muted-foreground">
-        裝備讀取失敗
+        裝備套裝讀取失敗
         <button type="button" className="underline underline-offset-2 hover:text-foreground pointer-coarse:min-h-11" onClick={() => (owned.failed ? window.location.reload() : gear.reload())}>重試</button>
       </p>
     );
@@ -196,7 +196,7 @@ export function GearPage({ gear, shown, initialSet, initialPair }: {
   );
   return (
     <div className="lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start lg:gap-4 xl:grid-cols-[20rem_minmax(0,1fr)]" data-gear-page>
-      <section aria-label="裝備" className="flex flex-col rounded-xl border bg-card p-2 lg:sticky lg:top-[4.5rem] lg:max-h-[calc(100dvh-5.5rem)]">
+      <section aria-label="裝備套裝" className="flex flex-col rounded-xl border bg-card p-2 lg:sticky lg:top-[4.5rem] lg:max-h-[calc(100dvh-5.5rem)]">
         <Button variant="outline" className="h-9 w-full shrink-0 pointer-coarse:min-h-11" onClick={() => setSel(draft.row.id)} data-gear-new>
           <Plus className="mr-1 size-4" />新增
         </Button>
@@ -224,7 +224,7 @@ export function GearPage({ gear, shown, initialSet, initialPair }: {
         <section className="rounded-xl border bg-card p-4">{form}</section>
       ) : (
         form && (
-          <AxisDialog open onOpenChange={(o) => !o && setSel(null)} title="裝備" quietFocus className="h-[92dvh] sm:max-w-2xl">
+          <AxisDialog open onOpenChange={(o) => !o && setSel(null)} title="裝備套裝" quietFocus className="h-[92dvh] sm:max-w-2xl">
             {form}
           </AxisDialog>
         )

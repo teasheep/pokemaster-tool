@@ -6,45 +6,45 @@ import Link from "next/link";
 import { CANDY_GROUPS, CandyBar, useMyCandies } from "@/components/gym/candy";
 import { TYPE_FOCUS_KINDS, TypeFocusBlock, useMyTypeFocus } from "@/components/gym/type-focus";
 import { GearPage } from "@/components/gear/gear-page";
+import { ItemPage } from "@/components/gear/item-page";
 import { CandyBarSkeleton } from "@/components/skeletons";
 import { Button } from "@/components/ui/button";
 import { CANDY_WIDE_GROUP } from "@/lib/gym/candy-grid";
 import { useMyGear } from "@/lib/pairs/use-gear";
+import { useMyGearItems } from "@/lib/pairs/use-gear-items";
 import { useUrlState } from "@/lib/use-url-state";
 import { cn } from "@/lib/utils";
-import type { ResourceTab } from "./resource-tabs";
+import type { ResourceParams, ResourceTab } from "./resource-tabs";
 
 const TABS: { key: ResourceTab; label: string }[] = [
   { key: "items", label: "道具" },
-  { key: "gear", label: "裝備" },
+  { key: "gear", label: "裝備套裝" },
+  { key: "pieces", label: "裝備" },
   { key: "types", label: "屬性" },
 ];
 
 /**
- * 我的資源 — 三個分頁 (2026-12-23 使用者:「把我的背包改成我的資源 然後道具一頁 裝備一頁 屬性一頁
+ * 我的資源 — 四個分頁 (2026-12-23 使用者:「把我的背包改成我的資源 然後道具一頁 裝備一頁 屬性一頁
  * 這樣子 layout 也改成跟其他頁一樣寬版的」):
- *   道具 = 有幾個 (member_candies) / 裝備 = 跟帳號走 (0098, 沒加入道館也能填) / 屬性 = 想投入・已投入較多 (0056)
- * 分頁名就是標題, 裡面不再寫一次。
+ *   道具 = 有幾個 (member_candies) / 裝備套裝 = 四個數字, 給比較與選人看的 (0098) /
+ *   裝備 = 手上的一件一件 (0099, 只有自己看得到; 12/24 使用者:「不會計入比較、選人」) / 屬性 = 想投入・已投入較多 (0056)
+ * 裝備套裝與裝備跟帳號走, 沒加入道館也能填。分頁名就是標題, 裡面不再寫一次。
  */
-export function ResourcesClient({ gymId, memberId, initialTab, initialSet, initialPair }: {
+export function ResourcesClient({ gymId, memberId, initialTab, initialSet, initialPair, initialPieces }: {
   /** 沒加入道館 = null: 道具與屬性是「這一館的這個人」的, 沒有地方可以記 */
   gymId: string | null;
   memberId: string | null;
-  initialTab: ResourceTab;
-  /** ?set= 選著哪一套裝備 */
-  initialSet: string | null;
-  /** ?new= 從拍組側板過來開新的一套 */
-  initialPair: string | null;
-}) {
+} & ResourceParams) {
   const res = useMyCandies(gymId, memberId);
   const focus = useMyTypeFocus(gymId, memberId);
   const gear = useMyGear(true);
+  const pieces = useMyGearItems();
   const [picked, setPicked] = useState<ResourceTab>(initialTab);
-  // 資料庫還沒有裝備 (0098 沒套) = 沒有這個分頁
-  const tabs = TABS.filter((t) => t.key !== "gear" || gear.status !== "off");
+  // 資料庫還沒有那張表 (0098 / 0099 沒套) = 沒有那個分頁
+  const tabs = TABS.filter((t) => (t.key !== "gear" || gear.status !== "off") && (t.key !== "pieces" || pieces.status !== "off"));
   const tab = tabs.some((t) => t.key === picked) ? picked : "items";
   // 裝備開過就留著 (切走再回來, 填到一半的還在)
-  const [gearSeen, setGearSeen] = useState(initialTab === "gear");
+  const [seen, setSeen] = useState<ReadonlySet<ResourceTab>>(new Set([initialTab]));
   useUrlState({ tab: tab === "items" ? null : tab });
   // 抓取一律在 effect: 寫在 render 階段的話第一次 render 必定沒資料。
   useEffect(() => {
@@ -61,7 +61,7 @@ export function ResourcesClient({ gymId, memberId, initialTab, initialSet, initi
       <nav className="flex gap-1 border-b" aria-label="我的資源">
         {tabs.map(({ key, label }) => (
           <button key={key} type="button" aria-current={tab === key ? "page" : undefined} data-tab={key}
-            onClick={() => { setPicked(key); if (key === "gear") setGearSeen(true); }}
+            onClick={() => { setPicked(key); setSeen((s) => new Set(s).add(key)); }}
             className={cn(
               "inline-flex min-h-11 flex-1 items-center justify-center border-b-2 px-2 text-sm transition-colors sm:min-h-0 sm:flex-none sm:px-4 sm:py-2 pointer-coarse:min-h-11",
               tab === key ? "border-primary font-medium text-foreground" : "border-transparent text-muted-foreground hover:border-border hover:text-foreground",
@@ -71,7 +71,7 @@ export function ResourcesClient({ gymId, memberId, initialTab, initialSet, initi
         ))}
       </nav>
 
-      {tab !== "gear" && !memberId ? (
+      {(tab === "items" || tab === "types") && !memberId ? (
         <div className="rounded-xl border border-dashed bg-card/50 p-10 text-center">
           <p className="text-sm text-muted-foreground">加入道館後才會有資源可以記。</p>
           <Button asChild className="mt-4">
@@ -104,9 +104,14 @@ export function ResourcesClient({ gymId, memberId, initialTab, initialSet, initi
         </div>
       ) : null}
 
-      {gearSeen && gear.status !== "off" && (
+      {seen.has("gear") && gear.status !== "off" && (
         <div hidden={tab !== "gear"}>
           <GearPage gear={gear} shown={tab === "gear"} initialSet={initialSet} initialPair={initialPair} />
+        </div>
+      )}
+      {seen.has("pieces") && pieces.status !== "off" && (
+        <div hidden={tab !== "pieces"}>
+          <ItemPage mine={pieces} shown={tab === "pieces"} initial={initialPieces} />
         </div>
       )}
     </div>

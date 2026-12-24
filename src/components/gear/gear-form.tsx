@@ -17,7 +17,7 @@ const NO_PAIRS: never[] = [];
 
 export type GearFormProps = {
   set: GearSetRow;
-  /** 沒取名時叫什麼 (裝備 N) */
+  /** 沒取名時叫什麼 (套裝 N) */
   label: string;
   onEdit: (set: GearSetRow) => void;
   /** 沒有 = 還是空的一套, 沒東西可以刪 */
@@ -34,7 +34,7 @@ export type GearFormProps = {
   inDialog?: boolean;
 };
 
-function RemoveButton({ onRemove, className }: { onRemove: () => void; className?: string }) {
+export function RemoveButton({ onRemove, className }: { onRemove: () => void; className?: string }) {
   const [sure, setSure] = useState(false);
   return (
     <Button variant={sure ? "destructive" : "ghost"} className={cn("shrink-0 pointer-coarse:min-h-11", className)} onBlur={() => setSure(false)}

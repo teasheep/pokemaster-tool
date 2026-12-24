@@ -18,6 +18,7 @@ import {
   GEAR_COND_ZH, GEAR_MAX, GEAR_ON_ZH, GEAR_SLOT_ZH, GEAR_STAT_ZH, loadSkillGear,
   type GearCond, type GearSkill, type GearTag, type SkillGearData,
 } from "@/lib/axis/skill-gear";
+import { snapStat } from "@/lib/pairs/gear-items";
 import { cn } from "@/lib/utils";
 import { typeOfId } from "./team-state";
 
@@ -41,8 +42,10 @@ export function useSkillGear(enabled = true): SkillGearData | null {
 type Picker = { kind: "tags" } | { kind: "skill"; k: number } | null;
 
 /** 技能裝備的一件: 主題 (最多 3 個) / 白值 (最多 3 項) + 詞條 (最多 3 個) —— 圖與「對誰生效」在外面 (gear-set.tsx 那一列) */
-export function SkillPieceEditor({ slot, piece, data, pairs, editable, onChange }: {
+export function SkillPieceEditor({ slot, piece, data, pairs, editable, onChange, real = false }: {
   slot: GearSlot; piece: SkillPiece; data: SkillGearData; pairs: GearPairInfo[]; editable: boolean; onChange: (p: SkillPiece) => void;
+  /** 登記手上真的那一件 (我的資源): 沒有隊伍可以比主題; 白值只收遊戲裡可能的值; 詞條預設列全部的階級; 直的排 */
+  real?: boolean;
 }) {
   const [picker, setPicker] = useState<Picker>(null);
   const tagById = new Map(data.tags.map((t) => [t.id, t]));
@@ -55,7 +58,7 @@ export function SkillPieceEditor({ slot, piece, data, pairs, editable, onChange 
       {/* 主題: 隊裡有一對有這個主題 = 實心打勾; 都沒有 = 外框 (這一件對誰都不生效) */}
       <div className="flex flex-wrap items-center gap-1">
         {tags.map((id) => (
-          <TagChip key={id} tag={tagById.get(id)} mine={anyHas(id)} onClick={editable ? () => setPicker({ kind: "tags" }) : undefined} />
+          <TagChip key={id} tag={tagById.get(id)} mine={anyHas(id)} plain={real} onClick={editable ? () => setPicker({ kind: "tags" }) : undefined} />
         ))}
         {editable && tags.length < GEAR_MAX.tags && (
           <button type="button" onClick={() => setPicker({ kind: "tags" })}
@@ -64,8 +67,8 @@ export function SkillPieceEditor({ slot, piece, data, pairs, editable, onChange 
           </button>
         )}
       </div>
-      <div className="grid gap-2 sm:grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)]">
-        <Stats slot={slot} piece={piece} ranges={data.stats[slot]} editable={editable} onChange={onChange} />
+      <div className={cn("grid gap-2", !real && "sm:grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)]")}>
+        <Stats slot={slot} piece={piece} ranges={data.stats[slot]} editable={editable} onChange={onChange} real={real} />
         <div className="grid content-start gap-1">
           {Array.from({ length: GEAR_MAX.skills }, (_, k) => {
             const id = skills[k];
@@ -111,6 +114,7 @@ export function SkillPieceEditor({ slot, piece, data, pairs, editable, onChange 
           skills={data.skills}
           slot={slot}
           value={skills[picker.k] ?? null}
+          bestOnly={!real}
           onPick={(id) => {
             const next = [...skills];
             if (id == null) next.splice(picker.k, 1);
@@ -135,7 +139,7 @@ function SkillName({ s, id }: { s: GearSkill | undefined; id: number }) {
   );
 }
 
-function TagChip({ tag, mine, onClick, selected }: { tag: GearTag | undefined; mine: boolean; onClick?: () => void; selected?: boolean }) {
+function TagChip({ tag, mine, onClick, selected, plain }: { tag: GearTag | undefined; mine: boolean; onClick?: () => void; selected?: boolean; /** 不比主題 (沒有隊伍) */ plain?: boolean }) {
   const ty = tag?.kind === "type" ? typeOfId(tag.type ?? null) : null;
   const Comp = onClick ? "button" : "span";
   return (
@@ -143,7 +147,7 @@ function TagChip({ tag, mine, onClick, selected }: { tag: GearTag | undefined; m
       {...(onClick ? { type: "button" as const, onClick } : {})}
       className={cn(
         "inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-xs transition-colors pointer-coarse:h-9",
-        selected ? "bg-foreground font-medium text-background" : mine ? "bg-(--ax-fill-2) font-medium text-foreground" : "text-(--ax-sub) ring-1 ring-inset ring-border",
+        selected ? "bg-foreground font-medium text-background" : mine || plain ? "bg-(--ax-fill-2) font-medium text-foreground" : "text-(--ax-sub) ring-1 ring-inset ring-border",
         onClick && !selected && "hover:bg-(--ax-fill-3)",
       )}
     >
@@ -172,19 +176,20 @@ function PairFaces({ pairs }: { pairs: GearPairInfo[] }) {
 }
 
 /** 能力值 (白值): 這個部位抽得到的每一項一格, 空白 = 沒有這一項; 一件最多 3 項 */
-function Stats({ slot, piece, ranges, editable, onChange }: { slot: GearSlot; piece: SkillPiece; ranges: { stat: string; min: number; max: number; guaranteed: boolean }[]; editable: boolean; onChange: (p: SkillPiece) => void }) {
-  const have = ranges.filter((r) => (piece.stats?.[r.stat] ?? 0) > 0).length;
+function Stats({ slot, piece, ranges, editable, onChange, real }: { slot: GearSlot; piece: SkillPiece; ranges: { stat: string; min: number; max: number; guaranteed: boolean }[]; editable: boolean; onChange: (p: SkillPiece) => void; real: boolean }) {
+  // 真的那一件: 必有的那一項還沒填也佔一格
+  const have = ranges.filter((r) => (piece.stats?.[r.stat] ?? 0) > 0 || (real && r.guaranteed)).length;
   const shown = editable ? ranges : ranges.filter((r) => (piece.stats?.[r.stat] ?? 0) > 0);
   return (
-    <div className="grid content-start grid-cols-2 gap-1 sm:grid-cols-1">
+    <div className={cn("grid content-start grid-cols-2 gap-1", !real && "sm:grid-cols-1")}>
       {shown.map((r) => {
         const v = piece.stats?.[r.stat] ?? 0;
-        const full = !v && have >= GEAR_MAX.stats;
+        const full = !v && have >= GEAR_MAX.stats && !(real && r.guaranteed);
         return (
           <label
             key={r.stat}
             title={`${GEAR_STAT_ZH[r.stat] ?? r.stat} ${r.min}–${r.max}${full ? "\n最多 3 項" : ""}`}
-            className={cn("flex h-8 items-center gap-1 rounded-lg px-2 text-xs pointer-coarse:h-10", v ? "bg-(--ax-fill-2)" : "text-(--ax-sub)", full && "opacity-40")}
+            className={cn("flex h-8 items-center gap-1 rounded-lg px-2 text-xs pointer-coarse:h-10", v ? "bg-(--ax-fill-2)" : real ? "bg-(--ax-fill) text-(--ax-sub)" : "text-(--ax-sub)", full && "opacity-40")}
           >
             <span className="shrink-0">{GEAR_STAT_ZH[r.stat] ?? r.stat}</span>
             {r.guaranteed && <span className="size-1 shrink-0 rounded-full bg-foreground/40" aria-label="固定能力" />}
@@ -193,18 +198,18 @@ function Stats({ slot, piece, ranges, editable, onChange }: { slot: GearSlot; pi
               type="text"
               inputMode="numeric"
               disabled={!editable || full}
-              placeholder={String(r.max)}
+              placeholder={real ? `${r.min}–${r.max}` : String(r.max)}
               key={`${slot}:${r.stat}:${v}`}
               defaultValue={v || ""}
               onFocus={(e) => e.currentTarget.select()}
               onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
               onBlur={(e) => {
                 const raw = e.currentTarget.value.trim();
-                const n = raw ? Math.max(0, Math.min(r.max, Math.round(Number(raw)) || 0)) : 0;
+                const n = real ? snapStat(Number(raw), r) : raw ? Math.max(0, Math.min(r.max, Math.round(Number(raw)) || 0)) : 0;
                 if (n !== v) onChange({ ...piece, stats: { ...piece.stats, [r.stat]: n } });
                 else e.currentTarget.value = n ? String(n) : "";
               }}
-              style={{ width: `${String(r.max).length + 0.5}ch` }}
+              style={{ width: `${(real ? `${r.min}–${r.max}` : String(r.max)).length + 0.5}ch` }}
               className="min-w-0 bg-transparent text-right font-medium tabular-nums text-foreground outline-none placeholder:font-normal placeholder:text-(--ax-sub)/50 disabled:cursor-not-allowed"
               aria-label={`${GEAR_SLOT_ZH[slot]} ${GEAR_STAT_ZH[r.stat] ?? r.stat}`}
             />
@@ -266,13 +271,13 @@ const ON_FILTERS: ("all" | GearSkill["on"])[] = ["all", "move", "sync", "guard"]
 const COND_FILTERS: ("any" | GearCond)[] = ["any", "type", "category", "crit", "status", "weather", "terrain", "zone", "field", "self", "all"];
 
 /** 選詞條: 搜尋 + 作用 / 條件 / 只看最高階 */
-function SkillPicker({ skills, slot, value, onPick, onClose }: {
-  skills: GearSkill[]; slot: GearSlot; value: number | null; onPick: (id: number | null) => void; onClose: () => void;
+function SkillPicker({ skills, slot, value, bestOnly, onPick, onClose }: {
+  skills: GearSkill[]; slot: GearSlot; value: number | null; bestOnly: boolean; onPick: (id: number | null) => void; onClose: () => void;
 }) {
   const [q, setQ] = useState("");
   const [on, setOn] = useState<(typeof ON_FILTERS)[number]>("all");
   const [cond, setCond] = useState<(typeof COND_FILTERS)[number]>("any");
-  const [best, setBest] = useState(true);
+  const [best, setBest] = useState(bestOnly);
   const list = useMemo(() => {
     const words = q.trim().split(/\s+/).filter(Boolean);
     return skills.filter(

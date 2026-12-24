@@ -105,7 +105,7 @@ export function useMyGear(enabled: boolean): MyGear {
           if (gone.length) await must(supabase.from("user_gear_sets").delete().in("id", gone));
         })
         .catch(() => {
-          toast.error("裝備儲存失敗");
+          toast.error("裝備套裝儲存失敗");
           reload();
         })
         .finally(() => {

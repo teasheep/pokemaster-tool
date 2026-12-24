@@ -39,7 +39,7 @@ describe("裝備的數字", () => {
     for (const k of GEAR_VALUE_KEYS) expect(existsSync(`public${GEAR_VALUES[k].icon}`), k).toBe(true);
     expect(gearTitle({ move: 9, sync: 0, atk: 40, spa: 0 })).toBe("物攻白值 +40 / 招式傷害 +9%");
     const sets = [row("a", ""), row("b", "主力")];
-    expect([gearLabel(sets, "a"), gearLabel(sets, "b"), gearLabel(sets, "c")]).toEqual(["裝備 1", "主力", ""]);
+    expect([gearLabel(sets, "a"), gearLabel(sets, "b"), gearLabel(sets, "c")]).toEqual(["套裝 1", "主力", ""]);
   });
 
   it("白值一次 5 (不是倍數的先走到隔壁那個), % 一次 1, 到頂就停", () => {
@@ -180,18 +180,22 @@ describe("畫面", () => {
   });
 });
 
-describe("我的資源的三個分頁", () => {
+describe("我的資源的四個分頁", () => {
   it("網址: 預設道具; 看不懂的當沒有; client 寫的名字 = server 讀的", () => {
-    expect(parseResourceParams({})).toEqual({ initialTab: "items", initialSet: null, initialPair: null });
-    expect(parseResourceParams({ tab: "gear", set: "a1b20000", new: "10195100000" })).toEqual({ initialTab: "gear", initialSet: "a1b20000", initialPair: "10195100000" });
-    expect(parseResourceParams({ tab: "x", set: "<script>", new: ["a", "b"] })).toEqual({ initialTab: "items", initialSet: null, initialPair: null });
+    const none = { piece: null, slot: "all", tags: [] };
+    expect(parseResourceParams({})).toEqual({ initialTab: "items", initialSet: null, initialPair: null, initialPieces: none });
+    expect(parseResourceParams({ tab: "gear", set: "a1b20000", new: "10195100000" })).toEqual({ initialTab: "gear", initialSet: "a1b20000", initialPair: "10195100000", initialPieces: none });
+    expect(parseResourceParams({ tab: "pieces", piece: "c1000003", slot: "Pin", tags: "20010002_20020001" })).toMatchObject({ initialTab: "pieces", initialPieces: { piece: "c1000003", slot: "Pin", tags: [20010002, 20020001] } });
+    expect(parseResourceParams({ slot: "Hat", tags: "1,2", piece: "x" }).initialPieces).toEqual(none);
+    expect(parseResourceParams({ tab: "x", set: "<script>", new: ["a", "b"] })).toEqual({ initialTab: "items", initialSet: null, initialPair: null, initialPieces: none });
     expect(read("src/app/resources/resources-client.tsx")).toContain("useUrlState({ tab:");
     expect(read("src/components/gear/gear-page.tsx")).toContain("useUrlState({ set:");
   });
 
   it("沒加入道館也有裝備; 資料庫還沒有裝備 = 沒有那個分頁", () => {
     const src = read("src/app/resources/resources-client.tsx");
-    expect(src).toContain('tab !== "gear" && !memberId');
+    expect(src).toContain('(tab === "items" || tab === "types") && !memberId');
+    expect(src).toContain('t.key !== "pieces" || pieces.status !== "off"');
     expect(src).toContain('t.key !== "gear" || gear.status !== "off"');
   });
 
