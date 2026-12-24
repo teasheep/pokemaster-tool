@@ -95,9 +95,9 @@ try {
   // ── 3. 同館成員在比較表看得到 ──
   must(await admin.from("member_pairs").upsert(recs.map((r) => ({ gym_id: g1.gymId, member_id: mine, pair_label: `${r.trainerNameZh}&${r.pokemonNameZh}`, pair_id: r.pairId, grade: 5 })), { onConflict: "member_id,pair_label" }), "鏡像");
   const q = await pageOf(mate, 1440, 900);
-  await q.goto(`${BASE}/gyms/${g1.gymId}/members?member=__compare__&cmp=all&types=fire&scope=all`);
-  const seen = await q.locator("[data-gear-line]").first().waitFor({ timeout: 25000 }).then(() => q.locator("[data-gear-line]").allInnerTexts(), () => []);
-  check(seen.length === 2 && seen.every((t) => t.replace(/\s/g, "") === "100209%36%"), "比較表的寶數下面有裝備, 傷害帶 %", JSON.stringify(seen.map((t) => t.replace(/\s/g, " "))));
+  await q.goto(`${BASE}/gyms/${g1.gymId}/members?member=__compare__&cmp=all&types=fire&scope=all&gear=1`);
+  const seen = await q.locator("[data-compare-layout=gear] tbody td").filter({ hasText: "100" }).first().waitFor({ timeout: 25000 }).then(() => q.locator("[data-compare-layout=gear] tbody td").evaluateAll((x) => x.map((e) => [...e.querySelectorAll("[data-gear-value]")].map((v) => v.textContent).join("")).filter(Boolean)), () => []);
+  check(seen.length === 2 && seen.every((t) => t.replace(/\s/g, "") === "100209%36%"), "比較表的「裝備」看得到同館的人, 傷害帶 %", JSON.stringify(seen.map((t) => t.replace(/\s/g, " "))));
 
   // ── 4. 刪掉整套 ──
   await p.getByRole("button", { name: "刪除", exact: true }).first().click(); await p.getByRole("button", { name: "確定刪除", exact: true }).first().click(); await p.waitForTimeout(2500);

@@ -131,7 +131,7 @@ export function useMyGear(enabled: boolean): MyGear {
 
 /** 全館的裝備: 成員 id → 拍組 id → 那一套。enabled 每次變成 true 都重讀一次 (讀到之前留著舊的);
  *  settled = 讀完了 (讀不到也算 —— 裝備是附加的, 不可以擋住寶數) */
-export function useGymGear(gymId: string, enabled: boolean): { of: (memberId: string, pairId: string) => PairGearView | undefined; settled: boolean } {
+export function useGymGear(gymId: string, enabled: boolean): { of: (memberId: string, pairId: string) => PairGearView | undefined; settled: boolean; /** 這一館有沒有人填了裝備 */ any: boolean } {
   const supabase = useMemo(() => createClient(), []);
   const [map, setMap] = useState<ReadonlyMap<string, ReadonlyMap<string, PairGearView>> | null>(null);
   useEffect(() => {
@@ -160,5 +160,5 @@ export function useGymGear(gymId: string, enabled: boolean): { of: (memberId: st
     };
   }, [enabled, gymId, supabase]);
   const of = useCallback((memberId: string, pairId: string) => map?.get(memberId)?.get(pairId), [map]);
-  return { of, settled: map !== null };
+  return { of, settled: map !== null, any: (map?.size ?? 0) > 0 };
 }

@@ -192,7 +192,7 @@ export function GearPreview({ view, catalog, params }: { view: PreviewView; cata
 const noop = () => {};
 function Compare({ catalog }: { catalog: ClientPairRecord[] }) {
   const [state, setState] = useState<CompareState>(() => ({
-    members: MEMBERS.map((m) => m.id), types: [catalog[0]!.type as SyncPairType], scope: "all", show: [], pairs: catalog.slice(1, 6).map((p) => p.pairId), sort: [], cards: false, res: [],
+    members: MEMBERS.map((m) => m.id), types: [catalog[0]!.type as SyncPairType], scope: "all", show: [], pairs: catalog.slice(1, 6).map((p) => p.pairId), sort: [], cards: false, gear: true, res: [],
   }));
   return <CompareView members={MEMBERS} defaultMemberIds={[]} state={state} setState={setState} catalog={catalog} gymPairIds={catalog.slice(0, 40).map((p) => p.pairId)} gymId="preview" catalogIsFull onNeedFullCatalog={noop} ownedByAny={new Set(catalog.map((p) => p.pairId))} />;
 }

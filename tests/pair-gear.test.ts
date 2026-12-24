@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { cleanFlat, FLAT_MAX, GEAR_VALUE_KEYS, GEAR_VALUES, snapTo, stepBy } from "@/lib/axis/gear-set";
-import { cleanGear, GEAR_NAME_MAX, gearFromFlat, gearLabel, gearMissing, gearTitle, gearToDb, gearToFlat, applyGear, dropGear, mergeGear, undoGear, type GearData, type GearSetRow } from "@/lib/pairs/gear";
+import { cleanGear, GEAR_NAME_MAX, gearFromFlat, gearLabel, gearMissing, gearTops, gearTitle, gearToDb, gearToFlat, applyGear, dropGear, mergeGear, undoGear, type GearData, type GearSetRow } from "@/lib/pairs/gear";
 import { PIECES_IN_TABS, parseResourceParams } from "@/app/resources/resource-tabs";
 import { bulkPlan, gearTagsOf, matchTags, tagCounts } from "@/lib/pairs/gear-tags";
 import type { SkillGearData } from "@/lib/axis/skill-gear";
@@ -153,10 +153,25 @@ describe("誰看得到", () => {
 });
 
 describe("畫面", () => {
-  it("比較表 (精簡 / 卡片) 與排刀側板同一個元件, 匯出圖畫同一個 2×2", () => {
+  it("最高的那個標深: 四種數字各自算, 沒填的人不算, 都沒有 = 0", () => {
+    const a = { atk: 100, spa: 0, move: 9, sync: 36 }, b = { atk: 60, spa: 60, move: 0, sync: 45 };
+    expect(gearTops([a, undefined, b, null])).toEqual({ atk: 100, spa: 60, move: 9, sync: 45 });
+    expect(gearTops([undefined])).toEqual({ atk: 0, spa: 0, move: 0, sync: 0 });
+  });
+
+  it("比較: 裝備是自己的一種看法 (圖只在欄頭, 下面純數字), 寶數表與卡片不塞裝備 (12/24「太醜而且太亂了」); 匯出圖同一個長相", () => {
     const cmp = read("src/app/gyms/[id]/members/compare-view.tsx");
-    expect(cmp).toContain("footer: gear ? <GearLine gear={gear} /> : undefined");
-    expect(cmp).toContain("<GearLine gear={item.gear}");
+    expect(cmp).not.toContain("GearLine");
+    expect(cmp).toContain('gear: wantGear ? "1" : null');
+    expect(read("src/app/gyms/[id]/members/page.tsx")).toContain('compareGear: sp.gear === "1"');
+    expect(read("src/app/gyms/[id]/members/members-client.tsx")).toContain("gear: initialView.compareGear");
+    // 沒有人填裝備 = 沒有「裝備」這一顆
+    expect(cmp).toContain('gear.any ? (["grade", "gear", "cards"] as const) : (["grade", "cards"] as const)');
+    const table = cmp.slice(cmp.indexOf("function GearTable("), cmp.indexOf("function MemberHead("));
+    expect(table.match(/<img/g)).toHaveLength(1);
+    expect(table.indexOf("<img")).toBeLessThan(table.indexOf("<tbody>"));
+    expect(table).toContain("n > 0 && n === top[k]");
+    expect(table).toContain("GEAR_VALUES[k].unit");
     expect(cmp).toContain("gears: g.rows.map(");
     expect(read("src/app/gyms/[id]/members/compare-image.ts")).toContain("GEAR_VALUE_KEYS.forEach(");
     // 招式傷害 / 拍招傷害在哪裡都帶 % (12/24 使用者): 畫面 (兩種大小) 與下載圖

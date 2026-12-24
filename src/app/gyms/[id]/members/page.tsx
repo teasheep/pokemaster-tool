@@ -32,6 +32,7 @@ export default async function GymMembersPage({
     pairs?: string;
     sort?: string;
     cards?: string;
+    gear?: string;
     res?: string;
   }>;
 }) {
@@ -159,6 +160,7 @@ export default async function GymMembersPage({
         comparePairs: parseComparePairs(sp.pairs),
         compareSort: parseComparePairs(sp.sort),
         compareCards: sp.cards === "1",
+        compareGear: sp.gear === "1",
         compareRes: parseCompareRes(sp.res),
       }}
       gymId={id}

@@ -166,6 +166,8 @@ type Props = {
     compareSort: string[];
     /** ?cards=1 比較畫成卡片 (預設是精簡表格) */
     compareCards: boolean;
+    /** ?gear=1 比較看裝備 */
+    compareGear: boolean;
     /** ?res= 比較的資源 (道具分組 / 投入屬性) */
     compareRes: CompareResKey[];
   };
@@ -567,6 +569,7 @@ export function MembersClient({
     pairs: initialView.comparePairs,
     sort: initialView.compareSort,
     cards: initialView.compareCards,
+    gear: initialView.compareGear,
     res: initialView.compareRes,
     scope: initialView.scope,
     show: initialView.show,

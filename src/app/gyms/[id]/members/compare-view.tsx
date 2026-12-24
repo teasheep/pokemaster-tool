@@ -53,7 +53,7 @@
 //   3. 選了誰、哪些屬性、哪幾組拍組、怎麼排、卡上顯示什麼都進網址
 //      (?cmp= / ?types= / ?pairs= / ?sort= / ?scope= / ?show=), 重新整理與貼連結都留得住。
 
-import { ArrowDown, Download, LayoutGrid, Plus, Rows3, X } from "lucide-react";
+import { ArrowDown, Download, Plus, X } from "lucide-react";
 import { Fragment, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { toast } from "sonner";
 
@@ -99,9 +99,9 @@ import {
 import { pairComparator, pairName } from "@/lib/pairs/name";
 import { serializeCardInfo, type CardInfoKey, type PotentialData } from "@/lib/pairs/potentials";
 import type { ClientPairRecord } from "@/lib/pairs/types";
-import type { PairGearView } from "@/lib/pairs/gear";
+import { gearTitle, gearTops, type PairGearView } from "@/lib/pairs/gear";
+import { GEAR_VALUE_KEYS, GEAR_VALUES } from "@/lib/axis/gear-set";
 import { useGymGear } from "@/lib/pairs/use-gear";
-import { GearLine } from "@/components/gear/gear-line";
 import { createClient } from "@/lib/supabase/client";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import type { SyncPairType } from "@/lib/supabase/types";
@@ -158,7 +158,6 @@ function cellOf(type: SyncPairType, rec: ClientPairRecord, row: MemberPairRow | 
     luckySkills: row.lucky_skills ?? [],
     notes: row.notes ?? null,
     gear,
-    footer: gear ? <GearLine gear={gear} /> : undefined,
   };
 }
 
@@ -178,6 +177,8 @@ export type CompareState = {
   sort: string[];
   /** true = 格子畫成卡片 (?cards=1); 預設是精簡表格 (格子只有寶數那一顆) */
   cards: boolean;
+  /** true = 看裝備 (?gear=1): 每隻拍組四欄數字; 跟卡片二選一 */
+  gear: boolean;
   /** 要比的資源 (?res=): 背包道具的分組 / 投入屬性 */
   res: CompareResKey[];
 };
@@ -210,11 +211,11 @@ export function CompareView({
   ownedByAny: ReadonlySet<string>;
 }) {
   const supabase = useMemo(() => createClient(), []);
-  const { members: picked, types, scope, show, pairs: pickedPairs, sort, cards, res } = state;
+  const { members: picked, types, scope, show, pairs: pickedPairs, sort, cards, gear: wantGear, res } = state;
   const allIds = useMemo(() => members.map((m) => m.id), [members]);
   const setScope = (v: "gym" | "all") => setState((s) => ({ ...s, scope: v }));
   const setShow = (v: CardInfoKey[]) => setState((s) => ({ ...s, show: v }));
-  const setCards = (v: boolean) => setState((s) => ({ ...s, cards: v }));
+  const setMode = (v: "grade" | "gear" | "cards") => setState((s) => ({ ...s, cards: v === "cards", gear: v === "gear" }));
   const potentials = usePotentials(cards && show.includes("potential"));
 
   useUrlState({
@@ -227,6 +228,7 @@ export function CompareView({
     show: serializeCardInfo(show),
     cards: cards ? "1" : null,
     res: serializeCompareRes(res),
+    gear: wantGear ? "1" : null,
   });
 
   /** 照名冊順序排 (排序之前的基準) */
@@ -422,8 +424,10 @@ export function CompareView({
   useEffect(() => {
     if (needFull) void onNeedFullCatalog();
   }, [needFull, onNeedFullCatalog]);
-  // 裝備跟寶數一起出現 (後到的話每一列都會長高一次); 裝備讀不到也算讀完, 不會擋住寶數
-  const loadingAny = missing.length > 0 || (wantRows && !gear.settled);
+  // 沒有人填裝備 = 沒有「裝備」這個看法, 網址帶著也照寶數畫
+  const gearMode = wantGear && !cards && (!gear.settled || gear.any);
+  // 看裝備時數字跟寶數一起出現; 裝備讀不到也算讀完, 不會擋住寶數
+  const loadingAny = missing.length > 0 || (gearMode && wantRows && !gear.settled);
 
   /** 每個屬性要列哪幾組 (最新上架在前, 與卡牆預設排序一樣) —— 跟成員怎麼排無關, 先算 */
   const typeRows = useMemo(() => {
@@ -598,6 +602,7 @@ export function CompareView({
   /** 有沒有拍組表 (屬性 / 指定拍組) —— 精簡 / 卡片那顆切換只管它們 */
   const pairTables = types.length > 0 || pairRecs.length > 0;
   const ready = columns.length > 0 && (pairTables || res.length > 0);
+  const mode = cards ? "cards" : gearMode ? "gear" : "grade";
   const sortRank = (pairId: string) => activeSort.indexOf(pairId);
 
   /**
@@ -612,11 +617,12 @@ export function CompareView({
       const date = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Taipei" }).format(new Date());
       const hasTypes = groups.some((g) => g.type !== null);
       const em = (m: CompareMember) => ({ m, label: memberCallName(m) });
-      const title = groups.length === 0 ? "資源" : resGroups.length === 0 ? "拍組持有" : "拍組持有與資源";
+      const title = groups.length === 0 ? "資源" : resGroups.length === 0 ? (gearMode ? "拍組裝備" : "拍組持有") : gearMode ? "拍組裝備與資源" : "拍組持有與資源";
       await exportCompareImage(
         [
           ...groups.map((g) => ({
             kind: "pairs" as const,
+            gear: gearMode,
             type: g.type,
             pairs: g.rows.map(({ rec, starred, holders }) => ({ rec, starred, holders })),
             total: g.total,
@@ -804,24 +810,22 @@ export function CompareView({
               <span className="max-sm:sr-only">下載</span>
             </Button>
           ) : null}
-          {/* 精簡 / 卡片只換拍組表的格子 —— 只有資源表時不擺 */}
+          {/* 寶數 / 裝備 / 卡片只換拍組表的格子 —— 只有資源表時不擺; 沒有人填裝備就沒有「裝備」 */}
           {pairTables ? (
             <div className="inline-flex h-9 overflow-hidden rounded-md border pointer-coarse:h-11" role="group">
-              {([false, true] as const).map((v) => (
+              {(gear.any ? (["grade", "gear", "cards"] as const) : (["grade", "cards"] as const)).map((v) => (
                 <button
-                  key={String(v)}
+                  key={v}
                   type="button"
-                  onClick={() => setCards(v)}
-                  aria-pressed={cards === v}
-                  aria-label={v ? "卡片" : "精簡"}
-                  title={v ? "卡片" : "精簡"}
-                  data-compare-mode={v ? "cards" : "dense"}
+                  onClick={() => setMode(v)}
+                  aria-pressed={mode === v}
+                  data-compare-mode={v}
                   className={cn(
-                    "inline-flex w-9 items-center justify-center transition-colors pointer-coarse:w-11",
-                    cards === v ? "bg-accent text-foreground" : "text-muted-foreground hover:bg-accent/60",
+                    "inline-flex min-w-11 items-center justify-center px-2.5 text-xs font-medium transition-colors",
+                    mode === v ? "bg-accent text-foreground" : "text-muted-foreground hover:bg-accent/60",
                   )}
                 >
-                  {v ? <LayoutGrid className="h-4 w-4" /> : <Rows3 className="h-4 w-4" />}
+                  {v === "cards" ? "卡片" : v === "gear" ? "裝備" : "寶數"}
                 </button>
               ))}
               <Glide className="bg-accent" />
@@ -858,6 +862,8 @@ export function CompareView({
                 </p>
               ) : g.columns.length === 0 ? (
                 <p className="text-xs text-muted-foreground">選到的人都沒有</p>
+              ) : gearMode ? (
+                <GearTable group={g} eager={gi === 0} sortRank={sortRank} onSort={toggleSort} />
               ) : !cards ? (
                 <DenseTable group={g} eager={gi === 0} sortRank={sortRank} onSort={toggleSort} />
               ) : (
@@ -1193,6 +1199,107 @@ function DenseTable({
   );
 }
 
+/** 裝備表的一隻拍組 = 寶數 + 四欄數字; 欄頭的圖與下面的數字吃同一組欄寬才對得齊 */
+const GEAR_COLS = "grid grid-cols-[3.75rem_repeat(4,2rem)] items-center sm:grid-cols-[4rem_repeat(4,2.375rem)]";
+
+/**
+ * 裝備 (2026-12-24 使用者:「太醜而且太亂了」「主要是亂 不容易讀」): 原本每一格寶數下面塞四個小圖 + 數字。
+ * 現在圖只在欄頭出現一次, 下面是對齊的純數字; 每一欄最高的標深、其他淡, 0 的空著。列高跟寶數表一樣。
+ */
+function GearTable({
+  group: g,
+  eager,
+  sortRank,
+  onSort,
+}: {
+  group: CompareGroup;
+  eager: boolean;
+  sortRank: (pairId: string) => number;
+  onSort: (pairId: string) => void;
+}) {
+  const flip = useFlip<HTMLDivElement>([...g.columns.map((m) => m.id), "|", ...g.rows.map((r) => r.rec.pairId)].join());
+  return (
+    <div ref={flip} className={TABLE_BOX} data-compare-layout="gear">
+      <table className={TABLE}>
+        <thead>
+          <tr className="[&>*]:border-b [&>*]:bg-muted">
+            <th className="sticky left-0 z-20" aria-hidden />
+            {g.rows.map(({ rec, starred, holders }) => (
+              <th
+                key={rec.pairId}
+                scope="col"
+                className="border-l border-l-border/60 px-2 pb-1.5 pt-2 align-bottom font-normal"
+                data-compare-pair={rec.pairId}
+                data-flip={rec.pairId}
+              >
+                <SortButton
+                  rank={sortRank(rec.pairId)}
+                  onClick={() => onSort(rec.pairId)}
+                  className="relative w-full max-w-47 gap-2 text-left sm:max-w-54"
+                  badgeClassName="absolute right-0 top-0"
+                >
+                  <SyncPairCard pair={rec} size="sm" eager={eager} showName={false} className="w-10 shrink-0" />
+                  <span className="min-w-0 flex-1 pr-3">
+                    <PairLabel
+                      rec={rec}
+                      starred={false}
+                      noStatus
+                      className="line-clamp-2 break-keep text-[11px] leading-tight text-foreground [overflow-wrap:anywhere]"
+                    />
+                    <span className="text-[10px] leading-none text-muted-foreground tabular-nums">
+                      {holders}/{g.total}
+                      {starred ? <span className="ml-1 text-xs text-amber-500" title="已是道館拍組">★</span> : null}
+                    </span>
+                  </span>
+                </SortButton>
+                <span className={cn(GEAR_COLS, "mt-1.5")}>
+                  <span />
+                  {GEAR_VALUE_KEYS.map((k) => (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img key={k} src={GEAR_VALUES[k].icon} alt={GEAR_VALUES[k].name} title={GEAR_VALUES[k].name} draggable={false} className="ml-auto mr-1 size-4 object-contain" />
+                  ))}
+                </span>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {g.columns.map((m, mi) => (
+            <tr key={m.id} className={DENSE_ROW}>
+              <MemberHead m={m} />
+              {g.rows.map(({ rec, cells }) => {
+                const item = cells[mi] ?? null;
+                const top = gearTops(g.columns.map((_, i) => cells[i]?.gear));
+                return (
+                  <td key={rec.pairId} className="h-9 border-l border-l-border/60 px-2 align-middle" data-compare-cell={m.id} data-flip={`${m.id}/${rec.pairId}`}>
+                    <span className={GEAR_COLS} title={item?.gear ? gearTitle(item.gear) : undefined}>
+                      <span className="inline-flex justify-center">
+                        <DenseCell item={item} />
+                      </span>
+                      {GEAR_VALUE_KEYS.map((k) => {
+                        const n = item?.gear?.[k] ?? 0;
+                        return (
+                          <span
+                            key={k}
+                            data-gear-value={k}
+                            className={cn("text-right text-xs tabular-nums sm:text-[13px]", n > 0 && n === top[k] ? "font-semibold text-foreground" : "text-muted-foreground/80")}
+                          >
+                            {n > 0 ? `${n}${GEAR_VALUES[k].unit}` : null}
+                          </span>
+                        );
+                      })}
+                    </span>
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 /** 精簡表格 (拍組與資源) 的一列 */
 const DENSE_ROW = "[&>*]:border-b [&>*]:border-border/60 hover:[&>*]:bg-muted";
 
@@ -1343,11 +1450,8 @@ function DenseCell({ item }: { item: CompareItem | null }) {
   if (!item.owned) return null;
   const grade = gradeOfCell(item);
   return (
-    <span className="flex flex-col items-center gap-0.5 py-0.5">
-      <span className="inline-flex" data-compare-grade>
-        <GradeBadge grade={grade} />
-      </span>
-      <GearLine gear={item.gear} />
+    <span className="inline-flex" data-compare-grade>
+      <GradeBadge grade={grade} />
     </span>
   );
 }

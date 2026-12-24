@@ -34,6 +34,13 @@ export const gearFromFlat = (f: FlatGear): GearValues => cleanGear({ move: f.mov
 /** 「物攻白值 +100 / 拍招傷害 +36%」 (title) —— 只寫有填的 */
 export const gearTitle = (g: GearValues) =>
   GEAR_VALUE_KEYS.filter((k) => g[k] > 0).map((k) => `${GEAR_VALUES[k].name} +${g[k]}${GEAR_VALUES[k].unit}`).join(" / ");
+/** 一群人的同一隻拍組, 四種數字各自的最高 (比較表 / 下載圖把最高的標深); 都沒有 = 0 */
+export function gearTops(list: readonly (GearValues | null | undefined)[]): GearValues {
+  const top: GearValues = { atk: 0, spa: 0, move: 0, sync: 0 };
+  for (const g of list) if (g) for (const k of GEAR_VALUE_KEYS) top[k] = Math.max(top[k], g[k]);
+  return top;
+}
+
 export const gearEmpty = (g: GearValues) => GEAR_VALUE_KEYS.every((k) => g[k] <= 0);
 /** 選單 / 卡面上這一套叫什麼: 沒取名的 = 套裝 + 第幾套 */
 export const gearLabel = (sets: readonly GearSetRow[], id: string) => {
