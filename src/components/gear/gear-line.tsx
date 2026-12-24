@@ -3,6 +3,7 @@
 //              固定 2×2 —— 上 物攻白值 / 特攻白值, 下 招式傷害 / 拍招傷害, 位置不動, 0 的那一格空著 (直著掃對得齊)
 //   GearValuesFull 放得下的地方 (拍組側板): 圖 + 全名 + 數字, 同一個 2×2
 //   匯出圖 (compare-image) 畫的是同一個 2×2
+//   招式傷害 / 拍招傷害在哪裡都帶 % (12/24 使用者); 小的那一種 % 小一號, 一隻的寬照舊 ≤ 64px
 import { GEAR_VALUE_KEYS, GEAR_VALUES, type GearValueKey } from "@/lib/axis/gear-set";
 import { gearEmpty, gearTitle, type GearValues } from "@/lib/pairs/gear";
 import { cn } from "@/lib/utils";
@@ -17,10 +18,10 @@ export function GearLine({ gear, inline, big, className }: { gear: GearValues | 
   const keys = inline ? GEAR_VALUE_KEYS.filter((k) => gear[k] > 0) : GEAR_VALUE_KEYS;
   return (
     <span data-gear-line title={gearTitle(gear)}
-      className={cn("font-semibold leading-none tabular-nums text-foreground", big ? "text-xs" : "text-[10px]", inline ? "inline-flex gap-1.5" : big ? "inline-grid grid-cols-[repeat(2,2.5rem)] gap-x-2 gap-y-1" : "inline-grid grid-cols-[repeat(2,1.875rem)] gap-x-1 gap-y-0.5", className)}>
+      className={cn("font-semibold leading-none tabular-nums text-foreground", big ? "text-xs" : "text-[10px]", inline ? "inline-flex gap-1.5" : big ? "inline-grid grid-cols-[repeat(2,2.5rem)] gap-x-2 gap-y-1" : "inline-grid grid-cols-[repeat(2,1.9375rem)] gap-x-0.5 gap-y-0.5", className)}>
       {keys.map((k) => (
-        <span key={k} data-gear-value={k} className={cn("flex items-center", big ? "h-4 gap-1" : "h-[11px] gap-0.5")}>
-          {gear[k] > 0 && <><Icon k={k} className={big ? "size-4" : "size-[11px]"} /><span className={cn(k === "sync" && "text-(--ax-sync-ink)")}>{gear[k]}</span></>}
+        <span key={k} data-gear-value={k} className={cn("flex items-center", big ? "h-4 gap-1" : "h-[11px] gap-px")}>
+          {gear[k] > 0 && <><Icon k={k} className={big ? "size-4" : "size-[11px]"} /><span className={cn(k === "sync" && "text-(--ax-sync-ink)")}>{gear[k]}{GEAR_VALUES[k].unit && <span className={big ? "text-[10px]" : "text-[8px]"}>{GEAR_VALUES[k].unit}</span>}</span></>}
         </span>
       ))}
     </span>

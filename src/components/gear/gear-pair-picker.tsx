@@ -2,14 +2,14 @@
 
 // 選要套用的拍組: 搜尋 + 三排裝備標籤 (屬性 / 地區 / 身分, 可以多選) + 一鍵加入篩出來的
 //   2026-12-23 使用者:「選拍組的地方要做標籤的篩選阿 火阿 主角阿 等等 可以一鍵加入符合標籤的這些拍組」
-//   三段 全部 / 這一套 / 未裝備 (還沒套任何一套的) 跟標籤一起作用; 點過的卡留在原地, 換篩選 / 換一套才重新排
+//   這一套的排最前面; 點過的卡留在原地, 換篩選 / 換一套才重新排。沒有「全部 / 這一套 / 未裝備」那一排 (12/24 使用者:「這一塊好像用不到」)
 //   已經套別套的: 卡片下面寫那一套的名字, 一鍵加入跳過牠, 要換就點那張卡
 import { useMemo, useState } from "react";
 
 import { SearchBox } from "@/components/axis/filters";
 import { useSkillGear } from "@/components/axis/team/skill-gear";
 import { typeOfId } from "@/components/axis/team/team-state";
-import { chip, segItem, segTrack } from "@/components/axis/ui";
+import { chip } from "@/components/axis/ui";
 import { Sk } from "@/components/skeletons";
 import { SyncPairCard } from "@/components/sync-pair-card";
 import { Button } from "@/components/ui/button";
@@ -19,14 +19,6 @@ import { pairHaystack } from "@/lib/pairs/filter";
 import { pairComparator, pairName } from "@/lib/pairs/name";
 import type { ClientPairRecord } from "@/lib/pairs/types";
 import { cn } from "@/lib/utils";
-
-type Seg = "all" | "on" | "none";
-const SEGS: { key: Seg; label: string }[] = [
-  { key: "all", label: "全部" },
-  { key: "on", label: "這一套" },
-  { key: "none", label: "未裝備" },
-];
-const NONE: ReadonlySet<string> = new Set();
 
 export function GearPairPicker({ setId, catalog, chosen, otherOf, onToggle, onBulk, inDialog }: {
   setId: string;
@@ -43,13 +35,12 @@ export function GearPairPicker({ setId, catalog, chosen, otherOf, onToggle, onBu
   const data = useSkillGear();
   const [query, setQuery] = useState("");
   const [pick, setPick] = useState<ReadonlySet<number>>(new Set());
-  const [seg, setSeg] = useState<Seg>("all");
-  // 剛點過的: 就算已經不符合「這一套 / 未裝備」也留在原地, 不然牆會跳、下一下就點錯張
-  const [kept, setKept] = useState(NONE);
+  // 排最前面的 = 打開這一套 / 換篩選那一刻選著的; 點的當下不重排, 不然牆會跳、下一下就點錯張
+  const [first, setFirst] = useState(chosen);
   const [forSet, setForSet] = useState(setId);
   if (forSet !== setId) {
     setForSet(setId);
-    setKept(NONE);
+    setFirst(chosen);
   }
   // 延遲載圖要以視窗自己捲的那一層為準
   const [scroller, setScroller] = useState<HTMLElement | null>(null);
@@ -58,29 +49,25 @@ export function GearPairPicker({ setId, catalog, chosen, otherOf, onToggle, onBu
     const cmp = pairComparator("release-desc");
     return catalog
       .filter((p) => !q || pairHaystack(p).includes(q))
-      .sort(cmp)
+      .sort((a, b) => Number(first.has(b.pairId)) - Number(first.has(a.pairId)) || cmp(a, b))
       .map((rec) => ({ rec, tags: data ? gearTagsOf(rec, data) : [] }));
-  }, [catalog, data, query]);
-  const inSeg = (id: string, k: Seg) => k === "all" || (k === "on" ? chosen.has(id) : !chosen.has(id) && otherOf(id) === undefined);
-  const here = pool.filter((p) => inSeg(p.rec.pairId, seg) || kept.has(p.rec.pairId));
-  const counts = tagCounts(here.map((p) => p.tags), pick, data?.tags ?? []);
-  const shown = here.filter((p) => matchTags(p.tags, pick, data?.tags ?? [])).map((p) => p.rec);
-  const matched = pool.filter((p) => matchTags(p.tags, pick, data?.tags ?? [])).map((p) => p.rec.pairId);
+  }, [catalog, data, query, first]);
+  const counts = tagCounts(pool.map((p) => p.tags), pick, data?.tags ?? []);
+  const shown = pool.filter((p) => matchTags(p.tags, pick, data?.tags ?? [])).map((p) => p.rec);
   const filtering = pick.size > 0 || query.trim() !== "";
   const plan = filtering ? bulkPlan(shown.map((p) => p.pairId), chosen, (id) => otherOf(id) !== undefined) : null;
   const flip = (id: number) => {
-    setKept(NONE);
+    setFirst(chosen);
     setPick((s) => {
       const next = new Set(s);
       if (!next.delete(id)) next.add(id);
       return next;
     });
   };
-  const keep = (ids: readonly string[]) => setKept((k) => new Set([...k, ...ids]));
 
   return (
     <div ref={(el) => setScroller(el?.closest<HTMLElement>("[data-dialog-scroll]") ?? null)} className="mt-1 space-y-2.5 border-t pt-3" data-gear-picker>
-      <SearchBox value={query} onChange={(q) => { setKept(NONE); setQuery(q); }} placeholder="輸入訓練家或寶可夢名稱" className="lg:max-w-sm" />
+      <SearchBox value={query} onChange={(q) => { setFirst(chosen); setQuery(q); }} placeholder="輸入訓練家或寶可夢名稱" className="lg:max-w-sm" />
       {!data ? (
         <Sk className="h-32 rounded-xl" />
       ) : (
@@ -115,31 +102,21 @@ export function GearPairPicker({ setId, catalog, chosen, otherOf, onToggle, onBu
           </div>
         ))
       )}
-      <div className={cn("sticky z-10 -mx-4 flex min-h-11 flex-wrap items-center gap-x-2 gap-y-1.5 px-4 py-1.5", inDialog ? "top-0 bg-popover" : "top-14 bg-card")} data-gear-bar>
-        <div role="radiogroup" aria-label="拍組" className={cn(segTrack, "max-sm:w-full")}>
-          {SEGS.map(({ key, label }) => (
-            <button key={key} type="button" role="radio" aria-checked={seg === key} data-seg={key} className={cn(segItem(seg === key), "whitespace-nowrap px-3")}
-              onClick={() => { setKept(NONE); setSeg(key); }}>
-              {label}<span className="text-xs tabular-nums opacity-60">{matched.filter((id) => inSeg(id, key)).length}</span>
-            </button>
-          ))}
-        </div>
-        {(pick.size > 0 || query) && (
-          <button type="button" onClick={() => { setKept(NONE); setPick(new Set()); setQuery(""); }} className="rounded-md px-1.5 py-1 text-xs text-(--ax-sub) hover:bg-(--ax-fill-2) hover:text-foreground pointer-coarse:min-h-11 pointer-coarse:min-w-11">清除</button>
-        )}
+      {filtering && <div className={cn("sticky z-10 -mx-4 flex min-h-11 flex-wrap items-center gap-x-2 gap-y-1.5 px-4 py-1.5", inDialog ? "top-0 bg-popover" : "top-14 bg-card")} data-gear-bar>
+        <button type="button" onClick={() => { setFirst(chosen); setPick(new Set()); setQuery(""); }} className="-ml-1.5 rounded-md px-1.5 py-1 text-xs text-(--ax-sub) hover:bg-(--ax-fill-2) hover:text-foreground pointer-coarse:min-h-11 pointer-coarse:min-w-11">清除</button>
         {plan && (
           <Button size="sm" variant={plan.kind === "add" ? "default" : "outline"} className="ml-auto h-8 tabular-nums pointer-coarse:min-h-11" data-gear-bulk={plan.kind}
-            onClick={() => { keep(plan.ids); onBulk(plan.kind, plan.ids); }}>
+            onClick={() => onBulk(plan.kind, plan.ids)}>
             {plan.kind === "add" ? "全部加入" : "全部移除"} {plan.ids.length}
           </Button>
         )}
-      </div>
+      </div>}
       <div className="grid grid-cols-4 gap-1 sm:grid-cols-[repeat(auto-fill,minmax(5rem,1fr))]">
         {shown.map((p) => {
           const on = chosen.has(p.pairId);
           const other = on ? undefined : otherOf(p.pairId);
           return (
-            <button key={p.pairId} type="button" aria-pressed={on} title={other ? `${pairName(p)}：${other}` : pairName(p)} onClick={() => { keep([p.pairId]); onToggle(p.pairId); }} data-gear-pick={p.pairId} data-other={other}
+            <button key={p.pairId} type="button" aria-pressed={on} title={other ? `${pairName(p)}：${other}` : pairName(p)} onClick={() => onToggle(p.pairId)} data-gear-pick={p.pairId} data-other={other}
               className="flex min-w-0 flex-col items-center gap-0.5 rounded-lg p-0.5 transition-colors hover:bg-(--ax-fill-2)">
               <SyncPairCard pair={p} size="sm" showName={false} minimal selected={on} scrollRoot={scroller} />
               {other && <span className="max-w-full truncate rounded bg-(--ax-fill-3) px-1 text-[10px] leading-4">{other}</span>}

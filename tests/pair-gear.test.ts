@@ -159,6 +159,9 @@ describe("畫面", () => {
     expect(cmp).toContain("<GearLine gear={item.gear}");
     expect(cmp).toContain("gears: g.rows.map(");
     expect(read("src/app/gyms/[id]/members/compare-image.ts")).toContain("GEAR_VALUE_KEYS.forEach(");
+    // 招式傷害 / 拍招傷害在哪裡都帶 % (12/24 使用者): 畫面 (兩種大小) 與下載圖
+    expect(read("src/app/gyms/[id]/members/compare-image.ts")).toContain("`${gear[k]}${GEAR_VALUES[k].unit}`");
+    expect(read("src/components/gear/gear-line.tsx").match(/\{GEAR_VALUES\[k\]\.unit\}/g)).toHaveLength(2);
     expect(read("src/app/gyms/[id]/battles/[battleId]/battle-plan.tsx")).toContain("<GearLine gear={gear.of(m.id, p.pairId)} />");
   });
 

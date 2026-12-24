@@ -82,7 +82,7 @@ const NAME_LINE = 14;
 const PAIR_HEAD_H = 10 + CARD + 6 + NAME_LINE * 2 + 4 + 14 + 8;
 // 寶數下面的裝備 = 畫面的 GearLine: 固定 2×2 (物攻白值 特攻白值 / 招式傷害 拍招傷害), 圖 + 數字, 0 的那一格空著
 const GEAR_LINE = 13;
-const GEAR_CELL_W = 32;
+const GEAR_CELL_W = 38;
 const GEAR_ICON = 11;
 /** 拍招 (= globals.css 淺色的 --ax-sync-ink) */
 const GEAR_SYNC = "#8f5a14";
@@ -355,7 +355,7 @@ function drawValues(
         const im = images.get(GEAR_VALUES[k].icon);
         if (im) ctx.drawImage(im, x, ly - GEAR_ICON / 2, GEAR_ICON, GEAR_ICON);
         ctx.fillStyle = k === "sync" ? GEAR_SYNC : INK.text;
-        ctx.fillText(String(gear[k]), x + GEAR_ICON + 2, ly);
+        ctx.fillText(`${gear[k]}${GEAR_VALUES[k].unit}`, x + GEAR_ICON + 2, ly);
       });
     });
     return;
