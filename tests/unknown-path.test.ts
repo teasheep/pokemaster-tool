@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import { GUARDED_SECTIONS } from "@/lib/supabase/proxy";
 
-const PUBLIC = ["login", "register", "share", "pairs", "welcome", "privacy", "terms"];
+const PUBLIC = ["login", "register", "share", "pairs", "welcome", "privacy", "terms", "updates"];
 
 describe("訪客打錯網址", () => {
   it("src/app 的每一個第一層資料夾不是公開就是列在 GUARDED_SECTIONS", () => {

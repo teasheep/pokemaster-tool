@@ -23,6 +23,8 @@ const PUBLIC_ROUTES = [
   // (審核端沒有 session, 看到的會是 /login)。內容本來也就是公開文件。
   "/privacy",
   "/terms",
+  // 更新日誌: 圖都是假資料; 公開是為了貼到群組誰點都打得開 (NOINDEX, 不進搜尋)
+  "/updates",
 ];
 
 /**

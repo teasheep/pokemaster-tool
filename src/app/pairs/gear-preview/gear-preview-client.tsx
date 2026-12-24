@@ -150,6 +150,7 @@ function answer(url: URL, method: string, body: unknown): unknown {
       return grade ? [{ member_id: m.id, pair_id: p.pairId, grade, super_awakening: Math.max(0, grade - 5), level: 200, promotion: p.hasSixEx ? 6 : 5, sync_grid: Math.min(5, grade), ex_role_unlocked: false }] : [];
     }) : []));
   }
+  if (table === "battle_plan_drafts" && method === "POST") return { ...(body as object), id: "d1000000-0000-4000-8000-000000000000", user_id: "preview", created_at: "2026-12-24T04:00:00+00:00", updated_at: "2026-12-24T04:00:00+00:00" };
   if (table === "rpc/gym_pair_gear") {
     // 每個人都有填 (同一個人的攻擊手用同一套)
     return MEMBERS.flatMap((m, mi) => pairs.flatMap((p, pi) => (gradeAt(mi, pi) ? [{ member_id: m.id, pair_id: p.pairId, ...KINDS[roll(mi + 2, pi % 3, KINDS.length)]! }] : []))).slice(0, 999);
@@ -208,7 +209,7 @@ function Plan({ catalog }: { catalog: ClientPairRecord[] }) {
       catalog={catalog} fullCatalogUrl="/api/catalog" gymPairsList={catalog.map((p) => ({ pairId: p.pairId, type: p.type as SyncPairType }))}
       requiredPairs={first.map((p, i) => ({ id: `r${i}`, gym_id: "preview", battle_id: "preview", stage_id: "stage-0", pair_id: p.pairId, min_grade: 5, sort_order: i, created_at: "" }))}
       initialFields={[{ id: "f1", label: "物攻", wide: false, sort_order: 0 }, { id: "f2", label: "特攻", wide: false, sort_order: 1 }]}
-      initialSlots={[]} initialNote="" initialDrafts={[]} initialDraftId={null} memberIdByUser={{}} myUserId="preview" isAdmin
+      initialSlots={[]} initialNote="" initialDrafts={[]} initialDraftId={null} memberIdByUser={{ preview: MEMBERS[0]!.id }} myUserId="preview" isAdmin
     />
   );
 }

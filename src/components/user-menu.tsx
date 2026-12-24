@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { GraduationCap, LogOut, Moon, Plug, Settings, Sun, User } from "lucide-react";
+import { GraduationCap, LogOut, Moon, Newspaper, Plug, Settings, Sun, User } from "lucide-react";
 import { useTheme } from "next-themes";
 import { toast } from "sonner";
 
@@ -85,6 +85,10 @@ export function UserMenu({ email, me, compact }: { email: string; me?: MemberCar
         >
           <GraduationCap className="mr-2 h-4 w-4" />
           使用教學
+        </DropdownMenuItem>
+        <DropdownMenuItem className="pointer-coarse:min-h-11" onClick={() => router.push("/updates")}>
+          <Newspaper className="mr-2 h-4 w-4" />
+          更新日誌
         </DropdownMenuItem>
         {/* 主題切換 —— 只在手機 (<sm) 出現, 桌機是 header 上那顆獨立的 ThemeToggle。
             兩者是同一個設定在不同裝置的唯一入口, 不是兩條路。

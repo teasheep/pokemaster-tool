@@ -87,7 +87,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   `allowed.includes is not a function` **整頁掛掉**, 而 tsc 與 lint 都不會擋
   (2026-09-10 踩過, 與 0908 的 pickParam 同一個坑)。`tests/url-state.test.ts` 釘住。
   `/gyms/[id]` 根路徑 = 轉導到 members (next.config redirects, 不是 page redirect)。
-  個人的東西在頭像選單: 個人設定 / 資料連線 (AI 唯讀金鑰)。
+  個人的東西在頭像選單: 個人設定 / 資料連線 (AI 唯讀金鑰) / 使用教學 / 更新日誌。
   **不要自己長出新分頁** (要加分頁先問使用者; 排軸工具是使用者 12/10 點頭的), 也**不要把既有分頁降級成別頁的側板** — 隊伍庫曾被收進看板側板,
   結果分頁消失、看板裡的連結指向轉導頁 (使用者當場抓包)。功能要搬家先確認「入口還在不在導覽列」。
   想加東西先問「現有哪一頁的職責涵蓋它」。
@@ -980,6 +980,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
       `tests/tour.test.ts` 掃過每一步的文字擋住 `@` / github / gmail。
   `tests/tour.test.ts` 會在 `data-tour` 被改名/刪掉時變紅 —— 那個壞法沒有任何徵兆
   (只是靜靜少框一個東西), 所以一定要靠測試擋。
+- **更新日誌 `/updates`** (2026-12-24 使用者:「這種新功能還是需要有圖片指引 沒必要在新手教學那邊放 但需要有地方」): 入口 = 帳號選單「使用教學」下面; 公開 (貼到群組誰點都打得開) + NOINDEX。
+  內容 `src/data/updates.ts`, 新的放最前面, 每一則有網址 (`/updates#gear`)。只放「不看圖不知道去哪裡按」的新功能; 入口還隱藏的 (排軸工具 / 裝備) 不寫。
+  圖 = `node scripts/dev/update-shots.node.mjs [哪一張]` (本機腳本, 不進 git): 開本機預覽頁 (假資料) 真的點一遍再截, 圖上標 ①②③ = `steps` 的順序, 手機與電腦各一張。⚠ **不可以拿真實成員的畫面**。
+  **做了新的大功能 = 同一批加一則 + 圖**; 改了畫面 = 重拍那一張; 上線那天把日期改成上線日。
 - **成員頭像尺寸**: 名冊/一般清單用 md (44px), 排刀那種密集列用 28px — 不要再一邊 64 一邊 20。
 - **「道館拍組」這個分頁名在站上有兩個地方, 定義必須一模一樣 = 只有 `gym_pairs`**
   (2026-09-07 使用者抓到): 成員頁的「全館拍組 → 道館拍組」與「選成員 → 持有拍組 →
