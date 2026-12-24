@@ -103,10 +103,11 @@ export async function getAxis(sb: Db, id: string, me: string | null): Promise<Ax
   return { ...toRow({ ...(o as unknown as Raw), user_id: "" }, null, { displayName: String(o.author_name ?? ""), lineName: (o.author_line as string | null) ?? null, avatarUrl: (o.author_avatar as string | null) ?? null }), mine: !!o.mine };
 }
 
-/** 影片軸的標題 = 作者 + 影片日期 (2026-12-23 抓問題 W13 W14: 關卡 / 分數下一行就有, 不重複寫; 影片原標題放資訊視窗) */
-export function videoTitle(v: Pick<VideoAxis, "source">): string {
+/** 影片軸的標題 = 作者 + 影片日期 (2026-12-23 抓問題 W13 W14: 關卡 / 分數下一行就有, 不重複寫; 影片原標題放資訊視窗)。
+ *  一支影片拆成好幾場的, 引擎的標題結尾是「（第N場）」→ 接在日期後面; 其他的標題不變 */
+export function videoTitle(v: Pick<VideoAxis, "source" | "title">): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v.source.date ?? "");
-  return [v.source.author?.trim(), m ? `${m[1]}/${Number(m[2])}/${Number(m[3])}` : ""].filter(Boolean).join(" ");
+  return [v.source.author?.trim(), m ? `${m[1]}/${Number(m[2])}/${Number(m[3])}` : ""].filter(Boolean).join(" ") + (/（第[一二三四五六七八九十\d]+場）$/.exec(v.title ?? "")?.[0] ?? "");
 }
 /** 影片軸的網址 /axes/v-<id> */
 export const videoAxisPath = (videoId: string) => `/axes/v-${encodeURIComponent(videoId)}`;
