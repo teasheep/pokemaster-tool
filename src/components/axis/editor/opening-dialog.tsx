@@ -12,7 +12,7 @@ import { Megaphone, Minus, Plus, RotateCcw } from "lucide-react";
 
 import { DialogTitle } from "@/components/ui/dialog";
 import { TYPE_LABELS } from "@/data/sync-pairs";
-import { CARRY_AILMENTS, CARRY_CRIT, CARRY_HINDRANCES, CARRY_STATS, CARRY_TYPE_ZH, cleanFoeCarry, foeCarryParts, setFoeCarry, toggleStatus } from "@/lib/axis/carry";
+import { CARRY_AILMENTS, CARRY_CRIT, CARRY_HINDRANCES, CARRY_STATS, cleanFoeCarry, foeCarryParts, rebuffId, rebuffZh, setFoeCarry, toggleStatus } from "@/lib/axis/carry";
 import { battleIconSrc } from "@/lib/axis/status-icons";
 import type { CarryStat, GymCarry } from "@/lib/axis/engine-types";
 import { hpPctShown } from "@/lib/axis/hp";
@@ -31,7 +31,7 @@ export function OpeningDialog({ open, onOpenChange, foes, carry, cheer, types, e
   foes: OpeningFoe[];
   carry: GymCarry[] | null | undefined;
   cheer: boolean;
-  /** 屬性抵抗要列的屬性 (引擎編號 1..18) */
+  /** 屬性抵抗要列的屬性 (引擎編號 1..18, 99 = 星晶) */
   types: number[];
   editable: boolean;
   onChange: (carry: GymCarry[] | null, cheer: boolean) => void;
@@ -43,7 +43,7 @@ export function OpeningDialog({ open, onOpenChange, foes, carry, cheer, types, e
   const put = (next: GymCarry) => onChange(setFoeCarry(carry, n, f, next), cheer);
   const any = !!carry?.some((c) => Object.keys(cleanFoeCarry(c)).length) || cheer;
   // 已經設了抵抗的屬性就算不在隊伍裡也要列出來 (不然拿不掉)
-  const setTypes = Object.keys(cur.rebuffs ?? {}).map((zh) => CARRY_TYPE_ZH.indexOf(zh as never)).filter((i) => i > 0);
+  const setTypes = Object.keys(cur.rebuffs ?? {}).flatMap((zh) => rebuffId(zh) ?? []);
   const typeList = [...new Set([...types, ...setTypes])].sort((a, b) => a - b);
 
   return (
@@ -115,7 +115,7 @@ export function OpeningDialog({ open, onOpenChange, foes, carry, cheer, types, e
             <div className="space-y-1.5">
               {typeList.map((id) => {
                 const ty = typeOfId(id);
-                const zh = CARRY_TYPE_ZH[id]!;
+                const zh = rebuffZh(id) ?? "";
                 const v = cur.rebuffs?.[zh] ?? 0;
                 return (
                   <div key={id} className="flex items-center gap-2">

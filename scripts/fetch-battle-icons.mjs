@@ -7,7 +7,7 @@
 //   產出: public/reference/ui/battle/<名字>.webp —— 線上只吃 webp (AGENTS「線上的圖一律 .webp」); 每次重跑先清空那個資料夾
 //   對照 (引擎的狀態名 → 檔名) 在 src/components/axis/editor/live-state.tsx 的 ICON_OF / iconOf
 //   沒有的 (目前): EX 版 (畫面上用一般版 + 「EX」字)、薄霧場地、下雪、傷害場地
-//   用法: node scripts/fetch-battle-icons.mjs [--sheet <out.png>]   (冪等; --sheet = 另外輸出一張對照表給人看)
+//   用法: node scripts/fetch-battle-icons.mjs [--sheet <out.png>] [--only <regex>]   (冪等; --sheet = 另外輸出一張對照表給人看)
 import fs from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
@@ -27,8 +27,8 @@ for (const s of ["atk", "def", "spa", "spd", "spe", "acc", "eva"]) {
 }
 add("stat_crit", "icon_stat_ct");
 add("stat_crit_down", "icon_stat_t_ct");
-// 屬性抵抗: 屬性的盾 + 藍 ▼ (下降) / 橘 ▲ (上升); 01 一般 … 18 妖精 (= 引擎的屬性編號)
-for (let i = 1; i <= 18; i++) {
+// 屬性抵抗: 屬性的盾 + 藍 ▼ (下降) / 橘 ▲ (上升); 01 一般 … 18 妖精, 99 星晶 (= 引擎的屬性編號)
+for (const i of [...Array.from({ length: 18 }, (_, k) => k + 1), 99]) { // 99 = 星晶 (太樂巴戈斯)
   const n = String(i).padStart(2, "0");
   add(`rebuff_down_${n}`, `${F}icon_rebuff_lower_${n}`, true);
   add(`rebuff_up_${n}`, `${F}icon_rebuff_raise_${n}`, true);
@@ -103,8 +103,10 @@ async function normalize(buf) {
 }
 
 fs.mkdirSync(OUT, { recursive: true });
-for (const f of fs.readdirSync(OUT)) if (f.endsWith(".webp")) fs.rmSync(path.join(OUT, f));
-const queue = [...LIST];
+const oi = process.argv.indexOf("--only"); // 只抓名字符合的 (其他檔不動); 不帶 = 全部重抓 (會清空, 之後要再跑 make-effect-icons.mjs)
+const only = oi > 0 ? new RegExp(process.argv[oi + 1]) : null;
+if (!only) for (const f of fs.readdirSync(OUT)) if (f.endsWith(".webp")) fs.rmSync(path.join(OUT, f));
+const queue = LIST.filter(([out]) => !only || only.test(out));
 const fails = [];
 const done = new Map();
 await Promise.all(Array.from({ length: 6 }, async () => {

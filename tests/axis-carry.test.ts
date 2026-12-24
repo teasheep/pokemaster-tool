@@ -1,10 +1,10 @@
 // 排軸頁 · 道館戰的開場狀態 (lib/axis/carry.ts) 與出招列表的「有沒有這種可能」(lib/axis/row-hints.ts)
 //   2026-12-11 使用者:「道館戰可以預先輸入敵人的狀態」「很多效果如果拍組沒有不需要顯示讓他加」
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { ALL_CARRY_STATUSES, CARRY_STATS, CARRY_TYPE_ZH, cleanCarry, foeCarryParts, setFoeCarry, toggleStatus } from "@/lib/axis/carry";
+import { ALL_CARRY_STATUSES, CARRY_STATS, CARRY_TYPE_ZH, cleanCarry, foeCarryParts, rebuffId, rebuffZh, setFoeCarry, toggleStatus } from "@/lib/axis/carry";
 import { fxText, fxWhy, paraHint, procLabel, procsFromDesc, procsOf, usesEffect } from "@/lib/axis/row-hints";
 import { TYPE_LABELS, ALL_TYPES } from "@/data/sync-pairs";
 
@@ -19,6 +19,15 @@ describe("開場狀態 (carry)", () => {
     const out = cleanCarry([{ hpPct: 150, ranks: { def: -9, atk: 7, zzz: 2 } as never, rebuffs: { 電: -5, 火: 2, 不存在: -1 }, statuses: ["麻痺", "亂寫"] }], 1);
     expect(out).toEqual([{ ranks: { def: -6, atk: 6 }, rebuffs: { 電: -3 }, statuses: ["麻痺"] }]);
     expect(cleanCarry([{ hpPct: 40 }], 1)).toEqual([{ hpPct: 40 }]);
+  });
+
+  it("星晶抵抗也收 (太樂巴戈斯留給下一位的), 編號 99", () => {
+    expect(cleanCarry([{ rebuffs: { 星晶: -5, 一般: -2 } }], 1)).toEqual([{ rebuffs: { 星晶: -3, 一般: -2 } }]);
+    expect(rebuffZh(99)).toBe("星晶");
+    expect(rebuffId("星晶")).toBe(99);
+    expect(rebuffZh(0)).toBeNull();
+    expect(rebuffId("不存在")).toBeNull();
+    for (const d of ["down", "up"]) expect(existsSync(join("public/reference/ui/battle", `rebuff_${d}_99.webp`))).toBe(true);
   });
 
   it("異常只留一種 (後面的蓋掉前面的), 妨害 / 爆擊可以同時", () => {
@@ -49,6 +58,7 @@ describe("開場狀態 (carry)", () => {
     for (const [k] of CARRY_STATS) expect(stats).toContain(`"${k}"`);
     const sts = src.match(/const CARRY_STATUSES = new Set\(\[([^\]]+)\]\)/)?.[1] ?? "";
     for (const s of ALL_CARRY_STATUSES) expect(sts).toContain(`"${s}"`);
+    expect(src).toMatch(/CARRY_REBUFFS = new Set\(\[[^;]*"星晶"/);
   });
 
   it("摘要不寫滿血與 0 階", () => {

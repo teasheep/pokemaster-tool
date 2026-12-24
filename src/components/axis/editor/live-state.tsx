@@ -26,6 +26,7 @@ import { ALL_TYPES, TYPE_LABELS } from "@/data/sync-pairs";
 import type { SyncPairType } from "@/lib/supabase/types";
 import { cn } from "@/lib/utils";
 import { wanRange } from "./format";
+import { rebuffId } from "@/lib/axis/carry";
 import { idOfType } from "../team/team-state";
 import { battleIconSrc, iconFileOf, iconOf, statusIconOf, LAYER_NUM, type StatusIcon } from "@/lib/axis/status-icons";
 
@@ -122,7 +123,7 @@ export const gameOrder = (items: StatusItem[]): StatusItem[] =>
 function rebuffItem(prefix: string, ty: string, v: number): StatusItem {
   const type = /^\d+$/.test(ty) ? (ALL_TYPES[Number(ty) - 1] ?? null) : ((Object.entries(TYPE_LABELS).find(([, l]) => l === ty)?.[0] ?? null) as SyncPairType | null);
   const label = type ? TYPE_LABELS[type] : ty;
-  const id = idOfType(type);
+  const id = idOfType(type) ?? rebuffId(ty); // 星晶不在 18 屬性裡
   return {
     key: `${prefix}rebuff:${ty}`,
     name: `${label}抵抗${v < 0 ? "↓" : "↑"}${Math.abs(v)}`,

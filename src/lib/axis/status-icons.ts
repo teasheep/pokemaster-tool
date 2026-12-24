@@ -101,8 +101,8 @@ export function effectIconFile(name: string): string {
   if (/必中要害|必定擊中要害/.test(s)) return "special_sure_crit_next";
   if (/效果絕佳/.test(s)) return "special_super_effective_up_next";
   if (/(物理|特殊|拍組|拍招).*威力增強/.test(s)) return /物理/.test(s) ? "boost_physical" : /特殊/.test(s) ? "boost_special" : "boost_sync";
-  const rb = s.match(/(一般|火|水|電|草|冰|格鬥|毒|地面|飛行|超能力|蟲|岩石|幽靈|龍|惡|鋼|妖精)屬性抵抗.*?(降低|下降|↓|提升|上升|↑)/);
-  if (rb) return `rebuff_${/提升|上升|↑/.test(rb[2]!) ? "up" : "down"}_${String(TYPE_ZH.indexOf(rb[1]!) + 1).padStart(2, "0")}`;
+  const rb = s.match(/(一般|火|水|電|草|冰|格鬥|毒|地面|飛行|超能力|蟲|岩石|幽靈|龍|惡|鋼|妖精|星晶)屬性抵抗.*?(降低|下降|↓|提升|上升|↑)/);
+  if (rb) return `rebuff_${/提升|上升|↑/.test(rb[2]!) ? "up" : "down"}_${String(rb[1] === "星晶" ? 99 : TYPE_ZH.indexOf(rb[1]!) + 1).padStart(2, "0")}`;
   // 沒寫哪個屬性 (招式的「屬性抵抗降低」): 灰盾 + 箭頭
   if (/屬性抵抗/.test(s)) return /提升|上升|↑/.test(s) ? "effect_rebuff_up" : "effect_rebuff_down";
   if (/HP.{0,2}回復|回復.{0,3}HP|^回復/.test(s)) return "effect_heal";

@@ -21,6 +21,16 @@ export const ALL_CARRY_STATUSES: readonly string[] = [...CARRY_AILMENTS, ...CARR
 /** 引擎的屬性名 (rebuffs 的 key), 索引 = 引擎的屬性編號 */
 export const CARRY_TYPE_ZH = ["", "一般", "火", "水", "電", "草", "冰", "格鬥", "毒", "地面", "飛行", "超能力", "蟲", "岩石", "幽靈", "龍", "惡", "鋼", "妖精"] as const;
 
+/** 星晶 (太樂巴戈斯): 不是 18 屬性之一, 只有招式與抵抗會用到; 引擎編號 99 */
+export const STELLAR = { id: 99, zh: "星晶" } as const;
+/** 屬性抵抗的 key ↔ 引擎編號 (18 屬性 + 星晶); 不認得 = null */
+export const rebuffZh = (id: number): string | null => (id === STELLAR.id ? STELLAR.zh : CARRY_TYPE_ZH[id] || null);
+export const rebuffId = (zh: string): number | null => {
+  if (zh === STELLAR.zh) return STELLAR.id;
+  const i = CARRY_TYPE_ZH.indexOf(zh as never);
+  return i > 0 ? i : null;
+};
+
 const clampInt = (v: unknown, lo: number, hi: number) => Math.max(lo, Math.min(hi, Math.round(Number(v))));
 
 /** 一隻洗乾淨: 滿血 / 0 階 / 沒有的狀態都拿掉 */
@@ -37,7 +47,7 @@ export function cleanFoeCarry(c: GymCarry | null | undefined): GymCarry {
   );
   if (Object.keys(ranks).length) o.ranks = ranks;
   const rebuffs = Object.fromEntries(
-    Object.entries(c.rebuffs ?? {}).filter(([k, v]) => CARRY_TYPE_ZH.includes(k as never) && k && Number.isFinite(Number(v)) && Number(v) < 0).map(([k, v]) => [k, clampInt(v, -3, -1)]),
+    Object.entries(c.rebuffs ?? {}).filter(([k, v]) => rebuffId(k) != null && Number.isFinite(Number(v)) && Number(v) < 0).map(([k, v]) => [k, clampInt(v, -3, -1)]),
   );
   if (Object.keys(rebuffs).length) o.rebuffs = rebuffs;
   // 異常只留最後一個 (引擎也是後面的蓋掉前面的)

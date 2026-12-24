@@ -39,7 +39,7 @@ import { insertCmd, removePair, replacePair } from "@/lib/axis/spans";
 import { alignResult, alignScript, optimisticAvail, pendingBefore } from "@/lib/axis/stale";
 import { aimAt, liveAim, withAim } from "@/lib/axis/target";
 import { createClient } from "@/lib/supabase/client";
-import { foeCarryParts } from "@/lib/axis/carry";
+import { foeCarryParts, rebuffZh } from "@/lib/axis/carry";
 import { fxEvents, hasFx } from "@/lib/axis/fx";
 import { liveDerived } from "@/lib/axis/derived";
 import { effectiveGearSet, GEAR_VALUES, gearTotals, SET_SLOTS, whenText } from "@/lib/axis/gear-set";
@@ -598,7 +598,7 @@ export function AxisEditor({
       for (const m of p.moves) if (m.power > 0 && m.category !== "status" && m.typeId) ids.add(m.typeId);
       if (p.sync.typeId) ids.add(p.sync.typeId);
     }
-    return [...ids].filter((x) => x >= 1 && x <= 18);
+    return [...ids].filter((x) => rebuffZh(x) != null);
   }, [info?.weak, pairsOk, calc.pairs]);
   // 開場狀態: 最上面那一行只寫 HP 與狀態 (短版), 滑過去 (title) 才是全部
   const perFoe = (f: (c: NonNullable<AxisDoc["carry"]>[number]) => string[]) =>
