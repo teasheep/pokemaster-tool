@@ -49,7 +49,7 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: `${SITE_NAME} — Pokémon Masters EX 道館戰工具`,
+    default: `${SITE_NAME} — Pokémon Masters EX 道館對戰工具`,
     template: `%s — ${SITE_NAME}`,
   },
   description: SITE_DESCRIPTION,
@@ -60,13 +60,13 @@ export const metadata: Metadata = {
     locale: "zh_TW",
     siteName: SITE_NAME,
     url: "/",
-    title: `${SITE_NAME} — Pokémon Masters EX 道館戰工具`,
+    title: `${SITE_NAME} — Pokémon Masters EX 道館對戰工具`,
     description: SITE_DESCRIPTION,
-    images: [{ url: OG_IMAGE, width: 1200, height: 630, alt: `${SITE_NAME} — 道館戰工具` }],
+    images: [{ url: OG_IMAGE, width: 1200, height: 630, alt: `${SITE_NAME} — 道館對戰工具` }],
   },
   twitter: {
     card: "summary_large_image",
-    title: `${SITE_NAME} — Pokémon Masters EX 道館戰工具`,
+    title: `${SITE_NAME} — Pokémon Masters EX 道館對戰工具`,
     description: SITE_DESCRIPTION,
     images: [OG_IMAGE],
   },

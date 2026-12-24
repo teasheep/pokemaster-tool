@@ -111,7 +111,7 @@ function Picker({
   const groups: { label: string | null; list: ClientPairRecord[] }[] =
     ownedCount > 0 && ownedCount < results.length
       ? [
-          { label: "我持有的", list: results.slice(0, ownedCount) },
+          { label: "已持有", list: results.slice(0, ownedCount) },
           { label: "其他", list: results.slice(ownedCount) },
         ]
       : [{ label: null, list: results }];
@@ -206,11 +206,11 @@ function Picker({
               if (!query && v) setType("all");
               setQuery(v);
             }}
-            placeholder="訓練家或寶可夢"
+            placeholder="搜尋訓練家或寶可夢"
           />
           {grades && grades.size > 0 && (
             <button type="button" className={cn(chip(mine), "h-9 shrink-0 px-3 pointer-coarse:h-11")} aria-pressed={mine} onClick={() => setMine((m) => !m)}>
-              只看我持有的
+              僅顯示已持有
             </button>
           )}
         </div>

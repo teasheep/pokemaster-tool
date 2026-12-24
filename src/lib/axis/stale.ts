@@ -58,7 +58,7 @@ export function optimisticAvail(avail: Avail | null, cmds: readonly Cmd[]): Avai
     if (c.sync) {
       // 拍招放了 = 倒數重來 (幾格由引擎算; 這段時間三對都還不能放)
       sync = sync.map(() => false);
-      syncWhy = syncWhy.map(() => "拍招剛放過");
+      syncWhy = syncWhy.map(() => "拍招已使用");
       continue;
     }
     if (c.moveId == null) continue;

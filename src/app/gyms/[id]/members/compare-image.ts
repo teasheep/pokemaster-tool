@@ -223,7 +223,7 @@ function drawLabel(
     ctx.textAlign = "left";
     ctx.fillStyle = INK.muted;
     ctx.font = `12px ${FONT}`;
-    ctx.fillText(`${g.pairs.length} 組`, x + w + 8, y + LABEL_H / 2 + 0.5);
+    ctx.fillText(`${g.pairs.length} 對`, x + w + 8, y + LABEL_H / 2 + 0.5);
   }
 }
 

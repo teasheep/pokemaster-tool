@@ -16,12 +16,12 @@
 const MESSAGES: Record<string, string> = {
   AUTH_REQUIRED: "請先登入",
   INVALID_CODE: "邀請碼無效",
-  INVALID_CREATE_CODE: "建館碼無效或已經用過了",
+  INVALID_CREATE_CODE: "建館碼無效或已使用",
   NAME_REQUIRED: "請輸入道館名稱",
   // 節流 (0060): 10 分鐘內試錯 5 次
-  TOO_MANY_ATTEMPTS: "試太多次了，請等 10 分鐘再試",
+  TOO_MANY_ATTEMPTS: "嘗試次數過多，請於 10 分鐘後再試",
   // PostgREST 找不到函式 = 前端與資料庫還沒對齊 (部署與 migration 之間那幾分鐘)
-  RPC_MISSING: "這個功能正在更新，請稍後再試一次",
+  RPC_MISSING: "功能更新中，請稍後再試",
 };
 
 export type GymRpcResult =
@@ -46,7 +46,7 @@ export function readGymRpc(data: unknown, error: { message?: string; code?: stri
       return { error: MESSAGES.RPC_MISSING };
     }
     const key = Object.keys(MESSAGES).find((k) => (error.message ?? "").includes(k));
-    return { error: key ? MESSAGES[key] : (error.message ?? "發生未知的錯誤") };
+    return { error: key ? MESSAGES[key] : (error.message ?? "發生未知錯誤") };
   }
   // 舊版: 直接回 uuid
   if (typeof data === "string" && data) return { gymId: data, pending: false };
@@ -59,5 +59,5 @@ export function readGymRpc(data: unknown, error: { message?: string; code?: stri
       return { error: MESSAGES[row.error] ?? row.error };
     }
   }
-  return { error: "沒有拿到道館資料，請再試一次" };
+  return { error: "道館資料讀取失敗，請稍後再試" };
 }

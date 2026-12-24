@@ -7,7 +7,7 @@ import { PageShell } from "@/components/page-shell";
 import { createClient, getSessionUser } from "@/lib/supabase/server";
 import { WelcomeClient } from "./welcome-client";
 
-export const metadata: Metadata = { title: "設定你的名稱", ...NOINDEX };
+export const metadata: Metadata = { title: "設定名稱", ...NOINDEX };
 
 export const dynamic = "force-dynamic";
 
@@ -48,7 +48,7 @@ export default async function WelcomePage({
     <>
       <main className="flex-1">
         <PageShell width="form">
-          <h1 className="text-2xl font-bold tracking-tight">設定名稱與頭貼</h1>
+          <h1 className="text-2xl font-bold tracking-tight">設定名稱與頭像</h1>
           <div className="mt-6">
             <WelcomeClient
               userId={user.id}

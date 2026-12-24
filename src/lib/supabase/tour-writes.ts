@@ -68,7 +68,7 @@ function wantsSingleRow(headers: HeadersInit | undefined): boolean {
 }
 
 /** 錯誤訊息會被呼叫端原樣 toast 出來, 所以這句話要自己講得清楚 */
-export const TOUR_WRITE_MESSAGE = "使用教學進行中 — 這個操作不會存進資料庫";
+export const TOUR_WRITE_MESSAGE = "使用教學進行中，此操作不會儲存";
 
 /**
  * 假的回應。**只有「一般的表寫入」可以假成功, 其他一律回錯誤** ——

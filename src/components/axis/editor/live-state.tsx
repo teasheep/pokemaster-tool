@@ -443,7 +443,7 @@ export function FoeRow({ live, foes, aim = null, onAim, className }: {
                   <StatusSlots items={items} size={dense ? FOE_S_DENSE : FOE_S} className="py-0.5" />
                 </span>
                 {hp && (
-                  <span data-fx-hit={f} className="flex w-[4.5rem] shrink-0 items-center" title={hp.hit > 0 ? `上一招打掉 ${wanRange(hp.hitLo, hp.hitHi)}` : undefined}>
+                  <span data-fx-hit={f} className="flex w-[4.5rem] shrink-0 items-center" title={hp.hit > 0 ? `上一招傷害 ${wanRange(hp.hitLo, hp.hitHi)}` : undefined}>
                     <HpBar hp={hp} className="h-3.5 min-w-0 flex-1" />
                   </span>
                 )}
@@ -453,7 +453,7 @@ export function FoeRow({ live, foes, aim = null, onAim, className }: {
                 {/* HP 在頭上, % / ∞ 寫在條的正中間 (12/14 使用者「敵人的血量放頭上 %數跟無限符號放血量中間」) */}
                 {hp && (
                   <>
-                    <span className="block" title={hp.hit > 0 ? `上一招打掉 ${wanRange(hp.hitLo, hp.hitHi)}` : undefined}>
+                    <span className="block" title={hp.hit > 0 ? `上一招傷害 ${wanRange(hp.hitLo, hp.hitHi)}` : undefined}>
                       <HpBar hp={hp} className="h-4" />
                     </span>
                     {!hp.fainted && !hp.inf && (

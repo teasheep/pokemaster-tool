@@ -109,12 +109,12 @@ try {
   await page.waitForTimeout(600);
   check(page.url().includes("tab=all"), "切到「所有遊戲拍組」", page.url().replace(BASE, ""));
 
-  const ownedBtn = page.getByRole("button", { name: "只看我持有的" });
-  check(await ownedBtn.count(), "找得到「只看我持有的」開關");
+  const ownedBtn = page.getByRole("button", { name: "僅顯示已持有" });
+  check(await ownedBtn.count(), "找得到「僅顯示已持有」開關");
   if (await ownedBtn.count()) {
     await ownedBtn.first().click();
     await page.waitForTimeout(600);
-    check(page.url().includes("owned=1"), "開「只看我持有的」", page.url().replace(BASE, ""));
+    check(page.url().includes("owned=1"), "開「僅顯示已持有」", page.url().replace(BASE, ""));
     await page.reload({ waitUntil: "networkidle" });
     check(
       page.url().includes("tab=all") && page.url().includes("owned=1"),
@@ -180,7 +180,7 @@ try {
       // 左下角 = 寶數循環 (卡片 96px, 左下角那一格)
       await card.click({ position: { x: 14, y: 82 } });
       await page.waitForTimeout(900);
-      const warn = page.getByText("這是別人的資料");
+      const warn = page.getByText("修改其他成員的資料");
       check(await warn.count(), "改別人的資料會先跳確認");
 
       await page.getByRole("button", { name: "取消" }).click();
@@ -189,14 +189,14 @@ try {
 
       await card.click({ position: { x: 14, y: 82 } });
       await page.waitForTimeout(900);
-      await page.getByRole("checkbox").first().click();          // 今天不再提示
+      await page.getByRole("checkbox").first().click();          // 今日不再提示
       await page.getByRole("button", { name: "確定修改" }).click();
       await page.waitForTimeout(1800);
       check((await pairCount()) === 1, "按確定 → 寫得進去");
 
       await card.click({ position: { x: 14, y: 82 } });
       await page.waitForTimeout(1200);
-      check((await page.getByText("這是別人的資料").count()) === 0, "勾了「今天不再提示」就不再問");
+      check((await page.getByText("修改其他成員的資料").count()) === 0, "勾了「今日不再提示」就不再問");
     }
   }
 

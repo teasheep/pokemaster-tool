@@ -11,7 +11,7 @@ import { CONTACT_EMAIL, REPO_ISSUES_URL, SITE_NAME } from "@/lib/site";
 // (不要讓需要登入或半秘密的內容進索引) 不衝突。
 export const metadata: Metadata = {
   title: "隱私權政策",
-  description: `${SITE_NAME} 蒐集哪些資料、怎麼用、存在哪裡, 以及你可以怎麼刪除它們。`,
+  description: `${SITE_NAME} 的資料蒐集範圍、使用方式、儲存位置與刪除方式。`,
 };
 
 export default function PrivacyPage() {
@@ -23,30 +23,28 @@ export default function PrivacyPage() {
 
         <div className="mt-6 space-y-6 text-sm leading-relaxed">
           <p>
-            {SITE_NAME}（以下稱「本服務」）是一個給《Pokémon Masters EX》道館成員共用的
-            非官方協作工具。這份政策說明本服務蒐集哪些資料、為什麼蒐集、存在哪裡，
-            以及你可以怎麼取回或刪除它們。
+            {SITE_NAME}（以下稱「本服務」）是提供《Pokémon Masters EX》道館成員共用的 非官方協作工具。本政策說明本服務蒐集的資料、蒐集目的、儲存位置， 以及取回與刪除資料的方式。
           </p>
 
-          <LegalSection title="一、我們蒐集哪些資料">
+          <LegalSection title="一、蒐集的資料">
             <p className="font-medium">1. 你的帳號</p>
             <p>
               本服務只提供 Google 登入。登入時我們會從你的 Google 帳號取得
-              <strong>電子郵件地址</strong>，用來識別你是誰。我們<strong>不會</strong>
+              <strong>電子郵件地址</strong>，用於識別帳號。我們<strong>不會</strong>
               取得你的 Google 密碼，也不會存取你的 Gmail、雲端硬碟或聯絡人。
             </p>
 
-            <p className="mt-3 font-medium">2. 你自己填的個人資料</p>
+            <p className="mt-3 font-medium">2. 你填寫的個人資料</p>
             <p>
-              遊戲名稱、社群暱稱、頭貼圖片。這些都由你在「個人設定」自行填寫或上傳，
+              遊戲名稱、社群暱稱、頭像圖片。這些都由你在「個人設定」自行填寫或上傳，
               可以隨時修改或清空。
             </p>
 
-            <p className="mt-3 font-medium">3. 你在本服務裡建立的遊戲資料</p>
+            <p className="mt-3 font-medium">3. 你建立的遊戲資料</p>
             <p>
               拍組的持有狀態與練度（寶數、超覺醒、星數、等級、拍檔石盤、EX 體系、潛能）與你寫的備註、
-              你填的裝備套裝與套用的拍組、你登記的裝備、
-              糖果等道具的數量、想投入資源的屬性、挑戰券數量、道館戰的出戰紀錄、
+              裝備套裝與裝備該套裝的拍組、你登記的裝備、
+              糖果等道具的數量、想投入資源的屬性、挑戰券數量、道館對戰的對戰紀錄、
               排刀表與隊伍的安排、道館名冊上的圓圈文字與出沒時段，以及你所屬的道館與角色。
             </p>
 
@@ -55,9 +53,9 @@ export default function PrivacyPage() {
               你在排軸工具儲存的軸：隊伍、練度、出招順序、名稱、備註、影片連結，
               以及每次儲存時留下的歷史版本。
             </p>
-            <p>還沒儲存的內容只留在你這台裝置的瀏覽器裡，不會存到你的帳號。</p>
+            <p>尚未儲存的內容僅保留於目前裝置的瀏覽器，不會存入帳號。</p>
 
-            <p className="mt-3 font-medium">5. 我們不做的事</p>
+            <p className="mt-3 font-medium">5. 不蒐集的資料</p>
             <p>
               本服務<strong>沒有安裝任何分析或追蹤工具</strong>（沒有 Google Analytics、
               沒有廣告像素、沒有第三方 Cookie 追蹤），也<strong>不會</strong>
@@ -65,35 +63,35 @@ export default function PrivacyPage() {
             </p>
           </LegalSection>
 
-          <LegalSection title="二、這些資料怎麼被使用">
+          <LegalSection title="二、資料的使用方式">
             <p>
               只用於提供本服務本身的功能：讓你記錄自己的練度、讓同一個道館的成員看到
-              彼此的持有狀況以便安排道館戰、讓你編排與計算排軸、以及維持登入狀態。沒有其他用途。
+              彼此的持有狀況以便安排道館對戰、讓你編排與計算排軸、以及維持登入狀態。沒有其他用途。
             </p>
           </LegalSection>
 
-          <LegalSection title="三、誰看得到你的資料">
+          <LegalSection title="三、資料的公開範圍">
             <ul className="list-disc space-y-1.5 pl-5">
               <li>
-                <strong>同道館的成員</strong>：你的遊戲名稱、社群暱稱、頭貼、拍組練度、裝備套裝與備註、
-                道具數量、屬性方向、出沒時段與出戰紀錄，同一個道館的成員與顧問看得到。這是本服務的用途本身
-                —— 道館戰需要知道誰有哪些拍組。<strong>你的電子郵件地址不會顯示給其他成員。</strong>
+                <strong>同道館的成員</strong>：你的遊戲名稱、社群暱稱、頭像、拍組練度、裝備套裝與備註、
+                道具數量、屬性方向、出沒時段與對戰紀錄，同一個道館的成員與顧問可檢視。
+                用於安排道館對戰。<strong>你的電子郵件地址不會顯示給其他成員。</strong>
               </li>
               <li>
-                <strong>道館紀錄</strong>：誰在什麼時候改了什麼，道館的管理員與顧問看得到全部，
-                一般成員只看得到自己的。
+                <strong>道館紀錄</strong>：成員變更資料的時間與內容，道館的管理員與顧問可檢視全部，
+                一般成員僅可檢視自己的。
               </li>
               <li>
-                <strong>你的排軸</strong>：預設只有你自己看得到。你可以改成「道館成員」，
-                或「知道連結的人」；選了後者，拿到連結的人不需登入就能看到那一份軸
-                （含名稱、備註與影片連結）。歷史版本只有你自己看得到。
+                <strong>你的排軸</strong>：預設僅自己可檢視。你可以改成「道館成員」，
+                或「知道連結的人」；選了後者，拿到連結的人無須登入即可檢視那一份軸
+                （含名稱、備註與影片連結）。歷史版本僅自己可檢視。
               </li>
               <li>
                 <strong>你主動分享的人</strong>：你可以自行產生一組分享連結，
-                拿到連結的人不需登入就能看到你的收藏。你可以隨時停用它。
+                拿到連結的人無須登入即可檢視你的收藏。你可以隨時停用它。
               </li>
               <li>
-                <strong>你自己產生的資料連線金鑰</strong>：可用於程式化讀取你看得到的資料。
+                <strong>你自己產生的資料連線金鑰</strong>：可用於程式化讀取你可檢視的資料。
                 金鑰等同密碼，請勿外流；你可以隨時重設，舊的立即失效。
                 該介面<strong>不會</strong>輸出任何人的電子郵件地址。
               </li>
@@ -103,10 +101,10 @@ export default function PrivacyPage() {
             </ul>
           </LegalSection>
 
-          <LegalSection title="四、資料存在哪裡">
+          <LegalSection title="四、資料的儲存位置">
             <ul className="list-disc space-y-1.5 pl-5">
               <li>
-                <strong>Supabase</strong>（資料庫、帳號驗證、頭貼儲存）。
+                <strong>Supabase</strong>（資料庫、帳號驗證、頭像儲存）。
                 登入狀態以 Cookie 保存在你的瀏覽器。
               </li>
               <li>
@@ -122,19 +120,19 @@ export default function PrivacyPage() {
             </p>
           </LegalSection>
 
-          <LegalSection title="五、資料保存多久">
+          <LegalSection title="五、資料的保存期限">
             <p>
               帳號存在期間持續保存。你可以隨時要求刪除帳號，我們會刪除你的個人資料
-              （帳號、名稱、頭貼）與你建立的遊戲資料，但下面兩項不會自動移除：
+              （帳號、名稱、頭像）與你建立的遊戲資料，但下面兩項不會自動移除：
             </p>
             <ul className="mt-1.5 list-disc space-y-1.5 pl-5">
-              <li>離開道館後，你在那個道館的出戰紀錄會保留，並顯示你離開當時的名稱與頭貼。</li>
+              <li>離開道館後，你在那個道館的對戰紀錄會保留，並顯示你離開當時的名稱與頭像。</li>
               <li>
-                道館裡的資料（含名冊上的名稱與頭貼）被刪除時，會另外留一份備份，供誤刪時還原。
+                道館裡的資料（含名冊上的名稱與頭像）被刪除時，會另外留一份備份，供誤刪時還原。
                 備份沒有設定保存期限，只有維護者讀得到。
               </li>
             </ul>
-            <p className="mt-1.5">想一併拿掉這兩項，請用下方的聯絡方式告知。</p>
+            <p className="mt-1.5">如需一併刪除這兩項，請用下方的聯絡方式告知。</p>
             <p className="mt-1.5">
               你刪除的排軸會保留 30 天，期間內可以自行還原；超過 30 天會永久刪除。
             </p>
@@ -143,7 +141,7 @@ export default function PrivacyPage() {
           <LegalSection title="六、你的權利">
             <p>你可以隨時：</p>
             <ul className="mt-1.5 list-disc space-y-1.5 pl-5">
-              <li>在「個人設定」查看與修改你的名稱與頭貼</li>
+              <li>在「個人設定」查看與修改你的名稱與頭像</li>
               <li>在「拍組」與「我的資源」修改或清除你的遊戲資料</li>
               <li>在「排軸工具」修改、刪除你的軸，或改回只有自己看得到</li>
               <li>停用分享連結、重設資料連線金鑰</li>

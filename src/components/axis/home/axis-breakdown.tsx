@@ -88,7 +88,7 @@ export function AxisBreakdown({ card, byId, load }: { card: AxisCardData; byId: 
   const { stats, state } = load;
   const narrow = useMedia("(max-width: 639.98px)");
   if (state === "loading") return <BreakdownSkeleton />;
-  if (!stats) return <p className="py-3 text-center text-xs text-(--ax-sub)">{state === "error" ? "無法計算" : card.score != null ? "傷害 0" : "尚無出招"}</p>;
+  if (!stats) return <p className="py-3 text-center text-xs text-(--ax-sub)">{state === "error" ? "無法計算" : card.score != null ? "傷害 0" : "尚未設定出招"}</p>;
 
   const total = sum(stats.all);
   const foes = stats.foes.length > 1 ? (stats.foes.length === 3 ? SCREEN : stats.foes.map((_, k) => k)) : [];

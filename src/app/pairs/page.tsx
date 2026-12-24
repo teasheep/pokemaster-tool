@@ -21,7 +21,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "拍組圖鑑",
   description:
-    "Pokémon Masters EX 全拍組圖鑑：依屬性、角色定位、系列、地區、原始星級篩選，不用登入就能查。登入後可以記錄自己的寶數與超覺醒。",
+    "Pokémon Masters EX 全拍組圖鑑：依屬性、角色定位、系列、地區、原始星級篩選，無須登入即可查詢，登入後可記錄寶數與超覺醒。",
   alternates: { canonical: "/pairs" },
   openGraph: {
     title: "拍組圖鑑",

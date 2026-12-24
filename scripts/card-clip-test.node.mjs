@@ -88,7 +88,7 @@ try {
     ["成員明細 · 側板", `${g}/members?member=${mem.id}&scope=all`, async (p) => { await p.locator("[data-pair-cell] [role=img], [data-pair-cell] > button, [data-pair-cell] > div").first().click({ position: { x: 45, y: 40 } }); }],
     ["比較 · 卡片", `${g}/members?member=__compare__&cmp=all&types=grass&cards=1`],
     ["隊伍庫", `${g}/teams`],
-    ["隊伍庫 · 換拍組", `${g}/teams`, async (p) => { await p.getByTitle("點一下換拍組 / 改要求練度").first().click(); }],
+    ["隊伍庫 · 換拍組", `${g}/teams`, async (p) => { await p.getByTitle("編輯拍組與要求練度").first().click(); }],
     ["道館戰看板", b, async (p, dev) => { if (dev === "手機") await p.locator("button[aria-expanded]").filter({ hasText: "挑戰隊伍" }).first().click(); }],
     ["排刀表 · 選人側板", `${b}?plan=1`, async (p) => { await p.getByRole("button", { name: /＋ 指派/ }).first().click(); }],
     ["道館紀錄", `${g}/activity`, async (p) => { await p.locator("[data-activity-group]").filter({ hasText: "拍組練度" }).first().click(); }],

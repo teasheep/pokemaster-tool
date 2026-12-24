@@ -33,7 +33,7 @@ export async function GET(req: Request) {
   const keys = readKeys(req);
   if (keys.length === 0) {
     return NextResponse.json(
-      { error: "缺少金鑰: 用標頭 Authorization: Bearer <金鑰>, 或網址 ?key=<金鑰>" },
+      { error: "缺少金鑰：請以標頭 Authorization: Bearer <金鑰>, 或網址 ?key=<金鑰>" },
       { status: 400 }
     );
   }
@@ -43,7 +43,7 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: "伺服器未設定" }, { status: 500 });
   }
   const owner = await keyOwner(db, keys);
-  if (!owner) return NextResponse.json({ error: "key 無效" }, { status: 403 });
+  if (!owner) return NextResponse.json({ error: "金鑰無效" }, { status: 403 });
 
   // 這支走 service role (金鑰本身就是授權憑證) → **RLS 不會幫忙擋**, 待確認的成員
   // (0071) 要自己濾掉: 不然一個還沒被放行的人拿自己的金鑰就能把整館撈出去 ——

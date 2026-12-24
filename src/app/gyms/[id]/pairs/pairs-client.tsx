@@ -340,7 +340,7 @@ export function GymPairsClient({
         <PairTypeGrid
           items={gridItems}
           sortBy={sortBy}
-          emptyText="沒有符合條件的拍組。"
+          emptyText="無符合的拍組"
           onSelect={onSelectCard}
         />
       </div>
@@ -388,7 +388,7 @@ export function GymPairsClient({
             {(() => {
               const owners = gradeMap.get(detailKey);
               if (!owners || owners.size === 0) {
-                return <p className="text-sm text-muted-foreground">全館無人持有。</p>;
+                return <p className="text-sm text-muted-foreground">全館無人持有</p>;
               }
               return (
                 <div>

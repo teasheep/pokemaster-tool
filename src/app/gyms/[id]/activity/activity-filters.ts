@@ -170,20 +170,20 @@ export function memberSentence(a: Pick<ActivityRow, "old_value" | "new_value">):
     const self = a.new_value === "self";
     if (before.status === "pending") {
       return self
-        ? { subject: "target", verb: "取消了加入申請", object: false, tail: "" }
-        : { subject: "actor", verb: "拒絕了", object: true, tail: "的加入申請" };
+        ? { subject: "target", verb: "取消加入申請", object: false, tail: "" }
+        : { subject: "actor", verb: "拒絕", object: true, tail: "的加入申請" };
     }
     return self
-      ? { subject: "target", verb: "離開了道館", object: false, tail: `（原本是${role(before)}）` }
-      : { subject: "actor", verb: "把", object: true, tail: `移出道館（原本是${role(before)}）` };
+      ? { subject: "target", verb: "離開道館", object: false, tail: `（原為${role(before)}）` }
+      : { subject: "actor", verb: "將", object: true, tail: `移出道館（原為${role(before)}）` };
   }
   if (before && after) {
     if (before.status === "pending" && after.status !== "pending") {
-      return { subject: "actor", verb: "放行", object: true, tail: `加入（${role(after)}）` };
+      return { subject: "actor", verb: "核准", object: true, tail: `加入（${role(after)}）` };
     }
     if (before.role !== after.role) {
-      return { subject: "actor", verb: "把", object: true, tail: `從${role(before)}改成${role(after)}` };
+      return { subject: "actor", verb: "將", object: true, tail: `從${role(before)}變更為${role(after)}` };
     }
   }
-  return { subject: "actor", verb: "變更了", object: true, tail: "的身分" };
+  return { subject: "actor", verb: "變更", object: true, tail: "的身分" };
 }

@@ -101,20 +101,20 @@ try {
   toast = await submit("想再開一館", made.code);
   check(/建館碼無效|已經用過/.test(toast), "同一組碼用第二次 → 擋掉 (一次性)", toast.replace(/\s+/g, " ").slice(0, 60));
 
-  // 5. 連續試錯 → 節流 (第 6 次要變成「試太多次」)
+  // 5. 連續試錯 → 節流 (第 6 次要變成「嘗試次數過多」)
   for (let i = 0; i < 4; i++) {
     await page.locator("#gym-create-code").fill("WRONG" + i);
     await page.getByRole("button", { name: "建立", exact: true }).click();
     await page.waitForTimeout(1200);
   }
   toast = await submit("再試一次", "WRONGAGAIN");
-  check(/試太多次/.test(toast), "連續試錯 → 被節流擋下", toast.replace(/\s+/g, " ").slice(0, 60));
+  check(/嘗試次數過多/.test(toast), "連續試錯 → 被節流擋下", toast.replace(/\s+/g, " ").slice(0, 60));
 
   // 6. 被鎖住時, 一組真的有效的碼也不會被燒掉
   const { data: fresh } = await admin.from("gym_create_codes").insert({ note: "QA 節流測試" }).select("code").single();
   codes.push(fresh.code);
   toast = await submit("鎖住時用好碼", fresh.code);
-  check(/試太多次/.test(toast), "鎖住期間正確的碼也擋");
+  check(/嘗試次數過多/.test(toast), "鎖住期間正確的碼也擋");
   const { data: still } = await admin.from("gym_create_codes").select("used_by").eq("code", fresh.code).single();
   check(still.used_by === null, "  ↳ 那組碼仍然是未使用 (沒被燒掉)");
 
@@ -136,10 +136,10 @@ try {
     await page.waitForTimeout(700);
     const gateText = await page.locator("[role=dialog], [aria-labelledby=tour-title]").first().innerText();
     check(/建館碼/.test(gateText), "教學第一步就問建館碼", gateText.split("\n").slice(0, 2).join(" ").slice(0, 50));
-    await page.getByRole("button", { name: "我沒有" }).click();
+    await page.getByRole("button", { name: "尚未取得" }).click();
     await page.waitForTimeout(600);
     const denied = await page.locator("[aria-labelledby=tour-title]").first().innerText();
-    check(/封測/.test(denied), "選「我沒有」→ 封測說明", denied.replace(/\s+/g, " ").slice(0, 50));
+    check(/封測/.test(denied), "選「尚未取得」→ 封測說明", denied.replace(/\s+/g, " ").slice(0, 50));
     check(!/@|github/i.test(denied), "  ↳ 沒有洩漏信箱或 GitHub");
   } else {
     check(false, "找得到頭像選單裡的「使用教學」");

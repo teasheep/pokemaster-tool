@@ -89,7 +89,7 @@ export default async function HomePage() {
           <div className="animate-rise-in text-center motion-reduce:animate-fade-in md:col-start-1 md:row-start-1 md:self-end md:text-left">
             <p className="text-sm font-medium text-muted-foreground">Pokémon Masters EX</p>
             <h1 className="mt-2 text-[2.25rem] font-bold leading-tight tracking-tight sm:text-5xl">
-              道館戰工具
+              道館對戰工具
             </h1>
             <p className="mx-auto mt-4 max-w-md text-base text-balance text-muted-foreground sm:text-lg md:mx-0">
               拍組、道館、分配，一目了然。

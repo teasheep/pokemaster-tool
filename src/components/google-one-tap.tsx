@@ -100,8 +100,8 @@ export function GoogleOneTap({ clientId }: { clientId: string | null }) {
         data: { session },
       } = await supabase.auth.getSession();
       if (!session) {
-        toast.error("登入沒有完成", {
-          description: "瀏覽器可能封鎖了 Cookie — 請改按頁面上的「使用 Google 登入」。",
+        toast.error("登入未完成", {
+          description: "瀏覽器可能封鎖 Cookie，請改用頁面上的「使用 Google 登入」。",
         });
         return;
       }
@@ -125,7 +125,7 @@ export function GoogleOneTap({ clientId }: { clientId: string | null }) {
       window.location.assign(`/auth/one-tap?next=${encodeURIComponent(next)}`);
     } catch (e) {
       toast.error("Google 登入失敗", {
-        description: errText(e) ?? "請改按頁面上的「使用 Google 登入」。",
+        description: errText(e) ?? "請改用頁面上的「使用 Google 登入」。",
       });
     }
   }

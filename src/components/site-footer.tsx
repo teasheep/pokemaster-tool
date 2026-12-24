@@ -46,7 +46,7 @@ export function SiteFooter() {
 
         {/* 1. 致謝 —— 頁尾最亮的一行 */}
         <p className="mt-5 text-foreground/70">
-          特別感謝小鳴及跑路的所有成員, 還有麵包坊的所有教練師傅
+          特別感謝小鳴及跑路的所有成員，還有麵包坊的所有教練師傅
         </p>
 
         {/* 2. 連結列。分隔用 1px 直線不用標點 —— 標點會跟著文字對齊基線, 高度不一致;
@@ -78,7 +78,7 @@ export function SiteFooter() {
 
         {/* 3. 版權與免責 */}
         <p className="mt-4 text-[11px] leading-relaxed text-muted-foreground/70">
-          © {new Date().getFullYear()} 教練休息室 ・ 非官方第三方工具, 與 The Pokemon Company
+          © {new Date().getFullYear()} 教練休息室 ・ 非官方第三方工具，與 The Pokemon Company
           / DeNA 無關
         </p>
       </ShellRow>

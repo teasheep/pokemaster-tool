@@ -125,12 +125,12 @@ export function ReportRunSheet({
       }
       const who = forMe ? "" : `${memberLabel(targetMember ?? { displayName: "成員" })} `;
       if (res.deductWarning) {
-        toast.warning("已登記, 但挑戰券扣除失敗 (請手動調整)", {
+        toast.warning("已登記，挑戰券扣除失敗（請手動調整）", {
           description: res.deductWarning,
         });
       } else {
         toast.success(
-          `已登記: ${TYPE_LABELS[stage.weak_type]}關 ${roundLabel(r)} ${who}${BATTLE_ROLE_LABELS[role]} ${tickets} 張`
+          `已登記：${TYPE_LABELS[stage.weak_type]}關 ${roundLabel(r)} ${who}${BATTLE_ROLE_LABELS[role]} ${tickets} 張`
         );
       }
       await onChanged();
@@ -146,7 +146,7 @@ export function ReportRunSheet({
     <SidePanel
       open={open}
       onClose={onClose}
-      title="我要出刀"
+      title="登記對戰"
       // SidePanel 本身是 z-50, 蓋得過底部導覽列 (z-40) 與看板的出刀列 (z-30);
       // 這裡只調高度 (隨內容, 別留一大塊空白) 與 iPhone 底部安全區的內距
       className="max-sm:h-auto max-sm:max-h-[86dvh] max-sm:pb-[calc(1rem+env(safe-area-inset-bottom))]"
@@ -170,13 +170,13 @@ export function ReportRunSheet({
         ) : (
           <span>尚未發放挑戰券</span>
         )}
-        {status === "finished" ? <span>・這場已結束, 仍可補登記</span> : null}
+        {status === "finished" ? <span>・賽事已結束，仍可登記</span> : null}
       </div>
 
       {/* 1. 代誰登記 (管理員才有; 一般成員固定是自己) */}
       {isAdmin ? (
         <div className="space-y-1.5">
-          <span className="block text-xs font-medium text-muted-foreground">登記給</span>
+          <span className="block text-xs font-medium text-muted-foreground">登記對象</span>
           <Select value={memberSel} onValueChange={setMemberSel}>
             <SelectTrigger className="h-11 w-full">
               <SelectValue placeholder="選擇成員" />
@@ -229,7 +229,7 @@ export function ReportRunSheet({
                 {/* 這一輪已經幫這個人登記過了 — 避免重複出刀 */}
                 {info.mine ? (
                   <span
-                    title="本輪已登記過"
+                    title="本輪已登記"
                     className="absolute right-0.5 top-0.5 rounded-full bg-emerald-500/20 px-1 text-xs font-semibold leading-4 text-emerald-700 dark:text-emerald-300"
                   >
                     ✓
@@ -326,7 +326,7 @@ export function ReportRunSheet({
         </div>
         {myTickets && forMe && tickets > myTickets.remaining ? (
           <p className="text-xs text-amber-600 dark:text-amber-400">
-            我只剩 {myTickets.remaining} 張 — 仍可登記, 差額請管理員在「挑戰券」調整
+            剩餘 {myTickets.remaining} 張。仍可登記，差額請由管理員於「挑戰券」調整
           </p>
         ) : null}
       </div>
@@ -340,10 +340,10 @@ export function ReportRunSheet({
         <Swords className="mr-1.5 h-4 w-4" />
         {stage
           ? `送出 ${roundLabel(r)} ${TYPE_LABELS[stage.weak_type]}・${BATTLE_ROLE_LABELS[role]}・${tickets} 張`
-          : "先選一關"}
+          : "請選擇關卡"}
       </Button>
       {isAdmin && !targetId ? (
-        <p className="-mt-2 text-xs text-muted-foreground">選一位成員才能登記。</p>
+        <p className="-mt-2 text-xs text-muted-foreground">請選擇成員</p>
       ) : null}
     </SidePanel>
   );

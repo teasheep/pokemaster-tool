@@ -198,11 +198,11 @@ async function fetchFullCatalog(url: string): Promise<ClientPairRecord[]> {
   // session 過期時 middleware 會 307 導去登入頁 (狀態 200 的 HTML), res.ok 擋不住 →
   // 直接 json() 會把瀏覽器的英文 SyntaxError 丟給使用者看
   if (res.redirected || !(res.headers.get("content-type") ?? "").includes("json")) {
-    throw new Error("登入已過期, 請重新整理頁面");
+    throw new Error("登入已逾時，請重新整理");
   }
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const json = (await res.json()) as { records?: ClientPairRecord[] };
-  if (!Array.isArray(json.records)) throw new Error("回應格式不對");
+  if (!Array.isArray(json.records)) throw new Error("資料格式錯誤");
   return json.records;
 }
 
@@ -404,7 +404,7 @@ export function MembersClient({
       ]);
       if (seq !== loadSeq.current) return; // 已有更新的請求, 這批結果作廢
       if (pairsRes.error) {
-        toast.error("讀取成員資料失敗");
+        toast.error("成員資料讀取失敗");
         return;
       }
       setPairs(pairsRes.data ?? []);
@@ -509,8 +509,8 @@ export function MembersClient({
       // 顧問與待確認都不佔名額, 所以 countSeats 要過濾 (members 這份 prop 是含顧問的)。
       // ⚠ **申請人自己是顧問就不用算** —— 放行顧問不會多佔名額 (漏了這條, 滿員時連顧問都放不進來)。
       if (approve && approvalTakesSeat(m) && countSeats(members) >= GYM_SEAT_CAP) {
-        toast.error(`道館已經滿 ${GYM_SEAT_CAP} 人`, {
-          description: "要先把一位成員移出道館, 才能讓新的人加入。顧問不佔名額。",
+        toast.error(`道館成員已達 ${GYM_SEAT_CAP} 人上限`, {
+          description: "請先將一位成員移出道館。顧問不佔名額。",
         });
         return;
       }
@@ -522,14 +522,14 @@ export function MembersClient({
         if (error) {
           // 兩個管理員同時按勾勾時, 前端那一關可能都還以為有名額 → 資料庫擋下來的才是真的
           const full = /GYM_FULL/.test(error.message);
-          toast.error(full ? `道館已經滿 ${GYM_SEAT_CAP} 人` : approve ? "確認失敗" : "拒絕失敗", {
+          toast.error(full ? `道館成員已達 ${GYM_SEAT_CAP} 人上限` : approve ? "核准失敗" : "拒絕失敗", {
             description: full
-              ? "剛才可能有別的管理員先放行了一位。重新整理看看目前的人數。"
+              ? "其他管理員可能已核准成員，請重新整理。"
               : errText(error),
           });
           return;
         }
-        toast.success(approve ? `已讓 ${memberLabel(m)} 加入` : `已拒絕 ${memberLabel(m)}`);
+        toast.success(approve ? `已核准 ${memberLabel(m)}` : `已拒絕 ${memberLabel(m)}`);
         router.refresh();
       } finally {
         setDecidingId(null);
@@ -700,7 +700,7 @@ export function MembersClient({
             onNeedFullCatalog={fullCatalog.load}
             />
         ) : !selected ? (
-          <p className="text-sm text-muted-foreground">選擇一位成員檢視資料。</p>
+          <p className="text-sm text-muted-foreground">請選擇成員</p>
         ) : selected.role === "advisor" ? (
           // 2026-09-10 使用者:「理論上是看不到顧問的拍組的才對吧? 顧問互相也不應該看得到對吧?
           // 那個顯示是不是可以顯示得清楚一點」——
@@ -722,7 +722,7 @@ export function MembersClient({
                   <Badge variant="secondary">管理員</Badge>
                 ) : null}
                 {canEdit ? null : (
-                  <span className="text-sm font-normal text-muted-foreground">(唯讀)</span>
+                  <span className="text-sm font-normal text-muted-foreground">（唯讀）</span>
                 )}
               </h2>
               {/* 名冊只講區間 (「3 天前更新」), 點進來才給精確的日期與時間 (2026-11-05 使用者指定)。
@@ -951,7 +951,7 @@ function AdvisorPanel({ member }: { member: MemberItem }) {
           </Badge>
         </div>
       </div>
-      <p className="mt-4 text-sm text-muted-foreground">唯讀・不佔名額・拍組與資源不計入道館</p>
+      <p className="mt-4 text-sm text-muted-foreground">唯讀・不佔名額・拍組與資源不列入道館統計</p>
     </div>
   );
 }
@@ -981,7 +981,7 @@ function PendingRequests({
     >
       <p className="flex items-center gap-1.5 px-1 pb-1 text-xs font-medium text-amber-700 dark:text-amber-400">
         <UserPlus className="h-3.5 w-3.5" />
-        待確認加入 ({pending.length})
+        待核准 ({pending.length})
       </p>
       {pending.map((m) => (
         <div key={m.id} className="flex items-center gap-2 rounded-md px-1 py-1">
@@ -1015,8 +1015,8 @@ function PendingRequests({
           </button>
           <button
             type="button"
-            title="確認加入"
-            aria-label={`確認 ${memberLabel(m)} 加入`}
+            title="核准加入"
+            aria-label={`核准 ${memberLabel(m)} 加入`}
             disabled={decidingId === m.id}
             onClick={() => onDecide(m, true)}
             className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-emerald-600/50 bg-emerald-600 text-white transition-colors hover:bg-emerald-700 pointer-coarse:h-11 pointer-coarse:w-11"
@@ -1132,7 +1132,7 @@ function MemberEditDialog({
   async function save() {
     const name = displayName.trim();
     if (!name) {
-      toast.error("遊戲名稱必填");
+      toast.error("請輸入遊戲名稱");
       return;
     }
     setBusy(true);
@@ -1161,13 +1161,13 @@ function MemberEditDialog({
         error.message.includes("LAST_ADMIN")
           ? "道館至少要有一位管理員"
           : full
-            ? `道館已經滿 ${GYM_SEAT_CAP} 人`
+            ? `道館成員已達 ${GYM_SEAT_CAP} 人上限`
             : "儲存失敗",
         {
           description: error.message.includes("LAST_ADMIN")
             ? undefined
             : full
-              ? "顧問不佔名額, 改成成員或管理員就要佔一個。先把一位成員移出道館再改。"
+              ? "變更為成員或管理員將佔用一個名額，請先將一位成員移出道館。"
               : errText(error),
         }
       );
@@ -1282,7 +1282,7 @@ function MemberEditDialog({
             onClick={() => void removeFromGym()}
             disabled={busy}
           >
-            <Swap value={confirmRemove ? "確定移出道館?" : isSelf ? "退出道館" : "移出道館"} />
+            <Swap value={confirmRemove ? "確定移出道館？" : isSelf ? "退出道館" : "移出道館"} />
           </Button>
           <Button
             onClick={save}
@@ -1907,7 +1907,7 @@ function PairsPanel({
         {(
           [
             [false, "顯示全部"],
-            [true, "只看持有的"],
+            [true, "僅顯示已持有"],
           ] as const
         ).map(([v, label]) => (
           <button
@@ -1951,7 +1951,7 @@ function PairsPanel({
           <PairTypeGrid
             items={items}
             sortBy={sortBy}
-            emptyText="沒有符合的拍組"
+            emptyText="無符合的拍組"
             onSelect={onSelectCard}
             onCount={canEdit ? onCountCard : undefined}
             onPromote={canEdit ? onPromoteCard : undefined}

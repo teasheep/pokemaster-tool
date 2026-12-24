@@ -30,13 +30,13 @@ export async function GET(req: Request, ctx: { params: Promise<{ op: string }> }
     if (op === "videos") return ok(await e.videoIndex(), "private, max-age=300");
     if (op === "stage") {
       const dc = url.searchParams.get("dc"), s = Number(url.searchParams.get("s") ?? 0);
-      if (!dc || !Number.isInteger(s) || s < 0 || s > 20) return bad("關卡不對");
+      if (!dc || !Number.isInteger(s) || s < 0 || s > 20) return bad("關卡無效");
       return ok(await e.stage(dc, s), "private, max-age=300");
     }
     if (op === "grid") {
       const id = url.searchParams.get("id") ?? "", b = Number(url.searchParams.get("b") ?? 5), s = url.searchParams.get("s");
-      if (!/^\d{6,14}$/.test(id) || !Number.isInteger(b) || b < 1 || b > 10) return bad("拍組 / 寶數不對");
-      if (s != null && !/^[0-5]$/.test(s)) return bad("石盤段數不對");
+      if (!/^\d{6,14}$/.test(id) || !Number.isInteger(b) || b < 1 || b > 10) return bad("拍組或寶數無效");
+      if (s != null && !/^[0-5]$/.test(s)) return bad("石盤力量無效");
       return ok(await e.grid(id, b, s == null ? null : Number(s)), "private, max-age=3600");
     }
     if (op === "stats") {
@@ -44,7 +44,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ op: string }> }
       if (id) {
         const sb = await createClient();
         const row = await getAxis(sb, id, user.id);
-        if (!row) return bad("找不到這份軸", 404);
+        if (!row) return bad("找不到此排軸", 404);
         // 12/12 以前從影片軸複製的: 跟排軸頁一樣先補影片上的秒數 (敵方照順序插), 不然算出來跟打開那一頁的不一樣
         const fromVideo = row.forkedFrom?.startsWith("v:") && !row.doc.script.some((c) => c.vt != null) ? row.forkedFrom.slice(2) : null;
         const v = fromVideo ? await e.video(fromVideo).catch(() => null) : null;
@@ -57,13 +57,13 @@ export async function GET(req: Request, ctx: { params: Promise<{ op: string }> }
       if (vid && /^[\w:-]{1,80}$/.test(vid)) {
         const v = await e.video(vid);
         const doc = v ? docFromVideo(v) : null;
-        if (!doc) return bad("找不到這份影片軸", 404);
+        if (!doc) return bad("找不到此影片軸", 404);
         const { result } = await runDoc(doc);
         return ok({ stats: damageSplit(result, doc.team.length), score: result?.score ?? null, engine: result?.engine ?? null }, "private, max-age=300");
       }
-      return bad("要給 id 或 video");
+      return bad("缺少 id 或 video");
     }
-    return bad("沒有這個資料", 404);
+    return bad("無此資料", 404);
   } catch (err) {
     return bad(String((err as Error)?.message ?? err), 502);
   }
@@ -75,24 +75,24 @@ export async function POST(req: Request, ctx: { params: Promise<{ op: string }> 
   const auth = Date.now() - t0;
   const { op } = await ctx.params;
   const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
-  if (!body) return bad("格式不對");
+  if (!body) return bad("格式無效");
   try {
     const e = await engine();
     if (op === "team") {
       const team = Array.isArray(body.team) ? (body.team as { id: string; potential?: number | null; grid?: string[] }[]).slice(0, 3) : [];
-      if (typeof body.dcId !== "string" || !Number.isInteger(body.stage)) return bad("關卡不對");
+      if (typeof body.dcId !== "string" || !Number.isInteger(body.stage)) return bad("關卡無效");
       return ok(team.length ? await e.team(body.dcId, body.stage as number, team) : []);
     }
     if (op === "run") {
       const doc = normalizeDoc(body.doc);
-      if (!doc) return bad("軸的格式不對");
+      if (!doc) return bad("排軸格式無效");
       // 每一段花多久寫在 Server-Timing (devtools 的 Network → Timing 看得到; 點一招之後卡在哪一段, 量這個)
       const timing: Record<string, number> = { auth };
       const res = ok(await runDoc(doc, timing));
       res.headers.set("server-timing", Object.entries(timing).map(([k, v]) => `${k};dur=${v}`).join(", "));
       return res;
     }
-    return bad("沒有這個動作", 404);
+    return bad("無此操作", 404);
   } catch (err) {
     return bad(String((err as Error)?.message ?? err), 502);
   }

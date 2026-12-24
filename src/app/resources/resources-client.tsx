@@ -78,9 +78,9 @@ export function ResourcesClient({ gymId, memberId, initialTab, initialSet, initi
 
       {(tab === "items" || tab === "types") && !memberId ? (
         <div className="rounded-xl border border-dashed bg-card/50 p-10 text-center">
-          <p className="text-sm text-muted-foreground">加入道館後才會有資源可以記。</p>
+          <p className="text-sm text-muted-foreground">加入道館後即可登記道具與屬性</p>
           <Button asChild className="mt-4">
-            <Link href="/gyms">去道館</Link>
+            <Link href="/gyms">前往道館</Link>
           </Button>
         </div>
       ) : tab === "items" ? (

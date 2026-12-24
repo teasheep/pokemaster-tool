@@ -293,7 +293,7 @@ export function ActivityClient({
         if (since) q = q.gte("created_at", since);
       }
       const { data, error } = await q;
-      if (error) toast.error("讀取紀錄失敗", { description: errText(error) });
+      if (error) toast.error("紀錄讀取失敗", { description: errText(error) });
       return (data ?? []) as ActivityRow[];
     },
     [supabase, gymId, memberFilter, kindFilter, days, from, to]
@@ -358,7 +358,7 @@ export function ActivityClient({
                 <SelectItem key={m.id} value={m.id}>
                   <MemberOption member={m} />
                   {m.id === myMemberId ? (
-                    <span className="ml-1 text-xs text-muted-foreground">(我)</span>
+                    <span className="ml-1 text-xs text-muted-foreground">（我）</span>
                   ) : null}
                 </SelectItem>
               ))}
@@ -445,8 +445,8 @@ export function ActivityClient({
           className="text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline pointer-coarse:min-h-11"
         >
           {showNoop
-            ? `收起改了又改回來的 ${noopCount} 筆`
-            : `另有 ${noopCount} 筆改了又改回來`}
+            ? `收起已還原的 ${noopCount} 筆變更`
+            : `另有 ${noopCount} 筆已還原的變更`}
         </button>
       ) : null}
 
@@ -463,7 +463,7 @@ export function ActivityClient({
         <div className="rounded-xl border border-dashed bg-card/50 p-10 text-center text-sm text-muted-foreground">
           {days === "all"
             ? "尚無紀錄"
-            : "這段時間沒有紀錄"}
+            : "此期間無紀錄"}
         </div>
       ) : (
         <div className="space-y-2">
@@ -507,17 +507,17 @@ export function ActivityClient({
                   {/* 「誰改誰的」是這一頁最容易看不出來的事, 所以主詞受詞都寫清楚:
                       改自己的就寫「自己的」, 道館層級的就寫「道館的」。 */}
                   {g.memberId === null ? (
-                    <span className="text-muted-foreground">更新了道館的</span>
+                    <span className="text-muted-foreground">變更道館的</span>
                   ) : self ? (
-                    <span className="text-muted-foreground">改了自己的</span>
+                    <span className="text-muted-foreground">變更自己的</span>
                   ) : (
                     <>
-                      <span className="text-muted-foreground">改了</span>
+                      <span className="text-muted-foreground">變更</span>
                       {target ? (
                         <MemberAvatar member={target} size="sm" className="h-6 w-6 text-[10px]" />
                       ) : null}
                       <span className="font-medium">
-                        {target ? memberLabel(target) : "已退出的成員"}
+                        {target ? memberLabel(target) : "已離開的成員"}
                       </span>
                       <span className="text-muted-foreground">的</span>
                     </>
@@ -642,7 +642,7 @@ function MemberEventRow({
   tagged: boolean;
 }) {
   const s = memberSentence(row);
-  const targetName = target ? memberLabel(target) : (row.target ?? "已退出的成員");
+  const targetName = target ? memberLabel(target) : (row.target ?? "已離開的成員");
   return (
     <div
       data-activity-group=""
@@ -652,7 +652,7 @@ function MemberEventRow({
         <Who m={target} name={targetName} />
       ) : (
         // 操作者查不到 = service role 的腳本 (actor_id null) 或已經不在這一館的人
-        <Who m={actor} name={actor ? memberLabel(actor) : row.actor_id ? "已退出的成員" : "系統"} />
+        <Who m={actor} name={actor ? memberLabel(actor) : row.actor_id ? "已離開的成員" : "系統"} />
       )}
       <span className="text-muted-foreground">{s.verb}</span>
       {s.object ? <Who m={target} name={targetName} /> : null}

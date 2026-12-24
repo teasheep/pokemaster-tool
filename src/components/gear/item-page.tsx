@@ -147,7 +147,7 @@ export function ItemPage({ mine, shown, initial }: { mine: MyGearItems; /** 現�
         )}
       </section>
       {wide ? (
-        <section aria-label="填寫" className="rounded-xl border bg-card p-4">{form}</section>
+        <section aria-label="編輯" className="rounded-xl border bg-card p-4">{form}</section>
       ) : (
         form && <AxisDialog open onOpenChange={(o) => !o && setSel(null)} title="裝備" quietFocus className="sm:max-w-2xl">{form}</AxisDialog>
       )}

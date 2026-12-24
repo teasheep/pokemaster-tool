@@ -263,7 +263,7 @@ export const PairCardList = memo(function PairCardList({
 export const PairTypeGrid = memo(function PairTypeGrid({
   items,
   size = "sm",
-  emptyText = "沒有符合的拍組。",
+  emptyText = "無符合的拍組",
   sortBy = "release-desc",
   onSelect,
   onCount,
@@ -409,7 +409,7 @@ export const PairTypeGrid = memo(function PairTypeGrid({
           <PairWallSkeleton sections={1} cards={Math.min(8, wall.hidden)} />
           <noscript>
             <p className="text-sm text-muted-foreground">
-              其餘 {wall.hidden} 張拍組卡與篩選功能需要 JavaScript 才能顯示。
+              其餘 {wall.hidden} 對拍組與篩選功能需啟用 JavaScript。
             </p>
           </noscript>
         </>

@@ -512,7 +512,7 @@ function StageCard({
       .from("battle_stages")
       .update({ weak_type: type })
       .eq("id", stage.id);
-    if (error) toast.error("更新屬性失敗", { description: errText(error) });
+    if (error) toast.error("屬性更新失敗", { description: errText(error) });
     else await onChanged();
   }
 
@@ -523,9 +523,9 @@ function StageCard({
    */
   async function report(memberId: string, role: BattleLogRole, tickets: number, r: number) {
     if (!memberId) {
-      toast.error("你的帳號還沒綁定道館成員", {
-        description: "向管理員索取邀請碼, 到道館列表加入",
-        action: { label: "去加入", onClick: () => router.push("/gyms?list=1") },
+      toast.error("帳號尚未加入此道館", {
+        description: "請向管理員索取邀請碼後加入",
+        action: { label: "前往加入", onClick: () => router.push("/gyms?list=1") },
       });
       return;
     }
@@ -541,7 +541,7 @@ function StageCard({
         ticketsUsed: tickets,
       });
       if (!res.ok) {
-        toast.error("新增紀錄失敗", { description: errText(res.error) });
+        toast.error("紀錄新增失敗", { description: errText(res.error) });
         return;
       }
       const who =
@@ -549,12 +549,12 @@ function StageCard({
           ? ""
           : `${memberLabel(memberById.get(memberId) ?? { displayName: "成員" })} `;
       if (res.deductWarning) {
-        toast.warning("已新增紀錄, 但挑戰券扣除失敗 (請手動調整)", {
+        toast.warning("已新增紀錄，挑戰券扣除失敗（請手動調整）", {
           description: res.deductWarning,
         });
       } else {
         toast.success(
-          `已新增紀錄: ${TYPE_LABELS[stage.weak_type]}關 ${roundLabel(r)} ${who}${BATTLE_ROLE_LABELS[role]} ${tickets} 張`
+          `已新增紀錄：${TYPE_LABELS[stage.weak_type]}關 ${roundLabel(r)} ${who}${BATTLE_ROLE_LABELS[role]} ${tickets} 張`
         );
       }
       await onChanged();
@@ -574,7 +574,7 @@ function StageCard({
         .eq("stage_id", stage.id)
         .eq("round", r);
       if (error) {
-        toast.error("清除敘述失敗", { description: errText(error) });
+        toast.error("敘述清除失敗", { description: errText(error) });
         return;
       }
     } else {
@@ -583,7 +583,7 @@ function StageCard({
         { onConflict: "stage_id,round" }
       );
       if (error) {
-        toast.error("儲存敘述失敗", { description: errText(error) });
+        toast.error("敘述儲存失敗", { description: errText(error) });
         return;
       }
     }
@@ -595,7 +595,7 @@ function StageCard({
     try {
       const { error } = await supabase.from("battle_logs").delete().eq("id", log.id);
       if (error) {
-        toast.error("刪除紀錄失敗", { description: errText(error) });
+        toast.error("紀錄刪除失敗", { description: errText(error) });
         return;
       }
       // 退回失敗不能吞: 紀錄已刪但挑戰券沒退 = 帳從此少算, 要當場講
@@ -606,11 +606,11 @@ function StageCard({
         p_delta: log.tickets_used,
       });
       if (adjErr) {
-        toast.warning("已刪除紀錄, 但挑戰券退回失敗 — 請手動調整", {
+        toast.warning("已刪除紀錄，挑戰券退回失敗（請手動調整）", {
           description: errText(adjErr),
         });
       } else {
-        toast.success(`已刪除紀錄, 退回 ${log.tickets_used} 張挑戰券`);
+        toast.success(`已刪除紀錄，退回 ${log.tickets_used} 張挑戰券`);
       }
       await onChanged();
     } finally {
@@ -716,7 +716,7 @@ function StageCard({
           type="button"
           onClick={onToggleCollapsed}
           aria-expanded={!collapsed}
-          aria-label={collapsed ? "展開這一關" : "收合這一關"}
+          aria-label={collapsed ? "展開關卡" : "收起關卡"}
           className={cn(
             "relative -my-1.5 inline-flex shrink-0 items-center justify-center rounded-full p-1.5 text-foreground/70 transition-colors hover:bg-background/60 hover:text-foreground",
             COARSE_HIT_AREA
@@ -748,7 +748,7 @@ function StageCard({
               <span>
                 (
                 {[
-                  stageTeamList.length > 0 ? `${stageTeamList.length} 套` : "",
+                  stageTeamList.length > 0 ? `${stageTeamList.length} 隊` : "",
                   myRequired.length > 0 ? `必要拍組 ${myRequired.length}` : "",
                 ]
                   .filter(Boolean)
@@ -767,7 +767,7 @@ function StageCard({
               className="ml-auto inline-flex min-h-7 items-center gap-1 rounded-full border px-2.5 text-xs transition-colors hover:bg-accent active:scale-95 pointer-coarse:min-h-11 pointer-coarse:px-3"
             >
               <Layers className="h-3 w-3" />
-              {!isAdmin ? "看隊伍" : stageTeamList.length > 0 ? "編輯隊伍" : "選隊伍"}
+              {!isAdmin ? "檢視隊伍" : stageTeamList.length > 0 ? "編輯隊伍" : "選擇隊伍"}
             </button>
           </div>
 
@@ -778,7 +778,7 @@ function StageCard({
               className="flex w-full items-center justify-center gap-1.5 rounded-lg border-2 border-dashed py-3 text-xs text-muted-foreground transition-all hover:border-primary/50 hover:bg-accent/40 hover:text-foreground active:scale-[0.99]"
             >
               <Layers className="h-4 w-4" />
-              {isAdmin ? "選隊伍" : "隊伍庫"}
+              {isAdmin ? "選擇隊伍" : "隊伍庫"}
             </button>
           ) : (
             <div className="space-y-2.5">
@@ -869,7 +869,7 @@ function StageCard({
               onClick={() => setShowAllRounds(false)}
               className="w-full rounded-md px-1.5 py-1 text-left text-xs text-muted-foreground transition-colors hover:bg-accent/50 pointer-coarse:min-h-11"
             >
-              收合
+              收起
             </button>
           ) : null}
           {shownRounds.map((r) => {
@@ -1001,8 +1001,8 @@ function StageCard({
                             setAddRole("main");
                             setAddFor({ r, admin: false });
                           }}
-                          title="登記我在本輪的對戰紀錄"
-                          aria-label="登記我在本輪的對戰紀錄"
+                          title="登記本輪對戰"
+                          aria-label="登記本輪對戰"
                           className="inline-flex items-center justify-center rounded-full border p-2 text-muted-foreground transition-all hover:border-primary hover:text-primary active:scale-90 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
                         >
                           <Swords className="h-4 w-4" />
@@ -1041,7 +1041,7 @@ function StageCard({
               className="flex w-full items-center gap-1 rounded-md px-1.5 py-1 text-left text-xs text-muted-foreground transition-colors hover:bg-accent/50 pointer-coarse:min-h-11"
             >
               <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", showFuture && "rotate-180")} />
-              {showFuture ? "收合" : "展開"} {roundListLabel(futureRounds)}
+              {showFuture ? "收起" : "展開"} {roundListLabel(futureRounds)}
             </button>
           ) : null}
         </div>
@@ -1278,14 +1278,14 @@ function StageRequiredPairs({
             { onConflict: "stage_id,pair_id" }
           );
           if (error) {
-            toast.error("儲存必要拍組失敗", { description: errText(error) });
+            toast.error("必要拍組儲存失敗", { description: errText(error) });
             return;
           }
         }
         let del = supabase.from("stage_required_pairs").delete().eq("stage_id", stage.id);
         if (next.length > 0) del = del.not("pair_id", "in", `(${next.map((p) => `"${p.pairId}"`).join(",")})`);
         const { error } = await del;
-        if (error) toast.error("儲存必要拍組失敗", { description: errText(error) });
+        if (error) toast.error("必要拍組儲存失敗", { description: errText(error) });
       });
       queue.current = run;
       await run;
@@ -1313,7 +1313,7 @@ function StageRequiredPairs({
             className="ml-auto inline-flex min-h-7 items-center gap-1 rounded-full border px-2.5 text-xs transition-colors hover:bg-accent active:scale-95 pointer-coarse:min-h-11 pointer-coarse:px-3"
           >
             <Layers className="h-3 w-3" />
-            {picked.length > 0 ? "編輯拍組" : "選拍組"}
+            {picked.length > 0 ? "編輯拍組" : "選擇拍組"}
           </button>
         ) : null}
       </div>

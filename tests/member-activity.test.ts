@@ -26,17 +26,17 @@ const say = (old_value: string | null, new_value: string | null) => {
 describe("人員異動的句子", () => {
   it("申請 / 放行 / 拒絕 / 取消申請", () => {
     expect(say(null, "pending:advisor")).toBe("[本人] 申請加入 （顧問）");
-    expect(say("pending:advisor", "active:advisor")).toBe("[操作者] 放行 [對象] 加入（顧問）");
-    expect(say("pending:member", null)).toBe("[操作者] 拒絕了 [對象] 的加入申請");
-    expect(say("pending:member", "self")).toBe("[本人] 取消了加入申請");
+    expect(say("pending:advisor", "active:advisor")).toBe("[操作者] 核准 [對象] 加入（顧問）");
+    expect(say("pending:member", null)).toBe("[操作者] 拒絕 [對象] 的加入申請");
+    expect(say("pending:member", "self")).toBe("[本人] 取消加入申請");
   });
   it("改角色: 升成管理員 / 改成顧問", () => {
-    expect(say("active:member", "active:admin")).toBe("[操作者] 把 [對象] 從成員改成管理員");
-    expect(say("active:member", "active:advisor")).toBe("[操作者] 把 [對象] 從成員改成顧問");
+    expect(say("active:member", "active:admin")).toBe("[操作者] 將 [對象] 從成員變更為管理員");
+    expect(say("active:member", "active:advisor")).toBe("[操作者] 將 [對象] 從成員變更為顧問");
   });
   it("移出 vs 自己離開 (那一列已經不在, 只能靠 new_value = self 分)", () => {
-    expect(say("active:member", null)).toBe("[操作者] 把 [對象] 移出道館（原本是成員）");
-    expect(say("active:admin", "self")).toBe("[本人] 離開了道館 （原本是管理員）");
+    expect(say("active:member", null)).toBe("[操作者] 將 [對象] 移出道館（原為成員）");
+    expect(say("active:admin", "self")).toBe("[本人] 離開道館 （原為管理員）");
   });
   it("建館 / 直接加入", () => {
     expect(say(null, "active:admin")).toBe("[本人] 加入道館 （管理員）");

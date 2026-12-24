@@ -94,8 +94,8 @@ export function CreateBattleButton({ gymId }: { gymId: string }) {
         // 賽事已經建起來了 —— 屬性沒套用不是致命錯誤, 講清楚讓他自己補就好,
         // 不要把整個動作當成失敗 (那會讓人以為要重建一場)
         if (stageErr) {
-          toast.warning("賽事建好了, 但屬性沒套用成功", {
-            description: "可以在賽事頁自己選 8 關的屬性。",
+          toast.warning("賽事已建立，屬性套用失敗", {
+            description: "請於賽事頁設定各關卡的屬性。",
           });
         }
       }
@@ -123,7 +123,7 @@ export function CreateBattleButton({ gymId }: { gymId: string }) {
       <DialogContent ownLayout className="flex max-h-[calc(100dvh-2rem)] flex-col">
         <DialogHeader>
           <DialogTitle>建立賽事</DialogTitle>
-          <DialogDescription className="sr-only">選模板與賽事名稱</DialogDescription>
+          <DialogDescription className="sr-only">設定模板與賽事名稱</DialogDescription>
         </DialogHeader>
 
         <div className="flex min-h-0 flex-col gap-2">
@@ -176,7 +176,7 @@ export function CreateBattleButton({ gymId }: { gymId: string }) {
                 templateId === null ? "border-primary bg-accent" : "hover:bg-accent/50"
               )}
             >
-              <span className="text-sm font-medium">先不套用</span>
+              <span className="text-sm font-medium">不套用</span>
             </button>
           </div>
         </div>
@@ -190,7 +190,7 @@ export function CreateBattleButton({ gymId }: { gymId: string }) {
               setName(e.target.value);
               setNameTouched(true);
             }}
-            placeholder="第3回 城都館主"
+            placeholder="第三次道館對戰"
             maxLength={50}
           />
         </div>

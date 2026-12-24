@@ -74,7 +74,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   名冊每位正式成員名字下面第二行是**拍組最後更新的區間** (今天 / N 天前 / N 週前 / 30·60·90 天前), 點進去明細標題下才是精確的日期時間
   (2026-11-05 使用者指定; `lib/gym/pairs-updated.ts`, 台北日曆日)。⚠ **時間取帳號那一份** (`user_collection.updated_at`, RPC `gym_pairs_last_updated`, 0086),
   **不要改成讀 `member_pairs.updated_at`**: 鏡像會被不是本人做的事蓋掉 (0080 那次全員同步一次改了 2,597 列 → 三個人全變成 10/01; 補鏡像也會晚幾小時) —— 比對紀錄在 0086 檔頭 /
-  道館戰 (`/gyms/[id]/battles` 賽事一覽+建立賽事+單場看板; 「全體屬性戰力」已暫時收掉, 之後要再加) /
+  道館對戰 (`/gyms/[id]/battles`, 12/24 前叫「道館戰」, 賽事一覽+建立賽事+單場看板; 「全體屬性戰力」已暫時收掉, 之後要再加) /
   隊伍庫 (每屬性用哪三隻; 看板側板選隊用同一份 `TeamLibrary`) /
   道館紀錄 (`/gyms/[id]/activity` 誰在什麼時候改了什麼)。
   道館攻略仍然下架 (2026-08-17, 使用者要重做): 只拔入口 — tabs 沒有它 +
@@ -1365,6 +1365,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - `/gyms/[id]/*` 子頁**不要**自帶 SiteHeader/SiteFooter — layout.tsx 統一渲染。
 - hover-only 控制項一律加 `pointer-coarse:opacity-100` (手機沒有 hover); 觸控目標 ≥44px。
 - 手機側板 = bottom sheet (`ui/side-panel.tsx` 已處理, 新側板沿用該元件)。
+- **全站用字** (2026-12-24 使用者:「填四個數字，改了就存 這種AI文字請都更換成專業的用語以及正確的遊戲用語」「在所有地方」): 畫面上的字 = 短名詞或「動詞 + 受詞」, 不寫口語、不跟使用者聊天、不解釋道理。
+  遊戲的東西照官方繁中 (`.game-source/brybry/lsd/*_zh-TW.json` 先查再寫): **道館對戰** (不寫道館戰 / 道館賽; 第N次, 不是第N回) / 拍組的單位 = **對** / 學習潛能 / 突破界限 / 標籤 / 技能糖果 / 挑戰券。
+  站上統一: 新增 · 編輯 · 變更 (不寫改) · 移除 · 刪除 · 取消 (不寫先不要) · 登記對戰 (不寫出刀) · 核准 / 待核准 (不寫放行 / 待確認) · 裝備 / 卸下 (裝備套裝) · 未持有 · 尚無 X · 無符合的 X · X失敗 · 頭像 · 檢視 · 僅顯示已持有 · 收起; 標點全形。
+  使用者自己取的名字照舊: 寶數 / 拍招 / 白值 / 排刀表 / 排軸 / 裝備套裝。這份文件裡引用使用者原話或舊畫面字的地方不用改, 但**畫面以這一條為準**。
+  ⚠ 引擎回的字 (`skip`:「沒有出手」…) 是拿來比對的, 不是畫面字, 不要換。`tests/wording.test.ts` 擋。
 - **道具名稱用官方 zh-TW** (`.game-source/brybry/lsd/*_item_name_zh-TW.json`), 不要自己取。
 - **日期只有四種寫法**: 2026/12/19 · 2026/12/19 – 12/29 · 12/23 09:30 · 2026/12/23 09:30 (`lib/gym/pairs-updated.ts`)。
 - **公開的分享連結按「建立連結」才產生** (`components/share-dialog.tsx`), 打開視窗只查既有的。

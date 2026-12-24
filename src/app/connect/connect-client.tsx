@@ -67,7 +67,7 @@ function CopyButton({
 }
 
 const TABS = [
-  { id: "chat", label: "貼給 AI" },
+  { id: "chat", label: "提供給 AI" },
   { id: "code", label: "Claude Code" },
   { id: "desktop", label: "Claude Desktop" },
   // 排軸工具的 MCP (/api/mcp, 2026-12-14 從 sim 搬進來): 同一把金鑰, 讓自己的 AI 查關卡 / 招式、跑一份軸
@@ -102,7 +102,7 @@ export function ConnectClient({
 
   const snippets: Record<(typeof TABS)[number]["id"], { label?: string; text: string }[]> = {
     // 聊天視窗只餵得了一個網址 (帶不了標頭) → 這一格維持 ?key=
-    chat: [{ text: `讀取 ${url}\n這是我的道館現況, 依這份資料規劃道館戰。` }],
+    chat: [{ text: `讀取 ${url}\n這是我的道館資料，請依此規劃道館對戰。` }],
     // 能自己下指令的工具走標頭: 金鑰不會落在伺服器的存取記錄與瀏覽器歷史裡。
     // 兩種寫法都給 —— Windows PowerShell 的 `curl` 是 Invoke-WebRequest 的別名, 吃不到 -s / -H; curl.exe 才是真的 curl。
     code: [

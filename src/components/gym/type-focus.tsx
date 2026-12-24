@@ -34,7 +34,7 @@ export const TYPE_FOCUS_LABELS: Record<TypeFocusKind, string> = {
 };
 
 /** 括號裡是「資源」指什麼 (使用者的用字), 灰色小字, 兩塊共用 */
-export const TYPE_FOCUS_NOTE = "(裝備、突破等級、潛能)";
+export const TYPE_FOCUS_NOTE = "（裝備、突破界限、潛能）";
 
 export type TypeFocus = Record<TypeFocusKind, SyncPairType[]>;
 

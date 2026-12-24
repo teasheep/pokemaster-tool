@@ -184,7 +184,7 @@ export type StageText = {
   tickets: number | null;
 };
 
-export const MODE_LABEL: Record<AxisMode, string> = { gvg: "道館戰", dc: "傷害挑戰", strong: "激鬥訓練", custom: "自訂關卡" };
+export const MODE_LABEL: Record<AxisMode, string> = { gvg: "道館對戰", dc: "傷害挑戰", strong: "激鬥訓練", custom: "自訂關卡" };
 
 /** 關卡清單 + 引擎清單以外另外知道的期別 (影片軸那份檔自己帶的 dcs: 關卡清單已經拿掉的舊一期每週傷害挑戰; 首頁 load-home 同一份) */
 export function withExtraDcs(sf: EngineStages | null, extra: EngineStages["dcs"]): EngineStages | null {
@@ -251,6 +251,6 @@ export function stageText(dcId: string, stage: number, sf: EngineStages | null, 
 /** 新增軸時的預設標題 (使用者之後可以改; axes.title 上限 60 字):
  *  第五次道館戰 第 3 關 馬志士 Ex12 · 2 張 / 傷害挑戰 VS 黑連 / 激鬥訓練 12/12 第 2 關 VS 莎娜 */
 export function defaultTitle(t: StageText): string {
-  const parts = t.mode === "gvg" ? [`${t.period}道館戰`, t.stage, t.round] : t.mode === "dc" ? ["傷害挑戰", t.period] : ["激鬥訓練", t.period, t.stage];
+  const parts = t.mode === "gvg" ? [`${t.period}道館對戰`, t.stage, t.round] : t.mode === "dc" ? ["傷害挑戰", t.period] : ["激鬥訓練", t.period, t.stage];
   return parts.filter(Boolean).join(" ").replace(/\s+/g, " ").trim().slice(0, 60);
 }

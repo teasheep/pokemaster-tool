@@ -121,7 +121,7 @@ export function AxisInfoBody({ d, className }: { d: AxisInfoData; className?: st
         <div className={row}>
           <Video className={cn(NOTE_ICON, "mx-1 text-(--ax-sub)")} />
           <a href={d.videoUrl} target="_blank" rel="noreferrer" className="text-primary hover:underline">
-            {d.videoTitle || "看影片"}
+            {d.videoTitle || "觀看影片"}
           </a>
         </div>
       )}

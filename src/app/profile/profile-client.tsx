@@ -40,7 +40,7 @@ export function ProfileClient({
       const url = await uploadAvatar(supabase, userId, file);
       await saveProfile(supabase, userId, { avatar_url: url });
       setInfo((i) => ({ ...i, avatarUrl: url }));
-      toast.success("頭貼已更新");
+      toast.success("頭像已更新");
     } catch (e) {
       toast.error("上傳失敗", { description: errText(e) });
     } finally {
@@ -87,7 +87,7 @@ export function ProfileClient({
         <button
           type="button"
           onClick={() => fileRef.current?.click()}
-          title="更換頭貼"
+          title="更換頭像"
           className="group relative rounded-full transition-transform hover:scale-105 active:scale-95"
         >
           <MemberAvatar
@@ -112,7 +112,7 @@ export function ProfileClient({
             ) : (
               <Camera className="mr-1 h-4 w-4" />
             )}
-            上傳頭貼
+            上傳頭像
           </Button>
         </div>
         <input
@@ -137,7 +137,7 @@ export function ProfileClient({
           onBlur={(e) => {
             if (!e.target.value.trim()) {
               e.target.value = info.displayName;
-              toast.error("遊戲名稱必填");
+              toast.error("請輸入遊戲名稱");
               return;
             }
             if (e.target.value.trim() !== info.displayName)

@@ -92,7 +92,7 @@ export function SharedCollection({
         <div>
           <h1 className="text-2xl font-bold tracking-tight">{ownerName} 的拍組收藏</h1>
           <p className="mt-0.5 text-sm text-muted-foreground">
-            持有 {entries.length} / {catalogTotal} 組 ・ 6★EX {stats.ex} ・ 超覺醒{" "}
+            持有 {entries.length} / {catalogTotal} 對 ・ 6★EX {stats.ex} ・ 超覺醒{" "}
             {stats.awaken} ・ 滿寶 {stats.maxed}
           </p>
         </div>
@@ -100,7 +100,7 @@ export function SharedCollection({
 
       {entries.length === 0 ? (
         <div className="rounded-xl border border-dashed bg-card/50 p-12 text-center text-sm text-muted-foreground">
-          這份收藏目前還是空的
+          尚無持有拍組
         </div>
       ) : (
         <>
@@ -111,8 +111,8 @@ export function SharedCollection({
             sortBy={sortBy}
             onSortChange={setSortBy}
           />
-          <div className="text-xs text-muted-foreground">顯示 {filtered.length} 組</div>
-          <PairTypeGrid items={items} sortBy={sortBy} emptyText="沒有符合的拍組" />
+          <div className="text-xs text-muted-foreground">顯示 {filtered.length} 對</div>
+          <PairTypeGrid items={items} sortBy={sortBy} emptyText="無符合的拍組" />
         </>
       )}
     </div>

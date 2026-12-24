@@ -49,7 +49,7 @@ export async function buildMembersCsv(
       return pairName(byId.get(a.pair_id)!).localeCompare(pairName(byId.get(b.pair_id)!), "zh-Hant");
     });
 
-  const header = ["遊戲名字", "社群名字", ...cols.map((c) => pairName(byId.get(c.pair_id)!))];
+  const header = ["遊戲名稱", "社群名稱", ...cols.map((c) => pairName(byId.get(c.pair_id)!))];
 
   const gradeByKey = new Map<string, number>();
   for (const g of grades) {
@@ -63,7 +63,7 @@ export async function buildMembersCsv(
     const row = [
       m.displayName,
       m.lineName ?? "",
-      ...cols.map((c) => GRADE_LABELS[gradeByKey.get(`${m.id}|${c.pair_id}`) ?? 0] ?? "無持有"),
+      ...cols.map((c) => GRADE_LABELS[gradeByKey.get(`${m.id}|${c.pair_id}`) ?? 0] ?? "未持有"),
     ];
     lines.push(row.map(csvCell).join(","));
   }

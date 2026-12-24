@@ -15,7 +15,7 @@ export function normPairKey(s: string): string {
 
 /** 持有等級: 0=無持有, 1..5=寶1..寶5, 6..10=超覺醒1..5 (值即排序強度; 0038 起同一條軸) */
 export const GRADE_LABELS = [
-  "無持有",
+  "未持有",
   "寶1",
   "寶2",
   "寶3",
@@ -116,7 +116,7 @@ export const TEAM_TAG_LABELS = {
   debuff_special: "特降抗",
   physical: "物攻",
   special: "特攻",
-  closer: "磨隊/其他",
+  closer: "其他",
   debuff: "降抗（未分）",
 } as const;
 

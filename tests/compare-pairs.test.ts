@@ -98,9 +98,9 @@ describe("指定拍組不亂長", () => {
     // 順序本身在下面 comparePickedGrades 那一組測
     expect(view).toMatch(/comparePickedGrades\(a\.gs, b\.gs\)/);
     expect(view).toMatch(/scored\.filter\(\(r\) => !owns\(r\)\)/);
-    expect(view).toMatch(/data-compare-rest[\s\S]{0,80}\{restLine\(g\.rest, g\.rows\.length > 1, "沒有"\)\}/);
+    expect(view).toMatch(/data-compare-rest[\s\S]{0,80}\{restLine\(g\.rest, "未持有"\)\}/);
     // 畫面與匯出圖是同一句
-    expect(view).toContain('return `其餘 ${rest.length} 人${many ? "都" : ""}${verb}：${rest.map(memberCallName).join("、")}`;');
+    expect(view).toContain('return `${verb}（${rest.length} 人）：${rest.map(memberCallName).join("、")}`;');
   });
 });
 

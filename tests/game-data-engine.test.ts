@@ -103,6 +103,8 @@ describe.skipIf(!here)("公開的遊戲資料 = 引擎看到的", () => {
     const f = path.join(ROOT, "site/public/data/stages.json");
     if (!fs.existsSync(f)) return;
     const theirs = JSON.parse(fs.readFileSync(f, "utf8")) as { dcs: Any[]; gvg: Any[] };
+    // 名稱站上照官方寫「第N次道館對戰」, 引擎那份是「第N回道館戰」
+    for (const d of theirs.gvg as unknown as { title: string }[]) d.title = String(d.title).replace(/^第(\d+)回道館戰$/, "第$1次道館對戰");
     const ours = await gameStages();
     const rows = (t: Any[], o: { id: string }[]) => t.map((d): [string, unknown, unknown] => { const m = o.find((x) => x.id === d.id) as unknown as Any; return [String(d.id), sorted(m), m && sorted({ ...pick(d, m), stages: (d.stages as Any[]).map((s, k) => ({ ...pick(s, (m.stages as Any[])[k]), foes: (s.foes as Any[]).map((x, j) => pick(x, ((m.stages as Any[])[k].foes as Any[])[j])) })) })]; });
     expect(diffs([...rows(theirs.dcs, ours.dcs), ...rows(theirs.gvg, ours.gvg ?? [])])).toEqual([]);

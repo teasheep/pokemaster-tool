@@ -1,4 +1,4 @@
-// 道館改名 (2026-12-13 使用者:「我的道館工具好像沒有可以更改道館名稱的地方對不對」)。
+// 道館改名 (2026-12-13 使用者:「我的道館工具好像沒有可以更變更道館名稱的地方對不對」)。
 //
 // 三件事, 壞了都沒有徵兆:
 // 1. 鉛筆只有這一館的管理員看得到 —— 一般成員 / 顧問看到了也改不了 (RLS gyms_update_admin 擋, 0 列),
@@ -36,12 +36,12 @@ const render = (role: string) =>
 
 describe("道館改名: 鉛筆只給這一館的管理員", () => {
   it("管理員看得到鉛筆", () => {
-    expect(render("admin")).toContain('aria-label="改道館名稱"');
+    expect(render("admin")).toContain('aria-label="變更道館名稱"');
   });
 
   it("一般成員 / 顧問看不到 (就算他在別館是管理員)", () => {
-    expect(render("member")).not.toContain("改道館名稱");
-    expect(render("advisor")).not.toContain("改道館名稱");
+    expect(render("member")).not.toContain("變更道館名稱");
+    expect(render("advisor")).not.toContain("變更道館名稱");
   });
 
   it("館名照樣畫在切換器上", () => {

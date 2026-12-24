@@ -47,10 +47,10 @@ export async function setGymPair(
         { onConflict: "gym_id,pair_label", ignoreDuplicates: true }
       );
     if (error) {
-      toast.error("設為道館拍組失敗", { description: errText(error) });
+      toast.error("道館拍組設定失敗", { description: errText(error) });
       return false;
     }
-    toast.success(`已設為道館拍組: ${name}`);
+    toast.success(`已設為道館拍組：${name}`);
     return true;
   }
   // 移出本來就是冪等的: 別人先移掉了就是刪到 0 列, 不算錯誤 (目標狀態一樣成立)
@@ -60,9 +60,9 @@ export async function setGymPair(
     .eq("gym_id", gymId)
     .eq("pair_id", pair.pairId);
   if (error) {
-    toast.error("移出道館拍組失敗", { description: errText(error) });
+    toast.error("道館拍組移除失敗", { description: errText(error) });
     return false;
   }
-  toast.success(`已移出道館拍組: ${name}`);
+  toast.success(`已移出道館拍組：${name}`);
   return true;
 }

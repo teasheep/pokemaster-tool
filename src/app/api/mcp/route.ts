@@ -39,7 +39,7 @@ function limiter(owner: string) {
       b = { reset: now + 60_000, call: 0, run: 0 };
       buckets.set(owner, b);
     }
-    if (++b[kind] > MCP_LIMITS[kind]) throw new Error(kind === "run" ? "一分鐘內跑太多份了, 等一分鐘再試" : "呼叫太快了, 等幾秒再試");
+    if (++b[kind] > MCP_LIMITS[kind]) throw new Error(kind === "run" ? "計算次數已達上限，請於一分鐘後再試" : "請求過於頻繁，請稍後再試");
   };
 }
 
@@ -58,7 +58,7 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   if (+(req.headers.get("content-length") ?? 0) > 200_000) return reply(rpcError(-32600, "Request too large"), 413);
   const keys = readKeys(req);
-  if (!keys.length) return reply(rpcError(-32001, "缺少金鑰: 標頭 Authorization: Bearer <金鑰>, 或網址 ?key=<金鑰> (網站「資料連線」頁)"), 401);
+  if (!keys.length) return reply(rpcError(-32001, "缺少金鑰：請以標頭 Authorization: Bearer <金鑰>, 或網址 ?key=<金鑰> (網站「資料連線」頁)"), 401);
   const db = serviceDb();
   if (!db) return reply(rpcError(-32603, "伺服器未設定"), 500);
   const owner = await keyOwner(db, keys);

@@ -128,26 +128,26 @@ export function matchTemplate(
 export const BATTLE_TEMPLATES: BattleTemplate[] = [
   {
     id: "r1-kanto",
-    name: "第一次道館戰",
+    name: "第一次道館對戰",
     subtitle: "集結關都館主",
     types: ["ice", "electric", "ground", "fire", "psychic", "dark", "water", "rock"],
   },
   {
     id: "r2-galar",
-    name: "第二次道館戰",
+    name: "第二次道館對戰",
     subtitle: "集結伽勒爾館主",
     types: ["bug", "grass", "flying", "psychic", "ghost", "water", "poison", "fighting"],
   },
   {
     id: "r3-johto",
-    name: "第三次道館戰",
+    name: "第三次道館對戰",
     subtitle: "城都館主大集合",
     types: ["ice", "electric", "fighting", "dark", "fairy", "fire", "steel", "dragon"],
   },
   {
     // 2026-10-01 ~ 10-21 (pomatools gvg 8090)
     id: "r4-sinnoh",
-    name: "第四次道館戰",
+    name: "第四次道館對戰",
     subtitle: "神奧館主大集合",
     types: ["grass", "flying", "fairy", "dragon", "dark", "fighting", "poison", "ground"],
   },
@@ -156,7 +156,7 @@ export const BATTLE_TEMPLATES: BattleTemplate[] = [
     // (zh-TW announcements/Update_8100_1W_1, 2026-10-28); 11-27 pomatools 收錄後補上館主與每輪規則,
     // 8 關順序與公告一致。館主跟第一回同樣是關都 (小剛…青綠), 但 8 關弱點屬性不同, matchTemplate 分得開。
     id: "r5",
-    name: "第五次道館戰",
+    name: "第五次道館對戰",
     subtitle: "關都館主大集合",
     types: ["fighting", "electric", "ground", "fire", "psychic", "ghost", "rock", "bug"],
   },
@@ -165,7 +165,7 @@ export const BATTLE_TEMPLATES: BattleTemplate[] = [
     // 公告只列「弱點屬性」沒寫是第幾關; 順序 = 關卡順序是照前幾回的經驗 (使用者 12/23), 解包後再對一次。
     // 館主 / 每輪規則 / HP 都還沒有 → 副標先寫賽期, 館主公布後再換成官方活動名。
     id: "r6",
-    name: "第六次道館戰",
+    name: "第六次道館對戰",
     subtitle: "2027/02/03 開賽",
     types: ["grass", "ice", "fighting", "poison", "flying", "rock", "steel", "fairy"],
     rulesPending: true,

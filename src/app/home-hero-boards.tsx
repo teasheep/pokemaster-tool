@@ -44,7 +44,7 @@ type BoardProps = {
 
 const BOARDS: { key: string; label: string; Board: React.ComponentType<BoardProps> }[] = [
   { key: "pairs", label: "全館拍組持有", Board: HomePairsBoard },
-  { key: "battle", label: "道館戰看板", Board: HomeTicketBoard },
+  { key: "battle", label: "道館對戰看板", Board: HomeTicketBoard },
 ];
 
 /** 每塊看板停留多久 (含開場那一秒的動作, 剩下約 5 秒讓人看完五列) */

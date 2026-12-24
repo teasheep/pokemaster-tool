@@ -468,7 +468,7 @@ export function PairsHub({
             {(
               [
                 [false, "顯示全部"],
-                [true, "只看我持有的"],
+                [true, "僅顯示已持有"],
               ] as const
             ).map(([v, label]) => (
               <button
@@ -493,12 +493,12 @@ export function PairsHub({
 
       {!signedIn ? null : tab === "gym" && !hasGym ? (
         <div className="rounded-xl border border-dashed bg-card/50 p-6 text-center sm:p-10">
-          <h3 className="text-lg font-semibold">還沒有道館指定拍組</h3>
+          <h3 className="text-lg font-semibold">尚無道館拍組</h3>
           <p className="mt-2 text-sm text-muted-foreground">
-            加入道館後顯示
+            加入道館後即可檢視
           </p>
           <Button asChild className="mt-4">
-            <Link href="/gyms">去道館</Link>
+            <Link href="/gyms">前往道館</Link>
           </Button>
         </div>
       ) : null}
@@ -595,9 +595,9 @@ export function PairsHub({
 function EmptyState({ onShowAll }: { onShowAll: () => void }) {
   return (
     <div className="rounded-xl border border-dashed bg-card/50 p-6 text-center sm:p-12">
-      <h3 className="text-lg font-semibold">還沒有拍組</h3>
+      <h3 className="text-lg font-semibold">尚無拍組</h3>
       <p className="mt-2 text-sm text-muted-foreground">
-        在圖鑑點卡片加入持有的拍組
+        點選圖鑑中的卡片登記持有拍組
       </p>
       <div className="mt-6 flex flex-wrap justify-center gap-2">
         <Button onClick={onShowAll}>

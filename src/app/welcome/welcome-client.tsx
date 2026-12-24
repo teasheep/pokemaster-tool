@@ -45,7 +45,7 @@ export function WelcomeClient({
     try {
       const url = await uploadAvatar(supabase, userId, file);
       setAvatarUrl(url);
-      toast.success("頭貼已上傳");
+      toast.success("頭像已上傳");
     } catch (e) {
       toast.error("上傳失敗", { description: errText(e) });
     } finally {
@@ -56,7 +56,7 @@ export function WelcomeClient({
   async function finish() {
     const name = displayName.trim();
     if (!name) {
-      toast.error("請填遊戲名稱");
+      toast.error("請輸入遊戲名稱");
       return;
     }
     setSaving(true);
@@ -81,7 +81,7 @@ export function WelcomeClient({
         // 0071: 貼碼是送出申請, 管理員按確認才進得去 —— 待確認的人讀不到那一館,
         // 直接導進去只會看到「找不到道館或你不是成員」。改成停在道館清單, 那裡有等待中的卡片。
         if (res.pending) {
-          toast.success("已送出加入申請", { description: "等管理員確認後就會出現在這裡" });
+          toast.success("已送出加入申請", { description: "管理員核准後即可進入道館" });
           router.push("/gyms?list=1");
           router.refresh();
           return;
@@ -106,7 +106,7 @@ export function WelcomeClient({
         <button
           type="button"
           onClick={() => fileRef.current?.click()}
-          title="上傳頭貼"
+          title="上傳頭像"
           className="group relative rounded-full transition-transform hover:scale-105 active:scale-95"
         >
           <MemberAvatar
@@ -122,7 +122,7 @@ export function WelcomeClient({
         <div className="space-y-1">
           <Button variant="outline" size="sm" onClick={() => fileRef.current?.click()} disabled={uploading}>
             {uploading ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Camera className="mr-1 h-4 w-4" />}
-            上傳頭貼
+            上傳頭像
           </Button>
         </div>
         <input

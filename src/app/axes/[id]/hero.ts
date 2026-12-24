@@ -47,7 +47,7 @@ export async function heroOf(dcId: string, stage: number, sf: EngineStages | nul
   // 遊戲資料只到第幾輪 (目前 Ex12); 之後的血量 / 規則沿用最後一輪 = 推定
   const guess = st.roundKey != null && s.dataRounds != null && st.roundKey > s.dataRounds ? `沿用 ${roundLabel(s.dataRounds)}` : undefined;
   const sub =
-    mode === "gvg" ? [`${st.period}道館戰`, `第 ${s.no} 關`, st.round, guess ? "推定" : null].filter(Boolean).join(" · ")
+    mode === "gvg" ? [`${st.period}道館對戰`, `第 ${s.no} 關`, st.round, guess ? "推定" : null].filter(Boolean).join(" · ")
     : mode === "dc" ? `傷害挑戰 · ${shortDate(p.start, year)}–${shortDate(p.end, year)}`
     : ["激鬥訓練", p.title !== "激鬥訓練" ? p.title : shortDate(p.start, year), p.stages.length > 1 ? `第 ${s.no} 關` : null].filter(Boolean).join(" · ");
   const boss = s.boss || s.foes[0] || "";

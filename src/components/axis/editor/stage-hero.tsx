@@ -164,7 +164,7 @@ export function StageHero({
               </div>
             </div>
           ) : (
-            <span className="text-xs text-(--ax-sub)">{doc.team.length ? "尚無出招" : "選擇拍組"}</span>
+            <span className="text-xs text-(--ax-sub)">{doc.team.length ? "尚未設定出招" : "選擇拍組"}</span>
           )}
         </div>
         {corner && <span className="flex shrink-0 sm:hidden">{corner}</span>}

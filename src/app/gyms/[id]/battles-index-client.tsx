@@ -101,9 +101,9 @@ export function BattlesIndexClient({
   if (battles.length === 0) {
     return (
       <div className="rounded-xl border border-dashed bg-card/50 p-12 text-center">
-        <h3 className="text-lg font-semibold">還沒有道館戰</h3>
+        <h3 className="text-lg font-semibold">尚無賽事</h3>
         <p className="mt-2 text-sm text-muted-foreground">
-          管理員用右上角的「建立賽事」開第一場。
+          由管理員建立賽事。
         </p>
       </div>
     );

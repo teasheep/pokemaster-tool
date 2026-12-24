@@ -8,7 +8,7 @@ import { legacyGearSet, normalizeGearSet } from "./gear-set";
 
 /** 關卡的種類: 道館戰 / 傷害挑戰 (每週) / 激鬥訓練 / 自訂關卡 —— 由引擎的關卡代號決定, 不另外存 */
 export type AxisMode = "gvg" | "dc" | "strong" | "custom";
-export const AXIS_MODE_LABELS: Record<AxisMode, string> = { gvg: "道館戰", dc: "傷害挑戰", strong: "激鬥訓練", custom: "自訂關卡" };
+export const AXIS_MODE_LABELS: Record<AxisMode, string> = { gvg: "道館對戰", dc: "傷害挑戰", strong: "激鬥訓練", custom: "自訂關卡" };
 /** gvg-<期>-<關>-<輪>-<券>[-r<規則>] / cyc-<編號> / 數字 (激鬥) / custom-… */
 export function modeOf(dcId: string): AxisMode {
   if (dcId.startsWith("gvg-")) return "gvg";

@@ -59,7 +59,7 @@ export function TeamPanel({ team, catalogById, enginePairs, editable, onOpenPair
                   className="flex h-12 w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-foreground/15 text-sm text-(--ax-sub) transition-colors duration-150 hover:bg-(--ax-fill) hover:text-foreground"
                 >
                   <Plus className="size-4" />
-                  加拍組
+                  新增拍組
                 </button>
               </li>
             ) : null;

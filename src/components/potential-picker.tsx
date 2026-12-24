@@ -153,7 +153,7 @@ export function PotentialPicker({
           className="flex h-9 w-full items-center gap-1.5 rounded-md border border-dashed px-3 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground pointer-coarse:min-h-11"
         >
           {open ? <ChevronDown className="h-4 w-4 rotate-180" /> : <Plus className="h-4 w-4" />}
-          {open ? "收起" : full ? "已選滿" : "新增潛能"}
+          {open ? "收起" : full ? "已達上限" : "新增潛能"}
         </button>
       )}
 
@@ -241,7 +241,7 @@ export function PotentialPicker({
               </div>
               <div className="max-h-80 space-y-2 overflow-y-auto pr-0.5">
                 {shownGroups.length === 0 ? (
-                  <p className="px-1 py-3 text-center text-xs text-muted-foreground">找不到符合的潛能</p>
+                  <p className="px-1 py-3 text-center text-xs text-muted-foreground">無符合的潛能</p>
                 ) : (
                   shownGroups.map((g) => (
                     <div key={g.key} className="space-y-1">

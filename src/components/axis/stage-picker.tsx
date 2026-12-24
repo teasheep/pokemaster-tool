@@ -41,7 +41,7 @@ import { chip, segGlide, segItem, segTrack } from "./ui";
 
 export type PickedStage = { dcId: string; stage: number; title: string };
 
-const MODE_LABELS: Record<PickMode, string> = { gvg: "道館戰", dc: "傷害挑戰", strong: "激鬥訓練" };
+const MODE_LABELS: Record<PickMode, string> = { gvg: "道館對戰", dc: "傷害挑戰", strong: "激鬥訓練" };
 
 /** 訓練家立繪 (檔名 = actorId); 線上沒部署到的圖 (.assetsignore) 載不到就藏起來 */
 export const trainerArt = (actor: string) => `/reference/trainer/${actor}_128.webp`;
@@ -243,7 +243,7 @@ export function StagePicker({
 
           {!listOpen && stage && mode !== "gvg" ? (
             <p className="text-xs text-(--ax-sub)">
-              {stage.trio ? "三打" : "單挑"}：{stage.foes.join("、")}
+              {stage.trio ? "多體" : "單體"}：{stage.foes.join("、")}
             </p>
           ) : null}
 
@@ -347,7 +347,7 @@ function PeriodRow({ p, today, active, trailing }: { p: Period; today: string; a
             const ty = typeOfId(s.weakId);
             return ty ? <TypeIcon key={s.key} type={ty} className="size-4" /> : null;
           })}
-          {p.mode === "dc" && p.stages[0] ? <span className="ml-1 truncate text-[11px] text-(--ax-sub)">{p.stages[0].trio ? "三打" : "單挑"}</span> : null}
+          {p.mode === "dc" && p.stages[0] ? <span className="ml-1 truncate text-[11px] text-(--ax-sub)">{p.stages[0].trio ? "多體" : "單體"}</span> : null}
         </div>
       </div>
       {boss ? (

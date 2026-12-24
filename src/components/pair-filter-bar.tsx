@@ -207,7 +207,7 @@ export function PairFilterBar({
           <Input
             value={filters.search}
             onChange={(e) => set({ search: e.target.value })}
-            placeholder="搜尋訓練家 / 寶可夢..."
+            placeholder="搜尋訓練家或寶可夢"
             className="pl-9"
           />
         </div>
@@ -354,7 +354,7 @@ export function PairFilterBar({
             <Chip
               active={filters.awakenOnly}
               onClick={() => set({ awakenOnly: !filters.awakenOnly })}
-              title="只顯示可超覺醒的拍組"
+              title="僅顯示可超覺醒的拍組"
             >
               可超覺醒
             </Chip>
@@ -371,7 +371,7 @@ export function PairFilterBar({
               className="flex w-full items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground pointer-coarse:min-h-11"
             >
               <ChevronDown className={cn("h-4 w-4 transition-transform", moreOpen && "rotate-180")} />
-              更多面向：弱點 · 招式 · 主題 · 標籤
+              進階篩選：弱點 · 招式 · 主題 · 標籤
               {moreCountOf(filters) > 0 && (
                 <span className="rounded-full bg-primary px-1.5 text-[11px] font-bold leading-4 text-primary-foreground">
                   {moreCountOf(filters)}
@@ -406,7 +406,7 @@ export function PairFilterBar({
                     active={filters.moves.includes(t)}
                     onClick={() => set({ moves: toggleIn(filters.moves, t) })}
                     activeClass={TYPE_COLORS[t]}
-                    title={`會 ${TYPE_LABELS[t]}屬性的招式`}
+                    title={`${TYPE_LABELS[t]}屬性招式`}
                   >
                     <TypeIcon type={t} className="h-4 w-4" />
                     <span className="whitespace-nowrap">{TYPE_LABELS[t]}</span>
@@ -440,7 +440,7 @@ export function PairFilterBar({
                 <MoreChip
                   open={allThemes}
                   onClick={() => setAllThemes((v) => !v)}
-                  label={allThemes ? "收合" : `還有 ${THEME_ORDER.length - THEME_SHOWN} 種`}
+                  label={allThemes ? "收起" : `顯示其餘 ${THEME_ORDER.length - THEME_SHOWN} 種`}
                 />
               </FacetGroup>
 

@@ -30,7 +30,7 @@ type SharedRow = {
  */
 export const metadata: Metadata = {
   title: "分享的拍組收藏",
-  description: "Pokémon Masters EX 拍組收藏清單, 不需登入即可瀏覽。",
+  description: "Pokémon Masters EX 拍組收藏清單，無須登入即可瀏覽。",
   openGraph: { title: "分享的拍組收藏", type: "website" },
   ...NOINDEX,
 };
@@ -39,7 +39,7 @@ export default async function SharePage({ params }: { params: Promise<Params> })
   const { token } = await params;
 
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL) {
-    return <Notice title="分享頁尚未啟用" body="Supabase 還沒設定, 分享功能無法使用。" />;
+    return <Notice title="分享功能未啟用" body="伺服器尚未設定。" />;
   }
 
   const supabase = await createClient();
@@ -50,7 +50,7 @@ export default async function SharePage({ params }: { params: Promise<Params> })
   ]);
 
   if (error?.message?.includes("does not exist")) {
-    return <Notice title="分享頁尚未啟用" body="請先在 Supabase 執行 migration SQL。" />;
+    return <Notice title="分享功能未啟用" body="伺服器資料庫尚未更新。" />;
   }
   // 直接畫, 不走 notFound(): 登入的人站名列的頭像還在串流, 那時丟 notFound 整頁有時會卡住載不完 (2026-12-23 實測 6 次卡 3 次)
   if (error || !data) return <Notice title="連結已停用" />;
@@ -89,7 +89,7 @@ export default async function SharePage({ params }: { params: Promise<Params> })
 
           <div className="mt-10 rounded-xl border border-dashed bg-card/50 p-6 text-center">
             <Button asChild>
-              <Link href="/login">用 Google 登入</Link>
+              <Link href="/login">使用 Google 登入</Link>
             </Button>
           </div>
         </PageShell>

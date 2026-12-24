@@ -79,8 +79,8 @@ describe("道館戰的關卡代號 (SPEC 第 2 節)", () => {
 describe("卡片上的關卡字 + 新增軸的預設標題", () => {
   it("道館戰: 第五次 / 第 3 關 館主 / Ex 才寫券", () => {
     const t = stageText("gvg-8110-3-15-2", 0, SF);
-    expect(t).toMatchObject({ mode: "gvg", modeLabel: "道館戰", period: "第五次", stage: "第 3 關 馬志士", round: "Ex12 · 2 張", weakId: 3 });
-    expect(defaultTitle(t)).toBe("第五次道館戰 第 3 關 馬志士 Ex12 · 2 張");
+    expect(t).toMatchObject({ mode: "gvg", modeLabel: "道館對戰", period: "第五次", stage: "第 3 關 馬志士", round: "Ex12 · 2 張", weakId: 3 });
+    expect(defaultTitle(t)).toBe("第五次道館對戰 第 3 關 馬志士 Ex12 · 2 張");
     expect(stageText("gvg-8110-1-2-3", 0, SF)).toMatchObject({ stage: "第 1 關", round: "R2" }); // 館主未公布不寫
   });
   it("每週傷害挑戰: VS 誰", () => {

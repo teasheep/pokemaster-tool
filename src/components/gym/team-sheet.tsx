@@ -121,7 +121,7 @@ function TagSelect({ value, onChange }: { value: TeamTag; onChange: (tag: TeamTa
           "inline-flex min-h-7 shrink-0 items-center gap-0.5 rounded px-1.5 py-0.5 text-[11px] font-semibold max-sm:min-h-11 max-sm:text-xs",
           TAG_STYLES[value].chip
         )}
-        aria-label="改分類"
+        aria-label="變更分類"
       >
         {TEAM_TAG_LABELS[value]}
         <ChevronDown className="h-3 w-3 opacity-70" />
@@ -145,7 +145,7 @@ function TypeSelect({ value, onChange }: { value: SyncPairType; onChange: (type:
     <DropdownMenu>
       <DropdownMenuTrigger
         className="inline-flex shrink-0 items-center gap-0.5 rounded px-0.5 py-0.5 hover:bg-accent min-h-7 max-sm:min-h-11"
-        aria-label={`改屬性 (目前: ${TYPE_LABELS[value]})`}
+        aria-label={`變更屬性（目前：${TYPE_LABELS[value]}）`}
         title={TYPE_LABELS[value]}
       >
         <TypeIcon type={value} className="h-4 w-4" />
@@ -283,7 +283,7 @@ export function TeamFitRows({
   const open = mode !== "closed";
   const rows = [
     { key: "green", dot: "bg-emerald-500", label: "符合", hint: "符合需求", list: groups.green },
-    { key: "yellow", dot: "bg-amber-400", label: "寶數不足", hint: "有拍組, 寶數不足 (🍬 = 吃幾顆糖可補)", list: groups.yellow },
+    { key: "yellow", dot: "bg-amber-400", label: "寶數不足", hint: "已持有，寶數不足（🍬 = 所需技能糖果）", list: groups.yellow },
   ] as const;
   const shown = rows.filter((r) => r.list.length > 0);
   if (shown.length === 0) return null;
@@ -333,7 +333,7 @@ export function TeamFitRows({
                       <span
                         key={m.id}
                         title={`${memberLabel(m)} — ${r.hint}${
-                          candy !== undefined ? `｜吃 ${candy} 顆糖可符合` : ""
+                          candy !== undefined ? `｜使用 ${candy} 個技能糖果即可符合` : ""
                         }${tooltipOf ? `｜${tooltipOf(m.id)}` : ""}`}
                         className="relative rounded-full"
                       >
@@ -523,7 +523,7 @@ export function TeamLibrary({
           );
           for (const r of await Promise.all(jobs)) if (r.error) throw r.error;
         } catch (e) {
-          toast.error("儲存拍組失敗", { description: errText(e) });
+          toast.error("拍組儲存失敗", { description: errText(e) });
           // 失敗 → 丟掉這一隊的樂觀值, 讓畫面退回伺服器的真相
           setDraftPairs((d) => {
             const next = { ...d };
@@ -594,10 +594,10 @@ export function TeamLibrary({
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>刪除「{removing?.name}」?</AlertDialogTitle>
-            <AlertDialogDescription>各關卡裡的這套隊伍也會一併移除, 無法復原。</AlertDialogDescription>
+            <AlertDialogDescription>各關卡中的此隊伍將一併移除，無法復原。</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>先不要</AlertDialogCancel>
+            <AlertDialogCancel>取消</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => {
                 if (removing) void remove(removing);
@@ -663,7 +663,7 @@ export function TeamLibrary({
               <span className="text-sm font-semibold">{TEAM_TAG_LABELS[tag]}</span>
               {/* 手機一次只看得到一兩張卡 — 標題就先講清楚這一區有幾套 */}
               {list.length > 0 ? (
-                <span className="tabular-nums text-xs text-muted-foreground">{list.length} 套</span>
+                <span className="tabular-nums text-xs text-muted-foreground">{list.length} 隊</span>
               ) : null}
               {isAdmin && creatable ? (
                 scope === "all" && !defaultType ? (
@@ -705,7 +705,7 @@ export function TeamLibrary({
             </div>
 
             {list.length === 0 ? (
-              <p className="pl-3 text-xs text-muted-foreground/70">還沒有這類隊伍</p>
+              <p className="pl-3 text-xs text-muted-foreground/70">尚無此分類的隊伍</p>
             ) : (
               // auto-fill 等寬欄: 塞得下幾欄就幾欄、每列等寬對齊 —
               // 側板 (536px) 剛好一欄滿版, 寬頁面自動多欄, 不會有 ragged 右緣
@@ -784,7 +784,7 @@ export function TeamLibrary({
                             variant="ghost"
                             className="h-7 w-7 text-muted-foreground hover:text-destructive"
                             onClick={() => setRemoving(t)}
-                            title="刪除這套隊伍"
+                            title="刪除隊伍"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </Button>
@@ -826,7 +826,7 @@ export function TeamLibrary({
                             <button
                               type="button"
                               onClick={() => setOpenPairs(t.id)}
-                              title="點一下換拍組 / 改要求練度"
+                              title="編輯拍組與要求練度"
                               className={cn(
                                 // 手機: 整條佔滿卡片寬 (三張卡本來就在裡面橫捲), 拇指按哪裡都算
                                 // w-fit: 這顆按鈕包的是幾張卡就多寬 —— 不加的話裡面的
@@ -840,7 +840,7 @@ export function TeamLibrary({
                                 <TeamPairs pairs={pairsOf(t.id)} catalog={mergedCatalog} />
                               ) : (
                                 <span className="block px-6 py-3 text-center text-xs text-muted-foreground max-sm:min-h-11 max-sm:py-3.5 max-sm:text-sm">
-                                  選拍組
+                                  選擇拍組
                                 </span>
                               )}
                             </button>
@@ -850,7 +850,7 @@ export function TeamLibrary({
                                 <TeamPairs pairs={pairsOf(t.id)} catalog={mergedCatalog} />
                               ) : (
                                 <span className="block px-6 py-3 text-center text-xs text-muted-foreground max-sm:py-3.5 max-sm:text-sm">
-                                  還沒選拍組
+                                  尚未選擇拍組
                                 </span>
                               )}
                             </div>

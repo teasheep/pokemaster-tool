@@ -48,9 +48,9 @@ export default async function BattlesIndexPage({
   if (!gym || !viewer) {
     return (
       <div className="py-12 text-center">
-        <h1 className="text-2xl font-bold">找不到道館或你不是成員</h1>
+        <h1 className="text-2xl font-bold">找不到此道館，或尚未加入</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          向管理員索取邀請碼, 然後從道館列表加入。
+          請向管理員索取邀請碼後加入。
         </p>
         <Button asChild className="mt-4">
           <Link href="/gyms">回道館列表</Link>
@@ -150,7 +150,7 @@ export default async function BattlesIndexPage({
   return (
     <>
       <PageHeading
-        title="道館戰"
+        title="道館對戰"
         action={viewer.isAdmin ? <CreateBattleButton gymId={id} /> : null}
       />
       <BattlesIndexClient

@@ -36,7 +36,7 @@ export function demoRows(gymId: string): AxisRow[] {
       team: [built("10116900000"), built("10315000000", 10), built("10302000002")],
     }),
     row({
-      id: "demo-2", title: "黑連 三打 先降抗", dcId: "cyc-1030460600610010", visibility: "private", gymId: null, score: null, hours: 30, mine: true,
+      id: "demo-2", title: "黑連 多體 先降抗", dcId: "cyc-1030460600610010", visibility: "private", gymId: null, score: null, hours: 30, mine: true,
       team: [plain("10110900000"), plain("10126900000")],
     }),
     row({ id: "demo-3", title: "", dcId: "8110", stage: 1, visibility: "link", gymId: null, score: null, hours: 80, mine: true, team: [] }),
@@ -46,7 +46,7 @@ export function demoRows(gymId: string): AxisRow[] {
       author: { displayName: "測試成員", lineName: "小明", avatarUrl: null },
     }),
     row({
-      id: "demo-5", title: "莎娜 單挑 2,400 萬", dcId: "cyc-1030460600406010", visibility: "link", gymId, score: 24012345, hours: 26, mine: false,
+      id: "demo-5", title: "莎娜 單體 2,400 萬", dcId: "cyc-1030460600406010", visibility: "link", gymId, score: 24012345, hours: 26, mine: false,
       stats: demoStats([[9_800_000, 0], [2_100_000, 11_400_000], [0, 700_000]]),
       team: [built("10110900000"), built("10243410000", 4), built("10126900000")],
       author: { displayName: "阿綿", lineName: null, avatarUrl: null }, videoUrl: "https://example.com/video",

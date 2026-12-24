@@ -148,7 +148,7 @@ export function GearPage({ gear, shown, initialSet, initialPair }: {
     if (!active) return;
     const pairs = Object.fromEntries(ids.map((id) => [id, kind === "add" ? active.id : null]));
     put(pairs);
-    undoable(`${kind === "add" ? "加入" : "移除"} ${ids.length} 對`, { sets: {}, pairs });
+    undoable(`${kind === "add" ? "裝備" : "卸下"} ${ids.length} 對`, { sets: {}, pairs });
   };
   const remove = () => {
     if (!active) return;

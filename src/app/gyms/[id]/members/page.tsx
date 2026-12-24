@@ -52,11 +52,11 @@ export default async function GymMembersPage({
     return (
       <div className="py-12 text-center">
         <h1 className="text-2xl font-bold">
-          {waiting ? "等管理員確認中" : "找不到道館或你不是成員"}
+          {waiting ? "等待管理員核准" : "找不到此道館，或尚未加入"}
         </h1>
         {waiting ? (
           <p className="mt-2 text-sm text-muted-foreground">
-            你已經送出加入「{waiting.gymName}」的申請，管理員按確認後才看得到館內的資料。
+            已送出加入「{waiting.gymName}」的申請，管理員核准後即可檢視道館資料。
           </p>
         ) : null}
         <Button asChild className="mt-4">

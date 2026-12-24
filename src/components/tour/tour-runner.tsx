@@ -549,7 +549,7 @@ export function TourRunner({ userId }: { userId: string }) {
             <GraduationCap className="h-3.5 w-3.5 shrink-0" />
             {/* 手機短一點、靠右: 置中的長句會蓋住左上角的站名 */}
             <span className="truncate sm:hidden">教學中 · 不會儲存</span>
-            <span className="truncate max-sm:hidden">使用教學進行中 · 操作不會存進資料庫</span>
+            <span className="truncate max-sm:hidden">使用教學進行中 · 操作不會儲存</span>
           </span>
         </div>
       ) : null}
@@ -613,10 +613,10 @@ export function TourRunner({ userId }: { userId: string }) {
               {interactive ? (
                 <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
                   <Hand className="h-3 w-3" />
-                  換你試試
+                  實際操作
                 </span>
               ) : null}
-              <span className="ml-auto flex items-center gap-1" aria-label={`第 ${s.step + 1} 步, 共 ${steps.length} 步`}>
+              <span className="ml-auto flex items-center gap-1" aria-label={`第 ${s.step + 1} 步，共 ${steps.length} 步`}>
                 {steps.map((_, i) => (
                   <span
                     key={i}
@@ -649,7 +649,7 @@ export function TourRunner({ userId }: { userId: string }) {
                  兩顆都會結束教學: 這條路到這裡就完了。 */
               <div className="mt-4 flex items-center justify-end gap-2">
                 <Button variant="outline" size="sm" onClick={closeTour}>
-                  知道了
+                  確定
                 </Button>
                 {step.gate.denied.action ? (
                   <Button
@@ -691,7 +691,7 @@ export function TourRunner({ userId }: { userId: string }) {
                     size="sm"
                     onClick={() => (s.step === 0 ? backToChooser() : goToStep(s.step - 1))}
                   >
-                    {s.step === 0 ? "回上頁" : "上一步"}
+                    {s.step === 0 ? "返回" : "上一步"}
                   </Button>
                   {/* 互動步驟也留一顆「跳過這步」—— 做不到的人不能被卡住。
                       最後一步若是 handoff (先去做一件真的事), 按下去是結束教學 + 記下續章,
@@ -715,9 +715,9 @@ export function TourRunner({ userId }: { userId: string }) {
                     }}
                   >
                     {interactive
-                      ? "跳過這步"
+                      ? "略過此步驟"
                       : last
-                        ? (def?.handoff?.label ?? "看完了")
+                        ? (def?.handoff?.label ?? "完成")
                         : "下一步"}
                   </Button>
                 </div>
@@ -745,7 +745,7 @@ export function TourRunner({ userId }: { userId: string }) {
                 這是什麼了, 再寫一句「挑一段」是廢話 (使用者指名拿掉)。 */}
             {s.auto ? (
               <p className="mt-1 text-sm text-muted-foreground">
-                第一次來 — 挑一段跟著點一次，比讀說明快。之後在右上角頭像選單裡隨時能再叫出來。
+                請選擇教學內容。之後可由帳號選單的「使用教學」再次開啟。
               </p>
             ) : null}
             <div className="mt-3 grid gap-2">
@@ -792,22 +792,21 @@ function DoneCard({ trackTitle, nextTrack }: { trackTitle: string; nextTrack: To
           <Check className="h-4 w-4" strokeWidth={3} />
         </span>
         <h2 id="tour-title" className="text-base font-semibold">
-          {trackTitle} — 看完了
+          {trackTitle} — 完成
         </h2>
       </div>
       {/* 教學期間的操作一律不入庫 —— 收尾時老實講一次。真的動過東西的話,
           closeTour 會順便重新載入把畫面拉回真實資料 (那個判斷在 store 裡)。 */}
       <p className="mt-2 rounded-lg bg-muted/60 px-2.5 py-2 text-xs text-muted-foreground">
-        教學裡做的任何調整都<strong className="font-semibold">沒有</strong>存進資料庫。
-        離開時會重新載入，畫面就回到你真正的資料。
+        教學期間的變更<strong className="font-semibold">不會</strong>儲存，結束後將重新載入原本的資料。
       </p>
       {next ? (
         <p className="mt-2 text-sm text-muted-foreground">
-          還有「{next.title}」這一段（{next.hint}）—— 現在看，還是之後從頭像選單再叫？
+          下一段教學：「{next.title}」（{next.hint}）
         </p>
       ) : (
         <p className="mt-2 text-sm text-muted-foreground">
-          之後想再看一次，右上角頭像選單裡的「使用教學」隨時叫得出來。
+          可由帳號選單的「使用教學」再次開啟。
         </p>
       )}
       <div className="mt-4 flex items-center justify-end gap-2">
@@ -816,11 +815,11 @@ function DoneCard({ trackTitle, nextTrack }: { trackTitle: string; nextTrack: To
           size="sm"
           onClick={closeTour}
         >
-          {next ? "不用了" : "完成"}
+          {next ? "結束教學" : "完成"}
         </Button>
         {next ? (
           <Button size="sm" onClick={() => startTrack(next.id)}>
-            繼續看
+            繼續
           </Button>
         ) : null}
       </div>

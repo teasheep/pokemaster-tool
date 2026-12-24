@@ -218,8 +218,8 @@ export function AxisRow({
             href={card.videoUrl}
             target="_blank"
             rel="noopener noreferrer"
-            title="看影片"
-            aria-label="看影片"
+            title="觀看影片"
+            aria-label="觀看影片"
             className="relative z-10 grid size-7 place-items-center rounded-full transition-colors hover:bg-(--ax-fill-3) hover:text-foreground pointer-coarse:size-10"
           >
             <Play className="size-3.5 fill-current" />
@@ -244,7 +244,7 @@ function Score({ card }: { card: AxisCardData }) {
   return (
     <>
       <span className="block text-[15px] font-semibold leading-5 tabular-nums">
-        {n != null ? <>{n.toLocaleString("en-US")}{pts != null && <span className="ml-0.5 text-xs font-medium text-(--ax-sub)">分</span>}</> : <span className="text-xs font-normal text-(--ax-sub)">{card.empty ? "尚無出招" : "—"}</span>}
+        {n != null ? <>{n.toLocaleString("en-US")}{pts != null && <span className="ml-0.5 text-xs font-medium text-(--ax-sub)">分</span>}</> : <span className="text-xs font-normal text-(--ax-sub)">{card.empty ? "尚未設定出招" : "—"}</span>}
       </span>
       {card.gap != null && <span className="block text-[11px] font-medium leading-tight text-amber-800 dark:text-amber-300">{gapText(card.gap)}</span>}
     </>

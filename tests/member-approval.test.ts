@@ -312,7 +312,7 @@ describe("貼完碼不可以直接導進那一館", () => {
   it("「等管理員確認中」那一頁講的是對的事", () => {
     const src = read("src/app/gyms/[id]/members/page.tsx");
     expect(src).toContain("getMyPendingGyms");
-    expect(src).toContain("等管理員確認中");
+    expect(src).toContain("等待管理員核准");
   });
 });
 
@@ -342,14 +342,14 @@ describe("待確認的人不進任何統計", () => {
 describe("使用教學同步", () => {
   const invite = TRACKS.flatMap((t) => t.steps).find((s) => s.target === "invite-codes");
 
-  it("「把人找進來」那一步還在", () => {
+  it("「邀請成員」那一步還在", () => {
     expect(invite).toBeTruthy();
   });
 
   it("不可以再教「貼上碼就加入」—— 那是 0071 之前的行為", () => {
     expect(invite!.body).not.toContain("貼上碼就加入");
-    expect(invite!.body).toContain("待確認加入");
-    expect(invite!.body).toMatch(/勾勾/);
+    expect(invite!.body).toContain("待核准");
+    expect(invite!.body).toContain("核准後才可檢視");
   });
 
   it("有人在等的時候才多講一句 (extra.ifTarget)", () => {

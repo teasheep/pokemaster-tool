@@ -69,7 +69,7 @@ export function AxesFilterBar({
   const active: { key: string; label: string; off: Partial<AxesFilter> }[] = [
     ...(filter.type ? [{ key: "type", label: TYPE_LABELS[filter.type], off: { type: null } }] : []),
     ...(filter.dmg ? [{ key: "dmg", label: DAMAGE_CLASS_LABELS[filter.dmg], off: { dmg: null } }] : []),
-    ...(filter.own ? [{ key: "own", label: "只看我持有的", off: { own: false } }] : []),
+    ...(filter.own ? [{ key: "own", label: "僅顯示已持有", off: { own: false } }] : []),
     ...filter.pairs.map((id) => ({ key: id, label: nameOf(id), off: { pairs: filter.pairs.filter((x) => x !== id) } })),
     ...(filter.mode && filter.period ? [{ key: "period", label: labelOf(facets.periods, filter.period), off: { period: null, stage: null, round: null, tix: null } }] : []),
     ...(filter.mode && filter.stage != null ? [{ key: "stage", label: labelOf(facets.stages, filter.stage), off: { stage: null } }] : []),
@@ -115,7 +115,7 @@ export function AxesFilterBar({
         <ChipRow label="拍組" active={filter.pairs.join(",") + (filter.own ? "+own" : "")} scroll>
           {facets.own != null && (
             <button type="button" aria-pressed={filter.own} onClick={() => set({ own: !filter.own })} className={cn(filterChip(filter.own, !filter.own && !facets.own), "self-center")}>
-              只看我持有的
+              僅顯示已持有
               <span className={count(filter.own)}>{facets.own}</span>
             </button>
           )}
@@ -160,7 +160,7 @@ export function AxesFilterBar({
       )}
 
       {filter.mode && facets.stages.length > 0 && (
-        <ChipRow label="第幾關" active={filter.stage}>
+        <ChipRow label="關卡" active={filter.stage}>
           {facets.stages.filter((s) => s.n > 0 || filter.stage === s.key).map((s) => {
             const on = filter.stage === s.key;
             return (

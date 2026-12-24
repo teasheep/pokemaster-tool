@@ -469,7 +469,7 @@ export function BattleClient({
   async function updateDates(patch: { starts_on?: string | null; ends_on?: string | null }) {
     const { error } = await supabase.from("gym_battles").update(patch).eq("id", battle.id);
     if (error) {
-      toast.error("更新日期失敗", { description: errText(error) });
+      toast.error("日期更新失敗", { description: errText(error) });
       return;
     }
     setDates((d) => ({
@@ -484,9 +484,9 @@ export function BattleClient({
     const v = raw.trim();
     if (!v || v === battle.name) return;
     const { error } = await supabase.from("gym_battles").update({ name: v }).eq("id", battle.id);
-    if (error) toast.error("改名失敗", { description: errText(error) });
+    if (error) toast.error("名稱變更失敗", { description: errText(error) });
     else {
-      toast.success(`已改名「${v}」`);
+      toast.success(`名稱已變更為「${v}」`);
       router.refresh();
     }
   }
@@ -578,8 +578,8 @@ export function BattleClient({
             ) : (
               <button
                 onClick={() => setRenaming(true)}
-                title="改賽事名稱"
-                aria-label="改賽事名稱"
+                title="變更賽事名稱"
+                aria-label="變更賽事名稱"
                 className="inline-flex min-h-7 min-w-7 shrink-0 items-center justify-center rounded p-1.5 text-muted-foreground transition-colors hover:text-foreground pointer-coarse:min-h-11 pointer-coarse:min-w-11"
               >
                 <Pencil className="h-3.5 w-3.5" />
@@ -647,7 +647,7 @@ export function BattleClient({
             variant="outline"
             className="h-7 flex-1 sm:flex-none"
             onClick={() => setTicketsOpen(true)}
-            title="每位成員的挑戰券剩餘數"
+            title="各成員的剩餘挑戰券"
           >
             <Ticket className="mr-1 h-3.5 w-3.5 max-[400px]:hidden" />
             挑戰券
@@ -663,7 +663,7 @@ export function BattleClient({
             variant="outline"
             className="h-7 flex-1 sm:flex-none"
             onClick={() => setPanelOpen(true)}
-            title="這場的對戰明細"
+            title="本場對戰明細"
           >
             <Swords className="mr-1 h-3.5 w-3.5 max-[400px]:hidden" />
             對戰紀錄
@@ -672,7 +672,7 @@ export function BattleClient({
           {canReportRun ? (
             <Button size="sm" className="hidden h-7 sm:inline-flex" onClick={() => setRunSheetOpen(true)}>
               <Swords className="mr-1 h-3.5 w-3.5" />
-              我要出刀
+              登記對戰
             </Button>
           ) : null}
           {/* 刪除賽事 — 建錯場終於有出口 (之前只能求腳本); 連鎖刪關卡/紀錄/券數 */}
@@ -683,8 +683,8 @@ export function BattleClient({
                   size="sm"
                   variant="ghost"
                   className="h-7 w-7 shrink-0 p-0 text-muted-foreground hover:text-destructive"
-                  title="刪除這場賽事"
-                  aria-label="刪除這場賽事"
+                  title="刪除賽事"
+                  aria-label="刪除賽事"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </Button>
@@ -693,11 +693,11 @@ export function BattleClient({
                 <AlertDialogHeader>
                   <AlertDialogTitle>刪除「{battle.name}」?</AlertDialogTitle>
                   <AlertDialogDescription>
-                    這場的關卡、對戰紀錄、挑戰券資料會一併刪除, 無法復原。
+                    關卡、對戰紀錄與挑戰券資料將一併刪除，無法復原。
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                  <AlertDialogCancel>先不要</AlertDialogCancel>
+                  <AlertDialogCancel>取消</AlertDialogCancel>
                   <AlertDialogAction
                     onClick={() => void deleteBattle()}
                     className="bg-destructive text-white hover:bg-destructive/90"
@@ -794,7 +794,7 @@ export function BattleClient({
               onClick={() => setRunSheetOpen(true)}
             >
               <Swords className="mr-1.5 h-4 w-4" />
-              我要出刀
+              登記對戰
             </Button>
           </div>
         </div>
@@ -923,7 +923,7 @@ function TicketRail({
       p_delta: patch.delta ?? 0,
       p_cap_delta: patch.capDelta ?? 0,
     });
-    if (error) toast.error("更新挑戰券失敗", { description: errText(error) });
+    if (error) toast.error("挑戰券更新失敗", { description: errText(error) });
     else await onChanged();
   }
 
@@ -949,7 +949,7 @@ function TicketRail({
       await navigator.clipboard.writeText(text);
       toast.success(`已複製 ${list.length} 人的挑戰券使用量`);
     } catch {
-      toast.error("複製失敗", { description: "瀏覽器不允許寫入剪貼簿" });
+      toast.error("複製失敗", { description: "瀏覽器未允許存取剪貼簿" });
     }
   }
 
@@ -969,7 +969,7 @@ function TicketRail({
       })),
       { onConflict: "battle_id,member_id", ignoreDuplicates: true }
     );
-    if (error) toast.error("發放挑戰券失敗", { description: errText(error) });
+    if (error) toast.error("挑戰券發放失敗", { description: errText(error) });
     else {
       toast.success(`已為 ${missing.length} 位成員發放挑戰券 (30/30)`);
       await onChanged();
@@ -1178,15 +1178,15 @@ function BattleLogsCard({
         ticketsUsed: used,
       });
       if (!res.ok) {
-        toast.error("新增紀錄失敗", { description: errText(res.error) });
+        toast.error("紀錄新增失敗", { description: errText(res.error) });
         return;
       }
       if (res.deductWarning) {
-        toast.warning("已新增紀錄, 但挑戰券扣除失敗 (請手動調整)", {
+        toast.warning("已新增紀錄，挑戰券扣除失敗（請手動調整）", {
           description: res.deductWarning,
         });
       } else {
-        toast.success(used > 0 ? `已新增紀錄, 扣除 ${used} 張挑戰券` : "已新增紀錄");
+        toast.success(used > 0 ? `已新增紀錄，扣除 ${used} 張挑戰券` : "已新增紀錄");
       }
       await onChanged();
     } finally {
@@ -1197,7 +1197,7 @@ function BattleLogsCard({
   async function remove(log: BattleLogRow) {
     const { error } = await supabase.from("battle_logs").delete().eq("id", log.id);
     if (error) {
-      toast.error("刪除紀錄失敗", { description: errText(error) });
+      toast.error("紀錄刪除失敗", { description: errText(error) });
       return;
     }
     if (log.tickets_used > 0) {
@@ -1208,9 +1208,9 @@ function BattleLogsCard({
         p_delta: log.tickets_used,
       });
       if (adjErr) {
-        toast.warning("已刪除紀錄, 但挑戰券退回失敗 (請手動調整)", { description: errText(adjErr) });
+        toast.warning("已刪除紀錄，挑戰券退回失敗（請手動調整）", { description: errText(adjErr) });
       } else {
-        toast.success(`已刪除紀錄, 退回 ${log.tickets_used} 張挑戰券`);
+        toast.success(`已刪除紀錄，退回 ${log.tickets_used} 張挑戰券`);
       }
     } else {
       toast.success("已刪除紀錄");
@@ -1279,7 +1279,7 @@ function BattleLogsCard({
                 <SelectValue placeholder="輪次" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="none">輪次 —</SelectItem>
+                <SelectItem value="none">輪次</SelectItem>
                 {Array.from({ length: 18 }, (_, i) => i + 1).map((r) => (
                   <SelectItem key={r} value={String(r)}>
                     {roundLabel(r)}
@@ -1332,7 +1332,7 @@ function BattleLogsCard({
         />
 
         {logs.length === 0 ? (
-          <p className="text-sm text-muted-foreground">尚無對戰紀錄。</p>
+          <p className="text-sm text-muted-foreground">尚無對戰紀錄</p>
         ) : (
           <div className="space-y-1">
             {/* 手機: 一筆兩行 (表格要橫捲, 關卡 / 輪次 / 張數全在畫面外, 12/23 L19) */}
@@ -1453,7 +1453,7 @@ function BattleLogsCard({
             </div>
             {logs.length > 15 ? (
               <Button variant="ghost" size="sm" onClick={() => setShowAll((v) => !v)}>
-                {showAll ? "收合" : `顯示全部 ${logs.length} 筆`}
+                {showAll ? "收起" : `顯示全部 ${logs.length} 筆`}
               </Button>
             ) : null}
           </div>

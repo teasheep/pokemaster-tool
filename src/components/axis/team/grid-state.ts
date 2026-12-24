@@ -102,7 +102,7 @@ export const MAX_LEARN_CELLS = 3;
 /** 點一格: 亮的 → 拿掉 (會斷開別格就不行); 暗的 → 點亮 (寶數 / 引擎的 selectable / 相鄰 / 學招格數 / 能量都要過) */
 export function toggleCell(cells: GridCell[], picked: readonly string[], cellId: string, opt: { bonusLevel: number; cap: number; off?: readonly string[] }): ToggleResult {
   const c = cells.find((x) => x.cellId === cellId);
-  if (!c) return { ok: false, why: "沒有這一格" };
+  if (!c) return { ok: false, why: "無此格子" };
   const off = [...(opt.off ?? [])];
   const lit = litOf(cells, picked, off);
   if (lit.has(cellId)) {

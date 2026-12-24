@@ -56,7 +56,7 @@ export default async function BattlePage({
 
   const { gym, viewer, members, advisors } = await getGymContext(id);
   if (!gym || !viewer) {
-    return <Notice title="找不到道館或你不是成員" />;
+    return <Notice title="找不到此道館，或尚未加入" />;
   }
 
   const { data: battle } = await supabase
@@ -66,7 +66,7 @@ export default async function BattlePage({
     .eq("gym_id", id)
     .maybeSingle();
   if (!battle) {
-    return <Notice title="找不到這場賽事" backHref={`/gyms/${id}/battles`} />;
+    return <Notice title="找不到此賽事" backHref={`/gyms/${id}/battles`} />;
   }
 
   const [
@@ -233,7 +233,7 @@ export default async function BattlePage({
           // 麵包屑本體只有 15px 高 — 用 Button 那套隱形命中區補到 44px, 版面一個像素都不動
           className={`relative hover:text-foreground hover:underline ${COARSE_HIT_AREA}`}
         >
-          ← 道館戰一覽
+          ← 道館對戰列表
         </Link>
       </div>
       <BattleClient

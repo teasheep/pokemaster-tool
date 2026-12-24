@@ -76,7 +76,7 @@ export function GymTabs({ gymId }: { gymId: string }) {
   // (AI 串接改成個人的「資料連線」, 在頭像選單底下 — 金鑰跟人走不跟道館走)
   const tabs: { href: string; label: string; section: GymSection; match?: string[]; tour?: string }[] = [
     { href: `${base}/members`, label: "成員與拍組", section: "members", match: [`${base}/pairs`], tour: "gym-tab-members" },
-    { href: `${base}/battles`, label: "道館戰", section: "battles", tour: "gym-tab-battles" },
+    { href: `${base}/battles`, label: "道館對戰", section: "battles", tour: "gym-tab-battles" },
     { href: `${base}/teams`, label: "隊伍庫", section: "teams" },
     { href: `${base}/activity`, label: "道館紀錄", section: "activity" },
   ];

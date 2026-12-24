@@ -27,7 +27,7 @@ export default function TermsPage() {
           <LegalSection title="一、本服務是什麼">
             <p>
               本服務是一個給《Pokémon Masters EX》玩家自行記錄拍組練度、並與同一個道館的
-              成員共用這些資訊以安排道館戰的工具。
+              成員共用這些資訊以安排道館對戰的工具。
             </p>
             <p>
               <strong>本服務是非官方的第三方工具</strong>，與 The Pokémon Company、
@@ -57,7 +57,7 @@ export default function TermsPage() {
                 （練度、素材、出戰紀錄等）。
               </li>
               <li>
-                請勿上傳違法、侵害他人權利、或令人不適的內容（包含頭貼圖片）。
+                請勿上傳違法、侵害他人權利、或令人不適的內容（包含頭像圖片）。
               </li>
             </ul>
           </LegalSection>

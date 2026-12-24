@@ -107,8 +107,8 @@ export function useImportMine({ team, enginePairs, byId, common, general, onPair
         n++;
       });
       const notes = [
-        missing.length ? `照預設：${missing.join("、")}` : "",
-        noLevel.length ? `照 Lv${DEFAULT_STATE.level}：${noLevel.join("、")}` : "",
+        missing.length ? `使用預設值：${missing.join("、")}` : "",
+        noLevel.length ? `以 Lv${DEFAULT_STATE.level} 計算：${noLevel.join("、")}` : "",
         noPot ? "潛能未帶入" : "",
       ].filter(Boolean);
       if (n) toast.success(`帶入 ${n} 對的練度`, notes.length ? { description: notes.join("\n") } : undefined);

@@ -227,7 +227,7 @@ function OptionRow({ name, desc, icon, selected, onClick }: { name: string; desc
         <span className={cn("block text-sm", selected && "font-medium")}>{name}</span>
         {desc ? <span className="block text-xs text-(--ax-sub)">{desc}</span> : null}
       </span>
-      {selected ? <Check className="mt-0.5 h-4 w-4 shrink-0" aria-label="帶這個" /> : null}
+      {selected ? <Check className="mt-0.5 h-4 w-4 shrink-0" aria-label="學習此潛能" /> : null}
     </button>
   );
 }

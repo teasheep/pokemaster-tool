@@ -537,7 +537,7 @@ export function BattlePlan({
     }
     // RLS 擋下的刪除不會報錯, 只是 0 列 (例如管理員剛被降級) —— 不要讓畫面以為刪掉了
     if (!gone?.length) {
-      toast.error("刪除分頁失敗", { description: "沒有權限刪除這個分頁" });
+      toast.error("刪除分頁失敗", { description: "沒有刪除此分頁的權限" });
       return;
     }
     draftsRef.current = draftsRef.current.filter((d) => d.id !== id);
@@ -681,7 +681,7 @@ export function BattlePlan({
         .is("member_id", null);
       q = stageId ? q.eq("stage_id", stageId) : q.is("stage_id", null);
       const { error } = await q;
-      if (error) failed("儲存備註", error.message);
+      if (error) failed("備註儲存", error.message);
       return;
     }
     const { error } = await supabase.from("battle_plan_slots").upsert(
@@ -695,7 +695,7 @@ export function BattlePlan({
       },
       { onConflict: "field_id,stage_id,member_id" },
     );
-    if (error) failed("儲存備註", error.message);
+    if (error) failed("備註儲存", error.message);
   };
 
   const mapRows = (fn: (r: PlanRow) => PlanRow) =>
@@ -713,7 +713,7 @@ export function BattlePlan({
       .from("battle_plan_fields")
       .update({ label: label.trim() })
       .eq("id", id);
-    if (error) failed("改欄位名稱", error.message);
+    if (error) failed("變更欄位名稱", error.message);
   };
   /** 欄位裡有人時要按兩下才刪 (與名冊的叉叉同一個手勢) */
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
@@ -761,7 +761,7 @@ export function BattlePlan({
     const { error } = await supabase
       .from("battle_plans")
       .upsert({ battle_id: battleId, gym_id: gymId, note: raw }, { onConflict: "battle_id" });
-    if (error) failed("儲存敘述", error.message);
+    if (error) failed("敘述儲存", error.message);
   };
 
   const roster = useMemo(() => members.filter((m) => m.role !== "advisor"), [members]);
@@ -948,7 +948,7 @@ export function BattlePlan({
                 right={
                   dup ? (
                     <span className="text-[10px] text-amber-700 dark:text-amber-300">
-                      已排 {stageCount.get(id)} 格
+                      已指派 {stageCount.get(id)} 格
                     </span>
                   ) : undefined
                 }
@@ -1110,8 +1110,8 @@ export function BattlePlan({
                   disabled={creating || myDraftCount >= MAX_PLAN_DRAFTS}
                   title={
                     myDraftCount >= MAX_PLAN_DRAFTS
-                      ? `一個人最多 ${MAX_PLAN_DRAFTS} 個分頁`
-                      : "新增一個空白分頁"
+                      ? `每人最多 ${MAX_PLAN_DRAFTS} 個分頁`
+                      : "新增空白分頁"
                   }
                   onClick={() => void createDraft()}
                 >
@@ -1150,7 +1150,7 @@ export function BattlePlan({
                   );
                 })()}
                 <span className="tabular-nums">
-                  {formatTaipeiDateTime(active.created_at)} 加的
+                  {formatTaipeiDateTime(active.created_at)} 建立
                 </span>
               </span>
               {canDeleteDraft ? (
@@ -1317,7 +1317,7 @@ export function BattlePlan({
                           {memberLabel(m)}
                           {n > 0 && !on ? (
                             <span className="ml-1 text-xs font-normal text-amber-700 dark:text-amber-300">
-                              已排 {n} 格
+                              已指派 {n} 格
                             </span>
                           ) : null}
                         </span>

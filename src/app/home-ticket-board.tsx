@@ -60,7 +60,7 @@ export function HomeTicketBoard({
   return (
     <div
       role="img"
-      aria-label="道館戰看板示範: 選拍組出刀, 回報後挑戰券自動扣"
+      aria-label="道館對戰看板示範：登記對戰後自動扣除挑戰券"
       // flex-col + 下面那個 flex-1 的 ul —— 與 home-pairs-board 同一招: 兩塊疊在一起時,
       // 矮的那塊把多出來的高度吃在清單上, 底部分隔線兩塊對齊 (見那邊的註解)。
       className={cn(
@@ -69,7 +69,7 @@ export function HomeTicketBoard({
       )}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="text-sm font-semibold">道館戰</span>
+        <span className="text-sm font-semibold">道館對戰</span>
         <span className="rounded-full bg-muted px-2 py-0.5 text-xs tabular-nums text-muted-foreground">
           R2
         </span>
@@ -113,7 +113,7 @@ export function HomeTicketBoard({
                 : "bg-muted text-muted-foreground"
             )}
           >
-            {done ? "已回報" : "回報"}
+            {done ? "已登記" : "登記"}
             {step === REPORT_AT ? (
               <span
                 key={step}

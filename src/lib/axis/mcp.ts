@@ -46,7 +46,7 @@ const ROLE_FILE = ["ROLE_001P", "ROLE_001S", "ROLE_002", "ROLE_004", "ROLE_008",
 /** 引擎的對手順序 (cmd.target / foeMoves): 0 中 / 1 右 / 2 左 */
 const FOE_POS = ["中", "右", "左"];
 
-export const MCP_INSTRUCTIONS = `寶可夢大師 EX 的排軸工具 (道館戰 / 每週傷害挑戰 / 激鬥訓練), 跟網站「排軸工具」同一個計算引擎。
+export const MCP_INSTRUCTIONS = `寶可夢大師 EX 的排軸工具 (道館對戰 / 每週傷害挑戰 / 激鬥訓練), 跟網站「排軸工具」同一個計算引擎。
 流程: list_events (有哪些活動) → get_stage (那一關的對手 / 規則 / 時間) → search_pairs (用名字 / 屬性 / 體系 / 效果找拍組) → get_pair (一對的全部資料: 能力值 / 招式 / 被動 / 主題 / 石盤 / 潛能) → get_pair_moves (三對的招式 moveId 與預設練度) → simulate (照出招順序跑一場, 拿總分與每一招的時間 / 傷害)。
 這裡只算你給的隊伍與出招, 不提供推薦隊伍或算好的打法; 要比較就自己多跑幾種。
 沒給練度 = 引擎的預設練度 (寶5、可以超覺醒的是超覺醒5、有 6★EX 的 6★EX、Lv200); 要照玩家自己的練度就在 team[].state 給 bonusLevel (1–5 = 寶1–5, 6–10 = 超覺醒1–5) / currentRarity / level。
@@ -58,9 +58,9 @@ simulate 與 get_stage 回傳的 open_url 是「在排軸工具打開」的連�
 const S = { type: "string" } as const, I = { type: "integer" } as const, B = { type: "boolean" } as const;
 const stageArgs = {
   event_id: { ...S, description: "活動代號 (list_events 的 event_id), 例 cyc-1030460600604010 / 8110 / gvg:5" },
-  stage: { ...I, minimum: 1, description: "第幾關 (1 起算; 每週傷害挑戰只有 1 關, 激鬥訓練 3 關, 道館戰 8 關), 預設 1" },
-  round: { ...I, minimum: 1, maximum: 18, description: "道館戰才用: 第幾輪 (1–3 = R1–R3, 4 = Ex1 …), 預設 1" },
-  tickets: { ...I, minimum: 1, maximum: 3, description: "道館戰才用: 用幾張券 (R1–R3 固定 3 張), 預設 3" },
+  stage: { ...I, minimum: 1, description: "第幾關 (1 起算; 每週傷害挑戰只有 1 關, 激鬥訓練 3 關, 道館對戰 8 關), 預設 1" },
+  round: { ...I, minimum: 1, maximum: 18, description: "道館對戰才用: 第幾輪 (1–3 = R1–R3, 4 = Ex1 …), 預設 1" },
+  tickets: { ...I, minimum: 1, maximum: 3, description: "道館對戰才用: 用幾張券 (R1–R3 固定 3 張), 預設 3" },
 };
 const stateSchema = {
   type: "object", additionalProperties: false,
@@ -118,14 +118,14 @@ const RO = { readOnlyHint: true, openWorldHint: false };
 export const MCP_TOOLS = [
   {
     name: "list_events", title: "活動清單",
-    description: "列出排得了軸的活動: 每週傷害挑戰、激鬥訓練、道館戰 (每一回)。每個活動有 event_id、日期、狀態 (進行中 / 即將開始 / 已結束) 與每一關的弱點屬性、對手。",
-    inputSchema: { type: "object", additionalProperties: false, properties: { kind: { type: "string", enum: ["all", "weekly", "rank", "gym"], description: "weekly = 每週傷害挑戰, rank = 激鬥訓練, gym = 道館戰; 預設 all" }, include_past: { ...B, description: "連已結束的傷害挑戰 / 激鬥訓練也列 (預設不列)" } } },
+    description: "列出排得了軸的活動: 每週傷害挑戰、激鬥訓練、道館對戰 (每一回)。每個活動有 event_id、日期、狀態 (進行中 / 即將開始 / 已結束) 與每一關的弱點屬性、對手。",
+    inputSchema: { type: "object", additionalProperties: false, properties: { kind: { type: "string", enum: ["all", "weekly", "rank", "gym"], description: "weekly = 每週傷害挑戰, rank = 激鬥訓練, gym = 道館對戰; 預設 all" }, include_past: { ...B, description: "連已結束的傷害挑戰 / 激鬥訓練也列 (預設不列)" } } },
     annotations: RO,
   },
   {
     name: "get_stage", title: "關卡資訊",
-    description: "一關的詳細資料: 對手 (弱點 / 每一隻會用的招與說明 / 被動)、關卡規則、時間; 道館戰另外有那一輪的 HP、規則、館主被動、基本分數, all_rounds = 每一輪都列。不含推薦隊伍。",
-    inputSchema: { type: "object", required: ["event_id"], additionalProperties: false, properties: { ...stageArgs, all_rounds: { ...B, description: "道館戰才用: 另外列出這一關每一輪的 HP / 規則 / 新加的被動 / 基本分數" } } },
+    description: "一關的詳細資料: 對手 (弱點 / 每一隻會用的招與說明 / 被動)、關卡規則、時間; 道館對戰另外有那一輪的 HP、規則、館主被動、基本分數, all_rounds = 每一輪都列。不含推薦隊伍。",
+    inputSchema: { type: "object", required: ["event_id"], additionalProperties: false, properties: { ...stageArgs, all_rounds: { ...B, description: "道館對戰才用: 另外列出這一關每一輪的 HP / 規則 / 新加的被動 / 基本分數" } } },
     annotations: RO,
   },
   {
@@ -185,7 +185,7 @@ export const MCP_TOOLS = [
   },
   {
     name: "simulate", title: "跑一份軸",
-    description: "用指定的隊伍與出招順序跑一場 (跟排軸工具同一個引擎), 回傳總分區間、每一對打了多少、每一招的出手時間 / 傷害 / 沒出手的原因、對手的行動; 道館戰另外有每隻剩多少 HP、有沒有全倒、得幾分。機率超過一半的當作發生，其他當作沒有；每一招的 chances 列出各個事件, 要改用 script 的 chances 指定。附 open_url 可以在排軸工具打開這一份。",
+    description: "用指定的隊伍與出招順序跑一場 (跟排軸工具同一個引擎), 回傳總分區間、每一對打了多少、每一招的出手時間 / 傷害 / 沒出手的原因、對手的行動; 道館對戰另外有每隻剩多少 HP、有沒有全倒、得幾分。機率超過一半的當作發生，其他當作沒有；每一招的 chances 列出各個事件, 要改用 script 的 chances 指定。附 open_url 可以在排軸工具打開這一份。",
     inputSchema: {
       type: "object", required: ["event_id", "team", "script"], additionalProperties: false,
       properties: {
@@ -224,8 +224,8 @@ async function resolve(a: Args, deps: McpDeps): Promise<Where> {
   const stageNo = int(a.stage, 1);
   if (ev.startsWith("gvg:")) {
     const ed = (sf.gvg ?? []).find((e) => e.id === ev.slice(4));
-    if (!ed) throw new Error(`沒有這一回道館戰: ${ev} (用 list_events 看有哪些)`);
-    if (!(stageNo >= 1 && stageNo <= ed.stages.length)) throw new Error(`道館戰的關卡是 1–${ed.stages.length}`);
+    if (!ed) throw new Error(`沒有這次道館對戰: ${ev} (用 list_events 看有哪些)`);
+    if (!(stageNo >= 1 && stageNo <= ed.stages.length)) throw new Error(`道館對戰的關卡是 1–${ed.stages.length}`);
     const st = ed.stages[stageNo - 1];
     const rounds = st.rounds ?? 18;
     const round = int(a.round, 1);
@@ -418,7 +418,7 @@ export async function callTool(name: string, a: Args, deps: McpDeps): Promise<un
     if (kind === "all" || kind === "gym")
       for (const e of sf.gvg ?? [])
         events.push({
-          event_id: `gvg:${e.id}`, kind: "道館戰", title: cleanTitle(e.title), start: ymd(e.start), end: ymd(e.end), status: statusOf(e.start, e.end, t, e.provisional),
+          event_id: `gvg:${e.id}`, kind: "道館對戰", title: cleanTitle(e.title), start: ymd(e.start), end: ymd(e.end), status: statusOf(e.start, e.end, t, e.provisional),
           stages: e.stages.map((s, i) => ({ stage: i + 1, weak: TYPE_ZH[s.weakId] ?? null, ...(s.leader && s.leader !== "未公布" ? { leader: s.leader } : {}), foes: s.enemy || s.foes.map((f) => f.name).join(" / "), rounds: s.rounds })),
         });
     const order: Record<string, number> = { 進行中: 0, 即將開始: 1, "預估 (官方資料還沒出)": 1, 已結束: 2 };

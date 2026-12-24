@@ -56,7 +56,7 @@ export type EngineRunBody = {
 const DEV_HINT = "本機引擎沒開: 跑 C:/code/team/axis-tool/restart-engine.ps1 (poma-engine, port 8400; 見 C:/code/poma-sim/HANDOFF.md)";
 const OFFLINE = CALC_FAIL;
 const UNREACHABLE = /Network connection lost|Worker "[^"]*" not found|local dev session|Couldn.t find|not running|No such|fetch failed/i;
-const DEV_STALE = "本機引擎重開過, 這邊的連線還是舊的: 重開 next dev (npm run dev)";
+const DEV_STALE = "本機引擎重開過，這邊的連線還是舊的: 重開 next dev (npm run dev)";
 /** 線上與本機都是 binding (wrangler.jsonc 的 services); 本機叫不到 = sim 的 poma-engine 沒開, 換成看得懂的錯誤
  *  ⚠ RPC 回來的東西不是普通物件 (傳給 Client Component 會整頁掛掉: "Only plain objects…"), 一律過一次 JSON 變成普通物件 */
 async function remote(): Promise<EngineRpc> {

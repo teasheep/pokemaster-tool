@@ -631,14 +631,14 @@ export function CompareView({
               grades: g.rows.map(({ cells }) => gradeOfCell(cells[mi] ?? null)),
               gears: g.rows.map(({ cells }) => cells[mi]?.gear),
             })),
-            restNote: restLine(g.rest, g.rows.length > 1, "沒有"),
+            restNote: restLine(g.rest, "未持有"),
             empty:
               g.rows.length === 0
                 ? scope === "gym"
-                  ? "道館名單上沒有這個屬性的拍組"
-                  : "選到的人都沒有這個屬性的拍組"
+                  ? "道館拍組中無此屬性"
+                  : "所選成員未持有此屬性的拍組"
                 : g.columns.length === 0
-                  ? "選到的人都沒有"
+                  ? "所選成員均未持有"
                   : undefined,
           })),
           ...resGroups.map((g) =>
@@ -648,15 +648,15 @@ export function CompareView({
                   label: g.label,
                   items: g.items,
                   members: g.columns.map((m, mi) => ({ em: em(m), counts: g.values?.[mi] ?? [] })),
-                  restNote: restLine(g.rest, g.items.length > 1, "沒有"),
-                  empty: g.columns.length === 0 ? "選到的人都沒有" : undefined,
+                  restNote: restLine(g.rest, "未持有"),
+                  empty: g.columns.length === 0 ? "所選成員均未持有" : undefined,
                 }
               : {
                   kind: "focus" as const,
                   label: g.label,
                   members: g.columns.map((m, mi) => ({ em: em(m), focus: g.values?.[mi] ?? emptyTypeFocus() })),
-                  restNote: restLine(g.rest, true, "還沒選"),
-                  empty: g.columns.length === 0 ? "選到的人都還沒選" : undefined,
+                  restNote: restLine(g.rest, "尚未選擇"),
+                  empty: g.columns.length === 0 ? "所選成員尚未選擇" : undefined,
                 },
           ),
         ],
@@ -840,7 +840,7 @@ export function CompareView({
         </p>
       ) : failed && missing.length > 0 ? (
         <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
-          讀取成員的拍組失敗, 請重新整理
+          拍組讀取失敗，請重新整理
         </p>
       ) : (
         // 精簡表格很窄 (三組拍組 ≈ 400px): 電腦上一張張橫著排, 一屏看得到好幾張; 卡片表照舊一張一列
@@ -850,18 +850,18 @@ export function CompareView({
               {/* 屬性徽章那一列 —— 與卡牆 (PairTypeGrid) 同一個長相 */}
               <div className="mb-2 flex items-center gap-2 border-b border-border/60 pb-1.5">
                 {g.type ? <TypeBadge type={g.type} /> : <Badge variant="secondary">指定拍組</Badge>}
-                <span className="text-xs text-muted-foreground">{g.rows.length} 組</span>
+                <span className="text-xs text-muted-foreground">{g.rows.length} 對</span>
               </div>
               {g.rows.length === 0 ? (
                 <p className="text-xs text-muted-foreground">
                   {scope === "gym"
-                    ? "道館名單上沒有這個屬性的拍組"
+                    ? "道館拍組中無此屬性"
                     : loadingAny
-                      ? "讀取中…"
-                      : "選到的人都沒有這個屬性的拍組"}
+                      ? "載入中…"
+                      : "所選成員未持有此屬性的拍組"}
                 </p>
               ) : g.columns.length === 0 ? (
-                <p className="text-xs text-muted-foreground">選到的人都沒有</p>
+                <p className="text-xs text-muted-foreground">所選成員均未持有</p>
               ) : gearMode ? (
                 <GearTable group={g} eager={gi === 0} sortRank={sortRank} onSort={toggleSort} />
               ) : !cards ? (
@@ -891,7 +891,7 @@ export function CompareView({
               {g.rest.length > 0 && g.columns.length > 0 ? (
                 // w-0 min-w-full: 跟表格一樣寬就折行, 不要把橫排的精簡表格撐開
                 <p className="mt-2 w-0 min-w-full text-xs text-muted-foreground" data-compare-rest>
-                  {restLine(g.rest, g.rows.length > 1, "沒有")}
+                  {restLine(g.rest, "未持有")}
                 </p>
               ) : null}
             </section>
@@ -905,10 +905,10 @@ export function CompareView({
                 </Badge>
               </div>
               {resFailed && !g.values ? (
-                <p className="text-xs text-muted-foreground">讀取資源失敗, 請重新整理</p>
+                <p className="text-xs text-muted-foreground">資源讀取失敗，請重新整理</p>
               ) : g.columns.length === 0 ? (
                 <p className="text-xs text-muted-foreground">
-                  {g.kind === "focus" ? "選到的人都還沒選" : "選到的人都沒有"}
+                  {g.kind === "focus" ? "所選成員尚未選擇" : "所選成員均未持有"}
                 </p>
               ) : g.kind === "items" ? (
                 <ItemTable group={g} sortRank={sortRank} onSort={toggleSort} />
@@ -917,7 +917,7 @@ export function CompareView({
               )}
               {g.rest.length > 0 && g.columns.length > 0 ? (
                 <p className="mt-2 w-0 min-w-full text-xs text-muted-foreground" data-compare-rest>
-                  {restLine(g.rest, g.kind === "focus" || g.items.length > 1, g.kind === "focus" ? "還沒選" : "沒有")}
+                  {restLine(g.rest, g.kind === "focus" ? "尚未選擇" : "未持有")}
                 </p>
               ) : null}
             </section>
@@ -983,9 +983,9 @@ type ResGroup =
 const FOCUS_LABEL = "投入屬性";
 
 /** 表格下面那一行 (畫面與匯出圖同一句); 沒有人被收起來 = null */
-function restLine(rest: CompareMember[], many: boolean, verb: string): string | null {
+function restLine(rest: CompareMember[], verb: string): string | null {
   if (rest.length === 0) return null;
-  return `其餘 ${rest.length} 人${many ? "都" : ""}${verb}：${rest.map(memberCallName).join("、")}`;
+  return `${verb}（${rest.length} 人）：${rest.map(memberCallName).join("、")}`;
 }
 
 /** 道具那一欄 —— 手機 390 寬扣掉人名那一欄放得下七種 (糖果那一組) */
@@ -1344,7 +1344,7 @@ function ItemTable({
                 <SortButton
                   rank={sortRank(t)}
                   onClick={() => onSort(t)}
-                  title={`${CANDY_LABELS[t]}${sortRank(t) >= 0 ? " · 取消排序" : " · 用數量排序"}`}
+                  title={`${CANDY_LABELS[t]}${sortRank(t) >= 0 ? " · 取消排序" : " · 依數量排序"}`}
                   className={cn("relative mx-auto justify-center px-0", ITEM_W)}
                   // 不要往右凸出去 (-right-*): 最後一欄的徽章會把整張表撐寬 4px, 手機上就多一段橫捲
                   badgeClassName="absolute -top-1 right-0"
@@ -1484,7 +1484,7 @@ function SortButton({
       type="button"
       onClick={onClick}
       aria-pressed={on}
-      title={title ?? (on ? "取消這組的排序" : "用這組的寶數排序")}
+      title={title ?? (on ? "取消排序" : "依寶數排序")}
       data-compare-sort={on ? rank + 1 : undefined}
       className={cn(
         "group inline-flex items-center gap-1 rounded-md px-1 py-0.5 transition-colors hover:bg-accent/60 pointer-coarse:min-h-11",
@@ -1507,7 +1507,7 @@ function SortButton({
 }
 
 function OwnedCount({ n }: { n: number | null }) {
-  return <span className="block text-[11px] text-muted-foreground">{n === null ? "…" : `${n} 組`}</span>;
+  return <span className="block text-[11px] text-muted-foreground">{n === null ? "…" : `${n} 對`}</span>;
 }
 
 function PairLabel({

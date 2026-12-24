@@ -25,7 +25,7 @@ export async function gameStages(now = Date.now()): Promise<EngineStages> {
   return {
     dcs: [...live, ...strong, ...ended].map(challengeRow),
     gvg: [...gym].reverse().map((e) => ({
-      id: e.id, nth: e.nth, title: `第${e.nth}回道館戰`, start: day(e.start), end: day(e.end), provisional: false,
+      id: e.id, nth: e.nth, title: `第${e.nth}次道館對戰`, start: day(e.start), end: day(e.end), provisional: false,
       stages: e.stages.map((s, i) => ({ ...stageRow(i, "", s.foes), enemy: s.foes.map((f) => f.pokemon).join(" / "), leader: s.foes[0].trainerName, rounds: Math.max(s.scores.length, MAX_ROUND), dataRounds: s.scores.length })),
     })),
   };
@@ -59,7 +59,7 @@ function scoreOf(all: GymFoes[], e: GymFoes, stage: number, round: number): { sc
 async function gymInfo(m: RegExpExecArray): Promise<Omit<GymStageInfo, "warnings">> {
   const all = await loadGymFoes(), e = all.find((x) => x.id === m[1])!, stage = +m[2], round = +m[3], tickets = +m[4];
   const rules = RULES.get(m[1]);
-  if (!rules) throw new Error("這一回道館戰的規則還沒收進來 (npm run data:refresh)");
+  if (!rules) throw new Error("此次道館對戰的規則尚未收錄 (npm run data:refresh)");
   const { leader, rounds } = rules.stages[stage - 1], foes = e.stages[stage - 1].foes;
   // 資料最後一輪之後: HP 沿用最後一輪
   const last = rounds.length, ruleRound = ruleRoundOf(round, last);
@@ -89,7 +89,7 @@ export async function stagePassives(dcId: string, stage: number) {
 /** 道館戰一關的每一輪: 規則 / 三隻 HP / 這一輪新加的被動 / 基本分數 */
 export async function gymRounds(dcId: string) {
   const m = GVG_ID.exec(dcId), rules = m && RULES.get(m[1]);
-  if (!m || !rules) throw new Error("只有道館戰有輪次");
+  if (!m || !rules) throw new Error("僅道館對戰有輪次");
   const [all, passives] = await Promise.all([loadGymFoes(), loadPassives()]);
   const e = all.find((x) => x.id === m[1])!, k = +m[2] - 1, { added } = e.stages[k];
   return rules.stages[k].rounds.map((r, i) => ({

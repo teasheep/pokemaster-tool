@@ -112,7 +112,7 @@ export function HomePairsBoard({
   return (
     <div
       role="img"
-      aria-label="拍組持有率示範: 點卡片左下角調寶數, 全館持有跟著更新"
+      aria-label="拍組持有率示範：變更寶數後，全館持有人數同步更新"
       // flex-col + 下面那個 flex-1 的 ul: 兩塊看板疊在同一格 (高度取最高的那塊), 比較矮的那塊
       // 把多出來的高度留給清單, 底部那條分隔線與最後一行就會停在**同一個位置** —— 輪替時
       // 只有內容換掉, 卡片的骨架不動。
@@ -157,7 +157,7 @@ export function HomePairsBoard({
           <div className="min-w-0">
             <p className="line-clamp-2 text-sm font-medium leading-snug">{rows[0]?.name}</p>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              {"點左下角 · "}
+              {"點選左下角 · "}
               <span
                 key={step}
                 className="inline-block font-medium text-foreground animate-count-pop motion-reduce:animate-none"

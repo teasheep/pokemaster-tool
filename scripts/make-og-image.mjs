@@ -49,12 +49,12 @@ const html = `<!doctype html>
   .dot { width: 14px; height: 14px; border-radius: 999px; background: #f59e0b; }
 </style></head><body>
   <div class="eyebrow">Pokémon Masters EX</div>
-  <h1>道館戰工具</h1>
+  <h1>道館對戰工具</h1>
   <p>拍組、道館、分配，一目了然。</p>
   <div class="foot"><span class="dot"></span>教練休息室 · pokemaster-tool.com</div>
 </body></html>`;
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ channel: "chrome" });
 const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1 });
 await page.setContent(html, { waitUntil: "networkidle" });
 await page.evaluate(() => document.fonts.ready);

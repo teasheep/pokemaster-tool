@@ -526,9 +526,9 @@ type CandyWrite = { gymId: string; memberId: string; type: CandyType; count: num
  */
 function candyErrorText(err: { message?: string; code?: string }): string {
   const m = err.message ?? "";
-  if (/member_candies_count_check/.test(m)) return `數量只能填 0 到 ${MAX_COUNT}`;
-  if (/member_candies_candy_type_check/.test(m)) return "這個道具還沒開放, 稍後再試一次";
-  return errText(m) ?? "請再試一次";
+  if (/member_candies_count_check/.test(m)) return `數量範圍為 0 至 ${MAX_COUNT}`;
+  if (/member_candies_candy_type_check/.test(m)) return "此道具尚未開放，請稍後再試";
+  return errText(m) ?? "請稍後再試";
 }
 
 /** 自己的糖果庫存 (載入 + 樂觀更新), 給我的拍組頁用 */

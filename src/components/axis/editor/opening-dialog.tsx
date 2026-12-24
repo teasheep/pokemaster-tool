@@ -76,12 +76,12 @@ export function OpeningDialog({ open, onOpenChange, foes, carry, cheer, types, e
             聲援
           </button>
           {foes.length > 1 && (
-            <div role="tablist" aria-label="哪一隻" className={segTrack}>
+            <div role="tablist" aria-label="對手" className={segTrack}>
               {screenOrder(foes.length).map((i) => ({ x: foes[i]!, i })).map(({ x, i }) => (
                 <button key={i} type="button" role="tab" aria-selected={f === i} onClick={() => setFoe(i)} className={cn(segItem(f === i), "min-w-0")}>
                   <span className="text-xs text-(--ax-sub)">{x.pos}</span>
                   <span className="truncate">{x.name}</span>
-                  {foeCarryParts(carry?.[i]).length > 0 && <span className="size-1.5 shrink-0 rounded-full bg-foreground/70" aria-label="有設定" />}
+                  {foeCarryParts(carry?.[i]).length > 0 && <span className="size-1.5 shrink-0 rounded-full bg-foreground/70" aria-label="已設定" />}
                 </button>
               ))}
               <Glide className={segGlide} />

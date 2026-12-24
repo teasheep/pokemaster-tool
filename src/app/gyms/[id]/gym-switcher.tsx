@@ -67,10 +67,10 @@ export function GymSwitcher({
     const { data, error } = await supabase.from("gyms").update({ name: v }).eq("id", current.gymId).select("id");
     if (error || !data?.length) {
       setPending(null);
-      toast.error("改名失敗", { description: errText(error) ?? "只有管理員能改道館名稱" });
+      toast.error("名稱變更失敗", { description: errText(error) ?? "僅管理員可變更道館名稱" });
       return;
     }
-    toast.success(`已改名「${v}」`);
+    toast.success(`名稱已變更為「${v}」`);
     router.refresh();
   }
 
@@ -167,8 +167,8 @@ export function GymSwitcher({
             cancelled.current = false;
             setRenaming(true);
           }}
-          title="改道館名稱"
-          aria-label="改道館名稱"
+          title="變更道館名稱"
+          aria-label="變更道館名稱"
           className="inline-flex min-h-7 min-w-7 shrink-0 items-center justify-center rounded p-1.5 text-muted-foreground transition-colors hover:text-foreground pointer-coarse:min-h-11 pointer-coarse:min-w-11"
         >
           <Pencil className="h-3.5 w-3.5" />

@@ -33,13 +33,13 @@ export function DeleteLogDialog({
     <AlertDialog open={open} onOpenChange={(o) => !o && onClose()}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>刪除這筆對戰紀錄?</AlertDialogTitle>
+          <AlertDialogTitle>刪除對戰紀錄？</AlertDialogTitle>
           <AlertDialogDescription>
-            {`${who}${where ? ` 在 ${where}` : ""} 的對戰紀錄會被刪除${tickets > 0 ? `, 並退回 ${tickets} 張挑戰券` : ""}。`}
+            {`${who}${where ? `（${where}）` : ""} 的對戰紀錄將刪除${tickets > 0 ? `，並退回 ${tickets} 張挑戰券` : ""}。`}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>先不要</AlertDialogCancel>
+          <AlertDialogCancel>取消</AlertDialogCancel>
           <AlertDialogAction
             onClick={() => {
               onConfirm();

@@ -1288,7 +1288,7 @@ function moveHead(ctx: CanvasRenderingContext2D, c: MoveCols, y: number) {
   label(ctx, "出招", y);
   const hf = font(10.5, 600);
   text(ctx, "BC", bcC, y, hf, C.faint, "center");
-  if (c.hasAim) text(ctx, "打誰", aimC, y, hf, C.faint, "center");
+  if (c.hasAim) text(ctx, "目標", aimC, y, hf, C.faint, "center");
   text(ctx, "傷害", right, y, hf, C.faint, "right");
 }
 /** 出招 (右欄, 從上到下照時間): 欄名一行 → 開場就發生的機率事件 → 一招一列; from..to = 只畫這幾列 (分兩欄時), ends = 每一列畫完的 y (量高度用) */

@@ -17,7 +17,7 @@ describe("下載圖片", () => {
     expect(view).toMatch(/exportCompareImage\(\s*\[\s*\.\.\.groups\.map\(/);
     expect(view).toMatch(/members: g\.columns\.map/);
     // 收起來的那一行: 與畫面同一支 restLine
-    expect(view).toMatch(/restNote: restLine\(g\.rest, g\.rows\.length > 1, "沒有"\)/);
+    expect(view).toMatch(/restNote: restLine\(g\.rest, "未持有"\)/);
   });
 
   it("畫圖的程式按下去才載 (不進成員頁的首包)", () => {

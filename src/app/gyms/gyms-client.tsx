@@ -99,7 +99,7 @@ export function GymsClient({
       // **這裡不能 push 進道館** —— 待確認的人讀不到那一館的任何資料, 進去只會看到
       // 「找不到道館或你不是成員」, 而他其實什麼都沒做錯。
       if (res.pending) {
-        toast.success("已送出加入申請", { description: "等管理員確認後就會出現在這裡" });
+        toast.success("已送出加入申請", { description: "管理員核准後即可進入道館" });
         router.refresh();
         return;
       }
@@ -118,7 +118,7 @@ export function GymsClient({
           <DialogTrigger asChild>
             <Button data-tour="gym-join">
               <Users className="mr-1 h-4 w-4" />
-              用邀請碼加入
+              以邀請碼加入
             </Button>
           </DialogTrigger>
           <DialogContent>
@@ -158,7 +158,7 @@ export function GymsClient({
           <DialogContent>
             <DialogHeader>
               <DialogTitle>建立道館</DialogTitle>
-              <DialogDescription>建館碼請向作者索取，一組限用一次</DialogDescription>
+              <DialogDescription>建館碼請向作者索取，每組限用一次</DialogDescription>
             </DialogHeader>
             <div className="space-y-4">
               <div className="space-y-2">
@@ -255,7 +255,7 @@ function PendingGyms({ pending }: { pending: PendingGym[] }) {
 
   return (
     <div className="space-y-2">
-      <h2 className="text-sm font-medium text-muted-foreground">等待確認</h2>
+      <h2 className="text-sm font-medium text-muted-foreground">待核准</h2>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {pending.map((p) => (
           <Card key={p.gymId} className="border-dashed">
@@ -265,7 +265,7 @@ function PendingGyms({ pending }: { pending: PendingGym[] }) {
                 {p.gymName}
               </CardTitle>
               <CardDescription>
-                {p.role === "advisor" ? "顧問申請" : "成員申請"}・等管理員確認
+                {p.role === "advisor" ? "顧問申請" : "成員申請"}・等待管理員核准
               </CardDescription>
             </CardHeader>
             <CardContent>

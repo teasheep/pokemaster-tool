@@ -137,7 +137,7 @@ export function GearSetButton({ set, pairs, onClick, className }: { set: GearSet
 function EffectFaces({ piece, pairs, themesReady }: { piece: GearPiece | null; pairs: GearPairInfo[]; themesReady: boolean }) {
   if (!piece || !pairs.length) return null;
   return (
-    <div className="flex items-center gap-1.5" aria-label="對三對的效果">
+    <div className="flex items-center gap-1.5" aria-label="生效拍組">
       {pairs.map((p) => {
         const e = pieceEffect(piece, p);
         const pending = piece.kind === "skill" && !themesReady;
@@ -295,8 +295,8 @@ export function GearSetDialog({ open, onOpenChange, set, custom, weak, pairs, ed
         </div>
       }
     >
-      <div role="radiogroup" aria-label="裝備的填法" className={cn(segTrack, "mb-2 w-full max-w-[14rem]")}>
-        {([["set", "選裝備"], ["flat", "填數值"]] as const).map(([m, label]) => (
+      <div role="radiogroup" aria-label="裝備設定方式" className={cn(segTrack, "mb-2 w-full max-w-[14rem]")}>
+        {([["set", "選擇裝備"], ["flat", "輸入數值"]] as const).map(([m, label]) => (
           <button key={m} type="button" role="radio" aria-checked={(flat ? "flat" : "set") === m} disabled={!editable} onClick={() => toMode(m)} className={segItem((flat ? "flat" : "set") === m)}>
             {label}
           </button>
@@ -453,7 +453,7 @@ function TypePiece({ slot, piece, pairs, editable, onChange }: {
                 )}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={typeGearIcon(name, slot)} alt="" draggable={false} className="size-7" />
-                {mine && <span className="absolute bottom-0.5 size-1 rounded-full bg-foreground/60" aria-label="隊裡有這個屬性" />}
+                {mine && <span className="absolute bottom-0.5 size-1 rounded-full bg-foreground/60" aria-label="隊伍中有此屬性" />}
               </button>
             );
           })}

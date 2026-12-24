@@ -67,10 +67,10 @@ async function fetchCatalog(url: string): Promise<ClientPairRecord[]> {
   // 拿到的是登入頁的 HTML 且狀態 200, res.ok 擋不住, 直接 json() 會丟出瀏覽器的英文
   // SyntaxError 給使用者看。先擋掉重導與非 JSON 回應。
   if (res.redirected || !(res.headers.get("content-type") ?? "").includes("json")) {
-    throw new Error("登入已過期, 請重新整理頁面");
+    throw new Error("登入已逾時，請重新整理");
   }
   const json = (await res.json()) as { records?: ClientPairRecord[] };
-  if (!Array.isArray(json.records)) throw new Error("回應格式不對");
+  if (!Array.isArray(json.records)) throw new Error("資料格式錯誤");
   return json.records;
 }
 
@@ -227,7 +227,7 @@ export function GradeChip({
     <Tag
       type={onClick ? "button" : undefined}
       onClick={onClick}
-      title={onClick ? "點一下提高要求 (寶1→5→超覺醒1→5)" : undefined}
+      title={onClick ? "提高要求寶數" : undefined}
       className={cn(
         "inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums transition-all",
         isAwaken
@@ -393,7 +393,7 @@ export function PairPicker({
                     type="button"
                     disabled={readOnly}
                     onClick={() => setOpen(true)}
-                    title="換拍組"
+                    title="更換拍組"
                     className="block rounded-xl transition-transform hover:-translate-y-0.5 active:scale-95 disabled:pointer-events-none"
                   >
                     {/* 道館端顯示一律原始星級 (只管持有/寶數); 左下寶數可點 +1 */}
@@ -457,7 +457,7 @@ export function PairPicker({
               )}
             >
               <Plus className="h-5 w-5" />
-              <span className="text-[11px]">加拍組</span>
+              <span className="text-[11px]">新增拍組</span>
             </button>
           );
         })}
@@ -567,7 +567,7 @@ export function PairSearchPanel({
         // 瀏覽器/執行期產生的英文例外 (SyntaxError、TypeError: Failed to fetch…) 一律換掉
         const msg = e instanceof Error ? e.message : "";
         toast.error("全圖鑑載入失敗", {
-          description: /[\u4e00-\u9fff]/.test(msg) ? msg : "網路或連線問題, 請再勾一次",
+          description: /[\u4e00-\u9fff]/.test(msg) ? msg : "請確認網路連線後再試",
         });
       })
       .finally(() => setLoadingFull(false));
@@ -609,7 +609,7 @@ export function PairSearchPanel({
             autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="輸入訓練家或寶可夢名稱"
+            placeholder="搜尋訓練家或寶可夢"
             className="h-8 pl-7"
           />
         </div>
@@ -713,8 +713,8 @@ export function PairSearchPanel({
         {!loadingCatalog && results.length === 0 ? (
           <p className="col-span-full p-3 text-center text-xs text-muted-foreground">
             {allowedSet && !showAll
-              ? "道館拍組裡沒有"
-              : "找不到拍組"}
+              ? "道館拍組中無符合的拍組"
+              : "無符合的拍組"}
           </p>
         ) : null}
       </div>

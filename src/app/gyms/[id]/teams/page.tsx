@@ -48,7 +48,7 @@ export default async function GymTeamsPage({
   if (!gym || !viewer) {
     return (
       <div className="py-12 text-center">
-        <h1 className="text-2xl font-bold">找不到道館或你不是成員</h1>
+        <h1 className="text-2xl font-bold">找不到此道館，或尚未加入</h1>
         <Button asChild className="mt-4">
           <Link href="/gyms">回道館列表</Link>
         </Button>

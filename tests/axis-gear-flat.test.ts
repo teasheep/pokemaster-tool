@@ -42,7 +42,7 @@ describe("裝備直接填數值", () => {
 
   it("modal 有「選裝備 / 填數值」, 數值是四格加減輸入框 (沒有拉桿); 匯出圖卡也畫得出來", () => {
     const ui = readFileSync("src/components/axis/team/gear-set.tsx", "utf8");
-    expect(ui).toMatch(/\["set", "選裝備"\], \["flat", "填數值"\]/);
+    expect(ui).toMatch(/\["set", "選擇裝備"\], \["flat", "輸入數值"\]/);
     expect(ui).toMatch(/<StepField /);
     expect(ui + readFileSync("src/components/axis/step-field.tsx", "utf8")).not.toMatch(/type="range"/);
     expect(ui).toMatch(/function FlatEditor/);

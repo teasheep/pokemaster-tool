@@ -810,7 +810,7 @@ export function AxisEditor({
             />
           ) : (
             <div className="grid h-full min-h-24 place-items-center p-6 text-center text-sm text-(--ax-sub)">
-              {!editable || doc.team.length ? "尚無出招" : "選擇拍組"}
+              {!editable || doc.team.length ? "尚未設定出招" : "選擇拍組"}
             </div>
           )}
         </div>

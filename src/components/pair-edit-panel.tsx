@@ -404,7 +404,7 @@ export function PairEditPanel({
         >
           <span className="flex items-center gap-2">
             <span className="text-base">⏫</span>
-            <span className="font-medium">{maxed ? "已經全滿" : "一鍵升滿"}</span>
+            <span className="font-medium">{maxed ? "已達上限" : "一鍵升滿"}</span>
           </span>
           {/* 會升到什麼**放第二行** (2026-09-10 使用者指定) —— 擠在同一行右邊時,
               六個欄位串起來會把按鈕撐得很長, 而且與左邊的標題黏成一坨讀不出斷句。 */}

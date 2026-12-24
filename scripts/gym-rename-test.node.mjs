@@ -49,7 +49,7 @@ async function openAs(u, opts = {}) {
 
 const dbName = async () => (await admin.from("gyms").select("name").eq("id", gymId).single()).data.name;
 const shown = async (page) => (await page.locator("[data-tour='gym-switcher']:visible").first().innerText()).trim();
-const PEN = "button[aria-label='改道館名稱']";
+const PEN = "button[aria-label='變更道館名稱']";
 
 try {
   const A = await mkUser("qa-rename-a@example.invalid", "改名甲");

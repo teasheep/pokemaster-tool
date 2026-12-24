@@ -15,7 +15,7 @@ export const SITE_NAME = "教練休息室";
  * 所以講的是「這是什麼、給誰用」, 不是功能清單。
  */
 export const SITE_DESCRIPTION =
-  "Pokémon Masters EX 的道館戰協作工具：全館拍組持有一目了然，道館戰的出刀與挑戰券即時同步，不用再開串手動統計。";
+  "Pokémon Masters EX 的道館對戰協作工具：統計全館拍組持有狀況，管理對戰紀錄與挑戰券。";
 
 /** 分享卡片的圖 (1200×630) —— 由 scripts/make-og-image.mjs 產生 */
 export const OG_IMAGE = "/og.png";

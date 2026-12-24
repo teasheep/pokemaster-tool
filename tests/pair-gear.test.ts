@@ -220,7 +220,7 @@ describe("我的資源的四個分頁", () => {
     const cols = "lg:grid-cols-[17rem_minmax(0,1fr)]";
     for (const f of ["gear-page.tsx", "item-page.tsx"]) expect(read(`src/components/gear/${f}`), f).toContain(cols);
     const src = read("src/components/gear/item-page.tsx");
-    expect(src.indexOf("<ItemCard")).toBeLessThan(src.indexOf('aria-label="填寫"'));
+    expect(src.indexOf("<ItemCard")).toBeLessThan(src.indexOf('aria-label="編輯"'));
   });
 
   it("「我的背包」不要長回來", () => {

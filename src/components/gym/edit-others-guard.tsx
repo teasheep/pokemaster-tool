@@ -105,16 +105,16 @@ export function useEditOthersGuard({
     <AlertDialog open={pending !== null} onOpenChange={(o) => !o && setPending(null)}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>這是別人的資料</AlertDialogTitle>
+          <AlertDialogTitle>修改其他成員的資料</AlertDialogTitle>
           <AlertDialogDescription>
-            你正在修改 <strong className="font-semibold text-foreground">{memberName}</strong>{" "}
-            的資料，不是你自己的。確定要改嗎？
+            即將修改 <strong className="font-semibold text-foreground">{memberName}</strong>{" "}
+            的資料。
           </AlertDialogDescription>
         </AlertDialogHeader>
         {/* 觸控命中區給整列 (44px), 手機上不用瞄準那個小方塊 */}
         <Label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-normal">
           <Checkbox checked={dontAsk} onCheckedChange={(v) => setDontAsk(v === true)} />
-          今天不再提示
+          今日不再提示
         </Label>
         <AlertDialogFooter>
           <AlertDialogCancel>取消</AlertDialogCancel>

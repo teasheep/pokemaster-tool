@@ -30,11 +30,11 @@ export default function Error({
     <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 p-8 text-center">
       <h2 className="text-xl font-semibold">發生錯誤</h2>
       <p className="max-w-md text-sm text-muted-foreground">
-        頁面在載入時出了點問題, 請稍後再試一次。
+        頁面載入失敗，請稍後再試。
       </p>
       {error.digest ? (
         <p className="text-xs text-muted-foreground/70">
-          錯誤代碼: {error.digest}
+          錯誤代碼： {error.digest}
         </p>
       ) : null}
       {/* 兩個名字都拿不到時 (又換名了) 退回重新載入 —— 這顆按鈕不能沒有作用 */}

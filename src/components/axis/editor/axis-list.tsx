@@ -373,7 +373,7 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
         on={on}
         struck={cmd.force === false}
         changed={cmd.force !== undefined}
-        title={on ? FORCE_NAME : skipView(r?.skip ?? "沒有出手").title}
+        title={on ? FORCE_NAME : skipView(r?.skip ?? "未出手").title}
         disabled={!editable}
         size={size}
         onToggle={() => edit((d) => ({ ...d, script: setForce(d.script, i, !on) }))}
@@ -1320,7 +1320,7 @@ function Dmg({ r, sync, max, pending, vd, zero }: { r: Row | null; sync: boolean
     // 算的期間不淡 (2026-12-12 使用者:「畫面閃一下」—— 原本每一列淡到 40% 再亮回來); 數字照舊, 新的一來直接換
     <span className="ax-num-in flex w-[5.25rem] flex-col items-end self-center tabular-nums lg:w-28" key={`${r.lo}-${r.hi}`} title={`平均 ${wan(r.dmg)}${r.dice ? `\n骰子 ${wanRange(r.dice[0], r.dice[1])}` : ""}${offTitle}`}>
       <span className="flex items-center gap-1 whitespace-nowrap text-[13px] font-semibold leading-5 lg:text-sm">
-        {off.length > 0 && <span aria-label="跟影片不同" className="size-[5px] shrink-0 rounded-full bg-amber-500" />}
+        {off.length > 0 && <span aria-label="與影片不同" className="size-[5px] shrink-0 rounded-full bg-amber-500" />}
         {wanRange(lo, hi)}
       </span>
       <span className="relative mt-[3px] block h-[3px] w-full">
@@ -1763,7 +1763,7 @@ function RowDetail({
             {showCrit && (
               <Tri
                 value={cmd.crit}
-                labels={[odds != null ? `要害 ${pct(odds)}` : "要害照機率", "必定要害", "非要害"]}
+                labels={[odds != null ? `要害 ${pct(odds)}` : "要害依機率", "必定要害", "非要害"]}
                 disabled={!editable}
                 onChange={(v) => patch({ crit: v })}
               />

@@ -196,7 +196,7 @@ export function BattlePad({
                   className="row-span-3 flex min-h-32 flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-foreground/15 text-xs text-(--ax-sub) transition-colors duration-150 hover:bg-(--ax-fill) hover:text-foreground"
                 >
                   <Plus className="size-4" />
-                  加拍組
+                  新增拍組
                 </button>
               );
             }

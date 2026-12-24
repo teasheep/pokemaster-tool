@@ -65,7 +65,7 @@ export function GearPairPicker({ setId, catalog, chosen, otherOf, onToggle, onBu
 
   return (
     <div ref={(el) => setScroller(el?.closest<HTMLElement>("[data-dialog-scroll]") ?? null)} className="mt-1 space-y-2.5 border-t pt-3" data-gear-picker>
-      <SearchBox value={query} onChange={(q) => { setFirst(chosen); setQuery(q); }} placeholder="輸入訓練家或寶可夢名稱" className="lg:max-w-sm" />
+      <SearchBox value={query} onChange={(q) => { setFirst(chosen); setQuery(q); }} placeholder="搜尋訓練家或寶可夢" className="lg:max-w-sm" />
       {!data ? (
         <Sk className="h-32 rounded-xl" />
       ) : (
@@ -76,7 +76,7 @@ export function GearPairPicker({ setId, catalog, chosen, otherOf, onToggle, onBu
         {plan && (
           <Button size="sm" variant={plan.kind === "add" ? "default" : "outline"} className="ml-auto h-8 tabular-nums pointer-coarse:min-h-11" data-gear-bulk={plan.kind}
             onClick={() => onBulk(plan.kind, plan.ids)}>
-            {plan.kind === "add" ? "全部加入" : "全部移除"} {plan.ids.length}
+            {plan.kind === "add" ? "全部裝備" : "全部卸下"} {plan.ids.length}
           </Button>
         )}
       </div>}
