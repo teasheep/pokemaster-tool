@@ -569,8 +569,8 @@ export function AxisEditor({
       const rec = catalogById.get(p.id);
       return { key: String(k), face: rec ? cardImageUrl(rec) : null, name: pairFullName(rec, calc.pairs[k]?.name, k), grid: live?.pairs[k]?.grid ?? null, potential: live?.pairs[k]?.potential ?? null };
     });
-    return { hits, gear, pairs };
-  }, [doc.derived, doc.gearSet, doc.team, doc.script, calc.result, behind, calc.pairs, gearData, catalogById, gearPairs]);
+    return { hits, gear, pairs, cap: doc.damageCap ?? null };
+  }, [doc.damageCap, doc.derived, doc.gearSet, doc.team, doc.script, calc.result, behind, calc.pairs, gearData, catalogById, gearPairs]);
   const axisInfo: AxisInfoData = {
     author: editable ? null : row.author,
     authorKey: row.id,

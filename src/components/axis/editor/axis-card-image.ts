@@ -15,7 +15,7 @@ import { cardImageUrl } from "@/components/sync-pair-card";
 import { FONT, INK, TYPE_HEX, ellipsis, loadImages, makeCanvas, roundRect, tint, wrap } from "@/components/gym/export-image";
 import { TYPE_LABELS, typeIconUrl } from "@/data/sync-pairs";
 import { foeFullName } from "@/lib/axis/foe-name";
-import { chanceName, chanceShown, critRunKey, critRuns, legacyForced } from "@/lib/axis/chances";
+import { amountOf, chanceName, chanceShown, critRunKey, critRuns, legacyForced } from "@/lib/axis/chances";
 import type { AxisDoc } from "@/lib/axis/doc";
 import type { Chance, Cmd, EnginePair, EngineResult, EngineStageInfo, FlatGear, GearPiece, PairState, PotentialGroup, Row } from "@/lib/axis/engine-types";
 import { effectiveGearSet, flatCells, GEAR_VALUES, SET_SLOTS, TYPE_GEAR_STATS } from "@/lib/axis/gear-set";
@@ -421,7 +421,8 @@ type Seg = {
 };
 /** 同一種事件打好幾個對象時, 圖前面標是哪一個 —— 也是圖 (排軸頁的 Tag): 對手 = 三個點 (左 中 右, 實心的是牠), 我方 = 那一對的小卡面 */
 type Tag = { foe: number } | { card: string | null };
-type Mark = { icon: StatusIcon; tag?: Tag | null };
+/** n = 圖右下角的層數 (「抽到幾階」的多選一, amountOf; 0 也畫) */
+type Mark = { icon: StatusIcon; tag?: Tag | null; n?: number };
 /** size = 圖的大小 (預設 TOG_ICON; 敵方那一列小一號, 排軸頁的 size 15) */
 type Toggle = { marks: Mark[]; on: boolean; struck?: boolean; changed?: boolean; size?: number; /** 圖後面的一小段字: 連續攻擊的要害 = 幾段有要害 (1/5; 排軸頁 CritCell 同一個寫法) */ count?: string };
 type Chip = Seg[] | Toggle;
@@ -479,7 +480,8 @@ function chanceChips(list: Chance[], tagOf: (t: number | undefined) => Tag | nul
       seen.add(k);
     }
     const tag = !every && (all.get(k) ?? 0) > 1 ? tagOf(c.target) : null;
-    out.push({ marks: [markOf(chanceName(c), tag)], on: true, changed: c.set });
+    const a = amountOf(c.id, chanceName(c));
+    out.push({ marks: [a ? { ...markOf(a.base, tag), n: a.n } : markOf(chanceName(c), tag)], on: true, changed: c.set });
   }
   return [...runOut, ...out];
 }
@@ -662,7 +664,7 @@ function drawPairCard(ctx: CanvasRenderingContext2D, img: Img, p: PairView, x: n
 }
 
 /** 一顆狀態圖 (照遊戲, live-state.tsx 的 StatusBadge): 圖 + 右下角的數字 (「>」那一類也是, 12/13 統一) + EX 版的「EX」 */
-function drawStatus(ctx: CanvasRenderingContext2D, img: Img, it: { icon: StatusIcon; n?: number; cap?: number }, x: number, y: number, s: number) {
+function drawStatus(ctx: CanvasRenderingContext2D, img: Img, it: { icon: StatusIcon; n?: number; cap?: number }, x: number, y: number, s: number, zero = false) {
   if (it.icon.kind === "img") {
     if (!drawImg(ctx, img, it.icon.src, x, y, s, s)) {
       roundRect(ctx, x, y, s, s, s * 0.28);
@@ -688,7 +690,7 @@ function drawStatus(ctx: CanvasRenderingContext2D, img: Img, it: { icon: StatusI
     ctx.fillStyle = "#5646e0";
     ctx.fillText("EX", ex, ey);
   }
-  if (it.n != null && it.n !== 0) {
+  if (it.n != null && (zero || it.n !== 0)) {
     const v = Math.abs(it.n);
     const maxed = it.cap != null && v >= it.cap;
     const fs = Math.max(8, s * 0.52);
@@ -812,7 +814,7 @@ function drawToggle(ctx: CanvasRenderingContext2D, img: Img, t: Toggle, x: numbe
       ctx.globalAlpha *= 0.4;
       ctx.filter = "grayscale(1)";
     }
-    drawStatus(ctx, img, { icon: m.icon }, sx, cy - S / 2, S);
+    drawStatus(ctx, img, { icon: m.icon, n: m.n }, sx, cy - S / 2, S, true);
     if (t.struck) {
       ctx.translate(sx + gw / 2, cy);
       ctx.rotate(-Math.PI / 4);

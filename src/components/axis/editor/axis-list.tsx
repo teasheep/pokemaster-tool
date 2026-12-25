@@ -36,7 +36,7 @@ import { Collapse, Glide } from "@/components/motion";
 import { followsVideoEnemy, forceOf, noShow, setForce, type AxisDoc } from "@/lib/axis/doc";
 import { addFoe, canResetFoe, dragAddedFoe, dragAiFoe, dragVideoFoe, editsMove, hasAiFoes, removeAiFoe, removeAiFoeAdd, removeVideoFoe, resetVideoFoe, sentFoes, unplayedFoes, videoFoeIndex } from "@/lib/axis/foe-order";
 import type { CancelRow, Chance, Cmd, EffectWindow, EnemyEdit, EnemyRow, EnginePair, EngineResult, EngineStageInfo, FoeMoves, FoeRow, Row, Span } from "@/lib/axis/engine-types";
-import { chanceName, chanceShown, chanceSource, critRunKey, critRuns, groupAllTargets, legacyForced, pickCounts, pickRunKey, pickRuns, screenOrder, setChances, setCmdChances, setFoeChances, setOpenChances, type ChanceGroup, type CritChance, type PickChance, possibleChances } from "@/lib/axis/chances";
+import { amountOf, chanceName, chanceShown, chanceSource, critRunKey, critRuns, groupAllTargets, legacyForced, pickCounts, pickRunKey, pickRuns, screenOrder, setChances, setCmdChances, setFoeChances, setOpenChances, type ChanceGroup, type CritChance, type PickChance, possibleChances } from "@/lib/axis/chances";
 import { colId, columnsOf, covers, effectiveSpans, isPinned, moveCmd, paint, patchCmd, removeCmd, resetEffect, type SpanCol } from "@/lib/axis/spans";
 import { playedMove } from "@/lib/axis/pair-move";
 import { fxText, fxWhy, paraHint, procsOf, skipView, usesEffect, zeroHit, type ParaHint, type Proc } from "@/lib/axis/row-hints";
@@ -656,6 +656,11 @@ function toggleItem(name: string): StatusItem {
   if (name === "命中") return HIT_ITEM;
   return iconItem(name) ?? { key: name, name, icon: { kind: "img", src: battleIconSrc(effectIconFile(name.replace(/^[中右左](?=\S)/, ""))) } };
 }
+/** 多選一的一個選項: 「抽到幾階」的圖右下角畫層數 (amountOf), 其他只有圖 */
+function PickBadge({ id, option, size }: { id: string; option: string; size: number }) {
+  const a = amountOf(id, option);
+  return <StatusBadge it={{ ...toggleItem(a?.base ?? option), name: option, ...(a ? { n: a.n } : {}) }} size={size} plain={!a} zero />;
+}
 /** 名字有圖就畫圖 (名字進 title), 沒有就寫字 */
 function Named({ name, size = 15, title }: { name: string; size?: number; title?: string }) {
   const it = iconItem(name);
@@ -985,7 +990,7 @@ function PickCell({ picks, tag, editable, size = 17, onSet }: {
           {tag?.node}
           {counts.map((x) => (
             <span key={x.option} className="inline-flex items-center gap-[3px]">
-              <StatusBadge it={{ ...toggleItem(x.option), name: x.option }} size={size} plain />
+              <PickBadge id={picks[0]!.id} option={x.option} size={size} />
               {one ? (
                 <span className="text-[10.5px] font-medium tabular-nums text-foreground">{pct(one.probs[one.pick] ?? 0)}</span>
               ) : (
@@ -1048,7 +1053,7 @@ function PickCell({ picks, tag, editable, size = 17, onSet }: {
                       )}
                     >
                       <span className={cn("flex", c.pick !== j && "opacity-55")}>
-                        <StatusBadge it={{ ...toggleItem(o), name: o }} size={20} plain />
+                        <PickBadge id={c.id} option={o} size={20} />
                       </span>
                       <span className={cn("text-[10px] font-medium leading-none tabular-nums", c.pick === j ? "text-foreground" : "text-(--ax-sub)")}>{pct(c.probs[j] ?? 0)}</span>
                     </button>

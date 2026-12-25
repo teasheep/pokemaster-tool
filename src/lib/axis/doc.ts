@@ -64,6 +64,8 @@ export type AxisDoc = {
   openChances?: ChanceSet;
   /** 影片上的分數 (影片軸複製來的才有; 畫在總分旁邊, 差多少一眼看得到) —— 每一招影片上的秒數在 script[i].vt */
   videoScore?: number;
+  /** 2025-10-29 以前的影片: 當年每一下的傷害上限是 999,999 (#57) —— 只有影片軸會帶, 只收這個值; 改出招 / 換拍組都留著 */
+  damageCap?: 999999;
   /** script[i].vt 是哪一種時間: act = 出手 / press = 按下去 (早幾秒, 不能拿來跟引擎的出手時間比, 也不能推對手排在哪); 沒寫 = 當作出手 */
   vtKind?: "act" | "press";
   /** 影片軸: 練度每一項是影片看得到的 / 從傷害反推的 / 推定的 (lib/axis/derived.ts; gym 的腳本寫, 畫在 ⓘ 那個視窗) */
@@ -71,11 +73,13 @@ export type AxisDoc = {
 };
 
 /** 機率開關讀回來: 只留 key 是字串、值是 true / false / 0..9 的 (引擎那邊格式不對的也是丟掉不報錯) */
+/** 多選一選到第幾個的上限 = 引擎 lab/run.mjs cleanChances 的「< 20」(怪炎驚爆大頭 0~10 有 11 個選項; 2026-12-25 #56, 原本 9 = 選「10」會被丟掉) */
+const MAX_PICK = 19;
 export function cleanChanceSet(x: unknown): ChanceSet | null {
   if (!x || typeof x !== "object" || Array.isArray(x)) return null;
   const out: ChanceSet = {};
   for (const [k, v] of Object.entries(x as Record<string, unknown>).slice(0, 40))
-    if (k && (typeof v === "boolean" || (Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 9))) out[k] = v as boolean | number;
+    if (k && (typeof v === "boolean" || (Number.isInteger(v) && (v as number) >= 0 && (v as number) <= MAX_PICK))) out[k] = v as boolean | number;
   return Object.keys(out).length ? out : null;
 }
 
@@ -148,6 +152,7 @@ export function normalizeDoc(x: unknown): AxisDoc | null {
     ...(Object.keys(foeChances).length ? { foeChances } : {}),
     ...(openChances ? { openChances } : {}),
     ...(typeof d.videoScore === "number" && Number.isFinite(d.videoScore) && d.videoScore > 0 ? { videoScore: Math.round(d.videoScore) } : {}),
+    ...(d.damageCap === 999999 ? { damageCap: 999999 as const } : {}),
     ...(d.vtKind === "act" || d.vtKind === "press" ? { vtKind: d.vtKind } : {}),
     ...(() => {
       const derived = cleanDerived(d.derived, team.length);

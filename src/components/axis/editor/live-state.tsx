@@ -260,7 +260,7 @@ export function liveStateAt(
 /** 一顆狀態圖 (照遊戲): 圖 + 右下角的數字 (能力 / 抵抗 / 要害 / 「>」下次… 的層數) + EX 版的「EX」
  *  比例是對著遊戲截圖量的 (圖 : 數字 ≈ 2 : 1, 數字往右下凸出圖外一點點)
  *  尺寸 = CSS 變數 --s (所有東西都是 calc(var(--s) × 比例)): 給了 size 就用 size; 沒給 = 吃外層 StatusSlots 設的 (手機 / 桌機可以不一樣大) */
-export function StatusBadge({ it, size, plain = false }: { it: StatusItem; size?: number; /** 不畫數字 (旁邊已經寫了全名) */ plain?: boolean }) {
+export function StatusBadge({ it, size, plain = false, zero = false }: { it: StatusItem; size?: number; /** 不畫數字 (旁邊已經寫了全名) */ plain?: boolean; /** 0 也畫 (「抽到幾階」的 0) */ zero?: boolean }) {
   const tip = it.title ? `${it.name} · ${it.title}` : it.name;
   return (
     <span
@@ -281,7 +281,7 @@ export function StatusBadge({ it, size, plain = false }: { it: StatusItem; size?
         </span>
       )}
       {it.icon.ex && <ExMark />}
-      {!plain && it.n != null && it.n !== 0 && <Num n={it.n} cap={it.cap} />}
+      {!plain && it.n != null && (zero || it.n !== 0) && <Num n={it.n} cap={it.cap} />}
     </span>
   );
 }

@@ -47,7 +47,7 @@ export type EngineRunBody = {
   team: { id: string; state: EnginePair["state"] & { targetOrder?: number }; potential: number | null; grid: string[]; noGrid: boolean }[];
   script: AxisDoc["script"]; carry?: AxisDoc["carry"]; cheer?: boolean; enemy?: AxisDoc["enemy"]; enemyFollow?: number; enemyEdit?: EnemyEditBody[]; spans?: AxisDoc["spans"]; mult?: boolean; range?: boolean;
   /** 機率事件: "majority" = 機率大的那一邊當預設 + 逐項開關 (sim c42a7589); 沒帶 = 舊的累加器 */
-  chance?: "majority"; foeChances?: AxisDoc["foeChances"]; openChances?: AxisDoc["openChances"];
+  damageCap?: 999999; chance?: "majority"; foeChances?: AxisDoc["foeChances"]; openChances?: AxisDoc["openChances"];
   /** 骰子浮動 (要害 / 降對手能力 / 隨機挑能力 全好 ~ 全壞) 另外算 → result.dice + rows[i].dice; 舊引擎不認 = 沒有這兩欄 */
   diceRange?: boolean;
 };
@@ -149,6 +149,7 @@ export function toRunBody(doc: AxisDoc, pairs: EnginePair[], weak: number | null
     chance: "majority",
     // 骰子浮動 (2026-12-16 使用者:「骰子骰到降防的這種運氣事件 … 不影響軸 但會讓傷害浮動的 可以嘗試在UI裡面標註顯示」): 道館戰的分數是扣血封頂的點數, 不算
     ...(doc.dcId.startsWith("gvg-") ? {} : { diceRange: true }),
+    ...(doc.damageCap ? { damageCap: doc.damageCap } : {}),
     ...(doc.foeChances ? { foeChances: doc.foeChances } : {}),
     ...(doc.openChances ? { openChances: doc.openChances } : {}),
   };

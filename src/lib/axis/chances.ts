@@ -20,6 +20,13 @@ export function chanceName(c: Chance): string {
   const seg = c.id.split("|")[2] ?? "";
   return seg.split("：").pop() || "追加效果";
 }
+/** 「抽到幾階」的多選一 (id `amount|…`, 引擎 19038712 #56): 每個選項圖一樣只差層數 (「下次特殊招式威力增強 +5」), 二選一則是兩張不同的圖 + 同一個 +N
+ *  → 找圖用去掉 +N 的名字, N 畫在圖的右下角 (場上狀態那一套); 其他事件 = null (「攻擊 -1」那種照舊不畫數字) */
+export function amountOf(id: string, option: string): { base: string; n: number } | null {
+  const m = id.startsWith("amount|") ? /^(.+?)\s*\+(\d+)$/.exec(option) : null;
+  return m ? { base: m[1]!, n: Number(m[2]) } : null;
+}
+
 /** 同一個效果連抽好幾次的多選一 (娜姿「隨機降 10 次能力」: id = `rank|2|<能力>|-1|<第幾隻>#<第幾次>`, sim fyxi):
  *  同一隻的那幾次收成一組 —— key = id 去掉「#第幾次」; foe = 第幾隻 (id 倒數第二段; 有 target 以 target 為準)
  *  抽我方的 (side "ally", 那一段是 a<第幾對>) 一樣收, ally = true —— foe 那時是隊伍第幾對

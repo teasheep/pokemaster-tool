@@ -62,7 +62,7 @@ describe("存檔 / 送引擎", () => {
   it("讀回來: 格式不對的丟掉, 空的不留", () => {
     const d = normalizeDoc({
       ...emptyDoc("x", 0), team: [{ id: "1", state: null, grid: null }],
-      script: [{ actor: 0, chances: { ok: true, n: 3, bad: "x", big: 12 } }, { actor: 0, chances: { bad: "y" } }],
+      script: [{ actor: 0, chances: { ok: true, n: 3, bad: "x", big: 20 } }, { actor: 0, chances: { bad: "y" } }],
       foeChances: { "0:1": { a: false }, nope: { a: true }, "1:2": {} }, openChances: [],
     })!;
     expect(d.script[0]!.chances).toEqual({ ok: true, n: 3 });
