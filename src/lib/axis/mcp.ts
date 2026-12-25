@@ -1,10 +1,11 @@
-// 給 AI 用的排軸介面 (MCP, Streamable HTTP, 無狀態): POST /api/mcp —— 2026-12-14 sim 網站要停, MCP 搬進 pm-gym
+// 給 AI 用的介面 (MCP, Streamable HTTP, 無狀態): POST /api/mcp —— 2026-12-14 sim 網站要停, MCP 搬進 pm-gym
 //   使用者:「線上的人不行 (跑 AI 排軸) 除非線上的人用 mcp 然後用他們自己的 AI 去跑排軸」「不想要多開一個 UI 類似的 sim」
 //   - 跟排軸工具 (/axes) 同一個引擎、同一條路 (lib/axis/engine.ts 的 runDoc): AI 跑出來的分數 = 排軸頁打開看到的分數
 //   - 七支, 全部唯讀: 活動清單 / 關卡 / 找拍組 / 一對拍組的全部資料 / 排軸用的招式與預設練度 / 裝備 / 跑一份軸;
 //     遊戲資料一律讀 lib/game (src/data/game, npm run data:refresh), 不要在這裡抄第二份;
 //     **不給** 推薦隊伍 / 排行 / 算好的打法 (使用者:「我們算好的隊伍、排行、推薦出招都不准出現」—— sim 的 get_plan 不搬)
 //   - 回傳帶 open_url (/axes?import=…, lib/axis/import-link.ts): 使用者在瀏覽器打開、按「儲存」才存成自己的軸; MCP 本身不寫任何東西
+//   - 道館資料也在這一個 MCP (2026-12-25 使用者:「就一起放同一個MCP裡就好」): get_gym / get_owned_pairs = lib/gym/mcp-data.ts, 範圍跟 /api/export 一樣
 //   - 授權 = 「資料連線」那把個人金鑰 (route.ts 擋); 這個檔不知道是誰, 依賴 (引擎 / 圖鑑) 從外面給 —— 測試換成假的
 //   ⚠ 這個檔不可以標 "use client"
 import { gvgId } from "@/components/axis/home/stage-text";
@@ -12,6 +13,8 @@ import { TYPE_LABELS } from "@/data/sync-pairs";
 import { lockedCells, TARGET_ZH } from "@/lib/game/data";
 import { findEffect, gameId, pairDetail, ROLE_ZH } from "@/lib/game/detail";
 import { gymRounds, stagePassives } from "@/lib/game/stages";
+import type { ExportData } from "@/lib/gym/export-data";
+import { callGymTool, GYM_TOOLS } from "@/lib/gym/mcp-data";
 import { pairName } from "@/lib/pairs/name";
 import type { ClientPairRecord } from "@/lib/pairs/types";
 
@@ -34,6 +37,8 @@ export type McpDeps = {
   origin: string;
   /** 台北的今天 YYYY-MM-DD (測試換掉) */
   today: () => string;
+  /** 金鑰主人看得到的資料 (跟 /api/export 同一支); false = 只要自己的收藏 */
+  data: (withGyms: boolean) => Promise<ExportData>;
   /** 額度: 超過就丟例外 (route.ts 的每把金鑰計數); run = 跑一份軸 */
   limit: (kind: "call" | "run") => void;
 };
@@ -46,8 +51,9 @@ const ROLE_FILE = ["ROLE_001P", "ROLE_001S", "ROLE_002", "ROLE_004", "ROLE_008",
 /** 引擎的對手順序 (cmd.target / foeMoves): 0 中 / 1 右 / 2 左 */
 const FOE_POS = ["中", "右", "左"];
 
-export const MCP_INSTRUCTIONS = `寶可夢大師 EX 的排軸工具 (道館對戰 / 每週傷害挑戰 / 激鬥訓練), 跟網站「排軸工具」同一個計算引擎。
-流程: list_events (有哪些活動) → get_stage (那一關的對手 / 規則 / 時間) → search_pairs (用名字 / 屬性 / 體系 / 效果找拍組) → get_pair (一對的全部資料: 能力值 / 招式 / 被動 / 主題 / 石盤 / 潛能) → get_pair_moves (三對的招式 moveId 與預設練度) → simulate (照出招順序跑一場, 拿總分與每一招的時間 / 傷害)。
+export const MCP_INSTRUCTIONS = `教練休息室 (寶可夢大師 EX 道館協作站): 玩家自己與道館的資料, 加上排軸 (道館對戰 / 每週傷害挑戰 / 激鬥訓練), 計算引擎跟網站的排軸工具同一個。全部唯讀。
+玩家與道館的資料: get_gym (成員 / 挑戰券 / 道具 / 隊伍庫 / 道館對戰) 與 get_owned_pairs (自己有哪些拍組與寶數 / 某位成員的 / 某一對誰有)。排隊伍時先查持有的拍組。
+排軸的流程: list_events (有哪些活動) → get_stage (那一關的對手 / 規則 / 時間) → search_pairs (用名字 / 屬性 / 體系 / 效果找拍組) → get_pair (一對的全部資料: 能力值 / 招式 / 被動 / 主題 / 石盤 / 潛能) → get_pair_moves (三對的招式 moveId 與預設練度) → simulate (照出招順序跑一場, 拿總分與每一招的時間 / 傷害)。
 這裡只算你給的隊伍與出招, 不提供推薦隊伍或算好的打法; 要比較就自己多跑幾種。
 沒給練度 = 引擎的預設練度 (寶5、可以超覺醒的是超覺醒5、有 6★EX 的 6★EX、Lv200); 要照玩家自己的練度就在 team[].state 給 bonusLevel (1–5 = 寶1–5, 6–10 = 超覺醒1–5) / currentRarity / level。
 招式的 power 是寶1 的威力 (寶數每多 1 級 +5%, 寶5 = ×1.2; 超覺醒再加)。招式、被動、數值一律以這裡回的遊戲資料為準, 不要憑記憶補。
@@ -116,6 +122,7 @@ const gearSchema = {
 const RO = { readOnlyHint: true, openWorldHint: false };
 
 export const MCP_TOOLS = [
+  ...GYM_TOOLS,
   {
     name: "list_events", title: "活動清單",
     description: "列出排得了軸的活動: 每週傷害挑戰、激鬥訓練、道館對戰 (每一回)。每個活動有 event_id、日期、狀態 (進行中 / 即將開始 / 已結束) 與每一關的弱點屬性、對手。",
@@ -402,6 +409,7 @@ function runSummary(res: EngineResult, info: EnginePair[], script: Cmd[]) {
 }
 
 export async function callTool(name: string, a: Args, deps: McpDeps): Promise<unknown> {
+  if (GYM_TOOLS.some((t) => t.name === name)) return callGymTool(name, a, deps.data);
   if (name === "list_events") {
     const sf = await (await deps.engine()).stages();
     const kind = String(a.kind ?? "all"), past = a.include_past === true, t = deps.today();
@@ -583,7 +591,7 @@ export async function handleRpc(msg: Rpc, deps: McpDeps): Promise<object | null>
       result: {
         protocolVersion: VERSIONS.includes(want) ? want : VERSIONS[0],
         capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: "pm-gym-axes", title: "排軸工具", version: "2.0.0", websiteUrl: `${deps.origin}/axes` },
+        serverInfo: { name: "pm-gym", title: "教練休息室", version: "3.0.0", websiteUrl: deps.origin },
         instructions: MCP_INSTRUCTIONS,
       },
     };

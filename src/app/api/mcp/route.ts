@@ -1,14 +1,15 @@
-// 排軸工具的 MCP (給 AI 用): POST /api/mcp —— 工具與協定在 lib/axis/mcp.ts, 這裡只管授權、額度與 HTTP
+// 教練休息室的 MCP (給 AI 用; 道館資料 + 排軸): POST /api/mcp —— 工具與協定在 lib/axis/mcp.ts, 這裡只管授權、額度與 HTTP
 //   接法 (「資料連線」頁有可以複製的指令):
 //     Claude Code: claude mcp add --transport http pm-gym https://pokemaster-tool.com/api/mcp --header "Authorization: Bearer <金鑰>"
 //     claude.ai / Claude Desktop 自訂連接器: https://pokemaster-tool.com/api/mcp?key=<金鑰> (只填得了網址)
 //   授權: 「資料連線」的個人金鑰 (lib/export-key.ts, 跟 /api/export 同一把) —— 這支在 middleware 的 PUBLIC_ROUTES, 自己擋
-//   ⚠ 金鑰只用來認人 + 算額度; 工具全部唯讀, 也不讀任何道館 / 個人資料 (要的話走 /api/export)
+//   ⚠ 金鑰只用來認人 + 算額度; 工具全部唯讀。道館 / 個人資料只有 get_gym、get_owned_pairs 兩支讀, 範圍 = /api/export 那一份 (lib/gym/export-data.ts, 自己濾待核准的人)
 import { NextResponse } from "next/server";
 
 import { engine, runDoc } from "@/lib/axis/engine";
 import { handleRpc, type McpDeps } from "@/lib/axis/mcp";
 import { keyOwner, readKeys, serviceDb } from "@/lib/export-key";
+import { exportData } from "@/lib/gym/export-data";
 import { loadPairsForClient } from "@/lib/pairs/loader";
 import { taipeiToday } from "@/components/axis/home/stage-text";
 
@@ -74,6 +75,7 @@ export async function POST(req: Request) {
     engine,
     runDoc: (doc) => runDoc(doc),
     pairs: loadPairsForClient,
+    data: (withGyms) => exportData(db, owner, withGyms),
     origin: new URL(req.url).origin,
     today: taipeiToday,
     limit: limiter(owner.id),

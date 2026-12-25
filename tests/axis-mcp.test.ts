@@ -31,6 +31,19 @@ const CATALOG = [
   { pairId: "10110100000", trainerNameZh: "琴音", pokemonNameZh: "水伊布", trainerName: "Lyra", pokemonName: "Vaporeon", type: "water", roleAsset: "ROLE_001S", basePotential: 5, hasSixEx: true },
 ] as unknown as ClientPairRecord[];
 
+const own = (pairId: string, name: string, type: string, grade: number) => ({ pairId, name, type, role: null, baseStar: 5, canSixEx: true, canSuperAwaken: true, grade, superAwakening: Math.max(0, grade - 5) });
+const member = (id: string, name: string, pairs: ReturnType<typeof own>[]) => ({ id, name, role: "member", availability: null, tickets: { remaining: 12, cap: 30 }, candies: { strike: 3 }, typeFocus: { want: ["fire"], invested: [] }, pairs });
+const DATA = {
+  owner: { name: "甲" }, generatedAt: "",
+  me: { pairs: [{ pairId: "10110100000", name: "琴音 & 水伊布", type: "water", role: null, baseStar: 5, canSixEx: true, canSuperAwaken: true, star: 6, level: 200, potential: 5, superAwakening: 2, sixEx: true }] },
+  gyms: [{
+    name: "測試館", myRole: "member",
+    members: [member("m1", "甲", [own("10110100000", "琴音 & 水伊布", "water", 7)]), member("m2", "乙", [own("10110100000", "琴音 & 水伊布", "water", 3), own("10000000000", "小光 & 草苗龜", "grass", 5)])],
+    gymPairs: [], teams: [{ name: "水隊", type: "water", tag: null, note: null, pairs: [{ pairId: "10110100000", name: "琴音 & 水伊布", minGrade: 5 }] }],
+    battle: { name: "第五次", status: "active", currentRound: 2, startsOn: null, endsOn: null, stages: [{ seq: 1, weakType: "water", logs: [{ memberId: "m2", round: 2, role: "main", ticketsUsed: 3 }] }] },
+  }],
+} as unknown as Awaited<ReturnType<McpDeps["data"]>>;
+
 function fakeDeps(seen: { docs: AxisDoc[]; teams: unknown[] } = { docs: [], teams: [] }): McpDeps {
   const e = {
     stages: async () => STAGES,
@@ -50,15 +63,16 @@ function fakeDeps(seen: { docs: AxisDoc[]; teams: unknown[] } = { docs: [], team
       return { pairs, result };
     },
     pairs: async () => CATALOG,
+    data: async (withGyms) => (withGyms ? DATA : { ...DATA, gyms: [] }),
     origin: "https://example.test",
     today: () => "2026-12-14",
     limit: () => {},
   };
 }
 
-describe("只有七支唯讀工具, 沒有推薦", () => {
+describe("九支唯讀工具 (道館資料 2 + 排軸 7), 沒有推薦", () => {
   it("工具清單", () => {
-    expect(MCP_TOOLS.map((t) => t.name)).toEqual(["list_events", "get_stage", "search_pairs", "get_pair", "get_pair_moves", "get_gear", "simulate"]);
+    expect(MCP_TOOLS.map((t) => t.name)).toEqual(["get_gym", "get_owned_pairs", "list_events", "get_stage", "search_pairs", "get_pair", "get_pair_moves", "get_gear", "simulate"]);
     for (const t of MCP_TOOLS) expect(t.annotations.readOnlyHint).toBe(true);
   });
   it("sim 的 get_plan / recommended / strong_solo 不搬過來", () => {
@@ -76,6 +90,31 @@ describe("只有七支唯讀工具, 沒有推薦", () => {
   it("工具丟錯 = isError (不是整個請求失敗)", async () => {
     const out = (await handleRpc({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "get_stage", arguments: { event_id: "nope" } } }, fakeDeps())) as { result: { isError: boolean } };
     expect(out.result.isError).toBe(true);
+  });
+});
+
+describe("道館資料也在同一個 MCP (2026-12-25)", () => {
+  it("get_gym: 不帶每個人的拍組、不輸出成員 id, 對戰紀錄寫名字", async () => {
+    const out = await callTool("get_gym", {}, fakeDeps());
+    expect(JSON.stringify(out)).not.toMatch(/"m1"|"m2"|memberId/);
+    const g = (out as { gyms: { members: { name: string; owned_pairs: number }[]; battle: { stages: { weak: string; logs: unknown[] }[] } }[] }).gyms[0]!;
+    expect(g.members.map((m) => [m.name, m.owned_pairs])).toEqual([["甲", 1], ["乙", 2]]);
+    expect(g.battle.stages[0]).toEqual({ stage: 1, weak: "水", logs: [{ member: "乙", round: 2, role: "main", tickets: 3 }] });
+  });
+  it("get_owned_pairs: 自己的不撈整館; 某一對 = 誰有 (寶數高的先); 整館不給一次全倒出來", async () => {
+    const d = fakeDeps(), asked: boolean[] = [], load = d.data;
+    d.data = (w) => (asked.push(w), load(w));
+    expect(await callTool("get_owned_pairs", {}, d)).toMatchObject({ total: 1, pairs: [{ name: "琴音 & 水伊布", type: "水", grade: 7 }] });
+    expect(asked).toEqual([false]);
+    expect(await callTool("get_owned_pairs", { pair: "琴音" }, d)).toMatchObject({ total: 1, pairs: [{ owners: [{ member: "甲", grade_name: "超覺醒2" }, { member: "乙", grade_name: "寶3" }] }] });
+    expect(await callTool("get_owned_pairs", { member: "乙", type: "草" }, d)).toMatchObject({ members: [{ member: "乙", pairs: [{ name: "小光 & 草苗龜" }] }] });
+    await expect(callTool("get_owned_pairs", { gym: "測試館" }, d)).rejects.toThrow("請指定");
+    await expect(callTool("get_gym", { gym: "別館" }, d)).rejects.toThrow("無符合的道館");
+  });
+  it("「資料連線」頁只有三個分頁, 沒有另外一個「排軸 MCP」", () => {
+    const src = read("src/app/connect/connect-client.tsx");
+    expect(src).not.toMatch(/label: "排軸 MCP"|pm-gym-axes/);
+    expect([...src.matchAll(/\{ id: "(\w+)", label:/g)].map((m) => m[1])).toEqual(["chat", "code", "desktop"]);
   });
 });
 

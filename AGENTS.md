@@ -132,11 +132,12 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   **軸裡的一招查名字 / 威力 / 打誰一律走 `lib/axis/pair-move.ts`** (有引擎那一列 = `playedMove`, 用過一次會變的招以引擎的 `release` 為準; 沒有 = `moveIn`): 換形態才有的招不在引擎的 `moves` 裡 (4 對, 放在 `formMoves`), 自己 `moves.find` 會寫成「招式 6180」。
   **對手的圖** (寶可夢 + 訓練家) = `npm run data:foes`, `data:refresh` 會順便抓; 缺一張就停 (`tests/foe-images.test.ts`)。
   **給 AI 用的 MCP = `/api/mcp`** (2026-12-14 sim 網站要停, MCP 從 sim 搬進來; 使用者:「線上的人不行 除非線上的人用 mcp 然後用他們自己的 AI 去跑排軸」「不想要多開一個 UI 類似的 sim」):
-  工具與協定在 `lib/axis/mcp.ts` (不可以標 use client), **只有七支、全部唯讀**: list_events / get_stage / search_pairs (名字 / 屬性 / 弱點 / 體系 / 效果的字) / get_pair (一對的全部資料, 不用先選關卡) / get_pair_moves / get_gear / simulate。
+  工具與協定在 `lib/axis/mcp.ts` (不可以標 use client), **只有這一個 MCP, 九支、全部唯讀**: 道館資料 get_gym / get_owned_pairs (`lib/gym/mcp-data.ts`; 2026-12-25 使用者:「為什麼需要分開阿 就一起放同一個MCP裡就好」) + 排軸七支 list_events / get_stage / search_pairs (名字 / 屬性 / 弱點 / 體系 / 效果的字) / get_pair (一對的全部資料, 不用先選關卡) / get_pair_moves / get_gear / simulate。
   2026-12-22 使用者:「我的教練mcp 也希望是完整 正確的遊戲資料」—— 遊戲資料一律讀 `lib/game`, 不要在 mcp.ts 抄第二份。
   **sim 的 get_plan (推薦隊伍的打法) 不搬, get_stage 不帶推薦隊伍** —— 同一條「我們算好的不准出現」(測試擋)。simulate 走排軸頁同一支 `runDoc` (裝備沒給 = 弱點屬性 ★3 三件, `gear` 可以指定; 機率過半), AI 算出來的分數 = 排軸頁打開看到的。
   授權 = 「資料連線」那把個人金鑰 (`lib/export-key.ts`, 讀法跟 /api/export 共用; Bearer 或 ?key=), 在 PUBLIC_ROUTES 自己擋 (沒金鑰 401 / 錯的 403);
-  每把金鑰一分鐘 120 次、跑軸 40 次 (isolate 裡計數, 擋迴圈狂打, 不是計費)。接法在「資料連線」頁的「排軸 MCP」分頁 (Claude Code 帶標頭、claude.ai / Desktop 連接器用 ?key=)。
+  每把金鑰一分鐘 120 次、跑軸 40 次 (isolate 裡計數, 擋迴圈狂打, 不是計費)。接法在「資料連線」頁的 Claude Code / Claude Desktop 分頁 (帶標頭 / 連接器用 ?key=); **不要再替排軸另開一個分頁或另一個 MCP**。
+  道館資料跟 `/api/export` 讀同一支 `lib/gym/export-data.ts` (service role, 待核准的人自己濾); 整館持有有幾千筆, 所以 get_gym 不帶拍組, get_owned_pairs 一定要指定 (自己 / 成員 / 拍組 / 屬性)。
   回傳的 `open_url` = `/axes?import=<整份軸>` (`lib/axis/import-link.ts`, deflate-raw + base64url, 上限 8000 字; 讀回來一律過 normalizeDoc):
   轉到 `/axes/new?import=`, 打開就是還沒存的一份 (標「未儲存」), 按「儲存」才存成自己的軸 (只有自己看得到) —— **MCP 本身不寫任何東西**, 不要長出「AI 直接存軸」的工具 (那把是唯讀金鑰)。
   **機率事件可以指定** (2026-12-23 N34): simulate 回答的每一招 / 對手每一動 (`foe_actions[].key`) / 開場都列 `chances` (id · 名字 · 落在誰身上 · 機率 · 有沒有發生),

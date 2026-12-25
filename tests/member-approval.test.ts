@@ -325,7 +325,7 @@ describe("待確認的人不進任何統計", () => {
   });
 
   it("/api/export 是 service role — RLS 不會幫忙擋, 要自己濾兩處", () => {
-    const src = read("src/app/api/export/route.ts");
+    const src = read("src/lib/gym/export-data.ts"); // /api/export 與 /api/mcp 共用這一份
     expect(src).toContain("(myMemberships ?? []).filter(isActiveMember)");
     expect(src).toContain("(members ?? []).filter(isActiveMember)");
     expect(src).not.toContain('select("id, gym_id, role")');

@@ -66,12 +66,11 @@ function CopyButton({
   );
 }
 
+// 只有一個 MCP (/api/mcp): 道館資料與排軸都在裡面, 不分兩個分頁 (2026-12-25 使用者:「不需要多一個分頁吧 好奇怪」)
 const TABS = [
   { id: "chat", label: "提供給 AI" },
   { id: "code", label: "Claude Code" },
   { id: "desktop", label: "Claude Desktop" },
-  // 排軸工具的 MCP (/api/mcp, 2026-12-14 從 sim 搬進來): 同一把金鑰, 讓自己的 AI 查關卡 / 招式、跑一份軸
-  { id: "axes", label: "排軸 MCP" },
 ] as const;
 
 export function ConnectClient({
@@ -103,29 +102,9 @@ export function ConnectClient({
   const snippets: Record<(typeof TABS)[number]["id"], { label?: string; text: string }[]> = {
     // 聊天視窗只餵得了一個網址 (帶不了標頭) → 這一格維持 ?key=
     chat: [{ text: `讀取 ${url}\n這是我的道館資料，請依此規劃道館對戰。` }],
-    // 能自己下指令的工具走標頭: 金鑰不會落在伺服器的存取記錄與瀏覽器歷史裡。
-    // 兩種寫法都給 —— Windows PowerShell 的 `curl` 是 Invoke-WebRequest 的別名, 吃不到 -s / -H; curl.exe 才是真的 curl。
-    code: [
-      { label: "macOS / Linux", text: `curl -sH "Authorization: Bearer ${key ?? ""}" ${endpoint}` },
-      { label: "Windows PowerShell", text: `curl.exe -sH "Authorization: Bearer ${key ?? ""}" ${endpoint}` },
-    ],
-    // Claude Code 帶得了標頭; claude.ai / Claude Desktop 的自訂連接器只填得了網址 → ?key=
-    axes: [
-      {
-        label: "Claude Code",
-        text: `claude mcp add --transport http pm-gym-axes ${origin}/api/mcp --header "Authorization: Bearer ${key ?? ""}"`,
-      },
-      { label: "claude.ai / Claude Desktop", text: `${origin}/api/mcp?key=${key ?? ""}` },
-    ],
-    desktop: [
-      {
-        text: JSON.stringify(
-          { mcpServers: { "pm-gym": { command: "npx", args: ["-y", "mcp-server-fetch"] } } },
-          null,
-          2
-        ),
-      },
-    ],
+    // Claude Code 帶得了標頭 (金鑰不會落在伺服器的存取記錄); claude.ai / Claude Desktop 的自訂連接器只填得了網址 → ?key=
+    code: [{ text: `claude mcp add --transport http pm-gym ${origin}/api/mcp --header "Authorization: Bearer ${key ?? ""}"` }],
+    desktop: [{ label: "自訂連接器網址", text: `${origin}/api/mcp?key=${key ?? ""}` }],
   };
 
   async function rotate() {
