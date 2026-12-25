@@ -388,9 +388,9 @@ function drawValues(
         ctx.fillText(`${gear[k]}${GEAR_VALUES[k].unit}`, x + GEAR_GRADE_W + 6 + (n + 1) * GEAR_VAL_W, cy + 0.5);
       });
       if (gear.note) {
-        ctx.font = `400 10px ${FONT}`;
+        ctx.font = `400 9px ${FONT}`;
         ctx.fillStyle = INK.muted;
-        ctx.fillText(gear.note, x + GEAR_GRADE_W + 6 + 4 * GEAR_VAL_W, cy + 13);
+        ctx.fillText(gear.note, x + GEAR_GRADE_W + 6 + 4 * GEAR_VAL_W, cy + 12.5);
       }
     });
     if (g.gear) {
