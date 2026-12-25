@@ -9,6 +9,8 @@ import { legacyGearSet, normalizeGearSet } from "./gear-set";
 /** 關卡的種類: 道館戰 / 傷害挑戰 (每週) / 激鬥訓練 / 自訂關卡 —— 由引擎的關卡代號決定, 不另外存 */
 export type AxisMode = "gvg" | "dc" | "strong" | "custom";
 export const AXIS_MODE_LABELS: Record<AxisMode, string> = { gvg: "道館對戰", dc: "傷害挑戰", strong: "激鬥訓練", custom: "自訂關卡" };
+/** 道館對戰有沒有「分」: 第 1 次 (8010) 沒有每輪的基本分數資料, 引擎只算得出傷害 —— 傷害不可以寫成分, 也不跟影片的分數比 */
+export const gymPointsKnown = (dcId: string) => dcId.startsWith("gvg-") && !dcId.startsWith("gvg-8010-");
 /** gvg-<期>-<關>-<輪>-<券>[-r<規則>] / cyc-<編號> / 數字 (激鬥) / custom-… */
 export function modeOf(dcId: string): AxisMode {
   if (dcId.startsWith("gvg-")) return "gvg";
@@ -64,8 +66,6 @@ export type AxisDoc = {
   openChances?: ChanceSet;
   /** 影片上的分數 (影片軸複製來的才有; 畫在總分旁邊, 差多少一眼看得到) —— 每一招影片上的秒數在 script[i].vt */
   videoScore?: number;
-  /** 2025-10-29 以前的影片: 當年每一下的傷害上限是 999,999 (#57) —— 只有影片軸會帶, 只收這個值; 改出招 / 換拍組都留著 */
-  damageCap?: 999999;
   /** script[i].vt 是哪一種時間: act = 出手 / press = 按下去 (早幾秒, 不能拿來跟引擎的出手時間比, 也不能推對手排在哪); 沒寫 = 當作出手 */
   vtKind?: "act" | "press";
   /** 影片軸: 練度每一項是影片看得到的 / 從傷害反推的 / 推定的 (lib/axis/derived.ts; gym 的腳本寫, 畫在 ⓘ 那個視窗) */
@@ -152,7 +152,6 @@ export function normalizeDoc(x: unknown): AxisDoc | null {
     ...(Object.keys(foeChances).length ? { foeChances } : {}),
     ...(openChances ? { openChances } : {}),
     ...(typeof d.videoScore === "number" && Number.isFinite(d.videoScore) && d.videoScore > 0 ? { videoScore: Math.round(d.videoScore) } : {}),
-    ...(d.damageCap === 999999 ? { damageCap: 999999 as const } : {}),
     ...(d.vtKind === "act" || d.vtKind === "press" ? { vtKind: d.vtKind } : {}),
     ...(() => {
       const derived = cleanDerived(d.derived, team.length);

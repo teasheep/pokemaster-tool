@@ -241,10 +241,12 @@ function Score({ card }: { card: AxisCardData }) {
   // 道館戰一律寫「分」(跟排軸頁最大的字、圖卡同一個); 還沒算出分的先寫傷害
   const pts = card.label.mode !== "gvg" ? null : card.kind === "video" ? card.score : (card.stats?.pts ?? null);
   const n = pts ?? card.score;
+  // 第 1 次道館對戰算不出分: 只寫傷害, 標「傷害」免得看成分
+  const dmgOnly = pts == null && n != null && card.label.mode === "gvg";
   return (
     <>
       <span className="block text-[15px] font-semibold leading-5 tabular-nums">
-        {n != null ? <>{n.toLocaleString("en-US")}{pts != null && <span className="ml-0.5 text-xs font-medium text-(--ax-sub)">分</span>}</> : <span className="text-xs font-normal text-(--ax-sub)">{card.empty ? "尚未設定出招" : "—"}</span>}
+        {n != null ? <>{dmgOnly && <span className="mr-1 text-xs font-medium text-(--ax-sub)">傷害</span>}{n.toLocaleString("en-US")}{pts != null && <span className="ml-0.5 text-xs font-medium text-(--ax-sub)">分</span>}</> : <span className="text-xs font-normal text-(--ax-sub)">{card.empty ? "尚未設定出招" : "—"}</span>}
       </span>
       {card.gap != null && <span className="block text-[11px] font-medium leading-tight text-amber-800 dark:text-amber-300">{gapText(card.gap)}</span>}
     </>

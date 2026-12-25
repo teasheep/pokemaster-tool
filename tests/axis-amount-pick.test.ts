@@ -1,11 +1,9 @@
-// 「抽到幾階」的多選一 (引擎 19038712 #56) 與當年的傷害上限 (#57)
+// 「抽到幾階」的多選一 (引擎 19038712 #56)
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { amountOf, setChances, type PickChance } from "@/lib/axis/chances";
 import { emptyDoc, normalizeDoc, type AxisDoc } from "@/lib/axis/doc";
-import { toRunBody } from "@/lib/axis/engine";
-import type { EnginePair } from "@/lib/axis/engine-types";
 import { effectIconFile } from "@/lib/axis/status-icons";
 
 const ID = "amount|1|special|0~10#0";
@@ -40,17 +38,5 @@ describe("抽到幾階", () => {
   it("排軸頁與圖卡都畫層數", () => {
     expect(src("axis-list.tsx").match(/<PickBadge /g)).toHaveLength(2);
     expect(src("axis-card-image.ts")).toContain("amountOf(c.id, chanceName(c))");
-  });
-});
-
-describe("當年的傷害上限 (damageCap)", () => {
-  const pairs = [{ id: "10000400000", state: {}, potential: null, grid: [] }] as unknown as EnginePair[];
-  it("只收 999999, 讀寫都留著, 帶給引擎; 新的軸沒有", () => {
-    const d = normalizeDoc(doc({ damageCap: 999999 }))!;
-    expect(d.damageCap).toBe(999999);
-    expect(toRunBody(d, pairs, null)!.damageCap).toBe(999999);
-    for (const v of [9999999, 1, "999999", true]) expect(normalizeDoc({ ...doc(), damageCap: v })).not.toHaveProperty("damageCap");
-    expect(toRunBody(normalizeDoc(doc())!, pairs, null)).not.toHaveProperty("damageCap");
-    expect(emptyDoc("8090", 1)).not.toHaveProperty("damageCap");
   });
 });

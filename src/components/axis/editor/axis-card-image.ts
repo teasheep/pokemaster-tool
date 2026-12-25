@@ -929,6 +929,13 @@ function drawHeader(ctx: CanvasRenderingContext2D, m: Model, img: Img, y0: numbe
       while (fs > 20 && width(ctx, dmg, font(fs, 700)) > 156) fs -= 2;
       text(ctx, dmg, right, sy, font(fs, 700), C.text, "right");
       scoreW = width(ctx, dmg, font(fs, 700));
+      // 第 1 次道館對戰算不出分: 大字是傷害, 影片的分數寫在下面 (單位不同, 不比)
+      const vs = m.input.doc.videoScore;
+      if (g && vs) {
+        const line = `影片 ${vs.toLocaleString("en-US")} 分`;
+        text(ctx, line, right, sy + 23, font(11.5, 500), C.sub, "right");
+        scoreW = Math.max(scoreW, width(ctx, line, font(11.5, 500)));
+      }
     }
   }
 

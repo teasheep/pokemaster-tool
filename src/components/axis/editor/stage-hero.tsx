@@ -147,6 +147,7 @@ export function StageHero({
                   modeOf(doc.dcId) === "gvg" ? (
                     <span className={cn(gap != null && GAP)}>
                       影片 <span className={cn("font-semibold", gap == null && "text-foreground")}>{doc.videoScore.toLocaleString("en-US")}</span>
+                      {points == null && " 分"}
                       {gap != null && <span className="ml-1 font-semibold">{gapText(gap)}</span>}
                     </span>
                   ) : (

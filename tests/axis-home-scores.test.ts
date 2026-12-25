@@ -5,7 +5,7 @@ import { sortAxes } from "@/components/axis/home/filter";
 import { damageSplit, readStats } from "@/lib/axis/damage-split";
 import type { AxisCardData } from "@/components/axis/home/card-data";
 
-const card = (o: Partial<AxisCardData>): AxisCardData => ({ key: "a", id: "a", videoId: null, kind: "mine", score: null, stats: null, engine: "e1", empty: false, date: "d", label: { mode: "dc" }, ...o }) as AxisCardData;
+const card = (o: Partial<AxisCardData>): AxisCardData => ({ key: "a", id: "a", videoId: null, kind: "mine", score: null, stats: null, engine: "e1", empty: false, date: "d", dcId: "gvg-8110-1-5-2", label: { mode: "dc" }, ...o }) as AxisCardData;
 const stats = (pts?: number) => ({ v: 1 as const, all: { p: [1, 1, 1], s: [0, 0, 0] }, foes: [], pairs: [], pf: [], ...(pts ? { pts } : {}) }) as never;
 
 describe("首頁補分數", () => {
@@ -14,6 +14,14 @@ describe("首頁補分數", () => {
     expect(lacksScore(card({}))).toBe(true);
     expect(lacksScore(card({ score: 5, label: { mode: "gvg" } as never }))).toBe(true);
     expect(lacksScore(card({ score: 5, stats: stats(9), label: { mode: "gvg" } as never }))).toBe(false);
+  });
+  it("第 1 次道館對戰算不出分: 有傷害就不用一直補算, 排在有分的後面", () => {
+    const g = { mode: "gvg" } as never;
+    const old = card({ key: "old", dcId: "gvg-8010-1-5-2", score: 15_900_000, stats: stats(), label: g });
+    expect(lacksScore(old)).toBe(false);
+    expect(lacksScore({ ...old, dcId: "gvg-8030-1-5-2" })).toBe(true);
+    expect(lacksScore({ ...old, score: null })).toBe(true);
+    expect(sortAxes([old, card({ key: "pts", score: 1, stats: stats(33848), label: g })], "score").map((c) => c.key)).toEqual(["pts", "old"]);
   });
   it("引擎換版 → 自己的軸重算一次; 同一版不再算", () => {
     const a = card({ score: 5 }), b = card({ key: "b", id: "b", score: 6, engine: "e2" });

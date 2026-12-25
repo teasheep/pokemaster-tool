@@ -38,8 +38,6 @@ export type AxisInfoData = {
 export type AxisBuildInfo = {
   /** 影片上有數字的那幾下, 落在引擎區間內幾下 (title = 對不上的那幾下) */
   hits: { n: number; total: number; title: string } | null;
-  /** 當年每一下的傷害上限 (2025-10-29 以前的影片) */
-  cap: number | null;
   /** 裝備合計 (白值 / 招式 % / 拍招 %); src 沒有 = 不是影片軸反推的 (使用者自己改過) */
   gear: { src: BuildSrc; text: string; title: string } | null;
   pairs: { key: string; face: string | null; name: string; grid: DerivedItem | null; potential: DerivedItem | null }[];
@@ -100,7 +98,6 @@ function BuildBlock({ b }: { b: AxisBuildInfo }) {
           <span className="tabular-nums">
             {b.hits.n} / {b.hits.total}
           </span>
-          {b.cap != null && <span className="tabular-nums text-(--ax-sub)">傷害上限 {b.cap.toLocaleString("en-US")}</span>}
         </div>
       )}
     </div>

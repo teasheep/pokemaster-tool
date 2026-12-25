@@ -6,6 +6,7 @@
 import { useEffect, useRef } from "react";
 
 import { readStats, type AxisStats } from "@/lib/axis/damage-split";
+import { gymPointsKnown } from "@/lib/axis/doc";
 import { listGap } from "@/lib/axis/video-gap";
 
 import type { AxisCardData } from "./card-data";
@@ -17,7 +18,7 @@ export const NO_SCORES: ScoreMap = new Map();
 /** 改過的軸 (updated_at 不同) 要重新算, 所以帶日期 */
 export const scoreKey = (c: AxisCardData) => `${c.key}@${c.date ?? ""}`;
 /** 缺分數: 沒算過; 道館戰還沒存「分」 */
-export const lacksScore = (c: AxisCardData) => !c.empty && (c.score == null || (c.label.mode === "gvg" && c.kind !== "video" && c.stats?.pts == null));
+export const lacksScore = (c: AxisCardData) => !c.empty && (c.score == null || (c.label.mode === "gvg" && c.kind !== "video" && c.stats?.pts == null && gymPointsKnown(c.dcId)));
 
 export function withScore(c: AxisCardData, got: ScoreMap): AxisCardData {
   const g = got.get(scoreKey(c));
