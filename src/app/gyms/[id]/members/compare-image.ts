@@ -88,6 +88,8 @@ const GEAR_VAL_W = 38;
 const GEAR_COL_W = GEAR_GRADE_W + GEAR_VAL_W * 4 + 14;
 const GEAR_CARD = 44;
 const GEAR_ICON = 16;
+/** 備註 = 畫面的 NOTE_COLOR (sky-700; 圖一律淺色底) */
+const NOTE_INK = "#0369a1";
 const GEAR_HEAD_H = 10 + GEAR_CARD + 8 + GEAR_ICON + 8;
 // 道具欄
 const ITEM_W = 56;
@@ -389,7 +391,7 @@ function drawValues(
       });
       if (gear.note) {
         ctx.font = `400 9px ${FONT}`;
-        ctx.fillStyle = INK.muted;
+        ctx.fillStyle = NOTE_INK;
         ctx.fillText(gear.note, x + GEAR_GRADE_W + 6 + 4 * GEAR_VAL_W, cy + 12.5);
       }
     });

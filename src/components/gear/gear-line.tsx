@@ -28,9 +28,12 @@ export function GearLine({ gear, inline, big, className }: { gear: (GearValues &
   );
 }
 
+/** 備註的顏色: 藍 —— 灰 = 比較表「不是最高」的數字、橘 = 寶數不夠, 都不能跟它們一樣 (2026-12-25 使用者:「會誤會」); 匯出圖用同一色 (compare-image 的 NOTE_INK) */
+export const NOTE_COLOR = "text-sky-700 dark:text-sky-300";
+
 /** 備註 (「麻痺時」): 放不下的地方只有這幾個字, 沒寫就不畫 */
 export function GearNote({ note, className }: { note: string | undefined; className?: string }) {
-  return note ? <span data-gear-note className={cn("whitespace-nowrap text-[9px] leading-none text-muted-foreground", className)}>{note}</span> : null;
+  return note ? <span data-gear-note className={cn("whitespace-nowrap text-[9px] leading-none", NOTE_COLOR, className)}>{note}</span> : null;
 }
 
 export function GearValuesFull({ gear, className }: { gear: GearValues & { note?: string }; className?: string }) {
@@ -43,7 +46,7 @@ export function GearValuesFull({ gear, className }: { gear: GearValues & { note?
           <span className="ml-auto min-w-7 text-right text-sm font-semibold tabular-nums">{gear[k]}{GEAR_VALUES[k].unit}</span>
         </span>
       ))}
-      {gear.note && <span data-gear-note className="col-span-2 flex items-center gap-1.5"><span className="pl-[1.375rem] text-muted-foreground">備註</span><span className="font-medium">{gear.note}</span></span>}
+      {gear.note && <span data-gear-note className="col-span-2 flex items-center gap-1.5"><span className="pl-[1.375rem] text-muted-foreground">備註</span><span className={cn("font-medium", NOTE_COLOR)}>{gear.note}</span></span>}
     </span>
   );
 }

@@ -24,7 +24,7 @@ import { shortId } from "@/lib/url-params";
 import { useUrlState } from "@/lib/use-url-state";
 import { cn } from "@/lib/utils";
 import { GearForm } from "./gear-form";
-import { GearLine } from "./gear-line";
+import { GearLine, NOTE_COLOR } from "./gear-line";
 
 const EMPTY: ClientPairRecord[] = [];
 /** 還沒寫進資料庫的那一套排在最後面 */
@@ -210,7 +210,7 @@ export function GearPage({ gear, shown, initialSet, initialPair }: {
                     className={cn("flex min-h-14 w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left transition-colors", on ? "bg-(--ax-fill-3)" : "hover:bg-(--ax-fill-2)")}>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium">{gearLabel(view.sets, s.id)}</span>
-                      <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs tabular-nums text-muted-foreground">{countOf.get(s.id) ?? 0} 對{s.note?.trim() ? <span className="whitespace-nowrap text-[11px]" data-gear-note>{s.note}</span> : null}</span>
+                      <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs tabular-nums text-muted-foreground">{countOf.get(s.id) ?? 0} 對{s.note?.trim() ? <span className={cn("whitespace-nowrap text-[11px]", NOTE_COLOR)} data-gear-note>{s.note}</span> : null}</span>
                     </span>
                     <GearLine gear={s} big className="shrink-0" />
                   </button>
