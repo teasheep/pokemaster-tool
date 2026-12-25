@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger, Sele
 import { gearLabel, type PairGearView } from "@/lib/pairs/gear";
 import type { MyGear } from "@/lib/pairs/use-gear";
 import { shortId } from "@/lib/url-params";
-import { GearLine, GearValuesFull } from "./gear-line";
+import { GearLine, GearNote, GearValuesFull } from "./gear-line";
 
 export type GearFieldProps =
   | { mine: MyGear; /** 裝備頁在哪 (只有本機預覽會給別的) */ page?: string }
@@ -55,7 +55,7 @@ export function GearField({ pairId, owned, ...p }: GearFieldProps & { pairId: st
             <SelectItem value={NONE}>未裝備</SelectItem>
             <SelectItem value={NEW}><span className="flex items-center gap-1.5"><Plus className="size-4" />新增</span></SelectItem>
             <SelectSeparator />
-            {sets.map((s) => <SelectItem key={s.id} value={s.id}><span className="flex items-center gap-2">{gearLabel(sets, s.id)}<GearLine gear={s} inline /></span></SelectItem>)}
+            {sets.map((s) => <SelectItem key={s.id} value={s.id}><span className="flex items-center gap-2">{gearLabel(sets, s.id)}<GearLine gear={s} inline /><GearNote note={s.note} /></span></SelectItem>)}
           </SelectContent>
         </Select>
         {cur && (

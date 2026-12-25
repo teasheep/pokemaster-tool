@@ -9,7 +9,7 @@ import { FlatEditor } from "@/components/axis/team/gear-set";
 import { Sk } from "@/components/skeletons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { GEAR_NAME_MAX, gearFromFlat, gearToFlat, type GearSetRow } from "@/lib/pairs/gear";
+import { GEAR_NAME_MAX, GEAR_NOTE_MAX, gearFromFlat, gearToFlat, type GearSetRow } from "@/lib/pairs/gear";
 import type { ClientPairRecord } from "@/lib/pairs/types";
 import { cn } from "@/lib/utils";
 import { GearPairPicker } from "./gear-pair-picker";
@@ -49,8 +49,9 @@ export function GearForm({ set, label, onEdit, onRemove, catalog, loading, chose
   return (
     <div data-gear-form={set.id}>
       <div className="grid items-start gap-x-8 xl:grid-cols-[15rem_minmax(0,34rem)_1fr]">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 xl:flex-col xl:items-stretch">
           <Input value={set.name} maxLength={GEAR_NAME_MAX} placeholder={label} aria-label="名稱" className="min-w-0 flex-1 lg:max-w-60 pointer-coarse:h-11" onChange={(e) => onEdit({ ...set, name: e.target.value })} />
+          <Input value={set.note ?? ""} maxLength={GEAR_NOTE_MAX} placeholder="備註" aria-label="備註" className="w-28 shrink-0 xl:w-full xl:max-w-60 pointer-coarse:h-11" onChange={(e) => onEdit({ ...set, note: e.target.value })} />
           {onRemove && <RemoveButton key={set.id} onRemove={onRemove} className="ml-auto xl:hidden" />}
         </div>
         <div className="max-w-[34rem] xl:-mt-3">

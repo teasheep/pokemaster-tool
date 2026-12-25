@@ -13,7 +13,7 @@ function Icon({ k, className }: { k: GearValueKey; className: string }) {
   return <img src={GEAR_VALUES[k].icon} alt="" draggable={false} className={cn("shrink-0 object-contain", className)} />;
 }
 
-export function GearLine({ gear, inline, big, className }: { gear: GearValues | null | undefined; /** 選單裡一行排開, 只列有填的 */ inline?: boolean; /** 裝備頁左欄: 同一個 2×2, 大一號 */ big?: boolean; className?: string }) {
+export function GearLine({ gear, inline, big, className }: { gear: (GearValues & { note?: string }) | null | undefined; /** 選單裡一行排開, 只列有填的 */ inline?: boolean; /** 裝備頁左欄: 同一個 2×2, 大一號 */ big?: boolean; className?: string }) {
   if (!gear || gearEmpty(gear)) return null;
   const keys = inline ? GEAR_VALUE_KEYS.filter((k) => gear[k] > 0) : GEAR_VALUE_KEYS;
   return (
@@ -28,7 +28,12 @@ export function GearLine({ gear, inline, big, className }: { gear: GearValues | 
   );
 }
 
-export function GearValuesFull({ gear, className }: { gear: GearValues; className?: string }) {
+/** 備註 (「麻痺時」): 放不下的地方只有這幾個字, 沒寫就不畫 */
+export function GearNote({ note, className }: { note: string | undefined; className?: string }) {
+  return note ? <span data-gear-note className={cn("whitespace-nowrap text-[10px] leading-none text-muted-foreground", className)}>{note}</span> : null;
+}
+
+export function GearValuesFull({ gear, className }: { gear: GearValues & { note?: string }; className?: string }) {
   return (
     <span className={cn("inline-grid grid-cols-[repeat(2,max-content)] gap-x-5 gap-y-1 text-xs", className)}>
       {GEAR_VALUE_KEYS.map((k) => (
@@ -38,6 +43,7 @@ export function GearValuesFull({ gear, className }: { gear: GearValues; classNam
           <span className="ml-auto min-w-7 text-right text-sm font-semibold tabular-nums">{gear[k]}{GEAR_VALUES[k].unit}</span>
         </span>
       ))}
+      {gear.note && <span data-gear-note className="col-span-2 flex items-center gap-1.5"><span className="pl-[1.375rem] text-muted-foreground">備註</span><span className="font-medium">{gear.note}</span></span>}
     </span>
   );
 }

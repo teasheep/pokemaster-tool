@@ -9,7 +9,7 @@ import { toast } from "sonner";
 
 import { createClient } from "@/lib/supabase/client";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
-import { applyGear, gearFromDb, gearMissing, gearToDb, mergeGear, type DbSet, type GearData, type GearPatch, type PairGearView } from "./gear";
+import { applyGear, gearFromDb, gearMissing, gearRows, mergeGear, type DbSet, type GearData, type GearPatch, type PairGearView } from "./gear";
 import { useCoalescedWrite } from "./use-coalesced-write";
 
 /** loading = 還沒讀到; off = 資料庫還沒有這個功能 (整塊不畫); error = 讀取失敗 */
@@ -57,7 +57,7 @@ export function useMyGear(enabled: boolean): MyGear {
       try {
         const [sets, pairs] = await Promise.all([
           fetchAllRows<DbSet>(
-            (a, b) => supabase.from("user_gear_sets").select("id, name, move_pct, sync_pct, atk, spa, created_at").order("created_at").order("id").range(a, b),
+            (a, b) => supabase.from("user_gear_sets").select("*").order("created_at").order("id").range(a, b),
             { firstBatchPages: 1 },
           ),
           fetchAllRows<{ pair_id: string; set_id: string }>(
@@ -93,7 +93,7 @@ export function useMyGear(enabled: boolean): MyGear {
       sending += 1;
       queue = queue
         .then(async () => {
-          const rows = Object.values(p.sets).filter((s) => s !== null).map(gearToDb);
+          const rows = gearRows(Object.values(p.sets).filter((s) => s !== null));
           const gone = Object.keys(p.sets).filter((id) => !p.sets[id]);
           const on = Object.entries(p.pairs).flatMap(([pair_id, set_id]) => (set_id ? [{ pair_id, set_id }] : []));
           const off = Object.keys(p.pairs).filter((id) => !p.pairs[id]);
@@ -140,7 +140,7 @@ export function useGymGear(gymId: string, enabled: boolean): { of: (memberId: st
     void (async () => {
       let next: Map<string, Map<string, PairGearView>> | null = null;
       try {
-        const rows = await fetchAllRows<{ member_id: string; pair_id: string; name: string; move_pct: number; sync_pct: number; atk: number; spa: number }>(
+        const rows = await fetchAllRows<{ member_id: string; pair_id: string; name: string; move_pct: number; sync_pct: number; atk: number; spa: number; note?: string }>(
           (a, b) => supabase.rpc("gym_pair_gear", { p_gym: gymId }, { get: true }).order("member_id").order("pair_id").range(a, b),
         );
         const got = new Map<string, Map<string, PairGearView>>();

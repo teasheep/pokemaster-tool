@@ -7,12 +7,14 @@ import type { FlatGear } from "@/lib/axis/engine-types";
 
 export type GearValues = Record<GearValueKey, number>;
 /** 一套 (自己的) */
-export type GearSetRow = GearValues & { id: string; name: string; /** 建立時間 (排順序用; 刪掉又復原的要回到原本的位置) */ at: string };
+export type GearSetRow = GearValues & { id: string; name: string; /** 備註 (0100): 「麻痺時」「無傷」這種 —— 條件不成立就沒那麼多; undefined = 資料庫還沒有這一欄 / 還沒寫過 */ note?: string; /** 建立時間 (排順序用; 刪掉又復原的要回到原本的位置) */ at: string };
 /** 一隻拍組身上的那一套 (看別人的時候只有這個) */
-export type PairGearView = GearValues & { name: string };
+export type PairGearView = GearValues & { name: string; note?: string };
 
 /** 名稱最多幾個字 (= 0098 的 check) */
 export const GEAR_NAME_MAX = 12;
+/** 備註最多幾個字 (= 0100 的 check): 比較表 / 排刀選人那一格 64px 剛好放得下, 不截斷 */
+export const GEAR_NOTE_MAX = 6;
 
 const int = (v: unknown, hi: number) => {
   const n = Number(v);
@@ -31,9 +33,9 @@ export function cleanGear(x: Partial<Record<keyof GearValues, unknown>>): GearVa
 export const gearToFlat = (g: GearValues): FlatGear => ({ stat: g.atk, spa: g.spa, move: g.move, sync: g.sync });
 export const gearFromFlat = (f: FlatGear): GearValues => cleanGear({ move: f.move, sync: f.sync, atk: f.stat, spa: f.spa ?? f.stat });
 
-/** 「物攻白值 +100 / 拍招傷害 +36%」 (title) —— 只寫有填的 */
-export const gearTitle = (g: GearValues) =>
-  GEAR_VALUE_KEYS.filter((k) => g[k] > 0).map((k) => `${GEAR_VALUES[k].name} +${g[k]}${GEAR_VALUES[k].unit}`).join(" / ");
+/** 「物攻白值 +100 / 拍招傷害 +36% / 麻痺時」 (title) —— 只寫有填的 */
+export const gearTitle = (g: GearValues & { note?: string }) =>
+  [...GEAR_VALUE_KEYS.filter((k) => g[k] > 0).map((k) => `${GEAR_VALUES[k].name} +${g[k]}${GEAR_VALUES[k].unit}`), ...(g.note ? [g.note] : [])].join(" / ");
 /** 一群人的同一隻拍組, 四種數字各自的最高 (比較表 / 下載圖把最高的標深); 都沒有 = 0 */
 export function gearTops(list: readonly (GearValues | null | undefined)[]): GearValues {
   const top: GearValues = { atk: 0, spa: 0, move: 0, sync: 0 };
@@ -48,10 +50,15 @@ export const gearLabel = (sets: readonly GearSetRow[], id: string) => {
   return i < 0 ? "" : sets[i]!.name.trim() || `套裝 ${i + 1}`;
 };
 
-export type DbSet = { id: string; name: string; move_pct: number; sync_pct: number; atk: number; spa: number; created_at: string };
-export const gearFromDb = (r: Omit<DbSet, "id" | "created_at">): PairGearView => ({ name: r.name, move: r.move_pct, sync: r.sync_pct, atk: r.atk, spa: r.spa });
+export type DbSet = { id: string; name: string; move_pct: number; sync_pct: number; atk: number; spa: number; note?: string; created_at: string };
+export const gearFromDb = (r: Omit<DbSet, "id" | "created_at">): PairGearView => ({ name: r.name, move: r.move_pct, sync: r.sync_pct, atk: r.atk, spa: r.spa, ...(r.note === undefined ? {} : { note: r.note }) });
 // 名稱在這裡才修: 注音輸入到一半會超過字數, 也不能邊打邊去空白
-export const gearToDb = (s: GearSetRow): DbSet => ({ id: s.id, name: s.name.trim().slice(0, GEAR_NAME_MAX), move_pct: s.move, sync_pct: s.sync, atk: s.atk, spa: s.spa, created_at: s.at });
+export const gearToDb = (s: GearSetRow): DbSet => ({ id: s.id, name: s.name.trim().slice(0, GEAR_NAME_MAX), move_pct: s.move, sync_pct: s.sync, atk: s.atk, spa: s.spa, created_at: s.at, ...(s.note === undefined ? {} : { note: [...s.note.trim()].slice(0, GEAR_NOTE_MAX).join("") }) });
+/** 一次送好幾套: 有一套帶備註就每一套都帶 (欄位不一樣的一起送, 缺的那幾列會被寫成 null) */
+export const gearRows = (sets: readonly GearSetRow[]): DbSet[] => {
+  const rows = sets.map(gearToDb);
+  return rows.some((r) => r.note !== undefined) ? rows.map((r) => ({ ...r, note: r.note ?? "" })) : rows;
+};
 
 /** 0098 還沒套上 (表 / 函式不存在) = 當作沒有這個功能, 整塊不畫; 其他錯誤才是真的讀取失敗 */
 export const gearMissing = (message: string) => /could not find the (table|function)|does not exist/i.test(message);

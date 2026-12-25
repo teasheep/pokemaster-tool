@@ -99,6 +99,7 @@ import {
 import { pairComparator, pairName } from "@/lib/pairs/name";
 import { serializeCardInfo, type CardInfoKey, type PotentialData } from "@/lib/pairs/potentials";
 import type { ClientPairRecord } from "@/lib/pairs/types";
+import { GearNote } from "@/components/gear/gear-line";
 import { gearTitle, gearTops, type PairGearView } from "@/lib/pairs/gear";
 import { GEAR_VALUE_KEYS, GEAR_VALUES } from "@/lib/axis/gear-set";
 import { useGymGear } from "@/lib/pairs/use-gear";
@@ -1218,6 +1219,7 @@ function GearTable({
   onSort: (pairId: string) => void;
 }) {
   const flip = useFlip<HTMLDivElement>([...g.columns.map((m) => m.id), "|", ...g.rows.map((r) => r.rec.pairId)].join());
+  const noted = g.rows.some((r) => r.cells.some((x) => x?.gear?.note));
   return (
     <div ref={flip} className={TABLE_BOX} data-compare-layout="gear">
       <table className={TABLE}>
@@ -1271,7 +1273,9 @@ function GearTable({
                 const item = cells[mi] ?? null;
                 const top = gearTops(g.columns.map((_, i) => cells[i]?.gear));
                 return (
-                  <td key={rec.pairId} className="h-9 border-l border-l-border/60 px-2 align-middle" data-compare-cell={m.id} data-flip={`${m.id}/${rec.pairId}`}>
+                  <td key={rec.pairId} className={cn("relative border-l border-l-border/60 px-2 align-middle", noted ? "h-10" : "h-9")} data-compare-cell={m.id} data-flip={`${m.id}/${rec.pairId}`}>
+                    {/* 備註疊在數字正下方, 數字不跟著動; 有人寫的那張表每一列一起高 4px */}
+                    <GearNote note={item?.gear?.note} className="absolute bottom-[3px] right-2" />
                     <span className={GEAR_COLS} title={item?.gear ? gearTitle(item.gear) : undefined}>
                       <span className="inline-flex justify-center">
                         <DenseCell item={item} />

@@ -53,7 +53,7 @@ export type CompareImageGroup =
       /** 這張表比了幾個人 (含收在下面那一行的) */
       total: number;
       /** 已經照畫面的順序排好; grades[i] = 第 i 組拍組的寶數 (0-10, 0 = 沒有); gears[i] = 牠的裝備 */
-      members: { em: ExportMember; grades: number[]; gears: (GearValues | undefined)[] }[];
+      members: { em: ExportMember; grades: number[]; gears: ((GearValues & { note?: string }) | undefined)[] }[];
     })
   | (Common & {
       kind: "items";
@@ -387,6 +387,11 @@ function drawValues(
         ctx.fillStyle = best ? INK.text : INK.muted;
         ctx.fillText(`${gear[k]}${GEAR_VALUES[k].unit}`, x + GEAR_GRADE_W + 6 + (n + 1) * GEAR_VAL_W, cy + 0.5);
       });
+      if (gear.note) {
+        ctx.font = `400 10px ${FONT}`;
+        ctx.fillStyle = INK.muted;
+        ctx.fillText(gear.note, x + GEAR_GRADE_W + 6 + 4 * GEAR_VAL_W, cy + 13);
+      }
     });
     if (g.gear) {
       ctx.fillStyle = INK.line;

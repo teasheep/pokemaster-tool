@@ -76,7 +76,7 @@ export function GearPage({ gear, shown, initialSet, initialPair }: {
   const active = onDraft ? draft.row : (saved ?? (wide ? gear.sets[0] : undefined));
   // 畫面上的樣子 = 資料庫的 + 還沒寫進去的那一套
   const view = useMemo<GearData>(
-    () => applyGear(gear, { sets: onDraft || draft.pairs.size || draft.row.name.trim() ? { [draft.row.id]: draft.row } : {}, pairs: Object.fromEntries([...draft.pairs].map((p) => [p, draft.row.id])) }),
+    () => applyGear(gear, { sets: onDraft || draft.pairs.size || draft.row.name.trim() || draft.row.note?.trim() ? { [draft.row.id]: draft.row } : {}, pairs: Object.fromEntries([...draft.pairs].map((p) => [p, draft.row.id])) }),
     [draft, gear, onDraft],
   );
   useUrlState({ set: !shown ? null : gear.status !== "ready" ? initialSet : saved ? shortId(saved.id) : null, new: null });
@@ -181,7 +181,7 @@ export function GearPage({ gear, shown, initialSet, initialPair }: {
       set={active}
       label={gearLabel(view.sets.map((s) => ({ ...s, name: "" })), active.id)}
       onEdit={edit}
-      onRemove={active.id !== draft.row.id || draft.pairs.size || draft.row.name ? remove : undefined}
+      onRemove={active.id !== draft.row.id || draft.pairs.size || draft.row.name || draft.row.note ? remove : undefined}
       catalog={mine}
       loading={mine.length < Math.min(1, owned.ids.size)}
       chosen={chosen}
@@ -210,7 +210,7 @@ export function GearPage({ gear, shown, initialSet, initialPair }: {
                     className={cn("flex min-h-14 w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left transition-colors", on ? "bg-(--ax-fill-3)" : "hover:bg-(--ax-fill-2)")}>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium">{gearLabel(view.sets, s.id)}</span>
-                      <span className="mt-0.5 block text-xs tabular-nums text-muted-foreground">{countOf.get(s.id) ?? 0} 對</span>
+                      <span className="mt-0.5 block text-xs tabular-nums text-muted-foreground">{countOf.get(s.id) ?? 0} 對{s.note?.trim() ? <span className="ml-2" data-gear-note>{s.note}</span> : null}</span>
                     </span>
                     <GearLine gear={s} big className="shrink-0" />
                   </button>

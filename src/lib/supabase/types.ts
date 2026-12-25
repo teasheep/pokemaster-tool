@@ -845,9 +845,9 @@ export type Database = {
       };
       // 0098 裝備: 一套一列 + 一隻拍組一列 (只有本人讀寫得到; 道館走 gym_pair_gear)
       user_gear_sets: {
-        Row: { id: string; user_id: string; name: string; move_pct: number; sync_pct: number; atk: number; spa: number; created_at: string };
-        Insert: { id?: string; user_id?: string; name?: string; move_pct?: number; sync_pct?: number; atk?: number; spa?: number; created_at?: string };
-        Update: { name?: string; move_pct?: number; sync_pct?: number; atk?: number; spa?: number };
+        Row: { id: string; user_id: string; name: string; move_pct: number; sync_pct: number; atk: number; spa: number; note: string; created_at: string };
+        Insert: { id?: string; user_id?: string; name?: string; move_pct?: number; sync_pct?: number; atk?: number; spa?: number; note?: string; created_at?: string };
+        Update: { name?: string; move_pct?: number; sync_pct?: number; atk?: number; spa?: number; note?: string };
         Relationships: [];
       };
       user_gear_pairs: {
@@ -1042,7 +1042,7 @@ export type Database = {
       /** 全館每一隻拍組的裝備 (0098); 顧問與待確認的人不在裡面 */
       gym_pair_gear: {
         Args: { p_gym: string };
-        Returns: { member_id: string; pair_id: string; name: string; move_pct: number; sync_pct: number; atk: number; spa: number }[];
+        Returns: { member_id: string; pair_id: string; name: string; move_pct: number; sync_pct: number; atk: number; spa: number; note: string }[];
       };
       /**
        * 每位正式成員「拍組最後更新」(0086) —— 帳號那一份 (user_collection) 的最後修改時間,

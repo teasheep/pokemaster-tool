@@ -50,7 +50,7 @@ import { matchTemplate } from "@/lib/gym/battle-templates";
 import { formatTaipeiDateTime } from "@/lib/gym/pairs-updated";
 import { GRADE_LABELS } from "@/lib/gym/types";
 import { useGymGear } from "@/lib/pairs/use-gear";
-import { GearLine } from "@/components/gear/gear-line";
+import { GearLine, GearNote } from "@/components/gear/gear-line";
 import { useCoalescedWrite } from "@/lib/pairs/use-coalesced-write";
 import { pairName } from "@/lib/pairs/name";
 import type { ClientPairRecord } from "@/lib/pairs/types";
@@ -1366,6 +1366,7 @@ export function BattlePlan({
                                     {grade > 0 ? GRADE_LABELS[grade] : "未持有"}
                                   </span>
                                   {grade > 0 ? <GearLine gear={gear.of(m.id, p.pairId)} /> : null}
+                                  {grade > 0 ? <GearNote note={gear.of(m.id, p.pairId)?.note} className="mt-0.5" /> : null}
                                 </span>
                               ))}
                             </span>

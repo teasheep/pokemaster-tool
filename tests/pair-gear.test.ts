@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { cleanFlat, FLAT_MAX, GEAR_VALUE_KEYS, GEAR_VALUES, snapTo, stepBy } from "@/lib/axis/gear-set";
-import { cleanGear, GEAR_NAME_MAX, gearFromFlat, gearLabel, gearMissing, gearTops, gearTitle, gearToDb, gearToFlat, applyGear, dropGear, mergeGear, undoGear, type GearData, type GearSetRow } from "@/lib/pairs/gear";
+import { cleanGear, GEAR_NAME_MAX, GEAR_NOTE_MAX, gearFromFlat, gearLabel, gearMissing, gearRows, gearTops, gearTitle, gearToDb, gearToFlat, applyGear, dropGear, mergeGear, undoGear, type GearData, type GearSetRow } from "@/lib/pairs/gear";
 import { PIECES_IN_TABS, parseResourceParams } from "@/app/resources/resource-tabs";
 import { bulkPlan, gearTagsOf, matchTags, tagCounts } from "@/lib/pairs/gear-tags";
 import type { SkillGearData } from "@/lib/axis/skill-gear";
@@ -225,5 +225,25 @@ describe("我的資源的四個分頁", () => {
 
   it("「我的背包」不要長回來", () => {
     for (const f of ["src/components/site-header.tsx", "src/components/mobile-tab-bar.tsx", "src/app/resources/page.tsx", "src/app/privacy/page.tsx", "src/components/tour/tour-steps.ts", "src/components/gear/gear-field.tsx"]) expect(read(f), f).not.toContain("我的背包");
+  });
+});
+
+describe("備註 (0100, 2026-12-25 使用者:「備註好像還是好一點 … 放得下幾個字就好」)", () => {
+  const row = (id: string, note?: string) => ({ id, name: "", move: 0, sync: 45, atk: 0, spa: 0, at: "2026-12-25T00:00:00Z", ...(note === undefined ? {} : { note }) });
+  it("字數上限前端 = 資料庫; 存的時候去空白、切到上限", () => {
+    const sql = read("supabase/migrations/0100_gear_note.sql");
+    expect(sql).toContain(`check (char_length(note) <= ${GEAR_NOTE_MAX})`);
+    expect(gearToDb(row("a", " 異常或妨害時呀 ")).note).toBe("異常或妨害時");
+    expect(gearTitle(row("a", "麻痺時"))).toBe("拍招傷害 +45% / 麻痺時");
+  });
+  it("沒寫過備註就不帶那一欄 (資料庫還沒套 0100 也存得進去); 一起送時每一套都帶, 不會被寫成 null", () => {
+    expect("note" in gearRows([row("a")])[0]!).toBe(false);
+    expect(gearRows([row("a"), row("b", "無傷")]).map((r) => r.note)).toEqual(["", "無傷"]);
+  });
+  it("重建 gym_pair_gear 之後權限重收, 顧問 / 待確認的照樣不列", () => {
+    const sql = read("supabase/migrations/0100_gear_note.sql");
+    expect(sql).toContain("drop function if exists public.gym_pair_gear(uuid);");
+    expect(sql).toContain("revoke all on function public.gym_pair_gear(uuid) from public, anon;");
+    expect(sql).toMatch(/m\.status = 'active'\s+and m\.role <> 'advisor'\s+and public\.is_gym_member\(p_gym\)/);
   });
 });
