@@ -30,7 +30,7 @@ export function GearLine({ gear, inline, big, className }: { gear: (GearValues &
 
 /** 備註 (「麻痺時」): 放不下的地方只有這幾個字, 沒寫就不畫 */
 export function GearNote({ note, className }: { note: string | undefined; className?: string }) {
-  return note ? <span data-gear-note className={cn("whitespace-nowrap text-[10px] leading-none text-muted-foreground", className)}>{note}</span> : null;
+  return note ? <span data-gear-note className={cn("whitespace-nowrap text-[9px] leading-none text-muted-foreground", className)}>{note}</span> : null;
 }
 
 export function GearValuesFull({ gear, className }: { gear: GearValues & { note?: string }; className?: string }) {

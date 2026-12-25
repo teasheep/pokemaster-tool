@@ -47,9 +47,9 @@ export function RemoveButton({ onRemove, className }: { onRemove: () => void; cl
 
 function TextField({ label, value, max, placeholder, className, onChange }: { label: string; value: string; max: number; placeholder: string; className?: string; onChange: (v: string) => void }) {
   return (
-    <label className={cn("flex min-w-0 flex-col gap-1.5 text-sm font-medium sm:flex-row sm:items-center sm:gap-3", className)}>
+    <label className={cn("flex min-w-0 items-center gap-3 text-sm font-medium", className)}>
       <span className="shrink-0">{label}</span>
-      <Input value={value} maxLength={max} placeholder={placeholder} className="h-9.5 min-w-0 flex-1 font-normal max-sm:flex-none pointer-coarse:h-11" onChange={(e) => onChange(e.target.value)} />
+      <Input value={value} maxLength={max} placeholder={placeholder} className="h-9.5 min-w-0 flex-1 font-normal pointer-coarse:h-11" onChange={(e) => onChange(e.target.value)} />
     </label>
   );
 }
@@ -58,10 +58,10 @@ export function GearForm({ set, label, onEdit, onRemove, catalog, loading, chose
   return (
     <div data-gear-form={set.id}>
       <div className="grid items-start gap-x-8 xl:grid-cols-[15rem_minmax(0,34rem)_1fr]">
-        {/* 小標的位置 = 旁邊四個數值 (手機在上面, sm 以上在左邊); xl 兩格跟數值的兩排對齊 */}
-        <div className="flex items-end gap-2 sm:items-center sm:gap-4 xl:flex-col xl:items-stretch xl:gap-3">
-          <TextField label="名稱" value={set.name} max={GEAR_NAME_MAX} placeholder={label} className="flex-1 lg:max-w-72 xl:max-w-none xl:flex-none" onChange={(name) => onEdit({ ...set, name })} />
-          <TextField label="備註" value={set.note ?? ""} max={GEAR_NOTE_MAX} placeholder="例：麻痺時" className="w-28 shrink-0 sm:w-40 xl:w-auto" onChange={(note) => onEdit({ ...set, note })} />
+        {/* 小標一律在左邊; 手機兩排 (備註 10 個字要看得完), xl 兩格跟數值的兩排對齊 */}
+        <div className="flex items-center gap-x-4 gap-y-2 max-sm:flex-wrap xl:flex-col xl:items-stretch xl:gap-3">
+          <TextField label="名稱" value={set.name} max={GEAR_NAME_MAX} placeholder={label} className="flex-1 lg:max-w-72 xl:max-w-none xl:flex-none max-sm:basis-1/2" onChange={(name) => onEdit({ ...set, name })} />
+          <TextField label="備註" value={set.note ?? ""} max={GEAR_NOTE_MAX} placeholder="例：麻痺時" className="w-52 shrink-0 max-sm:order-last max-sm:w-full xl:w-auto" onChange={(note) => onEdit({ ...set, note })} />
           {onRemove && <RemoveButton key={set.id} onRemove={onRemove} className="ml-auto xl:hidden" />}
         </div>
         <div className="max-w-[34rem] xl:-mt-3">

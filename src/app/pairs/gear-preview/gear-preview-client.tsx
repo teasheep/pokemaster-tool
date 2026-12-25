@@ -42,7 +42,7 @@ const KINDS: Omit<SetRow, "id" | "created_at">[] = [
   { name: "特攻主力", note: "無傷", move_pct: 21, sync_pct: 24, atk: 0, spa: 100 },
   { name: "", move_pct: 0, sync_pct: 45, atk: 60, spa: 60 },
   { name: "輔助", move_pct: 0, sync_pct: 0, atk: 40, spa: 0 },
-  { name: "拍招", note: "異常或妨害時", move_pct: 5, sync_pct: 40, atk: 100, spa: 100 },
+  { name: "拍招", note: "對手麻痺或灼傷時才有", move_pct: 5, sync_pct: 40, atk: 100, spa: 100 },
 ];
 /** 左欄看得到捲動: 15 套以上 */
 const MORE = ["火", "水", "草", "電", "冰", "格鬥", "地面", "飛行", "超能力", "龍", "惡", "鋼"].map((n, i) => ({ name: `${n}屬性`, move_pct: (i * 7) % 24, sync_pct: (i * 5) % 22, atk: ((i * 25) % 105) - ((i * 25) % 5), spa: 100 - ((i * 20) % 105) + (((i * 20) % 105) > 100 ? 5 : 0) }));
@@ -60,7 +60,7 @@ const fakeItems = (): ItemRow[] => Array.from({ length: 120 }, (_, i) => {
 let pairs: ClientPairRecord[] = [];
 const db = { sets: [] as SetRow[], on: new Map<string, string>(), items: [] as ItemRow[], candies: {} as Record<string, number>, focus: [] as { kind: string; type: string }[] };
 /** 重新整理還在 (真的那一份在資料庫, 這裡放這個瀏覽器分頁) */
-const KEEP = "gear-preview:5";
+const KEEP = "gear-preview:6";
 const keepKey = () => (new URLSearchParams(window.location.search).get("view") === "empty" ? `${KEEP}:empty` : KEEP);
 const persist = () => sessionStorage.setItem(keepKey(), JSON.stringify({ ...db, on: [...db.on] }));
 let loadedKey = "";
@@ -100,7 +100,7 @@ function answer(url: URL, method: string, body: unknown): unknown {
       db.sets = db.sets.filter((s) => !gone.includes(s.id));
       for (const [p, s] of db.on) if (gone.includes(s)) db.on.delete(p);
     } else for (const row of [body].flat() as SetRow[]) {
-      if (row.move_pct + row.sync_pct > 45 || row.atk % 5 || row.spa % 5 || [...row.name].length > 12 || [...(row.note ?? "")].length > 6) throw new Error("check");
+      if (row.move_pct + row.sync_pct > 45 || row.atk % 5 || row.spa % 5 || [...row.name].length > 12 || [...(row.note ?? "")].length > 10) throw new Error("check");
       db.sets = db.sets.some((s) => s.id === row.id) ? db.sets.map((s) => (s.id === row.id ? row : s)) : [...db.sets, row];
     }
     persist();

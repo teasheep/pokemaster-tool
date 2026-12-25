@@ -233,7 +233,7 @@ describe("備註 (0100, 2026-12-25 使用者:「備註好像還是好一點 … 
   it("字數上限前端 = 資料庫; 存的時候去空白、切到上限", () => {
     const sql = read("supabase/migrations/0100_gear_note.sql");
     expect(sql).toContain(`check (char_length(note) <= ${GEAR_NOTE_MAX})`);
-    expect(gearToDb(row("a", " 異常或妨害時呀 ")).note).toBe("異常或妨害時");
+    expect(gearToDb(row("a", " 對手麻痺或灼傷時才有呀 ")).note).toBe("對手麻痺或灼傷時才有");
     expect(gearTitle(row("a", "麻痺時"))).toBe("拍招傷害 +45% / 麻痺時");
   });
   it("沒寫過備註就不帶那一欄 (資料庫還沒套 0100 也存得進去); 一起送時每一套都帶, 不會被寫成 null", () => {

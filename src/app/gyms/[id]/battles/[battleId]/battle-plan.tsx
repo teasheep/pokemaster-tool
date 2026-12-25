@@ -1301,6 +1301,8 @@ export function BattlePlan({
                   ...(key.length > 0 ? [{ label: "必要", items: key }] : []),
                   ...(rest.length > 0 || key.length === 0 ? [{ label: "道館", items: rest }] : []),
                 ];
+                // 這個人有填裝備 = 一對橫著放 (卡在左, 寶數 / 四個數值 / 備註在右, 10 個字一行放得下); 都沒填 = 照舊直的, 一排放得多
+                const across = [...key, ...rest].some(({ p, grade }) => grade > 0 && gear.of(m.id, p.pairId));
                 return (
                   <li key={m.id}>
                     <button
@@ -1332,17 +1334,17 @@ export function BattlePlan({
                         items.length ? (
                           <span key={label} className="mt-1.5 flex items-center">
                             {/* 小標放在頭像底下那一欄 (pl-10 的寬度), 不另佔一行 */}
-                            <span className="w-10 shrink-0 text-[10px] text-muted-foreground max-sm:text-xs">
+                            <span className={cn("shrink-0 text-[10px] text-muted-foreground max-sm:text-xs", across ? "w-7" : "w-10")}>
                               {key.length > 0 ? label : null}
                             </span>
-                            <span className="flex flex-wrap gap-x-2.5 gap-y-1.5">
+                            <span className={across ? "grid min-w-0 flex-1 grid-cols-[repeat(auto-fill,minmax(8.625rem,1fr))] gap-x-1.5 gap-y-2" : "flex flex-wrap gap-x-2.5 gap-y-1.5"} data-plan-pairs={across ? "across" : "down"}>
                               {items.map(({ p, grade, need }) => (
                                 <span
                                   key={p.pairId}
                                   title={`${pairName(p)} ${grade > 0 ? GRADE_LABELS[grade] : "未持有"}${
                                     need && grade > 0 && grade < need ? `／需${GRADE_LABELS[need]}` : ""
                                   }`}
-                                  className="flex w-16 flex-col items-center"
+                                  className={across ? "flex min-w-0 items-center gap-1" : "flex w-16 flex-col items-center"}
                                 >
                                   {/* 寶0 只會出現在必要那一排 (全部列出來): 整卡反灰, 與卡牆的未持有同一個長相 */}
                                   <SyncPairCard
@@ -1354,8 +1356,9 @@ export function BattlePlan({
                                     superAwakening={grade > 5 ? grade - 5 : 0}
                                     awakenable={p.hasAwakening}
                                     owned={grade > 0}
-                                    className="[&>svg]:h-14 [&>svg]:w-14"
+                                    className={across ? "shrink-0 [&>svg]:h-12 [&>svg]:w-12 sm:[&>svg]:h-11 sm:[&>svg]:w-11" : "[&>svg]:h-14 [&>svg]:w-14"}
                                   />
+                                  <span className={across ? "flex min-w-0 flex-col items-start gap-0.5" : "contents"}>
                                   <span
                                     className={cn(
                                       "text-[10px] leading-tight text-muted-foreground max-sm:text-xs",
@@ -1366,7 +1369,8 @@ export function BattlePlan({
                                     {grade > 0 ? GRADE_LABELS[grade] : "未持有"}
                                   </span>
                                   {grade > 0 ? <GearLine gear={gear.of(m.id, p.pairId)} /> : null}
-                                  {grade > 0 ? <GearNote note={gear.of(m.id, p.pairId)?.note} className="mt-0.5" /> : null}
+                                  {grade > 0 ? <GearNote note={gear.of(m.id, p.pairId)?.note} /> : null}
+                                  </span>
                                 </span>
                               ))}
                             </span>

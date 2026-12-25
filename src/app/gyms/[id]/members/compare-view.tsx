@@ -1274,7 +1274,7 @@ function GearTable({
                 return (
                   <td key={rec.pairId} className="relative h-9 border-l border-l-border/60 px-2 align-middle" data-compare-cell={m.id} data-flip={`${m.id}/${rec.pairId}`}>
                     {/* 備註疊在數字正下方, 上面的數字 (字體 / 位置) 與列高完全不受影響 (2026-12-25 使用者) */}
-                    <GearNote note={item?.gear?.note} className="absolute bottom-0.5 right-2 text-[9px] leading-none" />
+                    <GearNote note={item?.gear?.note} className="absolute bottom-0.5 right-2" />
                     <span className={GEAR_COLS} title={item?.gear ? gearTitle(item.gear) : undefined}>
                       <span className="inline-flex justify-center">
                         <DenseCell item={item} />

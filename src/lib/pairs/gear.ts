@@ -13,8 +13,8 @@ export type PairGearView = GearValues & { name: string; note?: string };
 
 /** 名稱最多幾個字 (= 0098 的 check) */
 export const GEAR_NAME_MAX = 12;
-/** 備註最多幾個字 (= 0100 的 check): 比較表 / 排刀選人那一格 64px 剛好放得下, 不截斷 */
-export const GEAR_NOTE_MAX = 6;
+/** 備註最多幾個字 (= 0100 的 check): 比較表 / 排刀選人一行剛好放得下 (9px × 10 = 90px), 不截斷 */
+export const GEAR_NOTE_MAX = 10;
 
 const int = (v: unknown, hi: number) => {
   const n = Number(v);
