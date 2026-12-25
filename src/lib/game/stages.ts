@@ -48,12 +48,12 @@ async function foesOf(dcId: string, stage: number): Promise<GameFoe[]> {
 /** 這一關的弱點屬性 (1 一般 … 18 妖精) */
 export const stageWeak = async (dcId: string, stage: number) => (await foesOf(dcId, stage))[0].weak;
 
-/** 每一輪的基本分數: 前兩回的資料沒有, 後面幾回逐輪都一樣 → 第 2 回照後面的表; 第 1 回的分數制度不同, 不猜 */
+/** 每一輪的基本分數: 前兩回的資料沒有, 後面幾回逐輪都一樣 → 第 2 回照後面的表 (第 9 輪起停在第 8 輪的 200,000, 影片); 第 1 回的分數制度不同, 不猜 */
 function scoreOf(all: GymFoes[], e: GymFoes, stage: number, round: number): { score: number | null; guess: boolean } {
   const own = e.stages[stage].scores, s = own[Math.min(round, own.length) - 1];
   if (s) return { score: s, guess: false };
   const table = all.flatMap((x) => x.stages).map((x) => x.scores).filter((x) => x.every((n) => n)).at(-1);
-  return { score: e.nth >= 2 && table ? (table[Math.min(round, table.length) - 1] ?? null) : null, guess: true };
+  return { score: e.nth >= 2 && table ? (table[Math.min(round, e.nth === 2 ? 8 : table.length) - 1] ?? null) : null, guess: true };
 }
 
 async function gymInfo(m: RegExpExecArray): Promise<Omit<GymStageInfo, "warnings">> {

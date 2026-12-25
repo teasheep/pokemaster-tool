@@ -41,6 +41,12 @@ describe("公開的遊戲資料", () => {
     await expect(gameStageInfo("gvg-999-1-1-3", 0)).rejects.toThrow();
     await expect(gameStageInfo("cyc-1", 0)).rejects.toThrow();
   });
+  it("第 2 次道館對戰: 基本分數第 9 輪起停在 200,000 (影片); 其他次照每一輪的表", async () => {
+    const score = async (nth: string, round: number) => (await gameStageInfo(`gvg-${nth}-1-${round}-${round < 4 ? 3 : 2}`, 0)).gym?.score;
+    expect([await score("8030", 7), await score("8030", 8), await score("8030", 9), await score("8030", 17)]).toEqual([175000, 200000, 200000, 200000]);
+    expect(await score("8050", 9)).toBe(225000);
+    expect(await score("8010", 9)).toBeNull();
+  });
   it("還沒開放的石盤格: 時間沒到不出現, 到了自己出現; 沒有日期的一直不出現", async () => {
     const all = JSON.parse(fs.readFileSync("src/data/game/grids.json", "utf8")) as Record<string, GameCell[]>;
     const gated = Object.entries(all).flatMap(([id, cs]) => cs.filter((c) => c.length > 9).map((c) => ({ id, cell: c[0], at: c[9] })));
