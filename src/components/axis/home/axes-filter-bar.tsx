@@ -217,8 +217,8 @@ export function AxesFilterBar({
                 aria-checked={on}
                 // 期別 / 第幾關 / 輪 / 券跟著種類走: 換種類就清掉
                 onClick={() => set({ mode: m, period: null, stage: null, round: null, tix: null })}
-                // 手機照字的長短分寬度 (四個一樣寬的話「傷害挑戰 12」在 360 寬擠不下)
-                className={cn(segItem(on), "whitespace-nowrap max-sm:flex-auto max-sm:px-1.5 sm:flex-none sm:px-3")}
+                // 手機照字的長短分寬度 (四個一樣寬的話「傷害挑戰 12」在 360 寬擠不下); 留白只設下限, 有空位會自己長回來; 380 以下字小一號 (12/25: 數字到三位數, 最右邊那格超出灰底)
+                className={cn(segItem(on), "whitespace-nowrap max-sm:flex-auto max-sm:gap-0.5 max-sm:px-1 max-[380px]:text-[13px] max-[340px]:text-xs sm:flex-none sm:px-3")}
               >
                 {m ? MODE_LABEL[m] : "全部"}
                 <span className={count(on)}>{facets.modes[m ?? "all"]}</span>
