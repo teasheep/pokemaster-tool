@@ -246,8 +246,9 @@ function Score({ card }: { card: AxisCardData }) {
   return (
     <>
       <span className="block text-[15px] font-semibold leading-5 tabular-nums">
-        {n != null ? <>{dmgOnly && <span className="mr-1 text-xs font-medium text-(--ax-sub)">傷害</span>}{n.toLocaleString("en-US")}{pts != null && <span className="ml-0.5 text-xs font-medium text-(--ax-sub)">分</span>}</> : <span className="text-xs font-normal text-(--ax-sub)">{card.empty ? "尚未設定出招" : "—"}</span>}
+        {n != null ? <>{n.toLocaleString("en-US")}{pts != null && <span className="ml-0.5 text-xs font-medium text-(--ax-sub)">分</span>}</> : <span className="text-xs font-normal text-(--ax-sub)">{card.empty ? "尚未設定出招" : "—"}</span>}
       </span>
+      {dmgOnly && <span className="block text-[11px] leading-tight text-(--ax-sub)">傷害</span>}
       {card.gap != null && <span className="block text-[11px] font-medium leading-tight text-amber-800 dark:text-amber-300">{gapText(card.gap)}</span>}
     </>
   );

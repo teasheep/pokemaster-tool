@@ -573,6 +573,8 @@ export function AxisList({ doc, pairs, result, info, stale, catalogById, editabl
             open
             onOpenChange={(o) => !o && setSheet(false)}
             title={moveTexts(cmd, r, pairs[cmd.actor], undefined, zeroWhy).name}
+            // 多選一的選單在抽屜裡展開: 只有一項的招抽屜太矮, 選單會被切掉
+            className="has-[[data-pick]]:min-h-[19rem]"
             head={
               <DetailHead
                 cmd={cmd}
@@ -976,6 +978,7 @@ function PickCell({ picks, tag, editable, size = 17, onSet }: {
         <button
           ref={trigger}
           type="button"
+          data-pick=""
           title={title}
           aria-label={title}
           onClick={stop}
