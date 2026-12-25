@@ -28,7 +28,7 @@ export type Update = {
 export const UPDATES: Update[] = [
   {
     id: "gear",
-    date: "2026-12-24",
+    date: "2026-12-25",
     title: "裝備套裝",
     where: "我的資源 → 裝備套裝",
     parts: [
@@ -43,7 +43,7 @@ export const UPDATES: Update[] = [
   },
   {
     id: "compare-gear",
-    date: "2026-12-24",
+    date: "2026-12-25",
     title: "裝備比較",
     where: "道館 → 成員與拍組 → 比較",
     parts: [{ shot: "gear-compare", steps: ["切換至「裝備」，粗體為該欄最高值"] }],
