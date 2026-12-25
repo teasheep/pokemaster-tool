@@ -44,8 +44,9 @@ export type FlatGear = {
   when?: FlatWhen[];
 };
 /** who = 只有那一對吃得到 (拍組 id): 反推出來兩對的倍率不一樣 = 有一件的主題只有牠相符, 影片分不出是哪個主題 → 寫「誰」; 有 who 的可以沒有 when (= 一直都加)
- *  on: "stat" = 只有那一對吃到的白值 (一定有 who、沒有 when; pct = 加多少, 攻擊特攻都加, 跟整隊的合起來 ≤ 100, 不佔 45%) —— 手繩的主題只有牠相符 (2026-12-17 #133) */
-export type FlatWhen = { on: "move" | "sync" | "stat"; when?: string; who?: string; pct: number };
+ *  on: "stat" = 只有那一對吃到的白值 (一定有 who、沒有 when; pct = 加多少, 攻擊特攻都加, 跟整隊的合起來 ≤ 100, 不佔 45%) —— 手繩的主題只有牠相符 (2026-12-17 #133)
+ *  on: "atk" / "spa" = 同上, 但只加攻擊或只加特攻 (12/25 引擎 #50); 那一對的「整隊的 + stat + 這個」≤ 100 */
+export type FlatWhen = { on: "move" | "sync" | "stat" | "atk" | "spa"; when?: string; who?: string; pct: number };
 /** 整隊一套三件 (遊戲規則: 一隊共用; lib/axis/gear-set.ts); 一件 null = 沒穿。
  *  flat 有值 = 改用直接填的數值 (三件照樣留著, 切回「三件」就回來) */
 export type GearSet = Record<GearSlot, GearPiece | null> & { flat?: FlatGear };

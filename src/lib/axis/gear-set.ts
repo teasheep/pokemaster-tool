@@ -75,15 +75,18 @@ function cleanPiece(x: unknown): GearPiece | null {
   return null;
 }
 
-/** 條件詞條認得的條件: 對手的狀態, 「物理 / 特殊」= 只有那一類的招式才加, 要害 / 無傷 (自己 HP 全滿) / 天氣 / 場地 / 領域 (EX 版也算) (poma-sim gear.js FLAT_WHEN 同一串, tests/axis-gear-flat.test.ts 比對) */
-export const FLAT_WHEN = ["灼傷", "冰凍", "麻痺", "中毒", "睡眠", "混亂", "畏縮", "束縛", "異常", "妨害", "異常妨害", "物理", "特殊",
+/** 條件詞條認得的條件: 對手的狀態, 自己異常 (自己中毒 / 灼傷 … 時, 12/25 引擎 #53), 「物理 / 特殊」= 只有那一類的招式才加, 要害 / 無傷 (自己 HP 全滿) / 天氣 / 場地 / 領域 (EX 版也算) (poma-sim gear.js FLAT_WHEN 同一串, tests/axis-gear-flat.test.ts 比對) */
+export const FLAT_WHEN = ["灼傷", "冰凍", "麻痺", "中毒", "睡眠", "混亂", "畏縮", "束縛", "異常", "妨害", "異常妨害", "自己異常", "物理", "特殊",
   "要害", "無傷", "晴天", "下雨", "冰雹", "沙暴", "電氣場地", "青草場地", "精神場地",
   "淨空領域", "冰柱領域", "拳頭領域", "劇毒領域", "大地領域", "藍天領域", "玉蟲領域", "岩石領域", "妖怪領域", "龍之領域", "惡顏領域", "鋼鐵領域", "妖精領域"] as const;
-/** 條件的說法 (title): 異常妨害 = 詞條「對手異常狀態妨害時招式 / 拍組招式威力提升N%」; 物理 / 特殊 不是「時」 */
-const whenLabel = (when: string) => (when === "異常妨害" ? "對手異常狀態妨害時" : when === "物理" || when === "特殊" ? when : `${when}時`);
+/** 條件的說法 (title): 異常妨害 = 詞條「對手異常狀態妨害時招式 / 拍組招式威力提升N%」, 自己異常 = 詞條「異常狀態時招式威力提升N%」; 物理 / 特殊 不是「時」 */
+const whenLabel = (when: string) => (when === "異常妨害" ? "對手異常狀態妨害時" : when === "自己異常" ? "異常狀態時" : when === "物理" || when === "特殊" ? when : `${when}時`);
+/** 只有那一對吃到的白值 (stat = 攻擊特攻都加 / atk / spa = 只加那一項): 沒有 when, 不佔 45% */
+export const isStatWhen = (w: Pick<FlatWhen, "on">): boolean => w.on === "stat" || w.on === "atk" || w.on === "spa";
 /** 一條條件詞條的字 (只給 title): 「麻痺時招式傷害 +21%」「物理拍招傷害 +3%」「小陽（冠軍） & 奈克洛茲瑪 招式傷害 +9%」 (nameOf = 拍組 id → 名字) */
 export const whenText = (w: FlatWhen, nameOf?: (id: string) => string | undefined) =>
   w.on === "stat" ? `${nameOf?.(w.who ?? "") ?? ""} ${GEAR_VALUES.atk.name} / ${GEAR_VALUES.spa.name} +${w.pct}`.trim() :
+  w.on === "atk" || w.on === "spa" ? `${nameOf?.(w.who ?? "") ?? ""} ${GEAR_VALUES[w.on].name} +${w.pct}`.trim() :
   `${w.who ? `${nameOf?.(w.who) ?? ""} ` : ""}${w.when ? whenLabel(w.when) : ""}${GEAR_VALUES[w.on].name} +${w.pct}%`.trim();
 /** 同一條 = 同一類 + 同一個條件 + 同一對 (也是畫面的 key) */
 export const whenKey = (w: Pick<FlatWhen, "on" | "when" | "who">) => [w.on, w.when, w.who].filter(Boolean).join("-");
@@ -101,12 +104,20 @@ export function cleanFlat(x: unknown): FlatGear | undefined {
   const usedBy: Record<string, number> = {};
   let usedAll = 0;
   const leftFor = (who?: string) => base - usedAll - (who ? (usedBy[who] ?? 0) : Math.max(0, ...Object.values(usedBy)));
-  const when: FlatWhen[] = [];
-  for (const w of Array.isArray(o.when) ? (o.when as Partial<FlatWhen>[]) : []) {
+  const when: FlatWhen[] = [], list = Array.isArray(o.when) ? (o.when as Partial<FlatWhen>[]) : [];
+  /** 那一對的 "stat" 加了多少 (atk / spa 的上限要扣掉, 不看先後) */
+  const statAdd = (who: string) => int(list.find((w) => w?.on === "stat" && String(w.who ?? "") === who)?.pct, 0, FLAT_MAX.stat - Math.max(stat, spa)) ?? 0;
+  for (const w of list) {
     const who = /^\d{8,14}$/.test(String(w?.who ?? "")) ? String(w.who) : undefined;
     if (w?.on === "stat") {
       const add = who && !when.some((y) => y.on === "stat" && y.who === who) ? (int(w.pct, 0, FLAT_MAX.stat - Math.max(stat, spa)) ?? 0) : 0;
       if (who && add > 0) when.push({ on: "stat", who, pct: add });
+      continue;
+    }
+    if (w?.on === "atk" || w?.on === "spa") {
+      const { on } = w;
+      const add = who && !when.some((y) => y.on === on && y.who === who) ? (int(w.pct, 0, FLAT_MAX.stat - (on === "atk" ? stat : spa) - statAdd(who)) ?? 0) : 0;
+      if (who && add > 0) when.push({ on, who, pct: add });
       continue;
     }
     if (!w || (w.on !== "move" && w.on !== "sync")) continue;
@@ -124,7 +135,7 @@ export function cleanFlat(x: unknown): FlatGear | undefined {
 
 /** 一對實際吃到的 招式 % / 拍招 % (整隊的 + 只有牠的); 沒給 who = 吃到最多的那一對 (九格細條與 45% 上限看這個) */
 export function flatLoad(f: Pick<FlatGear, "move" | "sync" | "when">, who?: string): { move: number; sync: number } {
-  const when = (f.when ?? []).filter((w) => w.on !== "stat");
+  const when = (f.when ?? []).filter((w) => !isStatWhen(w));
   const load = (id?: string) => {
     const sum = (on: FlatWhen["on"]) => when.reduce((n, w) => n + (w.on === on && (!w.who || w.who === id) ? w.pct : 0), 0);
     return { move: f.move + sum("move"), sync: f.sync + sum("sync") };
@@ -151,7 +162,7 @@ export function flatCells(f: FlatGear, nameOf?: (id: string) => string | undefin
       const v = k === "atk" ? f.stat : (f.spa ?? f.stat);
       return { key: k, icons: [GEAR_VALUES[k].icon], value: String(v), unit: "" as const, sync: false, title: `${GEAR_VALUES[k].name} +${v}` };
     }),
-    ...when.filter((w) => w.on === "stat").map((w) => ({ key: whenKey(w), icons: [GEAR_VALUES.atk.icon, GEAR_VALUES.spa.icon], value: String(w.pct), unit: "" as const, who: w.who, sync: false, title: whenText(w, nameOf) })),
+    ...when.filter(isStatWhen).map((w) => ({ key: whenKey(w), icons: w.on === "atk" || w.on === "spa" ? [GEAR_VALUES[w.on].icon] : [GEAR_VALUES.atk.icon, GEAR_VALUES.spa.icon], value: String(w.pct), unit: "" as const, who: w.who, sync: false, title: whenText(w, nameOf) })),
     ...pct("move"),
     ...pct("sync"),
   ];

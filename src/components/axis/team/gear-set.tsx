@@ -18,7 +18,7 @@ import { Button } from "@/components/ui/button";
 import { DialogTitle } from "@/components/ui/dialog";
 import { ALL_TYPES, TYPE_LABELS } from "@/data/sync-pairs";
 import type { FlatGear, FlatWhen, GearPiece, GearSet, GearSlot, SkillPiece } from "@/lib/axis/engine-types";
-import { cleanFlat, defaultGearSet, flatCells, FLAT_MAX, flatFromPieces, flatLoad, GEAR_VALUE_KEYS, GEAR_VALUES, pairGearTotals, pieceEffect, SET_SLOTS, sameGearSet, typePieceStats, whenKey, whenText, type GearValueKey, type PieceEffect } from "@/lib/axis/gear-set";
+import { cleanFlat, defaultGearSet, flatCells, FLAT_MAX, flatFromPieces, flatLoad, GEAR_VALUE_KEYS, GEAR_VALUES, isStatWhen, pairGearTotals, pieceEffect, SET_SLOTS, sameGearSet, typePieceStats, whenKey, whenText, type GearValueKey, type PieceEffect } from "@/lib/axis/gear-set";
 import { GEAR_ICON, GEAR_SLOT_ZH, GEAR_STAT_ZH, typeGearIcon, type GearSkill } from "@/lib/axis/skill-gear";
 import { statusIconOf } from "@/lib/axis/status-icons";
 import { cn } from "@/lib/utils";
@@ -113,7 +113,13 @@ export function GearSetButton({ set, pairs, onClick, className }: { set: GearSet
         className={cn("flex items-center gap-0.5 rounded-xl px-1 py-1 transition-colors hover:bg-(--ax-fill-2)", className)}
       >
         {cells.map((c) => (
-          <FlatTile key={c.key} name={c.when || c.who ? <CondMarks when={c.when} who={c.who} pairs={pairs} className={c.who ? "size-3.5" : "size-3"} /> : <ValueIcon src={c.icons[0]!} />} value={c.value} unit={c.unit} sync={c.sync} />
+          <FlatTile key={c.key} name={
+            <span className="flex items-center gap-px">
+              {/* 只加攻擊 / 只加特攻的那一格: 白值的圖 + 牠的卡面 */}
+              {(!(c.when || c.who) || (!c.unit && c.icons.length === 1)) && <ValueIcon src={c.icons[0]!} />}
+              {(c.when || c.who) && <CondMarks when={c.when} who={c.who} pairs={pairs} className={c.who ? "size-3.5" : "size-3"} />}
+            </span>
+          } value={c.value} unit={c.unit} sync={c.sync} />
         ))}
       </button>
     );
@@ -342,7 +348,14 @@ export function FlatEditor({ flat, pairs, editable, onChange }: { flat: FlatGear
   const total = flatLoad(flat);
   const spa = flat.spa ?? flat.stat;
   // 只有那一對吃到的白值跟整隊的合起來 ≤ 100
-  const ownStat = Math.max(0, ...when.map((w) => (w.on === "stat" ? w.pct : 0)));
+  const ownStat = (k: "atk" | "spa", who?: string) => {
+    const by: Record<string, number> = {};
+    for (const w of when) if (w.who && (!who || w.who === who) && (w.on === "stat" || w.on === k)) by[w.who] = (by[w.who] ?? 0) + w.pct;
+    return Math.max(0, ...Object.values(by));
+  };
+  /** 只有那一對的白值這一格最多到多少 (那一對的 整隊 + stat + atk / spa ≤ 100) */
+  const statRoom = (w: FlatWhen) =>
+    Math.min(...(["atk", "spa"] as const).filter((k) => w.on === "stat" || w.on === k).map((k) => FLAT_MAX.stat - base[k] - ownStat(k, w.who) + w.pct));
   /** 這一格最多到多少: 每一對各自吃到的 % 加起來 ≤ 45 (只有那一對的 = 看那一對) —— 滿了就停, 不動別格 */
   const room = (cur: number, who?: string) => {
     const l = who ? flatLoad(flat, who) : total;
@@ -353,12 +366,12 @@ export function FlatEditor({ flat, pairs, editable, onChange }: { flat: FlatGear
   const rows: { key: string; on: GearValueKey[]; value: number; max: number; w?: FlatWhen; set: (v: number) => void }[] = [
     ...GEAR_VALUE_KEYS.map((k) => ({
       key: k as string, on: [k as GearValueKey], value: base[k],
-      max: k === "atk" || k === "spa" ? FLAT_MAX.stat - ownStat : room(base[k]),
+      max: k === "atk" || k === "spa" ? FLAT_MAX.stat - ownStat(k) : room(base[k]),
       set: (v: number) => put(k === "atk" ? { stat: v } : { [k]: v }),
     })),
     ...when.map((w, i) => ({
       key: whenKey(w), on: (w.on === "stat" ? ["atk", "spa"] : [w.on]) as GearValueKey[], value: w.pct, w,
-      max: w.on === "stat" ? FLAT_MAX.stat - Math.max(flat.stat, spa) : room(w.pct, w.who),
+      max: isStatWhen(w) ? statRoom(w) : room(w.pct, w.who),
       set: (v: number) => put({ when: when.map((x, j) => (j === i ? { ...w, pct: v } : x)) }),
     })),
   ];

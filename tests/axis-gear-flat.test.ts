@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { describe, expect, it } from "vitest";
 
-import { whenText, cleanFlat, defaultGearSet, FLAT_MAX, FLAT_WHEN, flatCells, flatFromPieces, flatLoad, gearSetBody, gearTotals, pairGearTotals, normalizeGearSet } from "@/lib/axis/gear-set";
+import { whenText, cleanFlat, defaultGearSet, FLAT_MAX, FLAT_WHEN, flatCells, flatFromPieces, flatLoad, GEAR_VALUES, gearSetBody, gearTotals, pairGearTotals, normalizeGearSet } from "@/lib/axis/gear-set";
 import { statusIconOf } from "@/lib/axis/status-icons";
 
 describe("裝備直接填數值", () => {
@@ -143,6 +143,37 @@ describe("裝備直接填數值", () => {
       expect(flatCells(f, () => "莎莉娜").map((c) => [c.value + c.unit, c.who ?? null, c.title])).toEqual([
         ["20", null, "物攻白值 +20"], ["20", null, "特攻白值 +20"], ["80", who, "莎莉娜 物攻白值 / 特攻白值 +80"], ["45%", null, "惡顏領域時招式傷害 +45%"], ["0%", null, "拍招傷害 +0%"]]);
       expect(gearSetBody({ Bracelet: null, Bandana: null, Pin: null, flat: f })).toEqual({ flat: { atk: 20, spa: 20, move: 0, sync: 0, when: f.when } });
+    });
+
+    // 2026-12-25 引擎 #50: 領巾的主題只有一對相符 = 只有牠的特攻多
+    it("只加攻擊 / 只加特攻 (on: atk / spa): 要有 who, 不寫 when; 各自跟整隊那一項 + 同一對的 stat 合起來 ≤ 100, 不佔 45%; 畫那一種白值的圖 + 牠的卡面", async () => {
+      const who = "10123900000", other = "10130410000";
+      const raw = { stat: 60, spa: 30, move: 40, sync: 0, when: [
+        { on: "spa", who, when: "麻痺", pct: 55 }, { on: "spa", who, pct: 5 }, { on: "atk", who, pct: 80 }, { on: "stat", who, pct: 10 },
+        { on: "spa", pct: 20 }, { on: "spa", who: other, pct: 90 }, { on: "move", when: "要害", pct: 9 }] };
+      const f = cleanFlat(raw)!;
+      expect(f.when).toEqual([{ on: "spa", who, pct: 55 }, { on: "atk", who, pct: 30 }, { on: "stat", who, pct: 10 }, { on: "spa", who: other, pct: 70 }, { on: "move", when: "要害", pct: 5 }]);
+      expect(flatLoad(f)).toEqual({ move: 45, sync: 0 });
+      const set = { Bracelet: null, Bandana: null, Pin: null, flat: f };
+      expect(normalizeGearSet(JSON.parse(JSON.stringify(set)))!.flat).toEqual(f);
+      const body = gearSetBody(set) as { flat: object };
+      expect(body).toEqual({ flat: { atk: 60, spa: 30, move: 40, sync: 0, when: f.when } });
+      expect(flatCells(f, () => "小光").filter((c) => c.who).map((c) => [c.value + c.unit, c.icons, c.title])).toEqual([
+        ["55", [GEAR_VALUES.spa.icon], "小光 特攻白值 +55"], ["30", [GEAR_VALUES.atk.icon], "小光 物攻白值 +30"],
+        ["10", [GEAR_VALUES.atk.icon, GEAR_VALUES.spa.icon], "小光 物攻白值 / 特攻白值 +10"], ["70", [GEAR_VALUES.spa.icon], "小光 特攻白值 +70"]]);
+      expect(new Set(flatCells(f).map((c) => c.key)).size).toBe(flatCells(f).length);
+      // 引擎收到的跟畫面存的一樣 (本機才讀得到)
+      const path = "C:/code/poma-sim/lab/run.mjs";
+      if (!existsSync(path)) return;
+      const engine = (await import(/* @vite-ignore */ pathToFileURL(path).href)) as { checkFlatGear: (x: object) => object };
+      expect(engine.checkFlatGear(body.flat)).toEqual(body.flat);
+      expect(engine.checkFlatGear({ atk: raw.stat, ...raw })).toEqual(body.flat);
+    });
+
+    it("自己異常: title 照詞條寫「異常狀態時」, 圖跟「異常妨害」不同張", () => {
+      const f = cleanFlat({ stat: 0, move: 0, sync: 0, when: [{ on: "move", when: "自己異常", pct: 4 }] })!;
+      expect(flatCells(f).find((c) => c.when)?.title).toBe("異常狀態時招式傷害 +4%");
+      expect(statusIconOf("自己異常")).not.toEqual(statusIconOf("異常妨害"));
     });
 
     // 2026-12-22 影片軸 HWPhJRLrVTQ: 瑪俐的惡鬼之假跪真撞 滿血三發 ×1.19、被打到 97% 的那一發 ×1.14 = 詞條「無傷時招式威力提升5%」
