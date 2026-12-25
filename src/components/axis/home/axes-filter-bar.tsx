@@ -227,7 +227,7 @@ export function AxesFilterBar({
           })}
           <Glide className={segGlide} />
         </div>
-        <SearchBox value={filter.q} onChange={(q) => set({ q })} placeholder="拍組、標題、作者" className="min-w-0 flex-1 sm:max-w-72" />
+        <SearchBox value={filter.q} onChange={(q) => set({ q })} placeholder="拍組、標題、作者、影片連結" className="min-w-0 flex-1 sm:max-w-72" />
         <button
           type="button"
           aria-expanded={panel}

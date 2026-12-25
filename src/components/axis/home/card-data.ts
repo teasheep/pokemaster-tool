@@ -46,6 +46,9 @@ export type AxisCardData = {
   /** 分享到哪一館 (加入不只一館時才寫) */
   gymName: string | null;
   videoUrl: string | null;
+  /** 影片原標題 / 備註 = 資訊視窗 (ⓘ) 裡的字; 清單上不畫, 只拿來搜尋 (12/25 使用者:「反正就是可以搜尋資訊裡的文字」) */
+  videoTitle?: string | null;
+  note?: string | null;
 };
 
 /** 「最近刪除」的一份 (0096) */

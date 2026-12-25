@@ -55,7 +55,8 @@ export const EMPTY_AXES_FILTER: AxesFilter = { mode: null, type: null, period: n
 /** 網址上的參數名 (tests/url-state.test.ts 釘住 page.tsx 有讀) */
 export const AXES_FILTER_KEYS = ["mode", "type", "period", "stage", "q", "round", "tix", "pairs", "own", "dmg", "sort"] as const;
 export type AxesFilterKey = (typeof AXES_FILTER_KEYS)[number];
-const Q_MAX = 40;
+/** 要放得下一條 YouTube 連結 (帶播放清單 / 時間的更長) */
+const Q_MAX = 200;
 export const MAX_FILTER_PAIRS = 3;
 
 type Raw = string | string[] | undefined;
@@ -109,15 +110,17 @@ export const hasAxesFilter = (f: AxesFilter) => !!(f.mode || f.type || f.q.trim(
 
 /** 全形半形 / 大小寫都算同一個字 (拍組名早就統一半形, 打字的人不一定) */
 export const normText = (s: string) => s.normalize("NFKC").toLowerCase();
-const tokensOf = (q: string) => normText(q).split(/\s+/).filter(Boolean);
+/** YouTube 連結 → 影片編號 (watch?v= / youtu.be / shorts / live / embed, 後面帶什麼都不管): 貼哪一種連結都找得到同一支 (2026-12-25) */
+const ytId = (s: string) => /(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:[^\s#]*&)?v=|shorts\/|live\/|embed\/))([\w-]{11})(?![\w-])/i.exec(s)?.[1] ?? null;
+const tokensOf = (q: string) => normText(q).split(/\s+/).filter(Boolean).map((w) => ytId(w) ?? w);
 
-/** 搜尋比對的字: 三對的名字 (人名 & 寶可夢) + 標題 + 關卡字 + 弱點屬性 + 誰的 (道館成員 / 頻道)
+/** 搜尋比對的字: 三對的名字 (人名 & 寶可夢) + 標題 + 關卡字 + 弱點屬性 + 誰的 (道館成員 / 頻道) + 資訊視窗的字 (影片原標題 / 影片編號 / 備註)
  *  空白拿掉的那一份也接在後面 —— 「2張」「第3關」也找得到「2 張」「第 3 關」 */
 export function cardText(c: AxisCardData, nameOf: (pairId: string) => string | null): string {
   const l = c.label;
   const ty = typeOfId(l.weakId);
   const t = normText(
-    [c.title, l.modeLabel, l.period, l.stage, l.round, ty ? `${TYPE_LABELS[ty]}屬性` : null, c.author?.displayName, c.author?.lineName, c.channel, c.fromVideo, c.fromVideo != null ? "來自影片" : null, c.gymName, ...c.faces.map((f) => nameOf(f.pairId))]
+    [c.title, l.modeLabel, l.period, l.stage, l.round, ty ? `${TYPE_LABELS[ty]}屬性` : null, c.author?.displayName, c.author?.lineName, c.channel, c.fromVideo, c.fromVideo != null ? "來自影片" : null, c.gymName, c.videoTitle, c.videoUrl && (ytId(c.videoUrl) ?? c.videoUrl), c.note, ...c.faces.map((f) => nameOf(f.pairId))]
       .filter(Boolean)
       .join("\n"),
   );

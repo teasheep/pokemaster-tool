@@ -380,7 +380,20 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: own
             ))}
           </ul>
         ) : (
-          <p className="py-10 text-center text-sm text-(--ax-sub)">{lists[tab].length && hasAxesFilter(shown) ? "無符合的排軸" : "尚無排軸"}</p>
+          <div className="space-y-3 py-10 text-center text-sm text-(--ax-sub)">
+            <p>{lists[tab].length && hasAxesFilter(shown) ? "無符合的排軸" : "尚無排軸"}</p>
+            {/* 這個分頁籤沒有、別的有 (預設停在「我的軸」, 貼影片連結時最常遇到) */}
+            {hasAxesFilter(shown) && (
+              <div className="flex justify-center gap-2 empty:hidden">
+                {TABS.filter(([k]) => k !== tab && hits[k].length).map(([k, label]) => (
+                  <button key={k} type="button" onClick={() => { pick(null); setTab(k); }} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-(--ax-fill-2) px-3 text-foreground transition-colors duration-150 hover:bg-(--ax-fill-3) pointer-coarse:h-11">
+                    {label}
+                    <span className="text-xs tabular-nums text-(--ax-sub)">{groupVersions(hits[k]).length}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         )}
         <Pager total={groups.length} page={page} onPage={goPage} />
       </div>

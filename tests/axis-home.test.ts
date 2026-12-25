@@ -210,9 +210,9 @@ describe("首頁篩選: 網址", () => {
     expect(parseAxesFilter({ mode: "gvg", type: "fire", period: "8110", stage: "5", q: "阿桔" })).toEqual({ ...EMPTY_AXES_FILTER, mode: "gvg", type: "fire", period: "8110", stage: 5, q: "阿桔" });
     expect(parseAxesFilter({ mode: ["dc", "gvg"] }).mode).toBe("dc");
   });
-  it("手改網址塞垃圾 = 那一項不篩; 期別 / 第幾關要先有種類; 搜尋最多 40 字", () => {
-    const f = parseAxesFilter({ mode: "custom", type: "yy", period: "8110", stage: "3", q: "長".repeat(80) });
-    expect(f).toEqual({ ...EMPTY_AXES_FILTER, q: "長".repeat(40) });
+  it("手改網址塞垃圾 = 那一項不篩; 期別 / 第幾關要先有種類; 搜尋最多 200 字 (要放得下一條 YouTube 連結)", () => {
+    const f = parseAxesFilter({ mode: "custom", type: "yy", period: "8110", stage: "3", q: "長".repeat(300) });
+    expect(f).toEqual({ ...EMPTY_AXES_FILTER, q: "長".repeat(200) });
     expect(parseAxesFilter({ mode: "gvg", period: "<b>", stage: "abc" })).toMatchObject({ period: null, stage: null });
     expect(parseAxesFilter({ mode: "gvg", stage: "123" }).stage).toBeNull();
   });
@@ -253,6 +253,19 @@ describe("首頁篩選: 篩出來的", () => {
     expect(keys(filterAxes(CARDS, F({ q: "Ex4" }), TEXT))).toEqual(["a"]);
     expect(keys(filterAxes(CARDS, F({ q: "傷害挑戰" }), TEXT))).toEqual(["c"]);
     expect(keys(filterAxes(CARDS, F({ q: "   " }), TEXT))).toHaveLength(CARDS.length);
+  });
+  it("資訊視窗的字也搜得到: 影片連結 (哪一種寫法都行) / 影片編號 / 影片原標題 / 備註 (2026-12-25)", () => {
+    const v = card("yt", "video", "8110", 0, ["p1"], { videoUrl: "https://www.youtube.com/watch?v=enkY2HsxCNk&t=12", videoTitle: "Fire 96M / 炎トリプル 9696万" });
+    const n = card("n", "mine", "8110", 0, ["p2"], { note: "開場先放招式計量槽加速" });
+    const cs = [...CARDS, v, n];
+    const text = new Map(cs.map((c) => [c.key, cardText(c, nameOf)]));
+    const find = (q: string) => keys(filterAxes(cs, parseAxesFilter(sp(serializeAxesFilter(F({ q })))), text));
+    for (const q of [
+      "https://www.youtube.com/watch?v=enkY2HsxCNk", "https://youtu.be/enkY2HsxCNk?si=abcdefgh", "https://m.youtube.com/watch?app=desktop&v=enkY2HsxCNk&list=PLabcdefghijklmnopqrstuvwxyz0123456&index=3",
+      "youtube.com/shorts/enkY2HsxCNk", "https://www.youtube.com/live/enkY2HsxCNk", "enkY2HsxCNk", "9696万", "fire 96m",
+    ]) expect(find(q), q).toEqual(["yt"]);
+    expect(find("https://youtu.be/AAAAAAAAAAA")).toEqual([]);
+    expect(find("計量槽加速")).toEqual(["n"]);
   });
   it("圖鑑查不到的拍組不會冒出 null 字樣", () => {
     expect(cardText(card("x", "mine", "8110", 0, ["zz"]), nameOf)).not.toContain("null");

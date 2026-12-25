@@ -75,6 +75,7 @@ export async function loadAxesHome(userId: string, { demo = false }: { demo?: bo
   const gymName = new Map(gyms.map((g) => [g.id, g.name]));
   const multiGym = gyms.length > 1;
   const channelOf = new Map((eng.vids?.axes ?? []).map((v) => [`v:${v.id}`, v.source?.author?.trim() ?? ""]));
+  const titleOf = new Map((eng.vids?.axes ?? []).map((v) => [`v:${v.id}`, v.source?.title?.trim() ?? ""]));
   const fromRow = (r: AxisRow): AxisCardData => ({
     key: r.id,
     kind: r.mine ? "mine" : "shared",
@@ -100,6 +101,8 @@ export async function loadAxesHome(userId: string, { demo = false }: { demo?: bo
     // 分享到哪幾館 (我看得到的那幾館; 只有一館的人不寫, 寫了也都是同一館)
     gymName: multiGym && r.visibility !== "private" ? r.shares.map((s) => gymName.get(s.gymId)).filter(Boolean).join("、") || null : null,
     videoUrl: r.videoUrl,
+    videoTitle: titleOf.get(r.forkedFrom ?? "") || null,
+    note: r.note || null,
   });
   // RLS 只回「自己的 + 分享到我道館的」, 所以不是我的 = 道館成員分享的
   const mine = rows.filter((r) => r.mine).map(fromRow);
@@ -123,6 +126,7 @@ export async function loadAxesHome(userId: string, { demo = false }: { demo?: bo
     visibility: null,
     gymName: null,
     videoUrl: v.source.url,
+    videoTitle: v.source.title?.trim() || null,
   }));
 
   const trash = trashRows?.map((r): TrashCard => ({ id: r.id, title: r.title, label: stageText(r.dcId, r.stage, sf, trainerNames, videoDcs), faces: docFaces(r.doc), daysLeft: r.daysLeft })) ?? null;
