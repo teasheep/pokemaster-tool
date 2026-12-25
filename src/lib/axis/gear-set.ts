@@ -76,13 +76,15 @@ function cleanPiece(x: unknown): GearPiece | null {
 }
 
 /** 條件詞條認得的條件: 對手的狀態, 「物理 / 特殊」= 只有那一類的招式才加, 要害 / 無傷 (自己 HP 全滿) / 天氣 / 場地 / 領域 (EX 版也算) (poma-sim gear.js FLAT_WHEN 同一串, tests/axis-gear-flat.test.ts 比對) */
-export const FLAT_WHEN = ["灼傷", "冰凍", "麻痺", "中毒", "睡眠", "混亂", "畏縮", "束縛", "異常", "妨害", "物理", "特殊",
+export const FLAT_WHEN = ["灼傷", "冰凍", "麻痺", "中毒", "睡眠", "混亂", "畏縮", "束縛", "異常", "妨害", "異常妨害", "物理", "特殊",
   "要害", "無傷", "晴天", "下雨", "冰雹", "沙暴", "電氣場地", "青草場地", "精神場地",
   "淨空領域", "冰柱領域", "拳頭領域", "劇毒領域", "大地領域", "藍天領域", "玉蟲領域", "岩石領域", "妖怪領域", "龍之領域", "惡顏領域", "鋼鐵領域", "妖精領域"] as const;
+/** 條件的說法 (title): 異常妨害 = 詞條「對手異常狀態妨害時招式 / 拍組招式威力提升N%」; 物理 / 特殊 不是「時」 */
+const whenLabel = (when: string) => (when === "異常妨害" ? "對手異常狀態妨害時" : when === "物理" || when === "特殊" ? when : `${when}時`);
 /** 一條條件詞條的字 (只給 title): 「麻痺時招式傷害 +21%」「物理拍招傷害 +3%」「小陽（冠軍） & 奈克洛茲瑪 招式傷害 +9%」 (nameOf = 拍組 id → 名字) */
 export const whenText = (w: FlatWhen, nameOf?: (id: string) => string | undefined) =>
   w.on === "stat" ? `${nameOf?.(w.who ?? "") ?? ""} ${GEAR_VALUES.atk.name} / ${GEAR_VALUES.spa.name} +${w.pct}`.trim() :
-  `${w.who ? `${nameOf?.(w.who) ?? ""} ` : ""}${w.when ? `${w.when}${w.when === "物理" || w.when === "特殊" ? "" : "時"}` : ""}${GEAR_VALUES[w.on].name} +${w.pct}%`.trim();
+  `${w.who ? `${nameOf?.(w.who) ?? ""} ` : ""}${w.when ? whenLabel(w.when) : ""}${GEAR_VALUES[w.on].name} +${w.pct}%`.trim();
 /** 同一條 = 同一類 + 同一個條件 + 同一對 (也是畫面的 key) */
 export const whenKey = (w: Pick<FlatWhen, "on" | "when" | "who">) => [w.on, w.when, w.who].filter(Boolean).join("-");
 

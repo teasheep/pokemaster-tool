@@ -28,6 +28,8 @@ export const ICON_OF: Record<string, string> = {
   下次物理招式威力增強: "boost_physical", 下次特殊招式威力增強: "boost_special", 下次拍組招式威力增強: "boost_sync",
   // 裝備的條件詞條「物理 / 特殊拍組招式威力提升N%」(gear-set.ts FLAT_WHEN): 物理 / 特殊威力增強的圖 (12/23 使用者)
   物理: "boost_physical", 特殊: "boost_special",
+  // 「對手異常狀態妨害時招式威力提升N%」= 好幾種狀態合起來一條, 遊戲沒有一張圖 → 共用的「其他效果」, 名稱在 title
+  異常妨害: "effect_other",
   // 「擊中要害時招式威力提升N%」
   要害: "stat_crit",
   // 「無傷時招式威力提升N%」= 自己 HP 全滿 (遊戲沒有圖, make-effect-icons.mjs 補的滿滿的愛心)

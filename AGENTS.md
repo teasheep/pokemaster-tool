@@ -193,7 +193,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   合計滿 45 就停在還能填的最大值、**不動另一格**; 影片反推的白值不是 5 的倍數時, 打開不改、動了那一格才進位。
   存在 `gearSet.flat` (三件照樣留著, 切回「選裝備」就回來), 送引擎 `teamGear: { flat: { atk, spa, move, sync } }` (poma-sim `checkFlatGear`, 上限兩邊同一組數字, `tests/axis-gear-flat.test.ts`)。
   **反推出來的裝備多兩種欄位, 有才畫** (2026-12-16 影片軸 guRIVFTm6I0: 攻 90 / 特攻 100 / 對手麻痺時招式 +21% / 混亂時 +12%, 三個數字寫不出來):
-  `flat.spa` (跟攻擊不一樣才存) 與 `flat.when = [{ on: move|sync, when: 狀態, pct }]` (條件詞條, 認得的狀態 = `FLAT_WHEN`, 跟引擎 `gear.js` 同一串, 另外有 物理 / 特殊 = 只有那一類的招式才加, 以及 要害 / 無傷 (自己 HP 全滿, 12/22 HWPhJRLrVTQ) / 天氣 / 場地 / 13 種領域 (EX 版也算); 也算在合計 45 裡)。
+  `flat.spa` (跟攻擊不一樣才存) 與 `flat.when = [{ on: move|sync, when: 狀態, pct }]` (條件詞條, 認得的狀態 = `FLAT_WHEN`, 跟引擎 `gear.js` 同一串, 另外有 物理 / 特殊 = 只有那一類的招式才加, 以及 異常妨害 (對手異常或畏縮 / 混亂 / 束縛, 只加一次; 圖 = `effect_other`, 12/25) / 要害 / 無傷 (自己 HP 全滿, 12/22 HWPhJRLrVTQ) / 天氣 / 場地 / 13 種領域 (EX 版也算); 也算在合計 45 裡)。
   條件另外有 `who` (拍組 id) = **只有那一對吃得到** (#67 zahuuj9t5N8: 小陽的招式比波琵多 9% = 有一件的主題只有小陽相符): 影片分不出是哪一個主題, 所以寫「誰」不寫主題; 可以沒有 `when`, 畫的是那一對的小卡面 (`CondMarks`)。
   `on: "stat"` + `who` = **只有那一對吃到的白值** (#133 v8JrrlwQwoE: 莎莉娜 +100、瑪俐 +20 = 手繩的主題只有莎莉娜相符): `pct` 放加多少, 跟整隊的白值合起來 ≤ 100, 不佔 45%; 畫成「白值」後面多一格、牠的卡面。
   畫的是 `flatCells` 那一份 (裝備鈕 / 圖卡同一套): 物攻 / 特攻 / 招式 / 拍招 各一格 (圖 + 數字)、條件 = 對手的狀態圖 + %。自己填的軸只有那四格, **沒有「加條件」的入口**。

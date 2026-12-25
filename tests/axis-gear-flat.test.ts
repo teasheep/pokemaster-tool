@@ -96,6 +96,8 @@ describe("裝備直接填數值", () => {
         expect(ic.kind, w).toBe("img");
         if (ic.kind === "img") expect(existsSync(`public${ic.src}`), ic.src).toBe(true); // 少一張圖 = 線上破圖
       }
+      const both = cleanFlat({ stat: 0, move: 0, sync: 0, when: [{ on: "sync", when: "異常妨害", pct: 3 }] })!;
+      expect(flatCells(both).find((c) => c.when)?.title).toBe("對手異常狀態妨害時拍招傷害 +3%");
       // 引擎那一份 (本機才讀得到)
       const path = "C:/code/poma-sim/src/engine/gear.js";
       if (!existsSync(path)) return;
