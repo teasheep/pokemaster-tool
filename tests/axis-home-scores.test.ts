@@ -15,11 +15,11 @@ describe("首頁補分數", () => {
     expect(lacksScore(card({ score: 5, label: { mode: "gvg" } as never }))).toBe(true);
     expect(lacksScore(card({ score: 5, stats: stats(9), label: { mode: "gvg" } as never }))).toBe(false);
   });
-  it("第 1 次道館對戰算不出分: 有傷害就不用一直補算, 排在有分的後面", () => {
+  it("只存了傷害的道館對戰 (第 1 次以前沒有「分」) 要補算; 還沒補到的排在有分的後面", () => {
     const g = { mode: "gvg" } as never;
     const old = card({ key: "old", dcId: "gvg-8010-1-5-2", score: 15_900_000, stats: stats(), label: g });
-    expect(lacksScore(old)).toBe(false);
-    expect(lacksScore({ ...old, dcId: "gvg-8030-1-5-2" })).toBe(true);
+    expect(lacksScore(old)).toBe(true);
+    expect(lacksScore({ ...old, stats: stats(33000) })).toBe(false);
     expect(lacksScore({ ...old, score: null })).toBe(true);
     expect(sortAxes([old, card({ key: "pts", score: 1, stats: stats(33848), label: g })], "score").map((c) => c.key)).toEqual(["pts", "old"]);
   });

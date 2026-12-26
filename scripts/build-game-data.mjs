@@ -203,14 +203,17 @@ const weekly = bry("CyclicRankingQuestGroup").sort((a, b) => a.cyclicRankingQues
 });
 
 // ── 道館戰的對手 (規則 / HP 在 gvg-stage-rules.json) ──
+// 每一輪的基本分數: 第 1 次的 pomatools 資料沒有 → 解包 GvGRound (第 8 輪以後是重複輪, 停在 90,000)
+const awarded = bry("GvGRound").filter((r) => String(r.gvgEventId) === "80101001").sort((a, b) => a.roundNum - b.roundNum).map((r) => r.pointsAwarded);
+if (awarded.length !== 8 || !awarded.every((n) => n > 0)) throw new Error("GvGRound: 第 1 次道館對戰的基本分數不是 8 輪");
 const gym = ids("gvg").map((id, k) => {
   const g = poma(`gvg/${id}`).gvg;
   return {
     id, nth: k + 1, start: g.startDate, end: g.endDate,
     stages: g.bossList.map((b) => ({
       foes: npcsOf(b.base).map((n) => ({ ...foeOf(n), trainerName: zh[`trainer_name_${n.traninerActorId.split("_")[0]}`] ?? n.traninerActorId, pokemon: gymMonsterName(n.monsterActorId) })),
-      // 每一輪的基本分數 (分數 = 基本分數 × 打掉的 HP 比例); 前兩回的資料沒有
-      scores: b.rounds.map((r) => (r.score > 0 ? r.score : null)),
+      // 每一輪的基本分數 (分數 = 基本分數 × 打掉的 HP 比例); 第 2 次的資料沒有 (照後面幾次的表, src/lib/game/stages.ts)
+      scores: b.rounds.map((r, i) => (r.score > 0 ? r.score : id === "8010" ? (awarded[i] ?? null) : null)),
       // 每一輪加上去的被動 (那一輪生效的全部, 三隻各自一份)
       added: b.rounds.map((r) => ["npc1", "npc2", "npc3"].map((k) => keepPassives(r.overwrites?.[k]?.addedPassives))),
     })),

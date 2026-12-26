@@ -45,7 +45,8 @@ describe("公開的遊戲資料", () => {
     const score = async (nth: string, round: number) => (await gameStageInfo(`gvg-${nth}-1-${round}-${round < 4 ? 3 : 2}`, 0)).gym?.score;
     expect([await score("8030", 7), await score("8030", 8), await score("8030", 9), await score("8030", 17)]).toEqual([175000, 200000, 200000, 200000]);
     expect(await score("8050", 9)).toBe(225000);
-    expect(await score("8010", 9)).toBeNull();
+    // 第 1 次有自己的表 (解包 GvGRound; 影片結算 R3 30,000 / R5 50,000 / R6 60,000 / R7 75,000 / 第 9 輪 90,000)
+    expect([await score("8010", 3), await score("8010", 5), await score("8010", 6), await score("8010", 7), await score("8010", 8), await score("8010", 9), await score("8010", 12)]).toEqual([30000, 50000, 60000, 75000, 90000, 90000, 90000]);
   });
   it("還沒開放的石盤格: 時間沒到不出現, 到了自己出現; 沒有日期的一直不出現", async () => {
     const all = JSON.parse(fs.readFileSync("src/data/game/grids.json", "utf8")) as Record<string, GameCell[]>;

@@ -15,7 +15,7 @@ export const STAMP = path.join(ROOT, "src/data/game/source.json");
 /** 產生公開資料與計算引擎會讀的 datamine 檔 (少一個就算沒下載完) */
 export const BRY_FILES = [
   "AbilityPanel", "Ability", "Banner", "Battle", "BattleChampionRule", "BattleChampionTheme", "BattleNpcUnit", "BattleParameter", "ChallengeToStrongTrainerQuestGroup", "ChampionBattleQuest", "CyclicRankingEvent", "CyclicRankingQuestGroup",
-  "DamageChallengeBattle", "DamageChallengeQuestSetting", "DeckItem", "DeckItemParam", "EnemyOverwriteParameter", "GvGBoss", "GvGBossRound", "GvGEnemyOverwrite",
+  "DamageChallengeBattle", "DamageChallengeQuestSetting", "DeckItem", "DeckItemParam", "EnemyOverwriteParameter", "GvGBoss", "GvGBossRound", "GvGEnemyOverwrite", "GvGRound",
   "Monster", "MonsterBase", "Move", "PassioTower", "PassioTowerQuest", "PassiveDefaultLevel", "PassiveSkillChild", "PassiveSkillElement", "PotentialItem", "PotentialLot", "Schedule",
   "SkillDeckItemConditionTeamSkillTagLot", "SkillDeckItemEffect", "SkillDeckItemEffectLot", "SkillDeckItemLotParamCoefficient", "SkillDeckItemParamLot",
   "StoryQuest", "StoryQuestDetail", "TeamSkillGrowth", "TeamSkillTag", "Trainer", "TrainerBase", "TrainerExRole", "TrainerSpecialAwaking",
