@@ -14,6 +14,7 @@ import { X } from "lucide-react";
 import { Collapse, Glide } from "@/components/motion";
 import { Chip, FacetGroup, FILTER_PANEL, FilterClear, FilterSearch, FilterSort, FilterToggle, toggleIn } from "@/components/pair-filter-bar";
 import { DAMAGE_CLASS_LABELS, DAMAGE_CLASSES } from "@/lib/axis/damage-split";
+import { AXIS_TAGS, EASE_LABELS, EASES, ODDS_BAND_LABELS, ODDS_BANDS, TAG_LABELS } from "@/lib/axis/odds";
 import { pairName } from "@/lib/pairs/name";
 import type { ClientPairRecord } from "@/lib/pairs/types";
 import { cn } from "@/lib/utils";
@@ -86,8 +87,17 @@ export function AxesFilterRows({
         ...(gvg && (facets.tix.length > 1 || filter.tix.length) ? [{ label: "券", options: facets.tix, picked: filter.tix, toggle: (k: number) => ({ tix: toggleIn(filter.tix, k) }) }] : []),
       ];
 
+  // 難易度 / 機率 / 標籤 (lib/axis/odds.ts): 這份清單都還沒算過 = 整排不畫
+  type Fixed = { label: string; options: { key: string; label: string; n: number; on: boolean; off: Partial<AxesFilter> }[] };
+  const fixed: Fixed[] = [
+    { label: "難易度", options: EASES.map((k) => ({ key: `ease ${k}`, label: EASE_LABELS[k], n: facets.ease[k], on: filter.ease.includes(k), off: { ease: toggleIn(filter.ease, k) } })) },
+    { label: "機率", options: ODDS_BANDS.map((k) => ({ key: `odds ${k}`, label: ODDS_BAND_LABELS[k], n: facets.odds[k], on: filter.odds.includes(k), off: { odds: toggleIn(filter.odds, k) } })) },
+    { label: "標籤", options: AXIS_TAGS.map((k) => ({ key: `tag ${k}`, label: TAG_LABELS[k], n: facets.tag[k], on: filter.tag.includes(k), off: { tag: toggleIn(filter.tag, k) } })) },
+  ];
+
   // 收著時: 面板裡選了什麼 (點了 = 拿掉)
   const active: { key: string; label: string; off: Partial<AxesFilter> }[] = [
+    ...fixed.flatMap((r) => r.options.filter((o) => o.on).map((o) => ({ ...o, label: r.label === "機率" ? `機率 ${o.label}` : o.label }))),
     ...filter.dmg.map((k) => ({ key: k, label: DAMAGE_CLASS_LABELS[k], off: { dmg: toggleIn(filter.dmg, k) } })),
     ...(filter.own ? [{ key: "own", label: "僅顯示已持有", off: { own: false } }] : []),
     ...filter.pairs.map((id) => ({ key: id, label: nameOf(id), off: { pairs: toggleIn(filter.pairs, id) } })),
@@ -96,6 +106,20 @@ export function AxesFilterRows({
 
   const fields = (
     <>
+      {fixed.map((r) => {
+        const shown = r.options.filter((o) => o.n > 0 || o.on);
+        return shown.length > 0 ? (
+          <FacetGroup key={r.label} label={r.label}>
+            {shown.map((o) => (
+              <Chip key={o.key} active={o.on} onClick={() => set(o.off)}>
+                {o.label}
+                <N n={o.n} />
+              </Chip>
+            ))}
+          </FacetGroup>
+        ) : null;
+      })}
+
       {(filter.dmg.length > 0 || DAMAGE_CLASSES.some((k) => facets.dmg[k] > 0)) && (
         <FacetGroup label="傷害">
           {DAMAGE_CLASSES.filter((k) => facets.dmg[k] > 0 || filter.dmg.includes(k)).map((k) => (

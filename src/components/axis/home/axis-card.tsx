@@ -17,6 +17,7 @@ import { TypeIcon } from "@/components/sync-pair-badges";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { GRADE_LABELS } from "@/lib/gym/types";
 import { damageClass } from "@/lib/axis/damage-split";
+import { EASE_LABELS, oddsLines, oddsShown, oddsText, TAG_LABELS, type AxisOdds } from "@/lib/axis/odds";
 import { VISIBILITY_LABELS, videoAxisPath, type AxisVisibility } from "@/lib/axis/rows";
 import { pairName } from "@/lib/pairs/name";
 import type { ClientPairRecord } from "@/lib/pairs/types";
@@ -109,7 +110,7 @@ export function AxisRow({
         // 手機 / 平板 (< 1024) 兩行: 標題 / 關卡 · 誰的 (整行寬) → 三對 | 分數 + 鈕 (原本同一行擠, 券數與作者被切掉)
         "before:absolute before:-inset-x-2 before:inset-y-0.5 before:-z-10 before:rounded-lg before:transition-colors before:duration-150 before:content-[''] hover:before:bg-(--ax-fill) has-[a.stretch:active,button.stretch:active]:before:bg-(--ax-fill-2)",
         "lg:gap-x-5",
-        card.kind !== "shared" ? "lg:grid-cols-[2rem_auto_minmax(0,1fr)_9.5rem_auto]" : "lg:grid-cols-[2rem_auto_minmax(0,1fr)_minmax(0,11rem)_9.5rem_auto]",
+        card.kind !== "shared" ? "lg:grid-cols-[2rem_auto_minmax(0,1fr)_7.5rem_9.5rem_auto]" : "lg:grid-cols-[2rem_auto_minmax(0,1fr)_minmax(0,11rem)_7.5rem_9.5rem_auto]",
       )}
     >
       {/* 弱點屬性 (認不出來的關卡不畫圓, 位置留著) */}
@@ -165,6 +166,14 @@ export function AxisRow({
               : null}
             {card.gymName ? <span className="truncate">{named ? "· " : ""}{card.gymName}</span> : null}
             {from && <span className="min-w-0 truncate">{named || card.gymName ? "· " : ""}{from}</span>}
+            {/* 標籤: 放不下的整個不畫 (換到第二行被高度切掉), 不切一半 */}
+            {card.odds?.tags.length ? (
+              <span className="flex h-4 min-w-0 flex-1 flex-wrap gap-1 overflow-hidden">
+                {card.odds.tags.slice(0, 3).map((t) => (
+                  <span key={t} className="rounded bg-(--ax-fill-2) px-1.5 text-[11px] leading-4">{TAG_LABELS[t]}</span>
+                ))}
+              </span>
+            ) : null}
             {who && <span className="ml-auto flex min-w-0 pl-1.5 lg:hidden">{who}</span>}
           </span>
         )}
@@ -183,6 +192,8 @@ export function AxisRow({
 
       {card.kind === "shared" && <span className="min-w-0 text-xs text-(--ax-sub) max-lg:hidden">{who}</span>}
 
+      <span className="text-xs max-lg:hidden">{card.odds && <OddsCell odds={card.odds} />}</span>
+
       {/* 分數 (完整數字); 可以展開的 = 分數 + ⌄ 是一顆鈕 (展開傷害明細) */}
       {onToggle ? (
         <button
@@ -195,6 +206,7 @@ export function AxisRow({
           {cls ? <DamageClassIcon cls={cls} className="mr-1.5 mt-px lg:mr-auto" /> : null}
           <span>
             <Score card={card} />
+            {card.odds && <span className="mt-0.5 block text-[11px] leading-tight lg:hidden"><OddsCell odds={card.odds} /></span>}
           </span>
           <ChevronDown className={cn("mt-0.5 size-4 shrink-0 text-(--ax-sub) transition-transform duration-200 ease-(--ax-ease)", open && "rotate-180")} />
         </button>
@@ -203,11 +215,12 @@ export function AxisRow({
           {cls ? <DamageClassIcon cls={cls} className="mr-1.5 mt-px" /> : null}
           <span>
             <Score card={card} />
+            {card.odds && <span className="mt-0.5 block text-[11px] leading-tight lg:hidden"><OddsCell odds={card.odds} /></span>}
           </span>
         </span>
       )}
 
-      <span className="col-start-3 row-start-2 flex items-center justify-end gap-0.5 self-end text-(--ax-sub) max-lg:pt-6 empty:hidden lg:col-start-auto lg:row-start-auto lg:w-[4.5rem] lg:self-center">
+      <span className={cn("col-start-3 row-start-2 flex items-center justify-end gap-0.5 self-end text-(--ax-sub) empty:hidden lg:col-start-auto lg:row-start-auto lg:w-[4.5rem] lg:self-center", card.odds ? "max-lg:pt-10" : "max-lg:pt-6")}>
         {Vis && card.visibility ? (
           <span className="relative z-10 grid size-7 place-items-center" title={VISIBILITY_LABELS[card.visibility]}>
             <Vis className="size-3.5" aria-label={VISIBILITY_LABELS[card.visibility]} />
@@ -231,9 +244,35 @@ export function AxisRow({
       <Collapse open={!!open} className="relative z-10 col-span-full">
         <div className="mt-2 rounded-lg bg-(--ax-fill) px-2 py-1.5 lg:ml-[calc(2rem+1.25rem)]">
           <AxisBreakdown card={card} byId={byId} load={load} />
+          {card.odds && <OddsKeys odds={card.odds} />}
         </div>
       </Collapse>
     </li>
+  );
+}
+
+/** 機率 + 難易度: 照著打一次打到九成以上的機會 / 操作多緊 (lib/axis/odds.ts) */
+const OddsCell = ({ odds }: { odds: AxisOdds }) => (
+  <span className="flex items-baseline justify-end gap-2 whitespace-nowrap tabular-nums lg:grid lg:grid-cols-[1fr_2.25rem] lg:gap-3">
+    <span className={cn("text-right", oddsShown(odds.p) < 100 && "font-medium")}>{oddsText(odds.p)}</span>
+    <span className={odds.ease === "hard" ? "font-medium text-(--ax-foe)" : "text-(--ax-sub)"}>{EASE_LABELS[odds.ease]}</span>
+  </span>
+);
+
+/** 是哪幾件: 「第 3 招 招式次數回復 30%」 */
+function OddsKeys({ odds }: { odds: AxisOdds }) {
+  const lines = oddsShown(odds.p) < 100 ? oddsLines(odds) : [];
+  if (!lines.length) return null;
+  return (
+    <div className="mt-1 flex flex-wrap items-baseline gap-x-4 gap-y-1 border-t border-(--ax-line) px-0.5 py-2 text-xs" data-axis="odds-keys">
+      <span className="text-(--ax-sub)">機率</span>
+      {lines.map((l) => (
+        <span key={l.key} className="whitespace-nowrap">
+          <span className="text-(--ax-sub)">{l.at}</span> {l.name} <span className="font-medium tabular-nums">{l.p}</span>
+          {l.n > 1 && <span className="text-(--ax-sub)"> ×{l.n}</span>}
+        </span>
+      ))}
+    </div>
   );
 }
 

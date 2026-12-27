@@ -4,6 +4,7 @@
 //   ⚠ 這個檔不可以標 "use client": server 的 load-home.ts 用它組卡片
 import type { AxisStats } from "@/lib/axis/damage-split";
 import type { AxisDoc } from "@/lib/axis/doc";
+import type { AxisOdds } from "@/lib/axis/odds";
 import type { PairState, VideoAxisLight } from "@/lib/axis/engine-types";
 import type { AxisRow, AxisVisibility } from "@/lib/axis/rows";
 import type { StageText } from "./stage-text";
@@ -29,6 +30,8 @@ export type AxisCardData = {
   empty?: boolean;
   /** 傷害明細 (物理 / 特殊 × 每一隻 / 每一對; 展開那一列 + 物理 / 特殊篩選): 我的 / 道館的 = axes.stats (0094), 影片軸 = data/video-axis-stats.json; 還沒算過 = null (展開時才現算) */
   stats: AxisStats | null;
+  /** 機率 / 難易度 / 標籤 (lib/axis/odds.ts): 影片軸 = data/video-axis-odds.json; 還沒算過 = 沒有 (那兩格留空) */
+  odds?: AxisOdds | null;
   /** 排「最新」用: 我的軸 / 道館的軸 = 最後改的時間; 影片軸 = 影片日期 (軸庫有寫才有) */
   date: string | null;
   /** 影片軸: 存檔時的引擎分數跟影片差超過 2% (lib/axis/video-gap.ts 的 listGap; 正 = 引擎多) */

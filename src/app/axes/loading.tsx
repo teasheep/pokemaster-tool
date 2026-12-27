@@ -49,7 +49,7 @@ export default function Loading() {
 /** 一份軸一列 (AxisRow 的格線照抄; 手機: 三對在字的底下, 分數在右上) */
 function RowSkeleton({ delay }: { delay: number }) {
   return (
-    <li className="grid grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-x-3 py-2.5 max-lg:gap-y-2 lg:grid-cols-[2rem_auto_minmax(0,1fr)_9.5rem_auto] lg:gap-x-5">
+    <li className="grid grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-x-3 py-2.5 max-lg:gap-y-2 lg:grid-cols-[2rem_auto_minmax(0,1fr)_7.5rem_9.5rem_auto] lg:gap-x-5">
       <Sk className="size-8 rounded-full max-lg:row-span-2 max-lg:row-start-1" delay={delay} />
       <span className="flex shrink-0 items-center gap-1 max-lg:col-start-2 max-lg:row-start-2">
         {[0, 1, 2].map((p) => (
@@ -64,6 +64,8 @@ function RowSkeleton({ delay }: { delay: number }) {
           <Sk className="h-3 w-44 max-w-full" delay={delay} />
         </span>
       </span>
+      {/* 機率 / 難易度那兩格 (我的軸可能還沒有): 只佔寬 */}
+      <span className="max-lg:hidden" />
       <span className="col-start-3 row-start-2 flex h-5 items-center justify-end self-start lg:col-start-auto lg:row-start-auto lg:self-center">
         <Sk className="h-4 w-16 lg:w-20" delay={delay} />
       </span>

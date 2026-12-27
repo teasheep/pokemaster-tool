@@ -18,8 +18,11 @@ import { docFaces, videoFaces, type AxisCardData, type TrashCard } from "./card-
 import { stageText, type TrainerNames } from "./stage-text";
 import { listGap } from "@/lib/axis/video-gap";
 import { readStats } from "@/lib/axis/damage-split";
+import { readOdds } from "@/lib/axis/odds";
 // 軸庫影片軸的傷害明細 (scripts/dev/video-axis-stats.node.mjs 產生; 影片軸沒有 axes 那一列可以存)
 import videoStats from "@/data/video-axis-stats.json";
+// 影片軸的機率 / 難易度 / 標籤 (引擎那邊的 tools/video/odds.mjs 產生)
+import videoOdds from "@/data/video-axis-odds.json";
 
 export type AxesHomeData = {
   mine: AxisCardData[];
@@ -118,6 +121,7 @@ export async function loadAxesHome(userId: string, { demo = false }: { demo?: bo
     title: videoTitle(v),
     score: v.score,
     stats: readStats((videoStats as Record<string, { stats?: unknown }>)[v.id]?.stats),
+    odds: readOdds((videoOdds as Record<string, unknown>)[v.id]),
     date: v.source.date ?? null,
     faces: videoFaces(v),
     author: null,

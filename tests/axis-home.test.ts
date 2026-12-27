@@ -222,12 +222,12 @@ describe("首頁篩選: 網址", () => {
     expect(parseAxesFilter({ mode: "gvg", stage: "123" }).stage).toEqual([]);
   });
   it("寫回網址: 沒選的不寫; 搜尋去頭尾空白; 期別 / 第幾關沒有種類不寫; 讀回來一樣", () => {
-    expect(serializeAxesFilter(EMPTY_AXES_FILTER)).toEqual({ mode: null, type: null, period: null, stage: null, q: null, round: null, tix: null, pairs: null, own: null, dmg: null, sort: null });
+    expect(serializeAxesFilter(EMPTY_AXES_FILTER)).toEqual({ mode: null, type: null, period: null, stage: null, q: null, round: null, tix: null, pairs: null, own: null, dmg: null, ease: null, odds: null, tag: null, sort: null });
     expect(serializeAxesFilter(F({ q: "  小剛 " })).q).toBe("小剛");
     expect(serializeAxesFilter(F({ period: ["8110"], stage: [3] }))).toMatchObject({ period: null, stage: null });
-    const full = { mode: "strong", type: "ghost", period: "8110", stage: "0", q: "N", round: null, tix: null, pairs: "p1,p3", own: "1", dmg: "physical", sort: "score" } as const;
+    const full = { mode: "strong", type: "ghost", period: "8110", stage: "0", q: "N", round: null, tix: null, pairs: "p1,p3", own: "1", dmg: "physical", ease: "hard", odds: "low", tag: "gear", sort: "score" } as const;
     expect(serializeAxesFilter(parseAxesFilter(sp(full)))).toEqual(full);
-    const g = { mode: "gvg", type: null, period: null, stage: null, q: null, round: "15", tix: "2", pairs: null, own: null, dmg: null, sort: null } as const;
+    const g = { mode: "gvg", type: null, period: null, stage: null, q: null, round: "15", tix: "2", pairs: null, own: null, dmg: null, ease: null, odds: null, tag: null, sort: null } as const;
     expect(serializeAxesFilter(parseAxesFilter(sp(g)))).toEqual(g);
   });
   it("清除鈕只在真的有篩的時候出現", () => {
@@ -278,10 +278,16 @@ describe("首頁篩選: 篩出來的", () => {
 });
 
 describe("首頁篩選: 每個選項的數字", () => {
-  it("種類的數字不看種類 / 期別 / 關, 看屬性與搜尋", () => {
+  it("種類的數字: 沒選著的不看期別 / 關 (換過去就清掉), 選著的 = 清單的份數 (2026-12-27: 面板選了次數與券, 分段寫 34、清單 6 份)", () => {
     const all = { all: 5, gvg: 2, dc: 1, strong: 2 };
     expect(axesFacets(CARDS, EMPTY_AXES_FILTER, TEXT).modes).toEqual(all);
-    expect(axesFacets(CARDS, F({ mode: "gvg", stage: [5] }), TEXT).modes).toEqual(all);
+    expect(axesFacets(CARDS, F({ mode: "gvg", stage: [5] }), TEXT).modes).toEqual({ ...all, gvg: 1 });
+    for (const f of [F({ mode: "gvg", stage: [3], type: [T(3), T(5)] }), F({ mode: "gvg", tix: [2], round: [15] }), F({ mode: "strong", period: ["8110"], stage: [2] }), F({ mode: "gvg", period: ["9999"] }), F({ mode: "dc", q: "黑連" })])
+      expect(axesFacets(CARDS, f, TEXT).modes[f.mode!]).toBe(filterAxes(CARDS, f, TEXT).length);
+    // 弱點選兩個: 兩顆的數字加起來 = 清單的份數
+    const two = F({ mode: "gvg", stage: [3], type: [T(3), T(5)] });
+    const ty = axesFacets(CARDS, two, TEXT).types;
+    expect(ty.get(T(3))! + ty.get(T(5))!).toBe(filterAxes(CARDS, two, TEXT).length);
     expect(axesFacets(CARDS, F({ q: "小剛" }), TEXT).modes).toEqual({ all: 2, gvg: 2, dc: 0, strong: 0 });
   });
   it("屬性的數字跟著種類走", () => {
@@ -445,7 +451,7 @@ describe("首頁篩選跟拍組頁同一套 (2026-12-27 使用者:「這一塊�
     expect([t.get("all"), t.get(T(3)), t.get(T(5))]).toEqual([2, 1, 1]);
   });
   it("網址: 逗號分隔, 讀回來一樣; 去重、垃圾那一個不收、其他照收; 以前的單一值照樣讀得懂", () => {
-    const f = { mode: "gvg", type: "fire,water", period: "8110,8100", stage: "3,5", q: null, round: "2,15", tix: "1,3", pairs: null, own: null, dmg: "physical,mixed", sort: null };
+    const f = { mode: "gvg", type: "fire,water", period: "8110,8100", stage: "3,5", q: null, round: "2,15", tix: "1,3", pairs: null, own: null, dmg: "physical,mixed", ease: "hard,easy", odds: "low,rare", tag: "relay", sort: null };
     expect(serializeAxesFilter(parseAxesFilter(sp(f)))).toEqual(f);
     expect(parseAxesFilter({ mode: "gvg", type: "fire,yy,fire", stage: "3,abc,5", dmg: "special,x" })).toMatchObject({ type: ["fire"], stage: [3, 5], dmg: ["special"] });
     expect(parseAxesFilter({ type: "fire" }).type).toEqual(["fire"]);

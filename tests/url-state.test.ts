@@ -205,11 +205,11 @@ describe("寫進網址的參數, server 端都要讀得回來", () => {
     const page = read("src/app/axes/page.tsx");
     expect(client, "axes-home 沒有同步網址").toMatch(/useUrlState\(\{[^}]*serializeAxesFilter/);
     // 12/19 加 dmg (物理 / 特殊 / 混合) / open (展開的列) / pg (第幾頁)
-    for (const key of ["new", "mode", "type", "period", "stage", "q", "round", "tix", "pairs", "own", "dmg", "sort", "open", "ver", "tab", "pg", "fp"]) {
+    for (const key of ["new", "mode", "type", "period", "stage", "q", "round", "tix", "pairs", "own", "dmg", "ease", "odds", "tag", "sort", "open", "ver", "tab", "pg", "fp"]) {
       expect(page, `/axes 的 page.tsx 沒讀 ${key}`).toMatch(new RegExp(`searchParams[\\s\\S]{0,400}\\b${key}\\?:`));
     }
     // 參數名只有一份: 寫的 (serializeAxesFilter) 與讀的 (parseAxesFilter) 都照它
-    expect(read("src/components/axis/home/filter.ts")).toMatch(/AXES_FILTER_KEYS = \["mode", "type", "period", "stage", "q", "round", "tix", "pairs", "own", "dmg", "sort"\]/);
+    expect(read("src/components/axis/home/filter.ts")).toMatch(/AXES_FILTER_KEYS = \["mode", "type", "period", "stage", "q", "round", "tix", "pairs", "own", "dmg", "ease", "odds", "tag", "sort"\]/);
     expect(page).toMatch(/initialFilter=\{parseAxesFilter\(sp\)\}/);
     expect(page).toMatch(/initialOpen=\{parseOpen\(sp\.open\)\}/);
     expect(page).toContain("initialVersions={parseOpen(sp.ver)}");
