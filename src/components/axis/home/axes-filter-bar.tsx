@@ -19,12 +19,15 @@ import { pairName } from "@/lib/pairs/name";
 import type { ClientPairRecord } from "@/lib/pairs/types";
 import { cn } from "@/lib/utils";
 
+import { TypeIcon } from "@/components/sync-pair-badges";
+import { TYPE_LABELS } from "@/data/sync-pairs";
+
 import { AxisDialog } from "../dialog";
 import { PairFace, useMedia } from "../face";
 import { scrollPressedIntoView, TypeCountRow } from "../filters";
 import { segGlide, segItem, segTrack } from "../ui";
 import { DamageClassIcon } from "./damage-class-icon";
-import { AXES_SORTS, EMPTY_AXES_FILTER, hasAxesFilter, MAX_FILTER_PAIRS, panelCount, sortLabel, type AxesFacets, type AxesFilter } from "./filter";
+import { AXES_SORTS, EMPTY_AXES_FILTER, hasAxesFilter, MAX_FILTER_PAIRS, panelCount, RACE_BANDS, sortLabel, type AxesFacets, type AxesFilter } from "./filter";
 import { MODE_LABEL, PICK_MODES, type PickMode } from "./stage-text";
 
 type FilterProps = { filter: AxesFilter; onChange: (f: AxesFilter) => void };
@@ -87,17 +90,19 @@ export function AxesFilterRows({
         ...(gvg && (facets.tix.length > 1 || filter.tix.length) ? [{ label: "券", options: facets.tix, picked: filter.tix, toggle: (k: number) => ({ tix: toggleIn(filter.tix, k) }) }] : []),
       ];
 
-  // 難易度 / 機率 / 標籤 (lib/axis/odds.ts): 這份清單都還沒算過 = 整排不畫
+  // 難易度 / 搶拍 / 運氣 / 標籤 (lib/axis/odds.ts): 這份清單都還沒算過 = 整排不畫
   type Fixed = { label: string; options: { key: string; label: string; n: number; on: boolean; off: Partial<AxesFilter> }[] };
   const fixed: Fixed[] = [
     { label: "難易度", options: EASES.map((k) => ({ key: `ease ${k}`, label: EASE_LABELS[k], n: facets.ease[k], on: filter.ease.includes(k), off: { ease: toggleIn(filter.ease, k) } })) },
-    { label: "機率", options: ODDS_BANDS.map((k) => ({ key: `odds ${k}`, label: ODDS_BAND_LABELS[k], n: facets.odds[k], on: filter.odds.includes(k), off: { odds: toggleIn(filter.odds, k) } })) },
+    { label: "搶拍", options: RACE_BANDS.map((k) => ({ key: `race ${k}`, label: k === 3 ? "3 次以上" : `${k} 次`, n: facets.race[k]!, on: filter.race.includes(k), off: { race: toggleIn(filter.race, k) } })) },
+    { label: "運氣", options: ODDS_BANDS.map((k) => ({ key: `odds ${k}`, label: ODDS_BAND_LABELS[k], n: facets.odds[k], on: filter.odds.includes(k), off: { odds: toggleIn(filter.odds, k) } })) },
     { label: "標籤", options: AXIS_TAGS.map((k) => ({ key: `tag ${k}`, label: TAG_LABELS[k], n: facets.tag[k], on: filter.tag.includes(k), off: { tag: toggleIn(filter.tag, k) } })) },
   ];
 
   // 收著時: 面板裡選了什麼 (點了 = 拿掉)
   const active: { key: string; label: string; off: Partial<AxesFilter> }[] = [
-    ...fixed.flatMap((r) => r.options.filter((o) => o.on).map((o) => ({ ...o, label: r.label === "機率" ? `機率 ${o.label}` : o.label }))),
+    ...fixed.flatMap((r) => r.options.filter((o) => o.on).map((o) => ({ ...o, label: r.label === "運氣" || r.label === "搶拍" ? `${r.label} ${o.label}` : o.label }))),
+    ...filter.weak.map((k) => ({ key: `weak ${k}`, label: `弱點 ${TYPE_LABELS[k]}`, off: { weak: toggleIn(filter.weak, k) } })),
     ...filter.dmg.map((k) => ({ key: k, label: DAMAGE_CLASS_LABELS[k], off: { dmg: toggleIn(filter.dmg, k) } })),
     ...(filter.own ? [{ key: "own", label: "僅顯示已持有", off: { own: false } }] : []),
     ...filter.pairs.map((id) => ({ key: id, label: nameOf(id), off: { pairs: toggleIn(filter.pairs, id) } })),
@@ -127,6 +132,18 @@ export function AxesFilterRows({
               <DamageClassIcon cls={k} className="[&>img]:size-4" />
               {DAMAGE_CLASS_LABELS[k]}
               <N n={facets.dmg[k]} />
+            </Chip>
+          ))}
+        </FacetGroup>
+      )}
+
+      {(filter.weak.length > 0 || facets.weak.some((w) => w.n > 0)) && (
+        <FacetGroup label="弱點">
+          {facets.weak.filter((w) => w.n > 0 || filter.weak.includes(w.key)).map((w) => (
+            <Chip key={w.key} active={filter.weak.includes(w.key)} onClick={() => set({ weak: toggleIn(filter.weak, w.key) })}>
+              <TypeIcon type={w.key} className="size-4" />
+              {TYPE_LABELS[w.key]}
+              <N n={w.n} />
             </Chip>
           ))}
         </FacetGroup>
@@ -205,8 +222,8 @@ export function AxesFilterRows({
           })}
           <Glide className={segGlide} />
         </div>
-        <div className="flex min-w-0 items-center gap-2 xl:flex-1" role="group" aria-label="弱點屬性">
-          <span className="shrink-0 text-xs font-medium text-muted-foreground max-sm:hidden">弱點</span>
+        <div className="flex min-w-0 items-center gap-2 xl:flex-1" role="group" aria-label="屬性">
+          <span className="shrink-0 text-xs font-medium text-muted-foreground max-sm:hidden">屬性</span>
           <TypeCountRow
             value={filter.type}
             onChange={(t) => set({ type: t === "all" ? [] : toggleIn(filter.type, t) })}
@@ -216,7 +233,7 @@ export function AxesFilterRows({
             lead={
               <span className="mr-1.5 flex items-center gap-2 sm:hidden">
                 <Sort filter={filter} onChange={onChange} />
-                <span className="text-xs font-medium text-muted-foreground">弱點</span>
+                <span className="text-xs font-medium text-muted-foreground">屬性</span>
               </span>
             }
           />

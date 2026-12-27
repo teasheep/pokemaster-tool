@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { docFaces, faceOf, type AxisCardData } from "@/components/axis/home/card-data";
 import {
   axesFacets,
+  axisTypes,
   cardText,
   defaultTab,
   EMPTY_AXES_FILTER,
@@ -33,7 +34,8 @@ import {
   zhNth,
   type Period,
 } from "@/components/axis/home/stage-text";
-import { ALL_TYPES } from "@/data/sync-pairs";
+import { rowHead } from "@/components/axis/home/row-head";
+import { ALL_TYPES, TYPE_LABELS } from "@/data/sync-pairs";
 import { emptyDoc } from "@/lib/axis/doc";
 import type { EngineStage, EngineStages } from "@/lib/axis/engine-types";
 
@@ -222,12 +224,12 @@ describe("首頁篩選: 網址", () => {
     expect(parseAxesFilter({ mode: "gvg", stage: "123" }).stage).toEqual([]);
   });
   it("寫回網址: 沒選的不寫; 搜尋去頭尾空白; 期別 / 第幾關沒有種類不寫; 讀回來一樣", () => {
-    expect(serializeAxesFilter(EMPTY_AXES_FILTER)).toEqual({ mode: null, type: null, period: null, stage: null, q: null, round: null, tix: null, pairs: null, own: null, dmg: null, ease: null, odds: null, tag: null, sort: null });
+    expect(serializeAxesFilter(EMPTY_AXES_FILTER)).toEqual({ mode: null, type: null, weak: null, period: null, stage: null, q: null, round: null, tix: null, pairs: null, own: null, dmg: null, ease: null, race: null, odds: null, tag: null, sort: null });
     expect(serializeAxesFilter(F({ q: "  小剛 " })).q).toBe("小剛");
     expect(serializeAxesFilter(F({ period: ["8110"], stage: [3] }))).toMatchObject({ period: null, stage: null });
-    const full = { mode: "strong", type: "ghost", period: "8110", stage: "0", q: "N", round: null, tix: null, pairs: "p1,p3", own: "1", dmg: "physical", ease: "hard", odds: "low", tag: "gear", sort: "score" } as const;
+    const full = { mode: "strong", type: "ghost", weak: "dark", period: "8110", stage: "0", q: "N", round: null, tix: null, pairs: "p1,p3", own: "1", dmg: "physical", ease: "hard", race: "2", odds: "low", tag: "gear", sort: "score" } as const;
     expect(serializeAxesFilter(parseAxesFilter(sp(full)))).toEqual(full);
-    const g = { mode: "gvg", type: null, period: null, stage: null, q: null, round: "15", tix: "2", pairs: null, own: null, dmg: null, ease: null, odds: null, tag: null, sort: null } as const;
+    const g = { mode: "gvg", type: null, weak: null, period: null, stage: null, q: null, round: "15", tix: "2", pairs: null, own: null, dmg: null, ease: null, race: null, odds: null, tag: null, sort: null } as const;
     expect(serializeAxesFilter(parseAxesFilter(sp(g)))).toEqual(g);
   });
   it("清除鈕只在真的有篩的時候出現", () => {
@@ -245,7 +247,7 @@ describe("首頁篩選: 篩出來的", () => {
     expect(keys(filterAxes(CARDS, F({ mode: "strong", period: ["8110"], stage: [2] }), TEXT))).toEqual(["e"]);
     expect(keys(filterAxes(CARDS, F({ period: ["8110"], stage: [5] }), TEXT))).toEqual(["a", "b", "c", "d", "e"]);
   });
-  it("弱點屬性", () => {
+  it("屬性: 還沒算過傷害的 = 先當關卡弱點", () => {
     expect(keys(filterAxes(CARDS, F({ type: [T(5)] }), TEXT))).toEqual(["a"]);
     expect(keys(filterAxes(CARDS, F({ type: [T(7)] }), TEXT))).toEqual(["c"]);
   });
@@ -457,6 +459,33 @@ describe("首頁重排 (2026-12-23 使用者:「排軸首頁還是太亂了」�
   });
 });
 
+describe("屬性 = 打出來的傷害, 不是關卡弱點 (2026-12-27 使用者:「有些一般系可以跨屬打道館 … 主要還是看他打的是什麼屬性傷害才對」)", () => {
+  const ty = (t: [number, number][], p = 1, s = 0) => ({ v: 1 as const, all: { p: [p, p, p] as [number, number, number], s: [s, s, s] as [number, number, number] }, foes: [], pairs: [], pf: [], ty: t });
+  const a = CARDS[0]; // 弱點 5
+  const cross = { ...a, stats: ty([[1, 90], [5, 10]]) }, two = { ...a, stats: ty([[1, 60], [5, 40]], 0, 1) };
+  it("最多的那一個; 第二多也有 1/3 = 兩個都算, 兩邊都篩得到; 沒有資料 = 關卡弱點", () => {
+    expect([axisTypes(cross), axisTypes(two), axisTypes({ ...a, stats: null })]).toEqual([[T(1)], [T(1), T(5)], [T(5)]]);
+    expect(filterAxes([cross], F({ type: [T(5)] }), TEXT)).toHaveLength(0);
+    for (const t of [1, 5]) expect(filterAxes([two], F({ type: [T(t)] }), TEXT)).toHaveLength(1);
+    const f = axesFacets([two], F({}), TEXT);
+    expect([f.types.get("all"), f.types.get(T(1)), f.types.get(T(5))]).toEqual([1, 1, 1]);
+  });
+  it("關卡弱點另外一排; 搜尋兩個都比對", () => {
+    expect(filterAxes([cross], F({ weak: [T(5)] }), TEXT)).toHaveLength(1);
+    expect(filterAxes([cross], F({ weak: [T(1)] }), TEXT)).toHaveLength(0);
+    expect(axesFacets([cross], F({}), TEXT).weak.filter((w) => w.n)).toEqual([{ key: T(5), n: 1 }]);
+    expect(panelCount(F({ weak: [T(5)] }))).toBe(1);
+    for (const t of [1, 5]) expect(filterAxes([cross], F({ q: `${TYPE_LABELS[T(t)]}屬性` }), new Map([[cross.key, cardText(cross, nameOf)]]))).toHaveLength(1);
+  });
+  it("主標 = 屬性 + 物理 / 特殊, 哪一關是小字; 自己取的名字照舊當主標", () => {
+    const h = rowHead({ ...cross, kind: "video", title: "x 2026/12/17" });
+    expect(h).toMatchObject({ main: `${TYPE_LABELS[T(1)]} 物理`, types: [T(1)], cls: "physical", named: false });
+    expect(h.over).toMatch(/道館對戰 · 第 5 關/);
+    expect(rowHead({ ...two, kind: "video", title: "" }).main).toBe(`${TYPE_LABELS[T(1)]}・${TYPE_LABELS[T(5)]} 特殊`);
+    expect(rowHead({ ...cross, kind: "mine", title: "火隊練習" })).toMatchObject({ main: "火隊練習", named: true, cls: "physical" });
+  });
+});
+
 describe("首頁篩選跟拍組頁同一套 (2026-12-27 使用者:「這一塊的UI再重構一下 有人說很難找 跟其他地方的篩選邏輯也有差」)", () => {
   const bar = fs.readFileSync("src/components/axis/home/axes-filter-bar.tsx", "utf8").replace(/\r\n/g, "\n");
   it("同一排選好幾個 = 或, 不同排 = 且; 拍組照舊都要有", () => {
@@ -470,7 +499,7 @@ describe("首頁篩選跟拍組頁同一套 (2026-12-27 使用者:「這一塊�
     expect([t.get("all"), t.get(T(3)), t.get(T(5))]).toEqual([2, 1, 1]);
   });
   it("網址: 逗號分隔, 讀回來一樣; 去重、垃圾那一個不收、其他照收; 以前的單一值照樣讀得懂", () => {
-    const f = { mode: "gvg", type: "fire,water", period: "8110,8100", stage: "3,5", q: null, round: "2,15", tix: "1,3", pairs: null, own: null, dmg: "physical,mixed", ease: "hard,easy", odds: "low,rare", tag: "relay", sort: null };
+    const f = { mode: "gvg", type: "fire,water", weak: "ice,rock", period: "8110,8100", stage: "3,5", q: null, round: "2,15", tix: "1,3", pairs: null, own: null, dmg: "physical,mixed", ease: "hard,easy", race: "0,3", odds: "low,rare", tag: "relay", sort: null };
     expect(serializeAxesFilter(parseAxesFilter(sp(f)))).toEqual(f);
     expect(parseAxesFilter({ mode: "gvg", type: "fire,yy,fire", stage: "3,abc,5", dmg: "special,x" })).toMatchObject({ type: ["fire"], stage: [3, 5], dmg: ["special"] });
     expect(parseAxesFilter({ type: "fire" }).type).toEqual(["fire"]);
@@ -480,14 +509,14 @@ describe("首頁篩選跟拍組頁同一套 (2026-12-27 使用者:「這一塊�
     expect(sortLabel("score", F({ dmg: ["physical", "special"] }))).toBe("分數");
     expect([soleDmg(F({ dmg: ["special"] })), soleDmg(F({ dmg: ["special", "mixed"] })), soleDmg(EMPTY_AXES_FILTER)]).toEqual(["special", null, null]);
   });
-  it("篩選鈕上的數字只算面板裡的 (種類 / 弱點 / 搜尋在外面看得到); 換了種類留下來的不算", () => {
+  it("篩選鈕上的數字只算面板裡的 (種類 / 屬性 / 搜尋在外面看得到); 換了種類留下來的不算", () => {
     expect(panelCount(F({ mode: "gvg", type: [T(3)], q: "x", dmg: ["mixed"], stage: [3, 5], tix: [1], pairs: ["p1"], own: true }))).toBe(6);
     expect(panelCount(F({ stage: [3], round: [5] }))).toBe(0);
   });
   it("自己一份軸都沒有 = 打開停在影片軸; 網址寫了 tab 照網址", () => {
     expect([defaultTab(0), defaultTab(3), parseTab(undefined), parseTab("mine")]).toEqual(["videos", "mine", null, "mine"]);
   });
-  it("零件用拍組頁那一份, 順序一樣; 每一排都有名稱; 弱點在面板外面", () => {
+  it("零件用拍組頁那一份, 順序一樣; 每一排都有名稱; 屬性在面板外面, 弱點在面板裡", () => {
     expect(bar).toMatch(/import \{[^}]*Chip, FacetGroup, FILTER_PANEL, FilterClear, FilterSearch, FilterSort, FilterToggle[^}]*\} from "@\/components\/pair-filter-bar"/);
     expect(bar).toMatch(/<FilterSearch[\s\S]*?<Sort [\s\S]*?<FilterToggle[\s\S]*?<FilterClear/);
     for (const label of ["傷害", "拍組", "次數", "關卡", "輪", "券"]) expect(bar).toContain(`"${label}"`);

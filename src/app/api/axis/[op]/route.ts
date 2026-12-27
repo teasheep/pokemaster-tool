@@ -86,7 +86,9 @@ export async function GET(req: Request, ctx: { params: Promise<{ op: string }> }
         const { result } = await runDoc(await docToRun(e, row));
         const out = { stats: damageSplit(result, row.doc.team.length), score: result?.score ?? null, engine: result?.engine ?? null };
         // 引擎換版後分數不一樣 = 直接換 (12/23 使用者:「不用 直接換」); 沒算出分數不寫, 算的期間內容被改過也不寫 (舊分數不可以配到新內容)
-        if (row.mine && out.score != null) await saveAxisStats(sb, row.id, out, row.updatedAt);
+        // 引擎還沒換 (沒有屬性): 不要把一樣的東西又寫一次, 那會把算好的機率一起洗掉
+        const same = row.engine === out.engine && row.stats && !row.stats.ty && !out.stats?.ty;
+        if (row.mine && out.score != null && !same) await saveAxisStats(sb, row.id, out, row.updatedAt);
         return ok(out);
       }
       if (vid && /^[\w:-]{1,80}$/.test(vid)) {
@@ -123,6 +125,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ op: string }> }
           const r = await oddsDoc(await docToRun(e, row), { ...part, engine: row.engine });
           // 存著的分數是舊引擎的: 等分數換新 (stats 那一條), 不然會配到兩版
           if (r.engine && r.engine !== row.engine) return ok({ off: true });
+          if (part.step === "start" && !r.empty && !r.op) return ok({ off: true, all: true }); // 引擎還是沒有搶拍的那一版: 不記
           next = foldOdds(row.odds.todo, part, r, row.doc);
         } catch (err) {
           // 引擎停著 / 線上還是沒有這個方法的那一版: 安靜留空, 不記, 這一頁也不再試別份

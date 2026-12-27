@@ -2,11 +2,11 @@
 
 // 排軸工具首頁: 一份軸一列 (2026-12-12 使用者:「不喜歡現在這樣的卡片式 去參考 poma 的一列一列的方式」—— 列與列之間一條細線, 不是卡片格)
 //   2026-12-27 第二輪重排 (使用者:「UI有改善 但好像沒有質變 還是層級有點問題」): 主標從「頻道名 日期」換成關卡 —— 照 pomatools 清單 (圖 → 小字種類 → 粗體主標 → 日期)
-//     第一層 = 對手 (立繪 + 弱點屬性) · VS 誰 · 輪與張數 | 三對 | 分數 (展開鈕)
+//     第一層 = 打的是什麼屬性 (大圖示) + 物理 / 特殊 · 輪與張數 | 三對 | 分數 (展開鈕); 哪一關是小字 (同一天使用者:「主要還是看他打的是什麼屬性傷害才對」)
 //     第二層 = 標籤 (row-tags.tsx: 操作 / 運氣 / 條件, 點了展開到那一段)
 //     第三層 = 誰的 · 日期 · 其他版本; 使用者自己取的名字照舊當主標 (關卡改寫在小字)
 //     最右邊 = 操作 (row-actions.tsx); 觀看影片在展開那一塊
-//   xl 起一行; 平板兩行 (標籤 | 操作 在第二行); 手機三行: 對手 + 關卡 → 三對 | 分數 → 標籤 | 操作
+//   xl 起一行; 平板兩行 (標籤 | 操作 在第二行); 手機三行: 屬性 + 關卡 → 三對 | 分數 → 標籤 | 操作
 //   整列可點 (主標那一個連結撐滿整列); 列上其他按鈕疊在它上面 (z-10), 不要把按鈕塞進 <a> 裡
 //   2026-12-19 使用者:「把軸展開 然後跟點進去 有一點分別」→ 分數那一格是展開鈕: 展開 = 操作 / 運氣 / 裝備 / 開場 + 傷害明細 (axis-breakdown.tsx), 點主標 / 整列照舊是進排軸頁
 import Link from "next/link";
@@ -17,7 +17,9 @@ import { Collapse } from "@/components/motion";
 import { MemberAvatar, memberLabel } from "@/components/gym/member-card";
 import { TypeIcon } from "@/components/sync-pair-badges";
 import { GRADE_LABELS } from "@/lib/gym/types";
-import { damageClass } from "@/lib/axis/damage-split";
+import { DAMAGE_CLASS_LABELS } from "@/lib/axis/damage-split";
+import { MOVE_TYPE_HEX } from "@/lib/axis/move-colors";
+import { TYPE_LABELS } from "@/data/sync-pairs";
 import { videoAxisPath } from "@/lib/axis/rows";
 import { pairName } from "@/lib/pairs/name";
 import type { ClientPairRecord } from "@/lib/pairs/types";
@@ -27,12 +29,10 @@ import { cn } from "@/lib/utils";
 import { PairCard } from "../face";
 import { AxisBreakdown, useAxisStats } from "./axis-breakdown";
 import { DamageClassIcon } from "./damage-class-icon";
-import { typeOfId } from "../team/team-state";
 import type { AxisCardData } from "./card-data";
 import { RowActions, type RowOps } from "./row-actions";
 import { rowHead } from "./row-head";
 import { Part, partId, RowDetails, RowTags, useAxisDetail, type RowPart } from "./row-tags";
-import type { StageText } from "./stage-text";
 import { gapText } from "@/lib/axis/video-gap";
 
 /** 三對 = PairCard (官方卡面; 寶數六角 / 超覺醒旋風在卡面左下, 跟卡牆同一套) —— 2026-12-12 使用者:「為什麼又變成奇怪的數字 … 一定要用官方的圖」
@@ -55,20 +55,21 @@ export function AxisFaces({ faces, byId, className }: { faces: AxisCardData["fac
   );
 }
 
-/** 對手: 訓練家立繪 (NPC 沒有 = 牠的寶可夢) + 右下角弱點屬性 */
-function FoeTile({ label, type, title }: { label: StageText; type: SyncPairType | null; title: string }) {
-  const [bad, setBad] = useState(0);
-  const srcs = [label.art && `/reference/trainer/${label.art}_128.webp`, label.monster && `/reference/pokemon/${label.monster}_128.webp`].filter(Boolean) as string[];
-  const src = srcs[bad];
+/** 打的屬性: 大圖示 (兩個屬性 = 兩個疊著), 底色淡淡帶那個屬性 */
+function TypeTile({ types, title }: { types: readonly SyncPairType[]; title: string }) {
   return (
-    <span className="relative block size-12 shrink-0 xl:size-14" title={title}>
-      {src ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={src} alt="" loading="lazy" draggable={false} onError={() => setBad((n) => n + 1)} className={cn("size-full rounded-xl bg-(--ax-fill-2)", src.includes("/trainer/") ? "object-cover object-top" : "object-contain")} />
+    <span
+      className="grid size-12 shrink-0 place-items-center rounded-xl bg-(--ax-fill-2) xl:size-14"
+      style={types[0] && { backgroundColor: `color-mix(in oklab, ${MOVE_TYPE_HEX[types[0]]} 18%, transparent)` }}
+      title={title}
+    >
+      {types.length > 1 ? (
+        <span className="flex -space-x-2.5">
+          {types.map((t) => <TypeIcon key={t} type={t} className="size-7 rounded-full xl:size-8" />)}
+        </span>
       ) : (
-        <span className="grid size-full place-items-center rounded-xl bg-(--ax-fill-2)">{type && <TypeIcon type={type} className="size-6" />}</span>
+        types[0] && <TypeIcon type={types[0]} className="size-9 xl:size-10" />
       )}
-      {src && type && <TypeIcon type={type} className="absolute -bottom-1 -right-1 size-5 rounded-full ring-2 ring-background" />}
     </span>
   );
 }
@@ -99,17 +100,15 @@ export function AxisRow({
   /** 選取中: 整列 = 勾 / 不勾 (不進排軸頁), 操作收起來 */
   select?: { on: boolean; onToggle: () => void };
 }) {
-  const { label } = card;
   const href = card.id ? `/axes/${card.id}` : card.videoId ? videoAxisPath(card.videoId) : null;
   const load = useAxisStats(card, open);
   const { detail, loading } = useAxisDetail(card, open);
-  // 物攻 / 特攻 / 混合 (展開鈕前面的圖); 還沒有明細 (自己的軸沒存過、沒展開過) = 不畫
-  const cls = damageClass(load.stats);
   const [editing, setEditing] = useState(false);
   // 從哪一顆標籤點進來的 (那一段亮一下)
   const [part, setPart] = useState<RowPart | null>(null);
-  const head = rowHead(card, dated);
-  const full = [head.over, head.main, head.round].filter(Boolean).join(" ");
+  // 展開時才現算的也換上去 (自己的軸沒存過明細)
+  const head = rowHead(load.stats && !card.stats ? { ...card, stats: load.stats } : card, dated);
+  const full = [head.over, head.named ? null : head.main, head.round].filter(Boolean).join(" ");
   const openAt = (p: RowPart) => {
     setPart(p);
     if (!open) onToggle?.(card, true);
@@ -119,7 +118,16 @@ export function AxisRow({
 
   const main = (
     <>
-      <span className="min-w-0 truncate">{head.main}</span>
+      {head.named || !head.cls ? (
+        <span className="min-w-0 truncate">{head.main}</span>
+      ) : (
+        <span className="inline-flex min-w-0 items-center gap-1.5">
+          <span className="truncate">{head.types.map((t) => TYPE_LABELS[t]).join("・")}</span>
+          <DamageClassIcon cls={head.cls} />
+          <span className="shrink-0">{DAMAGE_CLASS_LABELS[head.cls]}</span>
+        </span>
+      )}
+      {head.named && head.cls && <DamageClassIcon cls={head.cls} className="self-center" />}
       {head.round && <span className="shrink-0 text-[13px] font-medium tabular-nums">{head.round}</span>}
     </>
   );
@@ -140,7 +148,7 @@ export function AxisRow({
           </span>
         </span>
       ) : (
-        <FoeTile label={label} type={typeOfId(label.weakId)} title={full} />
+        <TypeTile types={head.types} title={head.types.map((t) => TYPE_LABELS[t]).join("・")} />
       )}
 
       <div className="min-w-0 max-md:col-span-2">
@@ -206,13 +214,11 @@ export function AxisRow({
           }}
           className="relative z-10 -mr-1 flex items-center justify-end gap-1 rounded-lg py-1.5 pl-2 pr-1 text-right transition-colors duration-150 hover:bg-(--ax-fill-2) pointer-coarse:min-h-11"
         >
-          {cls ? <DamageClassIcon cls={cls} className="mr-1 xl:mr-auto" /> : null}
           <span><Score card={card} /></span>
           <ChevronDown className={cn("size-4 shrink-0 text-(--ax-sub) transition-transform duration-200 ease-(--ax-ease)", open && "rotate-180")} />
         </button>
       ) : (
         <span className="flex items-center justify-end gap-1 py-1.5 pl-2 text-right">
-          {cls ? <DamageClassIcon cls={cls} className="mr-1 xl:mr-auto" /> : null}
           <span><Score card={card} /></span>
         </span>
       )}

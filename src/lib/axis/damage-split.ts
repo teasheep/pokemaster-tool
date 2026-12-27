@@ -21,6 +21,8 @@ export type AxisStats = {
   pf: Split[][];
   /** 道館戰的分 (打倒分數 / 照打掉的血量; 12/23 首頁跟排軸頁一樣寫分) */
   pts?: number;
+  /** 打出來的是什麼屬性: [屬性編號, 期望傷害], 多的在前 (12/27 使用者:「主要還是看他打的是什麼屬性傷害」); 舊的那一份沒有 = 要重算 */
+  ty?: [number, number][];
 };
 export type DamageClass = "physical" | "special" | "mixed";
 export const DAMAGE_CLASSES: readonly DamageClass[] = ["physical", "special", "mixed"];
@@ -72,8 +74,12 @@ export function damageSplit(result: (Pick<EngineResult, "rows"> & { gym?: { poin
       }
     });
   }
+  // 屬性 = 引擎的 rows[i].ty (被動換屬性 / 太晶 / 變成對手弱點都算在裡面); 星晶算一般 —— 規則「僅限一般屬性」也收它
+  const by = new Map<number, number>();
+  for (const r of hit) if (r.ty) by.set(r.ty === 99 ? 1 : r.ty, (by.get(r.ty === 99 ? 1 : r.ty) ?? 0) + perFoe(r).reduce((a, x) => a + x[2], 0));
+  const ty = [...by].map(([k, n]): [number, number] => [k, Math.round(n)]).sort((a, b) => b[1] - a[1]);
   const pts = result.gym?.points;
-  return { v: 1, all: round(all), foes: foes.map(round), pairs: pairs.map(round), pf: pf.map((xs) => xs.map(round)), ...(pts != null ? { pts: Math.round(pts) } : {}) };
+  return { v: 1, all: round(all), foes: foes.map(round), pairs: pairs.map(round), pf: pf.map((xs) => xs.map(round)), ...(pts != null ? { pts: Math.round(pts) } : {}), ...(ty.length ? { ty } : {}) };
 }
 
 /** 讀回來的 jsonb 不保證形狀 (手改 / 舊版): 讀不懂 = null */
@@ -84,7 +90,8 @@ export function readStats(x: unknown): AxisStats | null {
   const sp = (s: unknown): s is Split => !!s && typeof s === "object" && d3((s as Split).p) && d3((s as Split).s);
   if (o.v !== 1 || !sp(o.all) || !Array.isArray(o.foes) || !o.foes.every(sp) || !Array.isArray(o.pairs) || !o.pairs.every(sp)) return null;
   const pf = Array.isArray(o.pf) && o.pf.every((xs) => Array.isArray(xs) && xs.every(sp)) ? o.pf.slice(0, 3).map((xs) => xs.slice(0, 3)) : [];
-  return { v: 1, all: o.all, foes: o.foes.slice(0, 3), pairs: o.pairs.slice(0, 3), pf, ...(typeof o.pts === "number" && Number.isFinite(o.pts) ? { pts: o.pts } : {}) };
+  const ty = Array.isArray(o.ty) ? o.ty.filter((x) => Array.isArray(x) && x.length === 2 && x.every((n) => typeof n === "number" && n >= 0) && x[0] <= 18) : [];
+  return { v: 1, all: o.all, foes: o.foes.slice(0, 3), pairs: o.pairs.slice(0, 3), pf, ...(typeof o.pts === "number" && Number.isFinite(o.pts) ? { pts: o.pts } : {}), ...(ty.length ? { ty } : {}) };
 }
 
 /** 一格的合計 (物理 + 特殊) */
@@ -98,6 +105,12 @@ export function damageClass(st: AxisStats | null | undefined): DamageClass | nul
   if (s / t < MINOR_SHARE) return "physical";
   if (p / t < MINOR_SHARE) return "special";
   return "mixed";
+}
+
+/** 這份軸是什麼屬性 (編號): 打最多的那一個; 第二多的也有 1/3 = 兩個都算 */
+export function damageTypeIds(st: AxisStats | null | undefined): number[] {
+  const t = st?.ty ?? [], all = t.reduce((a, x) => a + x[1], 0);
+  return t.slice(0, 2).filter((x, k) => !k || x[1] / all >= MINOR_SHARE).map((x) => x[0]);
 }
 
 export const DAMAGE_CLASS_LABELS: Record<DamageClass, string> = { physical: "物理", special: "特殊", mixed: "混合" };

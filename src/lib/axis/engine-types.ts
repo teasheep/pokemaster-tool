@@ -138,6 +138,8 @@ export type Row = {
   i: number; actor: number; sync: boolean; moveId: number | null; t: number | null; wall: number | null;
   /** 這一招是物理還是特殊 (蓄力放出 / 極巨招看實際那一招, 拍招看這一對的拍招; poma-sim 12/19) —— 變化招 / 舊引擎沒有 */
   cat?: "physical" | "special";
+  /** 真的打出去的屬性 (1 一般 … 18 妖精, 99 星晶; 被動換屬性 / 太晶 / 變成對手弱點都算在裡面); 舊引擎沒有 */
+  ty?: number;
   dmg: number; lo: number | null; hi: number | null; crit: number | null; miss: boolean; late: boolean; lock: number | null;
   /** 打 0 的原因 (只有打 0 的列): 屬性不是弱點 / 道館那一輪的規則 / 沒打中 / 蓄力那一動 / 那一隻已經沒血 */
   zero?: "type" | "rule" | "miss" | "charge" | "down";

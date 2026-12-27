@@ -33,6 +33,8 @@ export function nextToScore(rows: readonly AxisCardData[], got: ScoreMap, engine
   const left = rows.filter((c) => !got.has(scoreKey(c)) && !c.empty && (c.id || c.videoId));
   const miss = left.find(lacksScore);
   if (miss) return miss;
+  const old = left.find((c) => c.kind === "mine" && c.stats && !c.stats.ty); // 屬性是後來加的 (12/27): 舊的明細沒有, 補一次
+  if (old) return old;
   const fp = engine ?? [...got.values()].find((g) => g.engine)?.engine ?? null;
   return left.find((c) => c.kind === "mine" && c.engine && c.engine !== fp) ?? null;
 }

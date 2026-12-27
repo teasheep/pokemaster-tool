@@ -3,13 +3,13 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { filterAxes, axesFacets, cardText, parseAxesFilter, serializeAxesFilter, EMPTY_AXES_FILTER } from "@/components/axis/home/filter";
+import { filterAxes, axesFacets, cardText, parseAxesFilter, serializeAxesFilter, sortAxes, EMPTY_AXES_FILTER } from "@/components/axis/home/filter";
 import type { AxisCardData } from "@/components/axis/home/card-data";
 import odds from "@/data/video-axis-odds.json";
 import stats from "@/data/video-axis-stats.json";
-import { docTags, oddsBand, oddsLines, oddsShown, oddsTags, oddsText, readOdds, type AxisOdds } from "@/lib/axis/odds";
+import { docTags, easeOf, isTight, oddsBand, oddsLines, oddsShown, oddsTags, oddsText, readOdds, type AxisOdds } from "@/lib/axis/odds";
 
-const O = (p: number, x: Partial<AxisOdds> = {}): AxisOdds => ({ v: 1, p, ease: "mid", keys: [], tags: [], ...x });
+const O = (p: number, x: Partial<AxisOdds> = {}): AxisOdds => ({ v: 2, p, ease: "mid", op: { races: [] }, keys: [], tags: [], ...x });
 
 describe("機率的寫法: 不寫得比準度細", () => {
   it("95% 以上 = 穩定, 10% 以上取整十, 5–10% = 約 5%, 以下 = < 5%", () => {
@@ -22,6 +22,18 @@ describe("機率的寫法: 不寫得比準度細", () => {
     }
     expect(oddsBand(0.46)).toBe("high"); // 畫面寫「約 50%」
     expect(oddsBand(0.44)).toBe("low");
+  });
+});
+
+describe("難易度 = 搶拍次數 + 收尾很趕", () => {
+  const races = (n: number) => Array.from({ length: n }, (_, k) => ({ i: k, n: k + 3 })), tail = (left: number) => ({ i: 9, left, share: 0.3 });
+  it("0 簡單 / 1–2 普通 / 3 以上困難; 最後一招剩 2 秒以內算一次", () => {
+    expect([0, 1, 2, 3, 5].map((n) => easeOf({ races: races(n), tail: tail(8) }))).toEqual(["easy", "mid", "mid", "hard", "hard"]);
+    expect([0, 1, 2].map((n) => easeOf({ races: races(n), tail: tail(1.5) }))).toEqual(["mid", "mid", "hard"]);
+    expect([isTight({ races: [], tail: tail(2) }), isTight({ races: [], tail: tail(2.1) }), isTight({ races: [] })]).toEqual([true, false, false]);
+  });
+  it("存著的等級不算數, 一律照搶拍重看", () => {
+    expect(readOdds({ v: 2, p: 0.5, ease: "easy", op: { races: races(3) } })?.ease).toBe("hard");
   });
 });
 
@@ -65,7 +77,7 @@ it("展開那一列: 整組的寫至少幾次, 「沒中才對」寫未X, 剩下
 describe("篩選", () => {
   const card = (key: string, o: AxisOdds | null): AxisCardData =>
     ({ key, kind: "video", id: null, videoId: key, dcId: "8110", stage: 0, label: { mode: "strong", modeLabel: "激鬥訓練", period: "", periodKey: "8110", periodStart: null, stage: "", stageKey: 0, round: "", weakId: 10 }, title: key, score: 1, stats: null, odds: o, date: null, faces: [], author: null, channel: null, visibility: null, gymName: null, videoUrl: null }) as unknown as AxisCardData;
-  const CARDS = [card("a", O(0.97, { ease: "easy" })), card("b", O(0.32, { ease: "hard", tags: ["restart", "gear"] })), card("c", O(0.03, { ease: "hard", tags: ["relay"] })), card("d", null)];
+  const CARDS = [card("a", O(0.97, { ease: "easy" })), card("b", O(0.32, { ease: "hard", op: { races: [{ i: 0, n: 3 }] }, tags: ["restart", "gear"] })), card("c", O(0.03, { ease: "hard", op: { races: [0, 1, 2, 3].map((i) => ({ i, n: i + 3 })) }, tags: ["relay"] })), card("d", null)];
   const TEXT = new Map(CARDS.map((c) => [c.key, cardText(c, () => null)]));
   const F = (x: object) => ({ ...EMPTY_AXES_FILTER, ...x });
   const keys = (x: object) => filterAxes(CARDS, F(x), TEXT).map((c) => c.key).join("");
@@ -75,16 +87,22 @@ describe("篩選", () => {
     expect(keys({ ease: ["hard", "easy"] })).toBe("abc");
     expect(keys({ odds: ["low", "rare"], tag: ["relay"] })).toBe("c");
     expect(keys({ tag: ["gear", "relay"] })).toBe("bc");
+    expect(keys({ race: [0] })).toBe("a");
+    expect(keys({ race: [1, 3] })).toBe("bc"); // 3 = 3 次以上
+  });
+  it("排序「搶拍少」: 次數少的在前, 還沒算過的最後", () => {
+    expect(sortAxes([...CARDS].reverse(), "race").map((c) => c.key).join("")).toBe("abcd");
   });
   it("選項的數字 = 只換那一排時的份數", () => {
     const f = axesFacets(CARDS, F({ ease: ["hard"] }), TEXT);
     expect(f.ease).toEqual({ easy: 1, mid: 0, hard: 2 });
+    expect(f.race).toEqual([0, 1, 0, 1]);
     expect(f.odds).toEqual({ sure: 0, high: 0, low: 1, rare: 1 });
     expect(f.tag).toEqual({ restart: 1, status: 0, gear: 1, relay: 1, low: 0 });
   });
   it("網址: 來回一樣, 看不懂的丟掉", () => {
-    const f = parseAxesFilter({ ease: "hard,easy,x", odds: "low", tag: "gear,zzz" });
-    expect([f.ease, f.odds, f.tag]).toEqual([["hard", "easy"], ["low"], ["gear"]]);
+    const f = parseAxesFilter({ ease: "hard,easy,x", odds: "low", tag: "gear,zzz", race: "0,3,7" });
+    expect([f.ease, f.odds, f.tag, f.race]).toEqual([["hard", "easy"], ["low"], ["gear"], [0, 3]]);
     expect(serializeAxesFilter(f)).toMatchObject({ ease: "hard,easy", odds: "low", tag: "gear" });
   });
 });
@@ -106,7 +124,7 @@ describe("影片軸的資料", () => {
     }
   });
   it("讀不懂的 = null", () => {
-    for (const x of [null, {}, { v: 1, p: 2, ease: "mid" }, { v: 1, p: 0.5, ease: "?" }, { v: 2, p: 0.5, ease: "mid" }]) expect(readOdds(x)).toBeNull();
+    for (const x of [null, {}, { v: 2, p: 2, ease: "mid", op: { races: [] } }, { v: 2, p: 0.5, ease: "mid" }, { v: 1, p: 0.5, ease: "mid", op: { races: [] } }]) expect(readOdds(x)).toBeNull();
   });
 });
 

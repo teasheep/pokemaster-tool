@@ -1,5 +1,5 @@
 // 排軸工具首頁的篩選 (mango, 2026-12-13; 使用者:「排軸工具進去的地方要做篩選」—— 影片軸會一支一支變多)
-//   種類 / 弱點屬性 / 期別 → 第幾關 / 搜尋 (拍組的名字 · 標題 · 誰的 · 關卡字); 我的軸 / 道館分享 / 影片軸三塊吃同一組
+//   種類 / 屬性 / 期別 → 第幾關 / 搜尋 (拍組的名字 · 標題 · 誰的 · 關卡字); 我的軸 / 道館分享 / 影片軸三塊吃同一組
 //   照 pomatools 的清單 (版本活動日程): 種類一排單選 + 一個搜尋框; 每個選項的數字 = 其他篩選不變、改選它會剩幾份 (0 的淡掉)
 //   期別與第幾關跟著種類走 (同一個數字在道館戰是期別、在激鬥是關卡代號): 換種類就清掉, 換期別就清掉第幾關
 //   2026-12-14 使用者:「排軸首頁的篩選要做得好一點 要可以搜尋 做更多類型的篩選等等 因為之後會有很~多的軸」→ 加:
@@ -12,9 +12,9 @@
 //     種類還是一次一種 (期別 / 關卡跟著它走), 拍組維持「都要有」。網址用逗號, 以前的單一值照樣讀得懂
 //   ⚠ 這個檔不可以標 "use client": server 的 app/axes/page.tsx 用 parseAxesFilter 讀網址的初始值
 import { ALL_TYPES, TYPE_LABELS } from "@/data/sync-pairs";
-import { DAMAGE_CLASS_LABELS, damageClass, DAMAGE_CLASSES, type DamageClass } from "@/lib/axis/damage-split";
+import { DAMAGE_CLASS_LABELS, damageClass, DAMAGE_CLASSES, damageTypeIds, type DamageClass } from "@/lib/axis/damage-split";
 import type { AxisMode } from "@/lib/axis/doc";
-import { AXIS_TAGS, EASES, ODDS_BANDS, oddsBand, type AxisEase, type AxisTag, type OddsBand } from "@/lib/axis/odds";
+import { AXIS_TAGS, EASES, ODDS_BANDS, oddsBand, type AxisEase, type AxisOdds, type AxisTag, type OddsBand } from "@/lib/axis/odds";
 import { formatTaipeiDateTime } from "@/lib/gym/pairs-updated";
 import { roundLabel } from "@/lib/gym/types";
 import { shortId } from "@/lib/url-params";
@@ -24,10 +24,10 @@ import { typeOfId } from "../team/team-state";
 import type { AxisCardData } from "./card-data";
 import { PICK_MODES, type PickMode } from "./stage-text";
 
-export type AxesSort = "new" | "score";
-export const AXES_SORTS: readonly AxesSort[] = ["new", "score"];
+export type AxesSort = "new" | "score" | "race";
+export const AXES_SORTS: readonly AxesSort[] = ["new", "score", "race"];
 
-const SORT_LABEL: Record<AxesSort, string> = { new: "最新", score: "分數" };
+const SORT_LABEL: Record<AxesSort, string> = { new: "最新", score: "分數", race: "搶拍少" };
 /** 只選了一類傷害 = 「分數」照那一類的傷害排 (sortValue); 沒選 / 選了好幾類 = 照分數 */
 export const soleDmg = (f: Pick<AxesFilter, "dmg">): DamageClass | null => (f.dmg.length === 1 ? f.dmg[0]! : null);
 export const sortLabel = (k: AxesSort, f: AxesFilter) => {
@@ -37,8 +37,10 @@ export const sortLabel = (k: AxesSort, f: AxesFilter) => {
 
 export type AxesFilter = {
   mode: PickMode | null;
-  /** 弱點屬性 (空的 = 全部; 下面每一排都一樣) */
+  /** 打出來的傷害屬性 (axisTypes; 空的 = 全部; 下面每一排都一樣) */
   type: SyncPairType[];
+  /** 關卡的弱點屬性 (道館找「這一關能怎麼打」時用) */
+  weak: SyncPairType[];
   /** StageText.periodKey (只在選了種類時有意義) */
   period: string[];
   /** StageText.stageKey (道館戰 1..8 / 激鬥 0..) */
@@ -54,17 +56,19 @@ export type AxesFilter = {
   own: boolean;
   /** 傷害: 物理 / 特殊 / 混合 (少的那一邊 < 10% 算純的) */
   dmg: DamageClass[];
-  /** 難易度 / 機率 (照畫面上那個值分四級) / 標籤 (還沒算過的軸選了就不列) */
+  /** 難易度 / 運氣 (照畫面上那個值分四級) / 標籤 (還沒算過的軸選了就不列) */
   ease: AxisEase[];
+  /** 搶拍幾次 (3 = 3 次以上) */
+  race: number[];
   odds: OddsBand[];
   tag: AxisTag[];
   /** 最新 (預設) / 分數高的在前 —— 都只在同一個種類裡排; 選了物理 / 特殊 = 照那一類的傷害 */
   sort: AxesSort;
 };
 
-export const EMPTY_AXES_FILTER: AxesFilter = { mode: null, type: [], period: [], stage: [], q: "", round: [], tix: [], pairs: [], own: false, dmg: [], ease: [], odds: [], tag: [], sort: "new" };
+export const EMPTY_AXES_FILTER: AxesFilter = { mode: null, type: [], weak: [], period: [], stage: [], q: "", round: [], tix: [], pairs: [], own: false, dmg: [], ease: [], race: [], odds: [], tag: [], sort: "new" };
 /** 網址上的參數名 (tests/url-state.test.ts 釘住 page.tsx 有讀) */
-export const AXES_FILTER_KEYS = ["mode", "type", "period", "stage", "q", "round", "tix", "pairs", "own", "dmg", "ease", "odds", "tag", "sort"] as const;
+export const AXES_FILTER_KEYS = ["mode", "type", "weak", "period", "stage", "q", "round", "tix", "pairs", "own", "dmg", "ease", "race", "odds", "tag", "sort"] as const;
 export type AxesFilterKey = (typeof AXES_FILTER_KEYS)[number];
 /** 要放得下一條 YouTube 連結 (帶播放清單 / 時間的更長) */
 const Q_MAX = 200;
@@ -76,6 +80,8 @@ const first = (raw: Raw) => (Array.isArray(raw) ? raw[0] : raw);
 const many = (raw: Raw) => [...new Set((first(raw) ?? "").split(","))].slice(0, 30);
 const nums = (raw: Raw, re: RegExp) => many(raw).filter((x) => re.test(x)).map(Number);
 
+const typesIn = (raw: Raw) => many(raw).filter((t): t is SyncPairType => (ALL_TYPES as readonly string[]).includes(t));
+
 /** 網址 → 篩選 (手改網址塞垃圾 = 那一項不篩, 頁面照樣畫得出來) */
 export function parseAxesFilter(sp: Partial<Record<AxesFilterKey, Raw>>): AxesFilter {
   const mode = PICK_MODES.find((m) => m === first(sp.mode)) ?? null;
@@ -83,7 +89,8 @@ export function parseAxesFilter(sp: Partial<Record<AxesFilterKey, Raw>>): AxesFi
   const pairs = [...new Set((first(sp.pairs) ?? "").split(",").filter((id) => /^[\w-]{1,40}$/.test(id)))].slice(0, MAX_FILTER_PAIRS);
   return {
     mode,
-    type: many(sp.type).filter((t): t is SyncPairType => (ALL_TYPES as readonly string[]).includes(t)),
+    type: typesIn(sp.type),
+    weak: typesIn(sp.weak),
     period: mode ? many(sp.period).filter((p) => /^[\w-]{1,40}$/.test(p)) : [],
     stage: mode ? nums(sp.stage, /^\d{1,2}$/) : [],
     q: (first(sp.q) ?? "").slice(0, Q_MAX),
@@ -93,6 +100,7 @@ export function parseAxesFilter(sp: Partial<Record<AxesFilterKey, Raw>>): AxesFi
     own: first(sp.own) === "1",
     dmg: many(sp.dmg).filter((k): k is DamageClass => (DAMAGE_CLASSES as readonly string[]).includes(k)),
     ease: many(sp.ease).filter((k): k is AxisEase => (EASES as readonly string[]).includes(k)),
+    race: nums(sp.race, /^[0-3]$/),
     odds: many(sp.odds).filter((k): k is OddsBand => (ODDS_BANDS as readonly string[]).includes(k)),
     tag: many(sp.tag).filter((k): k is AxisTag => (AXIS_TAGS as readonly string[]).includes(k)),
     sort: AXES_SORTS.find((k) => k === first(sp.sort)) ?? "new",
@@ -106,6 +114,7 @@ export function serializeAxesFilter(f: AxesFilter): Record<AxesFilterKey, string
   return {
     mode: f.mode,
     type: list(f.type),
+    weak: list(f.weak),
     period: f.mode ? list(f.period) : null,
     stage: f.mode ? list(f.stage) : null,
     q: f.q.trim().slice(0, Q_MAX) || null,
@@ -115,6 +124,7 @@ export function serializeAxesFilter(f: AxesFilter): Record<AxesFilterKey, string
     own: f.own ? "1" : null,
     dmg: list(f.dmg),
     ease: list(f.ease),
+    race: list(f.race),
     odds: list(f.odds),
     tag: list(f.tag),
     sort: f.sort === "new" ? null : f.sort,
@@ -122,7 +132,7 @@ export function serializeAxesFilter(f: AxesFilter): Record<AxesFilterKey, string
 }
 
 /** 有沒有在篩 (排序不算: 清除之後排序照舊) */
-export const hasAxesFilter = (f: AxesFilter) => !!(f.mode || f.type.length || f.q.trim() || f.pairs.length || f.own || f.dmg.length || f.ease.length || f.odds.length || f.tag.length);
+export const hasAxesFilter = (f: AxesFilter) => !!(f.mode || f.type.length || f.weak.length || f.q.trim() || f.pairs.length || f.own || f.dmg.length || f.ease.length || f.race.length || f.odds.length || f.tag.length);
 
 /** 全形半形 / 大小寫都算同一個字 (拍組名早就統一半形, 打字的人不一定) */
 export const normText = (s: string) => s.normalize("NFKC").toLowerCase();
@@ -142,26 +152,35 @@ const tokensOf = (q: string) => {
   return ids.length ? ids : w;
 };
 
-/** 搜尋比對的字: 三對的名字 (人名 & 寶可夢) + 標題 + 關卡字 + 弱點屬性 + 誰的 (道館成員 / 頻道) + 資訊視窗的字 (影片原標題 / 影片編號 / 備註)
+/** 這份軸打的是什麼屬性 (12/27 使用者:「有些一般系可以跨屬打道館 … 主要還是看他打的是什麼屬性傷害」); 還沒算過 = 先當關卡弱點 */
+export function axisTypes(c: Pick<AxisCardData, "stats" | "label">): SyncPairType[] {
+  const got = damageTypeIds(c.stats).map(typeOfId).filter((t) => t != null);
+  return got.length ? got : [typeOfId(c.label.weakId)].filter((t) => t != null);
+}
+
+/** 搜尋比對的字: 三對的名字 (人名 & 寶可夢) + 標題 + 關卡字 + 屬性 (打的 / 關卡弱點) + 誰的 (道館成員 / 頻道) + 資訊視窗的字 (影片原標題 / 影片編號 / 備註)
  *  空白拿掉的那一份也接在後面 —— 「2張」「第3關」也找得到「2 張」「第 3 關」 */
 export function cardText(c: AxisCardData, nameOf: (pairId: string) => string | null): string {
   const l = c.label;
-  const ty = typeOfId(l.weakId);
+  const ty = [...new Set([...axisTypes(c), typeOfId(l.weakId)])];
   const t = normText(
-    [c.title, l.modeLabel, l.period, l.stage, l.round, ty ? `${TYPE_LABELS[ty]}屬性` : null, c.author?.displayName, c.author?.lineName, c.channel, c.fromVideo, c.fromVideo != null ? "來自影片" : null, c.gymName, c.videoTitle, c.videoUrl && (videoId(c.videoUrl) ?? c.videoUrl), c.note, ...c.faces.map((f) => nameOf(f.pairId))]
+    [c.title, l.modeLabel, l.period, l.stage, l.round, ...ty.map((t) => t && `${TYPE_LABELS[t]}屬性`), c.author?.displayName, c.author?.lineName, c.channel, c.fromVideo, c.fromVideo != null ? "來自影片" : null, c.gymName, c.videoTitle, c.videoUrl && (videoId(c.videoUrl) ?? c.videoUrl), c.note, ...c.faces.map((f) => nameOf(f.pairId))]
       .filter(Boolean)
       .join("\n"),
   );
   return `${t}\n${t.replace(/[ \t]+/g, "")}`;
 }
 
-type Facet = "mode" | "type" | "period" | "stage" | "q" | "round" | "tix" | "pairs" | "own" | "dmg" | "ease" | "odds" | "tag";
+type Facet = "mode" | "type" | "weak" | "period" | "stage" | "q" | "round" | "tix" | "pairs" | "own" | "dmg" | "ease" | "race" | "odds" | "tag";
 /** 每一份軸的搜尋字 (key → cardText), 呼叫端算一次留著 */
 export type TextOf = ReadonlyMap<string, string>;
 /** 我有的拍組 (pairId; 寶1 以上) */
 export type Owned = ReadonlySet<string>;
 
 type Ctx = { f: AxesFilter; words: string[]; text: TextOf; owned: Owned | null };
+/** 篩選那一排: 0 / 1 / 2 / 3 次以上 */
+export const RACE_BANDS = [0, 1, 2, 3] as const;
+const raceBand = (o: AxisOdds) => Math.min(3, o.op.races.length);
 /** 三對我都有 (一對都沒有的軸不算) */
 export const ownsAll = (c: AxisCardData, owned: Owned | null) => !!owned && c.faces.length > 0 && c.faces.every((x) => owned.has(x.pairId));
 
@@ -170,14 +189,15 @@ function passes(c: AxisCardData, { f, words, text, owned }: Ctx, skip: ReadonlyS
   if (!skip.has("mode") && f.mode && l.mode !== f.mode) return false;
   // 同一排選了好幾個 = 或 (沒選 = 不篩)
   const miss = <T,>(row: Facet, picked: readonly T[], v: T | null | undefined) => !skip.has(row) && picked.length > 0 && (v == null || !picked.includes(v));
-  if (miss("type", f.type, typeOfId(l.weakId))) return false;
+  if (!skip.has("type") && f.type.length && !axisTypes(c).some((t) => f.type.includes(t))) return false;
+  if (miss("weak", f.weak, typeOfId(l.weakId))) return false;
   if (f.mode && (miss("period", f.period, l.periodKey) || miss("stage", f.stage, l.stageKey))) return false;
   if (f.mode === "gvg" && (miss("round", f.round, l.roundKey) || miss("tix", f.tix, l.tickets))) return false;
   if (!skip.has("pairs") && f.pairs.length && !f.pairs.every((id) => c.faces.some((x) => x.pairId === id))) return false;
   // 我的收藏還沒到 (owned = null) 就先不篩 —— 不會整份清單先空掉再長回來
   if (!skip.has("own") && f.own && owned && !ownsAll(c, owned)) return false;
   if (miss("dmg", f.dmg, damageClass(c.stats))) return false;
-  if (miss("ease", f.ease, c.odds?.ease) || miss("odds", f.odds, c.odds && oddsBand(c.odds.p))) return false;
+  if (miss("ease", f.ease, c.odds?.ease) || miss("race", f.race, c.odds && raceBand(c.odds)) || miss("odds", f.odds, c.odds && oddsBand(c.odds.p))) return false;
   if (!skip.has("tag") && f.tag.length && !f.tag.some((t) => c.odds?.tags.includes(t))) return false;
   if (!skip.has("q") && words.length) {
     const t = text.get(c.key) ?? "";
@@ -205,14 +225,15 @@ export function sortValue(c: AxisCardData, dmg: DamageClass | null = null): numb
   return c.score;
 }
 
-/** 最新 = 日期新的在前 (沒有日期的放後面, 再照分數); 分數 = 分數高的在前 (沒有分數的放後面) —— 穩定排序, 同分照原本的順序
+/** 最新 = 日期新的在前 (沒有日期的放後面, 再照分數); 搶拍少 = 次數少的在前 (同次數照分數; 還沒算過的放後面); 分數 = 分數高的在前 (沒有分數的放後面) —— 穩定排序, 同分照原本的順序
  *  dmg = 篩選選了物理 / 特殊: 分數換成那一類的傷害 */
 export function sortAxes<T extends AxisCardData>(cards: readonly T[], sort: AxesSort, dmg: DamageClass | null = null): T[] {
   const score = (c: T) => sortValue(c, dmg) ?? -Infinity;
   const date = (c: T) => c.date ?? "";
+  const race = (c: T) => c.odds?.op.races.length ?? 99;
   return cards
     .map((c, i) => ({ c, i }))
-    .sort((a, b) => (sort === "new" ? date(b.c).localeCompare(date(a.c)) : 0) || score(b.c) - score(a.c) || a.i - b.i)
+    .sort((a, b) => (sort === "new" ? date(b.c).localeCompare(date(a.c)) : sort === "race" ? race(a.c) - race(b.c) : 0) || score(b.c) - score(a.c) || a.i - b.i)
     .map((x) => x.c);
 }
 
@@ -253,9 +274,9 @@ export function groupByMode<T extends AxisCardData>(cards: readonly T[]): { mode
 /** 一條清單: 照種類排好 (groupByMode 的順序), 種類之間不混 —— 一份清單只有一組頁碼 */
 export const orderByMode = <T extends AxisCardData>(cards: readonly T[]): T[] => groupByMode(cards).flatMap((g) => g.cards);
 
-/** 篩選面板裡選了幾項 (種類 / 弱點屬性 / 搜尋在外面看得到, 不算) */
+/** 篩選面板裡選了幾項 (種類 / 屬性 / 搜尋在外面看得到, 不算) */
 export const panelCount = (f: AxesFilter) =>
-  f.dmg.length + f.ease.length + f.odds.length + f.tag.length + (f.mode ? f.period.length + f.stage.length : 0) + (f.mode === "gvg" ? f.round.length + f.tix.length : 0) + (f.own ? 1 : 0) + f.pairs.length;
+  f.weak.length + f.dmg.length + f.ease.length + f.race.length + f.odds.length + f.tag.length + (f.mode ? f.period.length + f.stage.length : 0) + (f.mode === "gvg" ? f.round.length + f.tix.length : 0) + (f.own ? 1 : 0) + f.pairs.length;
 
 export type PeriodOption = { key: string; label: string; n: number };
 export type StageOption = { key: number; label: string; n: number };
@@ -279,13 +300,18 @@ export type AxesFacets = {
   own: number | null;
   /** 傷害: 物理 / 特殊 / 混合各剩幾份 (還沒算過明細的不算在任何一類) */
   dmg: Record<DamageClass, number>;
+  /** 關卡的弱點: 有的才列 */
+  weak: { key: SyncPairType; n: number }[];
   ease: Record<AxisEase, number>;
+  /** 第 k 個 = 搶拍 k 次 (最後一個 = 3 次以上) */
+  race: number[];
   odds: Record<OddsBand, number>;
   tag: Record<AxisTag, number>;
 };
 
 const SKIP_MODE: ReadonlySet<Facet> = new Set(["mode", "period", "stage", "round", "tix"]);
 const SKIP_TYPE: ReadonlySet<Facet> = new Set(["type"]);
+const SKIP_WEAK: ReadonlySet<Facet> = new Set(["weak"]);
 const SKIP_PERIOD: ReadonlySet<Facet> = new Set(["period", "stage", "round", "tix"]);
 const SKIP_STAGE: ReadonlySet<Facet> = new Set(["stage"]);
 const SKIP_ROUND: ReadonlySet<Facet> = new Set(["round", "tix"]);
@@ -293,6 +319,7 @@ const SKIP_TIX: ReadonlySet<Facet> = new Set(["tix"]);
 const SKIP_OWN: ReadonlySet<Facet> = new Set(["own"]);
 const SKIP_DMG: ReadonlySet<Facet> = new Set(["dmg"]);
 const SKIP_EASE: ReadonlySet<Facet> = new Set(["ease"]);
+const SKIP_RACE: ReadonlySet<Facet> = new Set(["race"]);
 const SKIP_ODDS: ReadonlySet<Facet> = new Set(["odds"]);
 const SKIP_TAG: ReadonlySet<Facet> = new Set(["tag"]);
 /** 拍組那一排最多幾對 (選了的另外算) */
@@ -318,9 +345,11 @@ export function axesFacets(cards: readonly AxisCardData[], f: AxesFilter, text: 
   const rounds = new Map<number, number>();
   const tix = new Map<number, number>();
   const pairN = new Map<string, number>();
+  const weak = new Map<SyncPairType, number>();
   let own = 0;
   const dmg: Record<DamageClass, number> = { physical: 0, special: 0, mixed: 0 };
   const ease: Record<AxisEase, number> = { easy: 0, mid: 0, hard: 0 };
+  const race = RACE_BANDS.map(() => 0);
   const odds: Record<OddsBand, number> = { sure: 0, high: 0, low: 0, rare: 0 };
   const tag: Record<AxisTag, number> = { restart: 0, status: 0, gear: 0, relay: 0, low: 0 };
   const no = (k: number) => (f.mode === "gvg" ? k : k + 1);
@@ -335,15 +364,17 @@ export function axesFacets(cards: readonly AxisCardData[], f: AxesFilter, text: 
     }
     if (passes(c, ctx, SKIP_TYPE)) {
       if (once("type", c)) types.set("all", types.get("all")! + 1);
-      const t = typeOfId(l.weakId);
-      if (t && once(`type ${t}`, c)) types.set(t, types.get(t)! + 1);
+      for (const t of axisTypes(c)) if (once(`type ${t}`, c)) types.set(t, types.get(t)! + 1); // 兩個屬性的兩邊都算
     }
+    const wk = typeOfId(l.weakId);
+    if (wk && passes(c, ctx, SKIP_WEAK) && once(`weak ${wk}`, c)) weak.set(wk, (weak.get(wk) ?? 0) + 1);
     if (owned && ownsAll(c, owned) && passes(c, ctx, SKIP_OWN) && once("own", c)) own++;
     const k = damageClass(c.stats);
     if (k && passes(c, ctx, SKIP_DMG) && once(`dmg ${k}`, c)) dmg[k]++;
     if (c.odds) {
-      const o = c.odds, b = oddsBand(o.p);
+      const o = c.odds, b = oddsBand(o.p), rb = raceBand(o);
       if (passes(c, ctx, SKIP_EASE) && once(`ease ${o.ease}`, c)) ease[o.ease]++;
+      if (passes(c, ctx, SKIP_RACE) && once(`race ${rb}`, c)) race[rb]++;
       if (passes(c, ctx, SKIP_ODDS) && once(`odds ${b}`, c)) odds[b]++;
       if (o.tags.length && passes(c, ctx, SKIP_TAG)) for (const t of o.tags) if (once(`tag ${t}`, c)) tag[t]++;
     }
@@ -403,7 +434,9 @@ export function axesFacets(cards: readonly AxisCardData[], f: AxesFilter, text: 
     pairs: [...picked, ...rest],
     own: owned ? own : null,
     dmg,
+    weak: ALL_TYPES.map((key) => ({ key, n: weak.get(key) ?? 0 })),
     ease,
+    race,
     odds,
     tag,
   };

@@ -4,7 +4,7 @@
 import fs from "node:fs";
 import { describe, expect, it } from "vitest";
 
-import { damageClass, damageSplit, MINOR_SHARE, readStats, sum, type AxisStats } from "@/lib/axis/damage-split";
+import { damageClass, damageSplit, damageTypeIds, MINOR_SHARE, readStats, sum, type AxisStats } from "@/lib/axis/damage-split";
 import type { EngineResult, Row } from "@/lib/axis/engine-types";
 import { ICON_OF } from "@/lib/axis/status-icons";
 import type { AxisCardData } from "@/components/axis/home/card-data";
@@ -39,6 +39,15 @@ describe("damageSplit", () => {
   });
   it("期望值的合計 = 總分 (每一列 per 的加總)", () => {
     expect(sum(st.all)[2]).toBe(r.rows.reduce((a, x) => a + x.dmg, 0));
+  });
+  it("屬性照引擎回的 ty 加總 (不看招式表), 多的在前; 星晶算一般; 引擎沒有回 = 沒有這一欄", () => {
+    const t = damageSplit(result([row({ actor: 0, cat: "physical", per: [100], ty: 10 }), row({ actor: 1, cat: "special", per: [300], ty: 99 }), row({ actor: 1, cat: "special", per: [50], ty: 1 })]))!;
+    expect(t.ty).toEqual([[1, 350], [10, 100]]);
+    expect(damageTypeIds(t)).toEqual([1]);
+    expect(damageTypeIds({ ...t, ty: [[1, 60], [10, 40]] })).toEqual([1, 10]);
+    expect(readStats(t)?.ty).toEqual(t.ty);
+    expect(readStats({ ...t, ty: [["x", 1], [99, 5]] })?.ty).toBeUndefined();
+    expect([st.ty, damageTypeIds(st), damageTypeIds(null)]).toEqual([undefined, [], []]);
   });
   it("單體關只有一隻; 沒有 perLo / perHi 的列照整列的 lo / hi 比例", () => {
     const one = damageSplit(result([row({ actor: 1, cat: "special", per: [1000], lo: 800, hi: 1200 })]))!;
@@ -77,14 +86,13 @@ describe("damageClass / readStats", () => {
     expect(damageClass(mk(0, 0))).toBeNull();
     expect(damageClass(null)).toBeNull();
   });
-  it("清單那一列 (展開鈕前面) / 篩選 / 明細的 物攻 / 特攻 / 混合 圖 = 遊戲的物理 / 特殊威力增強圖 (12/23 使用者), 跟 ICON_OF 的物理 / 特殊同一組", () => {
+  it("清單那一列 (屬性後面) / 篩選 / 明細的 物攻 / 特攻 / 混合 圖 = 遊戲的物理 / 特殊威力增強圖 (12/23 使用者), 跟 ICON_OF 的物理 / 特殊同一組", () => {
     const icon = fs.readFileSync("src/components/axis/home/damage-class-icon.tsx", "utf8");
     expect(icon).toMatch(new RegExp(`physical: \\["${ICON_OF["物理"]}"\\]`));
     expect(icon).toMatch(new RegExp(`special: \\["${ICON_OF["特殊"]}"\\]`));
     expect(icon).toMatch(/mixed: \["boost_physical", "boost_special"\]/);
     const row = fs.readFileSync("src/components/axis/home/axis-card.tsx", "utf8");
-    expect(row).toMatch(/const cls = damageClass\(load\.stats\)/);
-    expect(row.indexOf("<DamageClassIcon")).toBeLessThan(row.lastIndexOf("<ChevronDown"));
+    expect(row).toMatch(/<DamageClassIcon cls=\{head\.cls\}/);
     for (const f of ["axes-filter-bar.tsx", "axis-breakdown.tsx"]) expect(fs.readFileSync(`src/components/axis/home/${f}`, "utf8")).toMatch(/<DamageClassIcon/);
   });
   it("讀回來的形狀不保證: 讀不懂 = null, 不丟例外", () => {

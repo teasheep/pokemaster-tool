@@ -265,7 +265,7 @@ export function stageText(dcId: string, stage: number, sf: EngineStages | null, 
   };
 }
 
-/** 清單一列的關卡: 小字 (哪一場的第幾關) + 主標 (VS 誰) + 輪與券 */
+/** 清單一列的關卡: 哪一場的第幾關 + 誰 + 輪與券 */
 export function stageHead(t: StageText): { over: string; main: string; round: string | null } {
   const nth = t.no != null ? `第 ${t.no} 關` : null;
   const start = t.periodStart ? shortDate(t.periodStart, taipeiToday().slice(0, 4)) : null;
@@ -273,7 +273,7 @@ export function stageHead(t: StageText): { over: string; main: string; round: st
     t.mode === "gvg" ? [`${t.period}${t.modeLabel}`, t.boss ? nth : null]
     : t.mode === "dc" ? [t.modeLabel, start]
     : [t.modeLabel, t.period && t.period !== t.modeLabel ? t.period : start, t.boss ? nth : null];
-  const main = t.boss ? `VS ${t.boss}` : (nth ?? (t.period || t.modeLabel));
+  const main = t.boss ? (t.mode === "gvg" ? t.boss : `VS ${t.boss}`) : (nth ?? (t.period || t.modeLabel));
   return { over: over.filter((x) => x && x !== main).join(" · "), main, round: t.round };
 }
 
