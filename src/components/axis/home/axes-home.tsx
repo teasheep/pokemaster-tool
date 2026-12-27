@@ -34,7 +34,7 @@ import { useUrlState } from "@/lib/use-url-state";
 
 import { StagePickerPanel, type PickedStage } from "../stage-picker";
 import { AxisRow } from "./axis-card";
-import { NO_ODDS, useOdds, withOdds, type OddsMap } from "./use-odds";
+import { NO_ODDS, nextJob, useOdds, withOdds, type OddsMap } from "./use-odds";
 import { NO_SCORES, useScores, withScore, type ScoreMap } from "./use-scores";
 import { AxesFilterRows, AxesToolbar } from "./axes-filter-bar";
 import type { AxisCardData, TrashCard } from "./card-data";
@@ -176,8 +176,11 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: own
   const rows = groups.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   // 收起來的版本也要算, 不然不知道哪一份最高
   const scoring = useMemo(() => rows.flatMap((g) => [g.top, ...g.others]), [rows]);
-  useScores(scoring, got, setGot, !demo, engine);
-  useOdds(scoring, gotOdds, setGotOdds, got, !demo, engine);
+  // 看得到的先, 都好了接著算其他頁自己的軸 (照清單順序, 篩掉的最後) —— 不然機率那三種篩選會漏掉沒翻到的頁
+  const rest = useMemo(() => (tab === "mine" ? [...groups.flatMap((g) => [g.top, ...g.others]), ...lists.mine] : []), [tab, groups, lists]);
+  const job = useMemo(() => (demo ? null : nextJob(scoring, rest, got, gotOdds, engine)), [demo, scoring, rest, got, gotOdds, engine]);
+  useScores(job?.score ?? null, setGot);
+  useOdds(job?.odds ?? null, setGotOdds);
   const listRef = useRef<HTMLDivElement>(null);
   const goPage = (n: number) => {
     setPg({ key: listKey, page: n });

@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import type { AxisCardData } from "@/components/axis/home/card-data";
-import { NO_ODDS, nextForOdds, ODDS_OFF, withOdds } from "@/components/axis/home/use-odds";
+import { NO_ODDS, nextForOdds, nextJob, ODDS_OFF, withOdds } from "@/components/axis/home/use-odds";
 import { NO_SCORES, scoreKey } from "@/components/axis/home/use-scores";
 import { readStats } from "@/lib/axis/damage-split";
 import { engineDown, engineLacks } from "@/lib/axis/engine";
@@ -92,6 +92,28 @@ describe("首頁補算", () => {
     expect(nextForOdds([c], NO_ODDS, new Map([[scoreKey(c), { score: 1, stats: STATS, engine: "e2" }]]))).toBe(c);
     const odds = { v: 1 as const, p: 0.5, ease: "mid" as const, keys: [], tags: [] };
     expect(withOdds(c, new Map([[scoreKey(c), odds]])).odds).toBe(odds);
+  });
+  it("順序: 這一頁的分數 → 這一頁的機率 → 其他頁照清單順序 (先分數再機率); 換頁 = 看得到的先", () => {
+    const L = { mode: "dc" } as never, mk = (key: string, engine = "e1") => card({ key, id: key, score: 5, engine, label: L });
+    const a = mk("a"), b = mk("b", "e0"), c = mk("c"), d = mk("d", "e0"), all = [a, b, c, d];
+    const scored = new Map(), odds = new Map(), order: string[] = [];
+    const step = (seen: AxisCardData[], stop = 99) => {
+      for (let k = 0; k < stop; k++) {
+        const j = nextJob(seen, all, scored, odds, "e1");
+        if (j.score) { order.push("分" + j.score.key); scored.set(scoreKey(j.score), { score: 6, stats: STATS, engine: "e1" }); }
+        else if (j.odds) { order.push("機" + j.odds.key); odds.set(scoreKey(j.odds), null); }
+        else return;
+      }
+    };
+    step([a, b], 4);
+    step([d]);
+    expect(order).toEqual(["分b", "機a", "機b", "機c", "分d", "機d"]);
+  });
+  it("引擎算不了機率 = 其他頁連分數也不算; 別人的不排進去", () => {
+    const L = { mode: "dc" } as never, old = card({ key: "z", id: "z", score: 5, engine: "e0", label: L });
+    expect(nextJob([], [old], NO_SCORES, new Map([[ODDS_OFF, null]]), "e1")).toEqual({ score: null, odds: null });
+    expect(nextJob([], [{ ...old, kind: "shared" } as AxisCardData], NO_SCORES, NO_ODDS, "e1")).toEqual({ score: null, odds: null });
+    expect(nextJob([], [old], NO_SCORES, NO_ODDS, "e1").score?.key).toBe("z");
   });
   it("引擎停著 / 舊版沒有這個方法 = 留空不記; 其他錯 = 記下來", () => {
     expect([new Error("計算暫時無法使用，請稍後再試。")].every(engineDown)).toBe(true);

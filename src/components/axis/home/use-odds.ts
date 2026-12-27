@@ -1,7 +1,8 @@
 "use client";
 
 // 自己的軸: 機率 / 難易度在背景補算 (2026-12-27)
-//   只算這一頁看得到的, 一次一份、一次一段 (/api/axis/odds, 算完一段就存); 分數那邊 (use-scores.ts) 都算完才輪到這裡
+//   一次一份、一次一段 (/api/axis/odds, 算完一段就存)。順序 (nextJob): 這一頁的分數 → 這一頁的機率 → 其他頁自己的軸照清單順序, 一份算完分數接著算機率
+//   (只算這一頁的話, 機率 / 難易度 / 標籤的篩選會漏掉沒翻到的頁)
 //   別人的軸算不了 (存不進去), 作者那邊算好的才顯示
 import { useEffect } from "react";
 
@@ -24,16 +25,30 @@ export function nextForOdds(rows: readonly AxisCardData[], got: OddsMap, scored:
   return rows.find((c) => c.kind === "mine" && !!c.id && !c.empty && !!c.stats && !got.has(scoreKey(c)) && (!c.oddsDone || !!scored.get(scoreKey(c))?.stats)) ?? null;
 }
 
+/** 現在該算哪一份: 看得到的先; 引擎算不了機率 (ODDS_OFF) = 後面的頁不用算 */
+export function nextJob(seen: readonly AxisCardData[], rest: readonly AxisCardData[], scored: ScoreMap, got: OddsMap, engine: string | null): { score: AxisCardData | null; odds: AxisCardData | null } {
+  const score = nextToScore(seen, scored, engine);
+  if (score) return { score, odds: null };
+  const odds = nextForOdds(seen, got, scored);
+  if (odds || got.has(ODDS_OFF)) return { score: null, odds };
+  for (const c of rest) {
+    if (c.kind !== "mine") continue;
+    const s = nextToScore([c], scored, engine), o = s ? null : nextForOdds([c], got, scored);
+    if (s || o) return { score: s, odds: o };
+  }
+  return { score: null, odds: null };
+}
+
 /** 最多幾段 (難易度 + 200 次 → 多擲 4 次 → 是哪幾件) + 等幾次 (上一段還沒算完 / 到了每分鐘上限) */
 const STEPS = 7, WAITS = 15, WAIT_MS = 5000;
 const sleep = (ms: number, sig: AbortSignal) => new Promise<void>((ok) => { const t = setTimeout(ok, ms); sig.addEventListener("abort", () => { clearTimeout(t); ok(); }); });
 
-export function useOdds(rows: readonly AxisCardData[], got: OddsMap, setGot: React.Dispatch<React.SetStateAction<OddsMap>>, scored: ScoreMap, on: boolean, engine: string | null) {
-  const next = on && !nextToScore(rows, scored, engine) ? nextForOdds(rows, got, scored) : null;
+/** next = 現在要算哪一份 (nextJob 挑的) */
+export function useOdds(next: AxisCardData | null, setGot: React.Dispatch<React.SetStateAction<OddsMap>>) {
   const key = next ? scoreKey(next) : null, id = next?.id ?? null;
   useEffect(() => {
     if (!key || !id) return;
-    // 換頁 / 換篩選 / 離開這一頁 = 停 (算到一半的存在資料庫, 下次接著算)
+    // 換頁 / 換篩選之後看得到的先 / 離開 = 停 (算到一半的存在資料庫, 下次接著算)
     const stop = new AbortController();
     void (async () => {
       let odds: AxisOdds | null = null, all = false;

@@ -1,7 +1,7 @@
 "use client";
 
 // 首頁這一頁的列: 還沒有分數的補算, 引擎更新過的對一次 (2026-12-23 抓問題 W07 W08 N05)
-//   只算這一頁看得到的, 一次一份; 走 /api/axis/stats (自己的軸算完就存回去, 下次不用再算)
+//   這一頁看得到的先 (其他頁自己的軸排在後面, use-odds.ts 的 nextJob), 一次一份; 走 /api/axis/stats (自己的軸算完就存回去, 下次不用再算)
 //   引擎換版後分數變了 = 自己的軸直接顯示新的 (12/23 使用者:「不用 直接換」)
 import { useEffect, useRef } from "react";
 
@@ -37,8 +37,8 @@ export function nextToScore(rows: readonly AxisCardData[], got: ScoreMap, engine
   return left.find((c) => c.kind === "mine" && c.engine && c.engine !== fp) ?? null;
 }
 
-export function useScores(rows: readonly AxisCardData[], got: ScoreMap, setGot: React.Dispatch<React.SetStateAction<ScoreMap>>, on: boolean, engine: string | null = null) {
-  const next = on ? nextToScore(rows, got, engine) : null;
+/** next = 現在要算哪一份 (nextJob 挑的) */
+export function useScores(next: AxisCardData | null, setGot: React.Dispatch<React.SetStateAction<ScoreMap>>) {
   const busy = useRef<string | null>(null);
   const key = next ? scoreKey(next) : null;
   const qs = next ? (next.id ? `id=${encodeURIComponent(next.id)}` : `video=${encodeURIComponent(next.videoId!)}`) : null;
