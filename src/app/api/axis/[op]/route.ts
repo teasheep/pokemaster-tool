@@ -15,7 +15,7 @@ import { NextResponse } from "next/server";
 import { damageSplit } from "@/lib/axis/damage-split";
 import { docFromVideo, normalizeDoc, withVideoTimes, type AxisDoc } from "@/lib/axis/doc";
 import { engine, engineDown, engineLacks, oddsDoc, runDoc, type AxisEngine } from "@/lib/axis/engine";
-import { foldOdds, oddsPart, readOdds, type AxisOp, type StoredOdds } from "@/lib/axis/odds";
+import { foldOdds, oddsPart, readOdds, samePlay, videoSeconds, type AxisOp, type StoredOdds } from "@/lib/axis/odds";
 import { axisDetail } from "@/lib/axis/detail";
 import { loadMoves } from "@/lib/game/data";
 import { getAxis, saveAxisOdds, saveAxisStats, videoRow, type AxisRow } from "@/lib/axis/rows";
@@ -51,18 +51,24 @@ function oddsTurn(who: string): (() => void) | null {
   };
 }
 
-/** 操作只寫看影片讀到的 (引擎猜的搶拍四成會錯, 一律不用): 從影片軸存下來、隊伍與出招都沒改過 = 用影片軸那一份; 改過 = 影片上的秒數也不算數了 */
-async function opFromVideo(e: AxisEngine, row: AxisRow, op: AxisOp): Promise<AxisOp> {
-  const id = row.forkedFrom?.startsWith("v:") ? row.forkedFrom.slice(2) : null;
+const videoIdOf = (row: AxisRow) => (row.forkedFrom?.startsWith("v:") ? row.forkedFrom.slice(2) : null);
+
+/** 從影片軸存下來、隊伍 / 出招 / 對手的順序都沒改過: 影片上的秒數與搶拍才算數 (改過 = 照引擎) */
+async function asOnVideo(e: AxisEngine, row: AxisRow, doc: AxisDoc) {
+  const id = videoIdOf(row), v = id && !doc.enemyEdited ? await e.video(id).catch(() => null) : null, from = v ? docFromVideo(v) : null;
+  return !!from && samePlay(from, doc);
+}
+
+/** 操作只寫看影片讀到的 (引擎猜的搶拍四成會錯, 一律不用): 跟影片一樣 = 用影片軸那一份 */
+function opFromVideo(row: AxisRow, op: AxisOp, same: boolean): AxisOp {
+  const id = videoIdOf(row);
   if (!id) return { races: [], ...(op.tail && !row.doc.enemyEdited ? { tail: op.tail } : {}) };
-  const seen = readOdds((videoOdds as Record<string, unknown>)[id])?.op, v = seen ? await e.video(id).catch(() => null) : null, from = v ? docFromVideo(v) : null;
-  const key = (d: AxisDoc) => JSON.stringify([d.team.map((p) => p.id), d.script.map((c) => [c.actor, c.sync ? "s" : c.moveId ?? ""])]);
-  return seen && from && key(from) === key(row.doc) ? seen : { races: [] };
+  return (same && readOdds((videoOdds as Record<string, unknown>)[id])?.op) || { races: [] };
 }
 
 /** 12/12 以前從影片軸複製的: 跟排軸頁一樣先補影片上的秒數 (敵方照順序插), 不然算出來跟打開那一頁的不一樣 */
 async function docToRun(e: AxisEngine, row: AxisRow) {
-  const fromVideo = row.forkedFrom?.startsWith("v:") && !row.doc.script.some((c) => c.vt != null) ? row.forkedFrom.slice(2) : null;
+  const fromVideo = row.doc.script.some((c) => c.vt != null) ? null : videoIdOf(row);
   const v = fromVideo ? await e.video(fromVideo).catch(() => null) : null;
   return v ? withVideoTimes(row.doc, v) : row.doc;
 }
@@ -132,11 +138,12 @@ export async function GET(req: Request, ctx: { params: Promise<{ op: string }> }
         const part = oddsPart(row.odds.todo);
         let next: StoredOdds;
         try {
-          const r = await oddsDoc(await docToRun(e, row), { ...part, engine: row.engine });
+          const doc = await docToRun(e, row), same = await asOnVideo(e, row, doc);
+          const r = await oddsDoc(doc, { ...part, engine: row.engine }, videoSeconds(same, (videoOdds as Record<string, unknown>)[videoIdOf(row) ?? ""]));
           // 存著的分數是舊引擎的: 等分數換新 (stats 那一條), 不然會配到兩版
           if (r.engine && r.engine !== row.engine) return ok({ off: true });
           if (part.step === "start" && !r.empty && !r.op) return ok({ off: true, all: true }); // 引擎還是沒有搶拍的那一版: 不記
-          if (r.op) r.op = await opFromVideo(e, row, r.op);
+          if (r.op) r.op = opFromVideo(row, r.op, same);
           next = foldOdds(row.odds.todo, part, r, row.doc);
         } catch (err) {
           // 引擎停著 / 線上還是沒有這個方法的那一版: 安靜留空, 不記, 這一頁也不再試別份

@@ -7,14 +7,15 @@ import { NO_ODDS, nextForOdds, nextJob, ODDS_OFF, withOdds } from "@/components/
 import { nextToScore, NO_SCORES, scoreKey } from "@/components/axis/home/use-scores";
 import { readStats, type AxisStats } from "@/lib/axis/damage-split";
 import { engineDown, engineLacks } from "@/lib/axis/engine";
-import { foldOdds, oddsPart, readStoredOdds, type AxisOp, type OddsTodo } from "@/lib/axis/odds";
+import odds from "@/data/video-axis-odds.json";
+import { samePlay, videoSeconds, foldOdds, oddsPart, readStoredOdds, type AxisOp, type OddsTodo } from "@/lib/axis/odds";
 import { saveAxisOdds } from "@/lib/axis/rows";
 
 const DOC = { team: [], carry: null } as never;
 const seeds = (n: number, from = 0) => Array.from({ length: n }, (_, k) => from + k + 1);
 const STATS = { v: 1 as const, all: { p: [1, 2, 1], s: [0, 0, 0] }, foes: [], pairs: [], pf: [], pts: 9 } as never;
 const RACE = { i: 1, n: 4 }, CALM: AxisOp = { races: [], tail: { i: 9, left: 12, share: 0.4 } };
-const todo = (o: Partial<OddsTodo> = {}): OddsTodo => ({ v: 3, op: CALM, forced: 0, blind: 0, win: seeds(50), rolled: 200, ...o });
+const todo = (o: Partial<OddsTodo> = {}): OddsTodo => ({ v: 4, op: CALM, forced: 0, blind: 0, win: seeds(50), rolled: 200, ...o });
 
 const OLD = STATS as AxisStats;
 
@@ -26,14 +27,14 @@ describe("分段", () => {
     expect(oddsPart(todo())).toMatchObject({ step: "keys", rolled: 200 });
   });
   it("接起來: 穩定的一段就好; 其他存到一半, 最後一段收成一份", () => {
-    expect(foldOdds(null, { step: "start" }, { op: { races: [RACE, RACE, RACE] }, forced: 0, blind: 0, rolled: 200, win: seeds(196) }, DOC)).toEqual({ v: 3, p: 0.98, op: { races: [RACE, RACE, RACE] }, keys: [], tags: [] });
+    expect(foldOdds(null, { step: "start" }, { op: { races: [RACE, RACE, RACE] }, forced: 0, blind: 0, rolled: 200, win: seeds(196) }, DOC)).toEqual({ v: 4, p: 0.98, op: { races: [RACE, RACE, RACE] }, keys: [], tags: [] });
     const a = foldOdds(null, { step: "start" }, { op: { races: [{ ...RACE, left: 0.6 }] }, forced: 2, blind: 0, rolled: 200, win: seeds(5) }, DOC) as { todo: OddsTodo };
     expect(readStoredOdds({ odds: a })).toMatchObject({ done: false, odds: null, todo: { op: { races: [{ i: 1, n: 4, left: 0.6 }] }, rolled: 200 } });
     const b = foldOdds(a.todo, oddsPart(a.todo), { rolled: 400, win: seeds(9, 200) }, DOC) as { todo: OddsTodo };
     expect([b.todo.win.length, b.todo.rolled]).toEqual([14, 400]);
     const key = { i: 0, t: 8, what: "effect", name: "麻痺", p: 0.3 };
     const c = foldOdds(b.todo, oddsPart(b.todo), { p: 0.035, rest: 0.95, keys: [key] }, DOC);
-    expect(c).toEqual({ v: 3, p: 0.035, op: { races: [{ i: 1, n: 4, left: 0.6 }] }, keys: [key], tags: ["restart", "status"], rest: 0.95, forced: 2 });
+    expect(c).toEqual({ v: 4, p: 0.035, op: { races: [{ i: 1, n: 4, left: 0.6 }] }, keys: [key], tags: ["restart", "status"], rest: 0.95, forced: 2 });
     expect(readStoredOdds(JSON.parse(JSON.stringify({ odds: c })))).toMatchObject({ done: true, odds: { p: 0.035, forced: 2 } });
   });
   it("不寫的也記下來, 不會一直重算; 沒有往前 = 丟錯, 不會無限迴圈", () => {
@@ -44,7 +45,7 @@ describe("分段", () => {
     expect(() => foldOdds(null, { step: "start" }, { rolled: 200, win: [] }, DOC)).toThrow(); // 舊引擎沒有搶拍
   });
   it("讀不懂的 = 重算; 傷害明細照舊讀得到", () => {
-    for (const odds of [undefined, null, 3, { todo: { at: 1 } }, { v: 1, p: 0.5, keys: [], tags: [] }, { v: 3, p: 9 }]) expect(readStoredOdds({ odds })).toMatchObject({ done: false, todo: null });
+    for (const odds of [undefined, null, 3, { todo: { at: 1 } }, { v: 1, p: 0.5, keys: [], tags: [] }, { v: 4, p: 9 }]) expect(readStoredOdds({ odds })).toMatchObject({ done: false, todo: null });
     expect(readStats({ ...(STATS as object), odds: { none: true } })?.pts).toBe(9);
   });
 });
@@ -101,7 +102,7 @@ describe("首頁補算", () => {
   it("分數剛換成新引擎的 = 重算; 算好的補到那一列", () => {
     const c = card({ oddsDone: true });
     expect(nextForOdds([c], NO_ODDS, new Map([[scoreKey(c), { score: 1, stats: STATS, engine: "e2" }]]))).toBe(c);
-    const odds = { v: 3 as const, p: 0.5, op: CALM, keys: [], tags: [] };
+    const odds = { v: 4 as const, p: 0.5, op: CALM, keys: [], tags: [] };
     expect(withOdds(c, new Map([[scoreKey(c), odds]])).odds).toBe(odds);
   });
   it("順序: 這一頁的分數 → 這一頁的機率 → 其他頁照清單順序 (先分數再機率); 換頁 = 看得到的先", () => {
@@ -136,5 +137,28 @@ describe("首頁補算", () => {
     expect(odds.slice(0, 400)).toMatch(/row\?\.mine/);
     expect(route.slice(route.indexOf("export async function POST"))).not.toMatch(/odds/i);
     expect(readFileSync("src/lib/axis/mcp.ts", "utf8")).not.toMatch(/oddsDoc|axis\/odds/);
+  });
+});
+
+describe("影片上的秒數什麼時候算數", () => {
+  const doc = (script: object[], ids = ["1", "2", "3"]) => ({ team: ids.map((id) => ({ id })), script }) as never;
+  const a = [{ actor: 0, moveId: 5, vt: 3 }, { actor: 1, sync: true, vt: 9 }];
+  it("出招與隊伍都跟影片一樣才算; 練度 / 秒數不同沒關係, 換招 / 少一招 / 換順序 / 換拍組 = 照引擎", () => {
+    expect(samePlay(doc(a), doc(a.map((x) => ({ ...x, vt: undefined }))))).toBe(true);
+    for (const b of [[{ actor: 0, moveId: 6 }, a[1]], [a[0]], [a[1], a[0]]]) expect(samePlay(doc(a), doc(b))).toBe(false);
+    expect(samePlay(doc(a), doc(a, ["1", "2", "4"]))).toBe(false);
+  });
+  it("改過 = 不送; 沒量過 = 照每一招的秒數; 量過 = 帶著; 秒數不能用的那幾支 = 不送", () => {
+    expect(videoSeconds(false, { end: 178 })).toBeUndefined();
+    expect(videoSeconds(true, {})).toEqual({ end: undefined });
+    expect(videoSeconds(true, { end: 178 })).toEqual({ end: 178 });
+    expect(videoSeconds(true, { end: null })).toBeUndefined();
+  });
+  it("影片軸的資料: 量過的帶著秒數, 「剩幾秒」照它寫", () => {
+    const all = odds as unknown as Record<string, { end?: number | null; op: { tail?: { left: number } } }>;
+    expect(all["yt_RfmeXtJJHbA"].end).toBe(179.5);
+    expect(all["yt_RfmeXtJJHbA"].op.tail?.left).toBe(0.5);
+    expect(all["yt_n3dMLFhQzu0"].end).toBeNull();
+    expect(all["yt_n3dMLFhQzu0"].op.tail).toBeUndefined();
   });
 });

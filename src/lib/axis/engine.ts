@@ -25,7 +25,7 @@ type EngineRpc = {
   /** 只拿 grid (預設石盤) / gridFrom / gaps 與學院拍組會哪幾招 (moves 的 id); 招式與練度用 lib/game 的。state = 使用者改過的寶數 / 段數 → 石盤照這個練度配 */
   team(dcId: string, stage: number, team: TeamAsk[]): Promise<Pick<EnginePair, "grid" | "gridFrom" | "gaps" | "moves">[]>;
   /** 照著打一次的機率 / 難易度 / 是哪幾件: 一次一段 (lib/axis/odds.ts); 只回數字與事件 */
-  odds(body: EngineRunBody & { vt: (number | null)[] }, part: OddsAsk): Promise<OddsReply>;
+  odds(body: EngineRunBody & { vt: (number | null)[]; vtKind?: AxisDoc["vtKind"]; end?: number }, part: OddsAsk): Promise<OddsReply>;
   /** 影片軸清單 (輕的, 一支不到 1 KB) + 軸用到的舊期別; engine = 現在的引擎版本碼 (跟軸存的 engine 比) */
   videoIndex(): Promise<{ axes: VideoAxisLight[]; dcs?: EngineStages["dcs"]; engine?: string }>;
   /** 一支影片軸的整份; 沒有這一支 = null */
@@ -206,10 +206,10 @@ export async function runDoc(doc: AxisDoc, timing?: Record<string, number>): Pro
   return { pairs, result };
 }
 
-/** 機率的一段 (排軸首頁, 自己的軸); 沒有拍組 / 送不出去 = empty */
-export async function oddsDoc(doc: AxisDoc, part: OddsAsk): Promise<OddsReply> {
+/** 機率的一段 (排軸首頁, 自己的軸); 沒有拍組 / 送不出去 = empty。onVideo = 跟影片一樣 → 來不來得及照影片的秒數判斷 (end = 看影片量到的最後一招出手秒數, 沒量 = undefined), 不然照引擎 */
+export async function oddsDoc(doc: AxisDoc, part: OddsAsk, onVideo?: { end?: number }): Promise<OddsReply> {
   if (!doc.team.length || !doc.script.length) return { empty: true };
   const e = await engine();
   const { body } = await docBody(e, doc);
-  return body ? e.odds({ ...body, vt: doc.script.map((c) => c.vt ?? null) }, part) : { empty: true };
+  return body ? e.odds({ ...body, vt: doc.script.map((c) => (onVideo ? c.vt : null) ?? null), vtKind: doc.vtKind, end: onVideo?.end }, part) : { empty: true };
 }

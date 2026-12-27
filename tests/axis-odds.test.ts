@@ -9,7 +9,7 @@ import odds from "@/data/video-axis-odds.json";
 import stats from "@/data/video-axis-stats.json";
 import { docTags, isTight, oddsBand, oddsLines, oddsShown, oddsTags, oddsText, opTags, readOdds, type AxisOdds } from "@/lib/axis/odds";
 
-const O = (p: number, x: Partial<AxisOdds> = {}): AxisOdds => ({ v: 3, p, op: { races: [] }, keys: [], tags: [], ...x });
+const O = (p: number, x: Partial<AxisOdds> = {}): AxisOdds => ({ v: 4, p, op: { races: [] }, keys: [], tags: [], ...x });
 
 describe("機率的寫法: 不寫得比準度細", () => {
   it("95% 以上 = 穩定, 10% 以上取整十, 5–10% = 約 5%, 以下 = < 5%", () => {
@@ -32,7 +32,7 @@ describe("操作 = 搶拍 / 壓秒", () => {
     expect([opTags({ races: races(2), tail: tail(1.5) }), opTags({ races: races(1), tail: tail(8) }), opTags({ races: [] })]).toEqual([["race", "tight"], ["race"], []]);
   });
   it("不分難易、不數次數 (「沒有搶」讀不準); 以前引擎猜的那一版當沒有", () => {
-    expect(readOdds({ v: 3, p: 0.5, ease: "hard", op: { races: races(1), guess: true } })).toEqual({ v: 3, p: 0.5, op: { races: races(1) }, keys: [], tags: [] });
+    expect(readOdds({ v: 4, p: 0.5, ease: "hard", op: { races: races(1), guess: true } })).toEqual({ v: 4, p: 0.5, op: { races: races(1) }, keys: [], tags: [] });
     expect(readOdds({ v: 2, p: 0.5, op: { races: races(1) } })).toBeNull();
     for (const f of ["row-tags.tsx", "axes-filter-bar.tsx", "filter.ts"]) expect(readFileSync(join("src/components/axis/home", f), "utf8").replace(/^\s*\/\/.*$/gm, ""), f).not.toMatch(/難易度|簡單|困難|不用搶|次以上|races\.length\}/);
   });
@@ -119,7 +119,7 @@ describe("影片軸的資料", () => {
     }
   });
   it("讀不懂的 = null", () => {
-    for (const x of [null, {}, { v: 3, p: 2, op: { races: [] } }, { v: 3, p: 0.5 }, { v: 1, p: 0.5, op: { races: [] } }]) expect(readOdds(x)).toBeNull();
+    for (const x of [null, {}, { v: 4, p: 2, op: { races: [] } }, { v: 4, p: 0.5 }, { v: 1, p: 0.5, op: { races: [] } }]) expect(readOdds(x)).toBeNull();
   });
 });
 
