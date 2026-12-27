@@ -5,7 +5,7 @@
 //     頁碼放清單上面那一條 (捲動時黏在站名列下面), 底下另外一份; 種類以外的篩選收進面板 (axes-filter-bar.tsx)
 //   三份清單: 我的軸 (可以改名 / 刪) / 道館成員分享的軸 / 影片軸 (只收有公開影片的)
 //   2026-12-12 使用者:「不喜歡現在這樣的卡片式 去參考 poma 的一列一列的方式」→ 每一塊是一張清單 (一份軸一列, 列與列之間細線), 不是卡片格
-//   「新增軸」= 我的軸標題右邊那一顆 → 選關卡側板 (?new=1) → /axes/new, 按儲存才建檔 (12/23 使用者:「很棒 照你的走」; 之前一選關卡就建, 帳號底下塞滿空的軸)
+//   「新增軸」= 頁面標題那一行右邊 → 選關卡側板 (?new=1) → /axes/new, 按儲存才建檔 (12/23 使用者:「很棒 照你的走」; 之前一選關卡就建, 帳號底下塞滿空的軸)
 //   同一關同一隊收成一列 (filter.ts 的 groupVersions): 顯示分數最高的, 「另有 N 個版本」點開才列其他的; 數字 / 頁碼都照收過的列數
 //   影片軸: 點了 = 打開那一份 (/axes/v-<id>, 改了不會存); 要改 = 在那一頁「存到我的軸」。12/23 前點了直接複製一份, 使用者以為在看影片軸卻改得動
 //   寫入一律走 lib/axis/rows.ts (gym 的), 不另寫查詢
@@ -25,13 +25,15 @@ import { Collapse, Glide, Swap } from "@/components/motion";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import type { AxisMode } from "@/lib/axis/doc";
-import { deleteAxes, draftPath, restoreAxes, isAxisGone, updateAxis } from "@/lib/axis/rows";
+import { PageHeading } from "@/components/page-shell";
+import { copyAxis, deleteAxes, draftPath, restoreAxes, isAxisGone, updateAxis, type AxisRow as AxisRecord } from "@/lib/axis/rows";
 import { pairName } from "@/lib/pairs/name";
 import type { ClientPairRecord } from "@/lib/pairs/types";
 import { createClient } from "@/lib/supabase/client";
 import { rememberAxesUrl } from "@/lib/axis/nav";
 import { useUrlState } from "@/lib/use-url-state";
 
+import { ShareCard, type CardMeta } from "./share-card";
 import { StagePickerPanel, type PickedStage } from "../stage-picker";
 import { AxisRow } from "./axis-card";
 import { NO_ODDS, nextJob, useOdds, withOdds, type OddsMap } from "./use-odds";
@@ -44,7 +46,7 @@ import {
 } from "./filter";
 import { cn } from "@/lib/utils";
 import { TrashDialog } from "./trash-dialog";
-import { MODE_LABEL, type TrainerNames } from "./stage-text";
+import { defaultTitle, MODE_LABEL, type TrainerNames } from "./stage-text";
 
 export type AxesHomeProps = {
   mine: AxisCardData[];
@@ -55,6 +57,8 @@ export type AxesHomeProps = {
   owned?: string[];
   trainerNames: TrainerNames;
   hasGym: boolean;
+  /** 我加入的道館 (分享視窗) */
+  gyms?: { id: string; name: string }[];
   /** 網址帶 ?new=1 (重新整理時選關卡側板還開著) */
   initialNew: boolean;
   /** 網址帶的篩選 (?mode= &type= &period= &stage= &q=; page.tsx 用 parseAxesFilter 讀) */
@@ -81,7 +85,7 @@ const errText = (err: unknown) => String((err as Error)?.message ?? err);
 /** 這個分頁看過的清單 (bfcacheId): 再看到同一個 = 按上一頁 / 下一頁回來的 */
 const seenLists = new Set<string>();
 
-export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: ownedIds = [], trainerNames, hasGym, initialNew, initialFilter = EMPTY_AXES_FILTER, initialOpen = [], initialVersions = [], initialTab = null, initialPage = 1, initialPanel = false, demo, engine = null, trash = null, initialTrash = false }: AxesHomeProps) {
+export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: ownedIds = [], trainerNames, hasGym, gyms = [], initialNew, initialFilter = EMPTY_AXES_FILTER, initialOpen = [], initialVersions = [], initialTab = null, initialPage = 1, initialPanel = false, demo, engine = null, trash = null, initialTrash = false }: AxesHomeProps) {
   const [pickerOpen, setPickerOpen] = useState(initialNew);
   const [filter, setFilter] = useState(initialFilter);
   // 搜尋打字時網址晚一點才寫 (每寫一次 Next 就重算一次路由狀態); 其他篩選點了就寫
@@ -92,9 +96,9 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: own
   }, [filter.q]);
   // 展開的列 (token = openToken) / 第幾頁 (換篩選 = 回到第 1 頁: 記著是哪一組篩選的頁數, 不一樣就不算)
   const [openRows, setOpenRows] = useState<readonly string[]>(initialOpen);
-  const toggle = (c: AxisCardData) => {
+  const toggle = (c: AxisCardData, want?: boolean) => {
     const t = openToken(c);
-    setOpenRows((xs) => (xs.includes(t) ? xs.filter((x) => x !== t) : [...xs, t]));
+    setOpenRows((xs) => (xs.includes(t) ? (want ? xs : xs.filter((x) => x !== t)) : [...xs, t]));
   };
   const [openVers, setOpenVers] = useState<readonly string[]>(initialVersions);
   const toggleVers = (t: string) => setOpenVers((xs) => (xs.includes(t) ? xs.filter((x) => x !== t) : [...xs, t]));
@@ -138,10 +142,13 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: own
 
   // 我的軸 = server 給的 + 這裡剛改的 (畫面先變; 重抓之後 server 那份就是對的, 兩邊一致)
   const [removed, setRemoved] = useState<ReadonlySet<string>>(() => new Set());
-  const [titles, setTitles] = useState<ReadonlyMap<string, string>>(() => new Map());
+  const [metas, setMetas] = useState<ReadonlyMap<string, Partial<CardMeta>>>(() => new Map());
+  const [sharing, setSharing] = useState<string | null>(null);
+  /** 剛從這裡存進「我的軸」的: 原本那一份 → 新的 id (重抓回來之前先標「已存」) */
+  const [copies, setCopies] = useState<ReadonlyMap<string, string>>(() => new Map());
   const mine = useMemo(
-    () => serverMine.filter((c) => !removed.has(c.key)).map((c) => (titles.has(c.key) ? { ...c, title: titles.get(c.key)! } : c)),
-    [serverMine, removed, titles],
+    () => serverMine.filter((c) => !removed.has(c.key)).map((c) => (metas.has(c.key) ? { ...c, ...metas.get(c.key) } : c)),
+    [serverMine, removed, metas],
   );
 
   // 篩選三份清單共用; 打字時輸入框先動, 清單晚一個 frame 跟上 (影片軸一多, 一列三張卡面)
@@ -224,24 +231,37 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: own
     open(draftPath(s.dcId, s.stage));
   };
 
-  // 改名 / 刪除: 畫面先變, 失敗才改回來 (只有自己的軸, RLS 也只讓本人改)
+  // 改名 / 分享 / 刪除: 畫面先變, 失敗才改回來 (只有自己的軸, RLS 也只讓本人改)
+  const patchMeta = (key: string, p: Partial<CardMeta>) => setMetas((m) => new Map(m).set(key, { ...m.get(key), ...p }));
   const rename = async (card: AxisCardData, title: string) => {
-    const had = titles.has(card.key);
-    const prev = titles.get(card.key);
-    setTitles((m) => new Map(m).set(card.key, title));
+    patchMeta(card.key, { title });
     if (demo || !card.id) return;
     try {
       await updateAxis(supabase, card.id, { title });
     } catch (err) {
-      setTitles((m) => {
-        const n = new Map(m);
-        if (had) n.set(card.key, prev!);
-        else n.delete(card.key);
-        return n;
-      });
+      patchMeta(card.key, { title: card.title });
       toast.error("名稱變更失敗", { description: errText(err) });
       if (isAxisGone(err)) router.refresh(); // 別的分頁刪掉的那一列跟著不見
     }
+  };
+  /** 影片軸 / 道館分享 → 存到我的軸 (跟排軸頁同一支 copyAxis) */
+  const save = async (card: AxisCardData) => {
+    const from = card.id ?? `v:${card.videoId}`;
+    try {
+      const r = await fetch(`/api/axis/copy?${card.id ? `id=${card.id}` : `video=${encodeURIComponent(card.videoId!)}`}`);
+      if (!r.ok) throw new Error(((await r.json().catch(() => null)) as { error?: string } | null)?.error ?? String(r.status));
+      const id = await copyAxis(supabase, (await r.json()) as Pick<AxisRecord, "id" | "title" | "doc" | "videoUrl">, defaultTitle(card.label));
+      setCopies((m) => new Map(m).set(from, id));
+      toast.success("已存到我的軸", { action: { label: "開啟", onClick: () => open(`/axes/${id}`) } });
+      router.refresh();
+    } catch (err) {
+      toast.error("儲存失敗", { description: errText(err) });
+    }
+  };
+  const mineFrom = useMemo(() => new Map(mine.flatMap((c) => (c.forkedFrom && c.id ? [[c.forkedFrom, c.id] as const] : []))), [mine]);
+  const savedAs = (card: AxisCardData) => {
+    const from = card.id ?? `v:${card.videoId}`, id = mineFrom.get(from) ?? copies.get(from);
+    return id && !removed.has(id) ? id : null;
   };
   const unhide = (keys: readonly string[]) =>
     setRemoved((s) => {
@@ -273,7 +293,8 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: own
     }
   };
 
-  const mineOps = tab === "mine" && !selecting ? { onRename: rename, onDelete: (c: AxisCardData) => void remove([c]) } : {};
+  const ops = tab === "mine" ? { onShare: (c: AxisCardData) => setSharing(c.key), onRename: rename, onDelete: (c: AxisCardData) => void remove([c]) } : { onSave: save, savedAs };
+  const shareCard = sharing ? mine.find((c) => c.key === sharing) : undefined;
   const selectOf = (c: AxisCardData) => {
     if (!selecting) return undefined;
     const on = picked.has(c.key);
@@ -293,6 +314,16 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: own
 
   return (
     <div className="axis-ui">
+      {/* 新增軸 = 頁面層級的動作, 跟拍組頁一樣放標題那一行 (12/27 使用者:「新增軸那個按鈕位置跟間距都不太行」; 原本貼在分頁籤那條線上) */}
+      <PageHeading
+        title="排軸工具"
+        action={
+          <Button onClick={() => setPickerOpen(true)}>
+            <Plus />
+            新增軸
+          </Button>
+        }
+      />
       <div className="mb-1 flex items-center gap-4 border-b border-foreground/15 sm:mb-3">
         <div role="tablist" aria-label="排軸清單" className="flex min-w-0 gap-4 sm:gap-6">
           {TABS.filter(([k]) => k !== "shared" || hasGym).map(([k, label]) => (
@@ -316,15 +347,6 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: own
           ))}
           <Glide kind="line" className="bg-foreground" />
         </div>
-        <button
-          type="button"
-          aria-label="新增軸"
-          onClick={() => setPickerOpen(true)}
-          className="ml-auto inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-foreground px-2.5 text-xs font-medium text-background transition-[opacity,scale] duration-150 hover:opacity-90 active:scale-95 max-sm:size-10 max-sm:justify-center max-sm:px-0 sm:pr-3.5 pointer-coarse:h-10"
-        >
-          <Plus className="size-4" />
-          <span className="max-sm:sr-only">新增軸</span>
-        </button>
       </div>
 
       {/* 搜尋 / 排序 / 篩選 + 頁碼: 黏在站名列 (h-14) 下面, 捲到哪裡都換得了; 底下種類與弱點那兩排跟著捲走 */}
@@ -394,13 +416,13 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: own
                     <ModeHead mode={c.label.mode} n={modes.get(c.label.mode)} />
                   </li>
                 )}
-                <AxisRow card={c} byId={byId} select={selectOf(c)} open={!selecting && openSet.has(openToken(c))} onToggle={selecting ? undefined : toggle} versions={others.length ? { n: others.length, open: versSet.has(token), onToggle: () => toggleVers(token) } : undefined} {...mineOps} />
+                <AxisRow card={c} byId={byId} select={selectOf(c)} open={!selecting && openSet.has(openToken(c))} onToggle={selecting ? undefined : toggle} versions={others.length ? { n: others.length, open: versSet.has(token), onToggle: () => toggleVers(token) } : undefined} ops={ops} />
                 {others.length > 0 && (
                   <Collapse as="li" open={selecting || versSet.has(token)}>
                     <div className="border-(--ax-line) max-sm:-mx-2 max-sm:rounded-lg max-sm:bg-(--ax-fill) max-sm:px-2 sm:ml-4 sm:border-l-2 sm:pl-4">
                     <ul className="divide-y divide-(--ax-line)">
                       {others.map((v) => (
-                        <AxisRow key={v.key} card={v} byId={byId} select={selectOf(v)} open={!selecting && openSet.has(openToken(v))} onToggle={selecting ? undefined : toggle} dated {...mineOps} />
+                        <AxisRow key={v.key} card={v} byId={byId} select={selectOf(v)} open={!selecting && openSet.has(openToken(v))} onToggle={selecting ? undefined : toggle} dated ops={ops} />
                       ))}
                     </ul>
                     </div>
@@ -429,6 +451,20 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: own
       </div>
 
       <StagePickerPanel open={pickerOpen} onClose={() => setPickerOpen(false)} onPick={onPick} trainerNames={trainerNames} />
+      {shareCard && (
+        <ShareCard
+          key={shareCard.key}
+          card={shareCard}
+          gyms={gyms}
+          demo={demo}
+          onMeta={(p) => patchMeta(shareCard.key, p)}
+          onClose={() => setSharing(null)}
+          onDelete={async () => {
+            setSharing(null);
+            await remove([shareCard]);
+          }}
+        />
+      )}
       {trash && <TrashDialog open={trashOpen} onOpenChange={setTrashOpen} cards={trash} byId={byId} busy={busy} onRestore={(id) => void restore([id])} />}
     </div>
   );

@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { AxesHome } from "@/components/axis/home/axes-home";
 import { parseAxesFilter, parseOpen, parsePage, parseTab } from "@/components/axis/home/filter";
 import { loadAxesHome } from "@/components/axis/home/load-home";
-import { PageHeading, PageShell } from "@/components/page-shell";
+import { PageShell } from "@/components/page-shell";
 import { importPath } from "@/lib/axis/import-link";
 import { NOINDEX } from "@/lib/site";
 import { getSessionUser } from "@/lib/supabase/server";
@@ -35,7 +35,6 @@ export default async function AxesPage({
   return (
     <main className="flex-1">
       <PageShell width="wide">
-        <PageHeading title="排軸工具" />
         <AxesHome {...data} initialNew={sp.new === "1"} initialFilter={parseAxesFilter(sp)} initialOpen={parseOpen(sp.open)} initialVersions={parseOpen(sp.ver)} initialTab={parseTab(sp.tab)} initialPage={parsePage(sp.pg)} initialPanel={sp.fp === "1"} initialTrash={sp.trash === "1"} demo={demo} />
       </PageShell>
     </main>

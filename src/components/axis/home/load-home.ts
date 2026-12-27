@@ -34,6 +34,8 @@ export type AxesHomeData = {
   trainerNames: TrainerNames;
   /** 有沒有加入道館 (沒有就不畫「道館成員分享的軸」) */
   hasGym: boolean;
+  /** 我加入的道館 (分享視窗) */
+  gyms: { id: string; name: string }[];
   /** 卡片上的拍組裡, 我有的 (寶1 以上; 篩選「只看我有的」用) */
   owned: string[];
   /** 現在的引擎版本碼 (存的分數是舊版算的 = 首頁重算一次比對); 舊引擎沒給 = null */
@@ -102,7 +104,9 @@ export async function loadAxesHome(userId: string, { demo = false }: { demo?: bo
     author: r.mine ? null : r.author,
     channel: null,
     fromVideo: r.forkedFrom?.startsWith("v:") ? (channelOf.get(r.forkedFrom) ?? "") : null,
+    forkedFrom: r.forkedFrom,
     visibility: r.visibility,
+    ...(r.mine ? { shares: r.shares } : {}),
     // 分享到哪幾館 (我看得到的那幾館; 只有一館的人不寫, 寫了也都是同一館)
     gymName: multiGym && r.visibility !== "private" ? r.shares.map((s) => gymName.get(s.gymId)).filter(Boolean).join("、") || null : null,
     videoUrl: r.videoUrl,
@@ -146,6 +150,7 @@ export async function loadAxesHome(userId: string, { demo = false }: { demo?: bo
     owned: [...used].filter((id) => mineIds.has(id)),
     trainerNames,
     hasGym: gyms.length > 0 || demo,
+    gyms: gyms.map((g) => ({ id: g.id, name: g.name })),
     engine: eng.vids?.engine ?? null,
     trash,
   };

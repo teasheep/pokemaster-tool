@@ -30,7 +30,7 @@ import { CALC_FAIL, calcErrorText } from "@/lib/axis/calc-error";
 import { foeFullName } from "@/lib/axis/foe-name";
 import { defaultOrders, followsVideoEnemy, modeOf, type AxisDoc, type AxisPair } from "@/lib/axis/doc";
 import type { Cmd, EnginePair, EngineResult, EngineStageInfo } from "@/lib/axis/engine-types";
-import { axisUpdatedAt, createAxis, deleteAxis, DRAFT_ID, isAxisGone, myCopyOf, saveAxisStats, setAxisShares, updateAxis, VISIBILITY_LABELS, type AxisRow } from "@/lib/axis/rows";
+import { axisUpdatedAt, copyAxis, createAxis, deleteAxis, DRAFT_ID, isAxisGone, myCopyOf, saveAxisStats, setAxisShares, updateAxis, VISIBILITY_LABELS, type AxisRow } from "@/lib/axis/rows";
 import { clearDraft, draftId, dropOldDrafts, readDraft, writeDraft } from "@/lib/axis/draft";
 import { damageSplit } from "@/lib/axis/damage-split";
 import { readAxesUrl } from "@/lib/axis/nav";
@@ -396,7 +396,7 @@ export function AxisEditor({
     setSaving(true);
     try {
       const d = docRef.current;
-      const id = await createAxis(sb, d, { title: row.id.startsWith("v:") ? meta.title : `${meta.title || stageLabel}（複製）`, forkedFrom: axisId, videoUrl: meta.videoUrl });
+      const id = await copyAxis(sb, { id: axisId ?? row.id, title: meta.title, doc: d, videoUrl: meta.videoUrl }, stageLabel);
       clearDraft(draftKey);
       // 還在存的時候又改了: 帶到新的那一份 (打開就是「未儲存」), 不要跟著換頁不見
       if (docRef.current !== d) writeDraft(draftId(userId ?? "", id), docRef.current);

@@ -149,6 +149,10 @@ export async function createAxis(sb: Db, doc: AxisDoc, opts: { title?: string; f
   return data.id;
 }
 
+/** 存到我的軸 (排軸頁 / 首頁清單同一支): 別人的軸 / 影片軸 → 自己的一份, 只有自己看得到 */
+export const copyAxis = (sb: Db, from: Pick<AxisRow, "id" | "title" | "doc" | "videoUrl">, stageLabel: string): Promise<string> =>
+  createAxis(sb, from.doc, { title: from.id.startsWith("v:") ? from.title : `${from.title || stageLabel}（複製）`, forkedFrom: from.id, videoUrl: from.videoUrl });
+
 /** 這支影片我已經存過的那一份 (最後改的; 沒有 = null) —— 再存一次之前先問 (2026-12-23: 5 支影片各存了兩份)
  *  user_id 要帶: RLS 也會回道館成員分享的, 那不是我的 */
 export async function myCopyOf(sb: Db, forkedFrom: string): Promise<string | null> {

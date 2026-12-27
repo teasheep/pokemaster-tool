@@ -4,6 +4,8 @@
 //        軸照 RLS 讀 (看得到才算), 自己的軸算完存回去, 引擎換版分數變了也直接換 (saveAxisStats, 不動 updated_at))
 //        odds?id=<自己的軸> → { done, odds } | { wait } | { off }: 機率 / 難易度算一段存一段 (lib/axis/odds.ts), 沒 done 就再叫一次
 //          一段要 2–10 秒 CPU: 只收自己的軸的 id (內容從資料庫讀, 不收傳來的整份), 同一人一次一段 + 每分鐘上限, 不進 MCP
+//        detail?id= | detail?video= → { gear, opening }: 清單展開那一塊的裝備合計與開場狀態 (lib/axis/detail.ts)
+//        copy?id= | copy?video=     → { id, title, doc, videoUrl }: 清單上的「存到我的軸」要的整份 (存 = 前端照 RLS 寫自己的)
 //   POST team { dcId, stage, team: [{ id, potential?, grid? }] } → 三對的招式與預設練度
 //   POST run  { doc: AxisDoc }                                    → { pairs, result } (沒改過的練度 / 潛能 / 石盤用引擎預設)
 //   授權: 要登入 (不在 middleware 的 PUBLIC_ROUTES; 這裡自己再擋一次, AGENTS「middleware 樂觀放行」)
@@ -14,7 +16,11 @@ import { damageSplit } from "@/lib/axis/damage-split";
 import { docFromVideo, normalizeDoc, withVideoTimes } from "@/lib/axis/doc";
 import { engine, engineDown, engineLacks, oddsDoc, runDoc, type AxisEngine } from "@/lib/axis/engine";
 import { foldOdds, oddsPart, type StoredOdds } from "@/lib/axis/odds";
-import { getAxis, saveAxisOdds, saveAxisStats, type AxisRow } from "@/lib/axis/rows";
+import { axisDetail } from "@/lib/axis/detail";
+import { getAxis, saveAxisOdds, saveAxisStats, videoRow, type AxisRow } from "@/lib/axis/rows";
+import { loadSkillGear } from "@/lib/axis/skill-gear";
+import { loadPairsForClient } from "@/lib/pairs/loader";
+import { pairName } from "@/lib/pairs/name";
 import { createClient, getSessionUser } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -90,6 +96,15 @@ export async function GET(req: Request, ctx: { params: Promise<{ op: string }> }
         return ok({ stats: damageSplit(result, doc.team.length), score: result?.score ?? null, engine: result?.engine ?? null }, "private, max-age=300");
       }
       return bad("缺少 id 或 video");
+    }
+    if (op === "detail" || op === "copy") {
+      const id = url.searchParams.get("id"), vid = url.searchParams.get("video");
+      const video = !id && vid && /^[\w:-]{1,80}$/.test(vid) ? await e.video(vid) : null;
+      const row = id ? await getAxis(await createClient(), id, user.id) : video ? videoRow(video) : null;
+      if (!row) return bad("找不到此排軸", 404);
+      if (op === "copy") return ok({ id: row.id, title: row.title, doc: row.doc, videoUrl: row.videoUrl });
+      const names = new Map((await loadPairsForClient()).map((p) => [p.pairId, pairName(p)]));
+      return ok(axisDetail(row.doc, (p) => names.get(p), (await loadSkillGear().catch(() => null))?.skills));
     }
     if (op === "odds") {
       const sb = await createClient();

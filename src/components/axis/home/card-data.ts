@@ -47,7 +47,11 @@ export type AxisCardData = {
   channel: string | null;
   /** 從影片軸存下來的: 頻道名 (軸庫已經沒有那一支 = 空字串); 不是 = 沒有這一欄 */
   fromVideo?: string | null;
+  /** 從哪一份存下來的 (v:<影片軸> / 別人的軸 id); 影片軸與別人的軸那一列用它看「我的軸裡有沒有」 */
+  forkedFrom?: string | null;
   visibility: AxisVisibility | null;
+  /** 我的軸: 分享到哪幾館 (分享視窗用) */
+  shares?: AxisRow["shares"];
   /** 分享到哪一館 (加入不只一館時才寫) */
   gymName: string | null;
   videoUrl: string | null;

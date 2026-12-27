@@ -182,6 +182,13 @@ export type StageText = {
   roundKey: number | null;
   /** 道館戰 Ex 的券 (1-3 張); R1-R3 固定 3 張不算 = null */
   tickets: number | null;
+  /** 畫面上的「第幾關」(只有一關的 = null) */
+  no: number | null;
+  /** VS 誰 (館主 / 頭目的訓練家); 查不到 = 空字串 */
+  boss: string;
+  /** 畫得出立繪的頭目 (圖鑑裡有的訓練家) / 頭目的寶可夢 */
+  art: string | null;
+  monster: string | null;
 };
 
 export const MODE_LABEL: Record<AxisMode, string> = { gvg: "道館對戰", dc: "傷害挑戰", strong: "激鬥訓練", custom: "自訂關卡" };
@@ -212,7 +219,12 @@ export function stageText(dcId: string, stage: number, sf: EngineStages | null, 
     stageKey: mode === "strong" ? stage : null,
     roundKey: null,
     tickets: null,
+    no: null,
+    boss: "",
+    art: null,
+    monster: null,
   };
+  const head = (st: EngineStage | undefined) => (st ? { boss: bossOf(st, names), art: trainerOf(st) && names[trainerOf(st)!] ? trainerOf(st) : null, monster: (st.foes[0] as Foe | undefined)?.monster ?? null } : {});
   if (mode === "gvg") {
     const g = parseGvgId(dcId);
     if (!g) return base;
@@ -221,6 +233,9 @@ export function stageText(dcId: string, stage: number, sf: EngineStages | null, 
     const leader = st?.leader && st.leader !== "未公布" ? st.leader : "";
     return {
       ...base,
+      ...head(st),
+      ...(leader ? { boss: leader } : {}),
+      no: g.stage,
       period: ed ? `第${zhNth(ed.nth)}次` : "",
       stage: `第 ${g.stage} 關${leader ? ` ${leader}` : ""}`,
       round: `${roundLabel(g.round)}${g.round > 3 ? ` · ${g.tickets} 張` : ""}`,
@@ -235,17 +250,31 @@ export function stageText(dcId: string, stage: number, sf: EngineStages | null, 
   const d = sf?.dcs.find((x) => x.id === dcId) ?? extraDcs.find((x) => x.id === dcId);
   if (!d) return base;
   const st = d.stages[Math.min(stage, d.stages.length - 1)];
-  if (mode === "dc") return { ...base, period: `VS ${dcName(d)}`, weakId: st?.weakId ?? null, periodStart: ymd(d.start), stageKey: null };
+  if (mode === "dc") return { ...base, ...head(st), boss: dcName(d), period: `VS ${dcName(d)}`, weakId: st?.weakId ?? null, periodStart: ymd(d.start), stageKey: null };
   const name = dcName(d);
   const many = d.stages.length > 1;
   return {
     ...base,
+    ...head(st),
+    no: many && st ? stage + 1 : null,
     period: name ? name : shortDate(d.start, thisYear),
     stage: many && st ? `第 ${stage + 1} 關${bossOf(st, names) ? ` VS ${bossOf(st, names)}` : ""}` : null,
     weakId: st?.weakId ?? null,
     periodStart: ymd(d.start),
     stageKey: many ? stage : null,
   };
+}
+
+/** 清單一列的關卡: 小字 (哪一場的第幾關) + 主標 (VS 誰) + 輪與券 */
+export function stageHead(t: StageText): { over: string; main: string; round: string | null } {
+  const nth = t.no != null ? `第 ${t.no} 關` : null;
+  const start = t.periodStart ? shortDate(t.periodStart, taipeiToday().slice(0, 4)) : null;
+  const over =
+    t.mode === "gvg" ? [`${t.period}${t.modeLabel}`, t.boss ? nth : null]
+    : t.mode === "dc" ? [t.modeLabel, start]
+    : [t.modeLabel, t.period && t.period !== t.modeLabel ? t.period : start, t.boss ? nth : null];
+  const main = t.boss ? `VS ${t.boss}` : (nth ?? (t.period || t.modeLabel));
+  return { over: over.filter((x) => x && x !== main).join(" · "), main, round: t.round };
 }
 
 /** 新增軸時的預設標題 (使用者之後可以改; axes.title 上限 60 字):

@@ -34,7 +34,8 @@ describe("新的軸: 按儲存才建檔", () => {
     const ed = read("src/components/axis/editor/axis-editor.tsx");
     const save = ed.slice(ed.indexOf("const saveMine ="), ed.indexOf("const settled ="));
     expect(save).toContain("createAxis(sb, d, { title: (anew && meta.title) || stageLabel"); // anew = 原本那一份被刪掉, 使用者按「另存一份」
-    expect(ed.match(/createAxis\(sb/g)).toHaveLength(2); // 儲存 / 存到我的軸
+    expect(ed.match(/createAxis\(sb/g)).toHaveLength(1); // 儲存
+    expect(ed.match(/copyAxis\(sb/g)).toHaveLength(1); // 存到我的軸 (首頁清單同一支)
   });
 });
 

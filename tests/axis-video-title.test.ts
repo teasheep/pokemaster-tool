@@ -26,7 +26,7 @@ describe("其他版本那幾列的時間 (2026-12-25: 影片軸寫成 2026/12/09
     expect(versionTime({ kind: "shared", date: "2026-12-09T03:05:00Z" })).toBe("2026/12/09 11:05");
   });
   it("清單那一列只走 versionTime", () => {
-    const src = fs.readFileSync("src/components/axis/home/axis-card.tsx", "utf8");
+    const src = fs.readFileSync("src/components/axis/home/row-head.ts", "utf8");
     expect(src).toContain("versionTime(card)");
     expect(src).not.toContain("formatTaipeiDateTime");
   });
