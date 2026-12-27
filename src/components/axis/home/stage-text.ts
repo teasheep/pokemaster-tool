@@ -4,7 +4,10 @@
 //   道館戰與傷害挑戰的 stage 一律 0 (道館戰的關在代號裡; 每週傷害挑戰只有一關), 激鬥是 0..2
 import { modeOf, type AxisMode } from "@/lib/axis/doc";
 import type { EngineStage, EngineStages } from "@/lib/axis/engine-types";
+import { TYPE_LABELS } from "@/data/sync-pairs";
 import { roundLabel } from "@/lib/gym/types";
+
+import { typeOfId } from "../team/team-state";
 
 /** 選關卡的三種 (自訂關卡不在排軸工具裡); 順序 = 畫面上的順序 */
 export type PickMode = Exclude<AxisMode, "custom">;
@@ -167,7 +170,7 @@ export type StageText = {
   modeLabel: string;
   /** 第五次 / VS 黑連 / 激鬥訓練 12/12 */
   period: string;
-  /** 第 3 關 馬志士 (每週傷害挑戰只有一關 → null) */
+  /** 道館對戰 = 館主 (未公布 = 弱點屬性), 不寫第幾關 (12/27 使用者:「第X關不要 反而會跟倫次搞混」); 激鬥 = 第 2 關 VS N; 每週傷害挑戰只有一關 → null */
   stage: string | null;
   /** 道館戰的輪與券: Ex12 · 2 張 */
   round: string | null;
@@ -230,6 +233,7 @@ export function stageText(dcId: string, stage: number, sf: EngineStages | null, 
     if (!g) return base;
     const ed = sf?.gvg?.find((e) => e.id === g.edition);
     const st = ed?.stages[g.stage - 1];
+    const weak = typeOfId(st?.weakId);
     const leader = st?.leader && st.leader !== "未公布" ? st.leader : "";
     return {
       ...base,
@@ -237,7 +241,7 @@ export function stageText(dcId: string, stage: number, sf: EngineStages | null, 
       ...(leader ? { boss: leader } : {}),
       no: g.stage,
       period: ed ? `第${zhNth(ed.nth)}次` : "",
-      stage: `第 ${g.stage} 關${leader ? ` ${leader}` : ""}`,
+      stage: leader || (weak ? TYPE_LABELS[weak] : null),
       round: `${roundLabel(g.round)}${g.round > 3 ? ` · ${g.tickets} 張` : ""}`,
       weakId: st?.weakId ?? null,
       periodKey: g.edition,
@@ -267,19 +271,26 @@ export function stageText(dcId: string, stage: number, sf: EngineStages | null, 
 
 /** 清單一列的關卡: 哪一場的第幾關 + 誰 + 輪與券 */
 export function stageHead(t: StageText): { over: string; main: string; round: string | null } {
-  const nth = t.no != null ? `第 ${t.no} 關` : null;
+  const nth = t.mode !== "gvg" && t.no != null ? `第 ${t.no} 關` : null;
   const start = t.periodStart ? shortDate(t.periodStart, taipeiToday().slice(0, 4)) : null;
   const over =
-    t.mode === "gvg" ? [`${t.period}${t.modeLabel}`, t.boss ? nth : null]
+    t.mode === "gvg" ? [`${t.period}${t.modeLabel}`]
     : t.mode === "dc" ? [t.modeLabel, start]
     : [t.modeLabel, t.period && t.period !== t.modeLabel ? t.period : start, t.boss ? nth : null];
-  const main = t.boss ? (t.mode === "gvg" ? t.boss : `VS ${t.boss}`) : (nth ?? (t.period || t.modeLabel));
+  const main = t.mode === "gvg" ? (t.stage ?? t.modeLabel) : t.boss ? `VS ${t.boss}` : (nth ?? (t.period || t.modeLabel));
   return { over: over.filter((x) => x && x !== main).join(" · "), main, round: t.round };
 }
 
 /** 新增軸時的預設標題 (使用者之後可以改; axes.title 上限 60 字):
- *  第五次道館戰 第 3 關 馬志士 Ex12 · 2 張 / 傷害挑戰 VS 黑連 / 激鬥訓練 12/12 第 2 關 VS 莎娜 */
+ *  第五次道館對戰 馬志士 Ex12 · 2 張 / 傷害挑戰 VS 黑連 / 激鬥訓練 12/12 第 2 關 VS 莎娜 */
 export function defaultTitle(t: StageText): string {
   const parts = t.mode === "gvg" ? [`${t.period}道館對戰`, t.stage, t.round] : t.mode === "dc" ? ["傷害挑戰", t.period] : ["激鬥訓練", t.period, t.stage];
   return parts.filter(Boolean).join(" ").replace(/\s+/g, " ").trim().slice(0, 60);
+}
+
+/** 存著的標題 → 畫面上的: 沒改過名的道館軸, 以前的預設標題帶「第 N 關」, 換成現在的寫法; 自己取的名字不動 */
+export function shownTitle(title: string, t: StageText): string {
+  if (t.mode !== "gvg") return title;
+  const now = defaultTitle(t), old = title.trim().replace(/^(.{2,6}道館)戰/, "$1對戰").replace(new RegExp(`第 ${t.no} 關 ?`), "");
+  return old === now || old === defaultTitle({ ...t, stage: null }) ? now : title;
 }

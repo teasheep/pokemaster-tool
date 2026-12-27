@@ -15,7 +15,7 @@ import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { createClient } from "@/lib/supabase/server";
 
 import { docFaces, videoFaces, type AxisCardData, type TrashCard } from "./card-data";
-import { stageText, type TrainerNames } from "./stage-text";
+import { shownTitle, stageText, type TrainerNames } from "./stage-text";
 import { listGap } from "@/lib/axis/video-gap";
 import { readStats } from "@/lib/axis/damage-split";
 import { readOdds } from "@/lib/axis/odds";
@@ -89,7 +89,7 @@ export async function loadAxesHome(userId: string, { demo = false }: { demo?: bo
     dcId: r.dcId,
     stage: r.stage,
     label: stageText(r.dcId, r.stage, sf, trainerNames, videoDcs),
-    title: r.title,
+    title: shownTitle(r.title, stageText(r.dcId, r.stage, sf, trainerNames, videoDcs)),
     score: r.score,
     engine: r.engine,
     empty: !r.doc.script.length,
@@ -139,7 +139,10 @@ export async function loadAxesHome(userId: string, { demo = false }: { demo?: bo
     videoTitle: v.source.title?.trim() || null,
   }));
 
-  const trash = trashRows?.map((r): TrashCard => ({ id: r.id, title: r.title, label: stageText(r.dcId, r.stage, sf, trainerNames, videoDcs), faces: docFaces(r.doc), daysLeft: r.daysLeft })) ?? null;
+  const trash = trashRows?.map((r): TrashCard => {
+    const label = stageText(r.dcId, r.stage, sf, trainerNames, videoDcs);
+    return { id: r.id, title: shownTitle(r.title, label), label, faces: docFaces(r.doc), daysLeft: r.daysLeft };
+  }) ?? null;
 
   const used = new Set([...mine, ...shared, ...videos, ...(trash ?? [])].flatMap((c) => c.faces.map((f) => f.pairId)));
   return {

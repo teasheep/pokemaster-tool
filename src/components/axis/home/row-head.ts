@@ -1,4 +1,4 @@
-// 清單一列的字分三層: 小字 (哪一場第幾關 誰) / 主標 (打的是什麼屬性的物理 / 特殊, 使用者自己取的名字優先) / 誰的・日期
+// 清單一列的字分三層: 小字 (哪一場 · 誰) / 主標 (打的是什麼屬性的物理 / 特殊, 使用者自己取的名字優先) / 誰的・日期
 //   2026-12-27 使用者:「我不需要知道他打的是哪一關 主要還是看他打的是什麼屬性傷害才對」—— 第一版的主標是「VS 夏伯」
 //   ⚠ 這個檔不可以標 "use client" (測試與 server 都 import)
 import { TYPE_LABELS } from "@/data/sync-pairs";
@@ -13,7 +13,7 @@ import { defaultTitle, stageHead } from "./stage-text";
 const AUTO_VIDEO = /\d{4}\/\d{1,2}\/\d{1,2}(（第.+場）)?$/;
 
 export type RowHead = {
-  /** 哪一場第幾關 誰 */
+  /** 哪一場 · 誰 */
   over: string;
   main: string;
   /** 道館的輪與張數 */
@@ -33,6 +33,6 @@ export function rowHead(card: Pick<AxisCardData, "kind" | "label" | "title" | "f
   const by = [byVideo ? t : fromVideo ? card.fromVideo || "來自影片" : null, card.kind === "mine" && (dated || !(byVideo || fromVideo)) ? time : null].filter(Boolean).join(" · ") || null;
   const types = axisTypes(card), cls = damageClass(card.stats);
   const dmg = [types.map((x) => TYPE_LABELS[x]).join("・"), cls && DAMAGE_CLASS_LABELS[cls]].filter(Boolean).join(" ");
-  const stage = [h.over, h.main].filter(Boolean).join(h.over && card.label.mode === "gvg" ? " " : " · ");
+  const stage = [h.over, h.main].filter(Boolean).join(" · ");
   return { over: named || dmg ? stage : h.over, main: named ? t : dmg || h.main, round: h.round, by, fromVideo, types, cls, named };
 }

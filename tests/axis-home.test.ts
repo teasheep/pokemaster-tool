@@ -29,7 +29,9 @@ import {
   parseGvgId,
   periodsOf,
   periodStatus,
+  shownTitle,
   sortPeriods,
+  stageHead,
   stageText,
   zhNth,
   type Period,
@@ -84,11 +86,21 @@ describe("道館戰的關卡代號 (SPEC 第 2 節)", () => {
 });
 
 describe("卡片上的關卡字 + 新增軸的預設標題", () => {
-  it("道館戰: 第五次 / 第 3 關 館主 / Ex 才寫券", () => {
+  it("道館對戰不寫第幾關 (12/27 使用者:「第X關不要 反而會跟倫次搞混」); 以前存著的預設標題換成現在的寫法, 自己取的名字不動", () => {
+    const t = stageText("gvg-8110-3-15-2", 0, SF), now = defaultTitle(t);
+    for (const old of ["第五次道館戰 第 3 關 馬志士 Ex12 · 2 張", "第五次道館對戰 第 3 關 馬志士 Ex12 · 2 張", "第五次道館對戰 第 3 關 Ex12 · 2 張", now]) expect(shownTitle(old, t)).toBe(now);
+    for (const mine of ["第 3 關 練習", "第五次道館對戰 第 3 關 馬志士 Ex12 · 2 張 乙隊", ""]) expect(shownTitle(mine, t)).toBe(mine);
+    const s = stageText("8110", 1, SF);
+    expect(shownTitle(defaultTitle(s), s)).toContain("第 2 關");
+    expect(Object.values(stageHead(t)).join(" ")).not.toMatch(/第 \d+ 關/);
+    for (const f of ["home/stage-text.ts", "stage-picker.tsx"]) expect(fs.readFileSync(`src/components/axis/${f}`, "utf8")).not.toContain("第 ${g.stage} 關");
+    expect(fs.readFileSync("src/app/axes/[id]/hero.ts", "utf8")).toMatch(/mode === "gvg" \? \[`\$\{st\.period\}道館對戰`, st\.round/);
+  });
+  it("道館戰: 第五次 / 館主 / Ex 才寫券", () => {
     const t = stageText("gvg-8110-3-15-2", 0, SF);
-    expect(t).toMatchObject({ mode: "gvg", modeLabel: "道館對戰", period: "第五次", stage: "第 3 關 馬志士", round: "Ex12 · 2 張", weakId: 3 });
-    expect(defaultTitle(t)).toBe("第五次道館對戰 第 3 關 馬志士 Ex12 · 2 張");
-    expect(stageText("gvg-8110-1-2-3", 0, SF)).toMatchObject({ stage: "第 1 關", round: "R2" }); // 館主未公布不寫
+    expect(t).toMatchObject({ mode: "gvg", modeLabel: "道館對戰", period: "第五次", stage: "馬志士", round: "Ex12 · 2 張", weakId: 3 });
+    expect(defaultTitle(t)).toBe("第五次道館對戰 馬志士 Ex12 · 2 張");
+    expect(stageText("gvg-8110-1-2-3", 0, SF)).toMatchObject({ stage: TYPE_LABELS[T(1)], round: "R2" }); // 館主未公布 = 寫弱點屬性
   });
   it("每週傷害挑戰: VS 誰", () => {
     const t = stageText("cyc-1030460600610010", 0, SF);
@@ -106,7 +118,7 @@ describe("卡片上的關卡字 + 新增軸的預設標題", () => {
     const t = stageText("cyc-404", 0, SF);
     expect(t).toMatchObject({ modeLabel: "傷害挑戰", period: "", stage: null, weakId: null });
     expect(defaultTitle(t)).toBe("傷害挑戰");
-    expect(stageText("gvg-8110-3-15-2", 0, null)).toMatchObject({ period: "", stage: "第 3 關", round: "Ex12 · 2 張" });
+    expect(stageText("gvg-8110-3-15-2", 0, null)).toMatchObject({ period: "", stage: null, round: "Ex12 · 2 張" });
     expect(stageText("cyc-404", 0, SF, {}, [{ ...SF.dcs[0], id: "cyc-404" }]).period).toBe("VS 黑連");
   });
   it("預設標題不超過 axes.title 的 60 字", () => {
@@ -320,8 +332,8 @@ describe("首頁篩選: 每個選項的數字", () => {
     const g = axesFacets(CARDS, F({ mode: "gvg" }), TEXT);
     expect(g.periods).toEqual([{ key: "8110", label: "第五次", n: 2 }]);
     expect(g.stages).toEqual([
-      { key: 3, label: "第 3 關 馬志士", n: 1 },
-      { key: 5, label: "第 5 關", n: 1 },
+      { key: 3, label: "馬志士", n: 1, types: [T(3)] },
+      { key: 5, label: TYPE_LABELS[T(5)], n: 1, types: [T(5)] },
     ]);
     expect(axesFacets(CARDS, F({ mode: "strong" }), TEXT).stages.map((s) => s.label)).toEqual(["第 2 關 VS 捷克羅姆", "第 3 關 VS 岩殿居蟹"]);
   });
@@ -335,7 +347,7 @@ describe("首頁篩選: 每個選項的數字", () => {
       [5, 1],
     ]);
   });
-  it("好幾期: 新的在前, 沒選期別就不列關; 同一關兩期館主不一樣 → 只寫第幾關", () => {
+  it("好幾期: 新的在前, 沒選期別就不列關; 同一關好幾期 = 每一期的館主都寫", () => {
     const old = card("f", "video", "gvg-8100-3-15-2", 0, ["p2"]);
     const cs = [...CARDS, old];
     const text = new Map(cs.map((c) => [c.key, cardText(c, nameOf)]));
@@ -346,15 +358,15 @@ describe("首頁篩選: 每個選項的數字", () => {
     ]);
     expect(g.stages).toEqual([]);
     expect(axesFacets(cs, F({ mode: "gvg", stage: [3] }), text).stages).toEqual([
-      { key: 3, label: "第 3 關", n: 2 },
-      { key: 5, label: "第 5 關", n: 1 },
+      { key: 3, label: "馬志士", n: 2, types: [T(3)] },
+      { key: 5, label: TYPE_LABELS[T(5)], n: 1, types: [T(5)] },
     ]);
-    expect(axesFacets(cs, F({ mode: "gvg", period: ["8100"] }), text).stages).toEqual([{ key: 3, label: "第 3 關", n: 1 }]);
+    expect(axesFacets(cs, F({ mode: "gvg", period: ["8100"] }), text).stages).toEqual([{ key: 3, label: "館主", n: 1, types: [] }]);
   });
   it("網址帶進來、清單裡已經沒有的期別 / 關也列出來 (n = 0), 不然取消不掉", () => {
     const f = axesFacets(CARDS, F({ mode: "gvg", period: ["9999"], stage: [7] }), TEXT);
     expect(f.periods).toContainEqual({ key: "9999", label: "9999", n: 0 });
-    expect(f.stages).toEqual([{ key: 7, label: "第 7 關", n: 0 }]);
+    expect(f.stages).toEqual([{ key: 7, label: "館主", n: 0, types: [] }]);
     expect(axesFacets(CARDS, F({ mode: "strong", period: ["8110"], stage: [9] }), TEXT).stages.at(-1)).toEqual({ key: 9, label: "第 10 關", n: 0 });
   });
 });
@@ -480,7 +492,7 @@ describe("屬性 = 打出來的傷害, 不是關卡弱點 (2026-12-27 使用者:
   it("主標 = 屬性 + 物理 / 特殊, 哪一關是小字; 自己取的名字照舊當主標", () => {
     const h = rowHead({ ...cross, kind: "video", title: "x 2026/12/17" });
     expect(h).toMatchObject({ main: `${TYPE_LABELS[T(1)]} 物理`, types: [T(1)], cls: "physical", named: false });
-    expect(h.over).toMatch(/道館對戰 · 第 5 關/);
+    expect(h.over).toBe(`第五次道館對戰 · ${TYPE_LABELS[T(5)]}`);
     expect(rowHead({ ...two, kind: "video", title: "" }).main).toBe(`${TYPE_LABELS[T(1)]}・${TYPE_LABELS[T(5)]} 特殊`);
     expect(rowHead({ ...cross, kind: "mine", title: "火隊練習" })).toMatchObject({ main: "火隊練習", named: true, cls: "physical" });
   });

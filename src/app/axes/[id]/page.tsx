@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 
 import { calcErrorText } from "@/lib/axis/calc-error";
 import { AxisEditor } from "@/components/axis/editor/axis-editor";
-import { defaultTitle, parseGvgId, stageText, withExtraDcs } from "@/components/axis/home/stage-text";
+import { defaultTitle, parseGvgId, shownTitle, stageText, withExtraDcs } from "@/components/axis/home/stage-text";
 import { PageShell } from "@/components/page-shell";
 import { Button } from "@/components/ui/button";
 import { engine, runDoc } from "@/lib/axis/engine";
@@ -82,7 +82,7 @@ export default async function AxisPage({ params, searchParams }: { params: Promi
       {/* 下面不留白: 排軸那一塊剛好收到視窗底 (axis-editor.tsx) */}
       <PageShell width="wide" className="pb-0 sm:pb-0">
         <AxisEditor
-          row={row}
+          row={{ ...row, title: shownTitle(row.title, st) }}
           stageLabel={defaultTitle(st)}
           hero={hero.data}
           initial={"error" in initial ? { pairs: [] as EnginePair[], result: null as EngineResult | null, error: initial.error } : initial}

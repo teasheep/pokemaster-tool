@@ -164,7 +164,7 @@ export function cardText(c: AxisCardData, nameOf: (pairId: string) => string | n
   const l = c.label;
   const ty = [...new Set([...axisTypes(c), typeOfId(l.weakId)])];
   const t = normText(
-    [c.title, l.modeLabel, l.period, l.stage, l.round, ...ty.map((t) => t && `${TYPE_LABELS[t]}屬性`), c.author?.displayName, c.author?.lineName, c.channel, c.fromVideo, c.fromVideo != null ? "來自影片" : null, c.gymName, c.videoTitle, c.videoUrl && (videoId(c.videoUrl) ?? c.videoUrl), c.note, ...c.faces.map((f) => nameOf(f.pairId))]
+    [c.title, l.modeLabel, l.period, l.stage, l.mode === "gvg" && `第 ${l.no} 關`, l.round, ...ty.map((t) => t && `${TYPE_LABELS[t]}屬性`), c.author?.displayName, c.author?.lineName, c.channel, c.fromVideo, c.fromVideo != null ? "來自影片" : null, c.gymName, c.videoTitle, c.videoUrl && (videoId(c.videoUrl) ?? c.videoUrl), c.note, ...c.faces.map((f) => nameOf(f.pairId))]
       .filter(Boolean)
       .join("\n"),
   );
@@ -341,7 +341,7 @@ export function axesFacets(cards: readonly AxisCardData[], f: AxesFilter, text: 
   const modes = { all: 0, gvg: 0, dc: 0, strong: 0 } as Record<PickMode | "all", number>;
   const types = new Map<SyncPairType | "all", number>([["all", 0], ...ALL_TYPES.map((t) => [t, 0] as const)]);
   const periods = new Map<string, { label: string; start: string | null; n: number }>();
-  const stages = new Map<number, { labels: Set<string>; n: number }>();
+  const stages = new Map<number, { labels: Set<string>; weak: Set<number>; n: number }>();
   const rounds = new Map<number, number>();
   const tix = new Map<number, number>();
   const pairN = new Map<string, number>();
@@ -405,12 +405,13 @@ export function axesFacets(cards: readonly AxisCardData[], f: AxesFilter, text: 
       const l = c.label;
       if (l.mode !== f.mode || l.stageKey == null) continue;
       if (f.period.length && !f.period.includes(l.periodKey)) continue;
-      const s = stages.get(l.stageKey) ?? { labels: new Set<string>(), n: 0 };
-      s.labels.add(l.stage || `第 ${no(l.stageKey)} 關`);
+      const s = stages.get(l.stageKey) ?? { labels: new Set<string>(), weak: new Set<number>(), n: 0 };
+      if (l.stage) s.labels.add(l.stage);
+      if (l.weakId) s.weak.add(l.weakId);
       if (passes(c, ctx, SKIP_STAGE) && once(`stage ${l.stageKey}`, c)) s.n++;
       stages.set(l.stageKey, s);
     }
-    for (const k of f.stage) if (!stages.has(k)) stages.set(k, { labels: new Set(), n: 0 });
+    for (const k of f.stage) if (!stages.has(k)) stages.set(k, { labels: new Set(), weak: new Set(), n: 0 });
   }
 
   const picked = f.pairs.map((pairId) => ({ pairId, n: pairN.get(pairId) ?? 0 }));
@@ -428,7 +429,8 @@ export function axesFacets(cards: readonly AxisCardData[], f: AxesFilter, text: 
       .map(([key, p]) => ({ key, label: p.label, n: p.n })),
     stages: [...stages.entries()]
       .sort(([a], [b]) => a - b)
-      .map(([key, s]) => ({ key, label: s.labels.size === 1 ? [...s.labels][0] : `第 ${no(key)} 關`, n: s.n })),
+      // 道館對戰寫館主 (好幾次一起看 = 每一次的都寫), 不寫第幾關; 其他好幾個名字 = 只寫第幾關
+      .map(([key, s]) => ({ key, label: f.mode === "gvg" ? [...s.labels].join("・") || "館主" : s.labels.size === 1 ? [...s.labels][0]! : `第 ${no(key)} 關`, n: s.n, ...(f.mode === "gvg" ? { types: [...s.weak].map(typeOfId).filter((t) => t != null) } : {}) })),
     rounds: [...rounds.entries()].sort(([a], [b]) => a - b).map(([key, n]) => ({ key, label: roundLabel(key), n })),
     tix: [...tix.entries()].sort(([a], [b]) => a - b).map(([key, n]) => ({ key, label: `${key} 張`, n })),
     pairs: [...picked, ...rest],

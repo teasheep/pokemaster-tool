@@ -42,7 +42,7 @@ export function demoRows(gymId: string): AxisRow[] {
     }),
     row({ id: "demo-3", title: "", dcId: "8110", stage: 1, visibility: "link", gymId: null, score: null, hours: 80, mine: true, team: [] }),
     row({
-      id: "demo-4", title: "第 5 關 Ex1 三張", dcId: "gvg-8110-5-4-3", visibility: "gym", gymId, score: 180320, hours: 5, mine: false,
+      id: "demo-4", title: "Ex1 三張", dcId: "gvg-8110-5-4-3", visibility: "gym", gymId, score: 180320, hours: 5, mine: false,
       team: [built("10133910000"), built("10112910000", 3), built("10002900000")],
       author: { displayName: "測試成員", lineName: "小明", avatarUrl: null },
     }),

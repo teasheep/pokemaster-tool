@@ -236,7 +236,7 @@ export function StagePicker({
           {!listOpen && period.stages.length > 1 ? (
             <section role="radiogroup" aria-label="關卡" className={cn("grid gap-1.5", period.stages.length > 3 ? "grid-cols-4" : "grid-cols-3")}>
               {period.stages.map((s) => (
-                <StageTile key={s.key} s={s} active={stage?.key === s.key} portrait={period.stages.length <= 3} onClick={() => setStageKey(s.key)} />
+                <StageTile key={s.key} s={s} numbered={period.mode !== "gvg"} active={stage?.key === s.key} portrait={period.stages.length <= 3} onClick={() => setStageKey(s.key)} />
               ))}
             </section>
           ) : null}
@@ -365,8 +365,8 @@ function PeriodRow({ p, today, active, trailing }: { p: Period; today: string; a
   );
 }
 
-/** 一關: 弱點屬性 + VS 誰 (選到 = 主色框); 三關以內右下角放頭目立繪 */
-function StageTile({ s, active, portrait, onClick }: { s: PeriodStage; active: boolean; portrait: boolean; onClick: () => void }) {
+/** 一關: 弱點屬性 + 第幾關 (道館對戰不寫, 寫屬性) + VS 誰 (選到 = 主色框); 三關以內右下角放頭目立繪 */
+function StageTile({ s, numbered, active, portrait, onClick }: { s: PeriodStage; numbered: boolean; active: boolean; portrait: boolean; onClick: () => void }) {
   const ty = typeOfId(s.weakId);
   return (
     <button
@@ -382,7 +382,7 @@ function StageTile({ s, active, portrait, onClick }: { s: PeriodStage; active: b
     >
       <span className="relative z-10 flex items-center gap-1 text-[11px] text-(--ax-sub)">
         {ty ? <TypeIcon type={ty} className="size-4" /> : null}
-        <span className="tabular-nums">第{s.no}關</span>
+        {numbered ? <span className="tabular-nums">第{s.no}關</span> : ty ? TYPE_LABELS[ty] : null}
       </span>
       <span className={cn("relative z-10 w-full truncate text-xs font-medium sm:text-[13px]", portrait && s.art && "pr-8")}>
         {s.boss || (ty ? TYPE_LABELS[ty] : "")}

@@ -21,6 +21,7 @@ import { cn } from "@/lib/utils";
 
 import { TypeIcon } from "@/components/sync-pair-badges";
 import { TYPE_LABELS } from "@/data/sync-pairs";
+import type { SyncPairType } from "@/lib/supabase/types";
 
 import { AxisDialog } from "../dialog";
 import { PairFace, useMedia } from "../face";
@@ -85,7 +86,7 @@ export function AxesFilterRows({
     ? []
     : [
         ...(facets.periods.length > 1 || filter.period.length ? [{ label: gvg ? "次數" : "期別", options: facets.periods, picked: filter.period, toggle: (k: string) => ({ period: toggleIn(filter.period, k), stage: [] }) }] : []),
-        ...(facets.stages.length ? [{ label: "關卡", options: facets.stages, picked: filter.stage, toggle: (k: number) => ({ stage: toggleIn(filter.stage, k) }) }] : []),
+        ...(facets.stages.length ? [{ label: gvg ? "館主" : "關卡", options: facets.stages, picked: filter.stage, toggle: (k: number) => ({ stage: toggleIn(filter.stage, k) }) }] : []),
         ...(gvg && (facets.rounds.length > 1 || filter.round.length) ? [{ label: "輪", options: facets.rounds, picked: filter.round, toggle: (k: number) => ({ round: toggleIn(filter.round, k) }) }] : []),
         ...(gvg && (facets.tix.length > 1 || filter.tix.length) ? [{ label: "券", options: facets.tix, picked: filter.tix, toggle: (k: number) => ({ tix: toggleIn(filter.tix, k) }) }] : []),
       ];
@@ -189,6 +190,7 @@ export function AxesFilterRows({
             .filter((o) => o.n > 0 || r.picked.includes(o.key))
             .map((o) => (
               <Chip key={o.key} active={r.picked.includes(o.key)} onClick={() => set(r.toggle(o.key as never))}>
+                {"types" in o && (o.types as SyncPairType[] | undefined)?.map((t) => <TypeIcon key={t} type={t} className="size-4" />)}
                 {o.label}
                 <N n={o.n} />
               </Chip>
