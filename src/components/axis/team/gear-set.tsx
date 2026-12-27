@@ -17,10 +17,9 @@ import { Collapse, Glide } from "@/components/motion";
 import { Button } from "@/components/ui/button";
 import { DialogTitle } from "@/components/ui/dialog";
 import { ALL_TYPES, TYPE_LABELS } from "@/data/sync-pairs";
-import type { FlatGear, FlatWhen, GearPiece, GearSet, GearSlot, SkillPiece } from "@/lib/axis/engine-types";
-import { cleanFlat, defaultGearSet, flatCells, FLAT_MAX, flatFromPieces, flatLoad, GEAR_VALUE_KEYS, GEAR_VALUES, isStatWhen, pairGearTotals, pieceEffect, SET_SLOTS, sameGearSet, typePieceStats, whenKey, whenText, type GearValueKey, type PieceEffect } from "@/lib/axis/gear-set";
+import type { FlatGear, GearPiece, GearSet, GearSlot, SkillPiece } from "@/lib/axis/engine-types";
+import { defaultGearSet, flatCells, FLAT_MAX, flatFromPieces, flatNotes, flatValues, GEAR_VALUE_KEYS, GEAR_VALUES, noteText, pairGearTotals, pieceEffect, SET_SLOTS, sameGearSet, setFlatValue, typePieceStats, type FlatNote, type PieceEffect } from "@/lib/axis/gear-set";
 import { GEAR_ICON, GEAR_SLOT_ZH, GEAR_STAT_ZH, typeGearIcon, type GearSkill } from "@/lib/axis/skill-gear";
-import { statusIconOf } from "@/lib/axis/status-icons";
 import { cn } from "@/lib/utils";
 import { AxisDialog } from "../dialog";
 import { GearValueName, StepField } from "../step-field";
@@ -66,60 +65,27 @@ const STAT_ORDER = ["atk", "spa", "hp", "def", "spd", "spe"];
 /** 合計的名稱: 物攻 / 特攻 照全站那四個, 其他能力值照裝備自己的 */
 const statName = (k: string) => (k === "atk" || k === "spa" ? GEAR_VALUES[k].name : GEAR_STAT_ZH[k]);
 
-/** 條件詞條的狀態圖 (對手麻痺 / 混亂 …): 遊戲的圖, 沒有的 (異常 / 妨害) 一個字的方塊 */
-function WhenIcon({ name, className }: { name: string; className?: string }) {
-  const ic = statusIconOf(name);
-  return ic.kind === "img" ? (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img src={ic.src} alt={name} draggable={false} className={className} />
-  ) : (
-    <span className={cn("grid place-items-center rounded-[3px] bg-slate-500 text-[8px] font-bold leading-none text-white", className)}>{ic.short}</span>
-  );
-}
-
-/** 條件詞條的記號: 只有那一對吃得到 = 牠的卡面, 對手的狀態 / 場地 = 狀態圖 (兩個都有就並排) */
-function CondMarks({ when, who, pairs, className }: { when?: string; who?: string; pairs: readonly GearPairInfo[]; className?: string }) {
-  const p = who ? pairs.find((x) => x.pairId === who) : undefined;
-  return (
-    <span className="flex items-center gap-px">
-      {who &&
-        (p?.face ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={p.face} alt={p.name} draggable={false} className={cn("rounded-[18%] object-contain", className)} />
-        ) : (
-          <span className={cn("rounded-[18%] bg-(--ax-fill-3)", className)} />
-        ))}
-      {when && <WhenIcon name={when} className={className} />}
-    </span>
-  );
-}
-
 function ValueIcon({ src }: { src: string }) {
   // eslint-disable-next-line @next/next/no-img-element
   return <img src={src} alt="" draggable={false} className="size-3.5 object-contain" />;
 }
 
-/** 整隊的三件 (排軸頁最上面 / 手機的隊伍 modal): 點了開裝備; 直接填數值 = 一格一項 圖 (條件詞條 = 狀態圖) / 數字, 名稱在 title */
+/** 整隊的三件 (排軸頁最上面 / 手機的隊伍 modal): 點了開裝備; 直接填數值 = 固定四格 圖 / 數字, 名稱與備註 (哪些有條件) 在 title */
 export function GearSetButton({ set, pairs, onClick, className }: { set: GearSet | null; pairs: readonly GearPairInfo[]; onClick: () => void; className?: string }) {
   const flat = set?.flat;
   if (flat) {
-    const cells = flatCells(flat, (id) => pairs.find((p) => p.pairId === id)?.name);
+    const cells = flatCells(flat, pairs.map((p) => p.pairId));
+    const notes = flatNotes(flat, (id) => pairs.find((p) => p.pairId === id)?.name);
     return (
       <button
         type="button"
         onClick={onClick}
-        title={["裝備", ...cells.map((c) => c.title)].join("\n")}
+        title={["裝備", ...cells.map((c) => c.title), ...notes.map(noteText)].join("\n")}
         aria-label="裝備"
         className={cn("flex items-center gap-0.5 rounded-xl px-1 py-1 transition-colors hover:bg-(--ax-fill-2)", className)}
       >
         {cells.map((c) => (
-          <FlatTile key={c.key} name={
-            <span className="flex items-center gap-px">
-              {/* 只加攻擊 / 只加特攻的那一格: 白值的圖 + 牠的卡面 */}
-              {(!(c.when || c.who) || (!c.unit && c.icons.length === 1)) && <ValueIcon src={c.icons[0]!} />}
-              {(c.when || c.who) && <CondMarks when={c.when} who={c.who} pairs={pairs} className={c.who ? "size-3.5" : "size-3"} />}
-            </span>
-          } value={c.value} unit={c.unit} sync={c.sync} />
+          <FlatTile key={c.key} name={<ValueIcon src={c.icon} />} value={c.value} unit={c.unit} sync={c.sync} />
         ))}
       </button>
     );
@@ -171,7 +137,8 @@ function EffectFaces({ piece, pairs, themesReady }: { piece: GearPiece | null; p
 
 type Kind = "type" | "skill" | "none";
 type Pieces = Record<GearSlot, GearPiece | null>;
-type Draft = { mode: "set" | "flat"; pieces: Pieces; flat?: FlatGear; isDefault: boolean };
+/** from = 這份數值是從哪一份改來的 (打開時存著的; 按過「預設」或重新開始填 = 沒有) */
+type Draft = { mode: "set" | "flat"; pieces: Pieces; flat?: FlatGear; from?: FlatGear; isDefault: boolean };
 const piecesOf = (s: GearSet | null): Pieces => ({ Bracelet: s?.Bracelet ?? null, Bandana: s?.Bandana ?? null, Pin: s?.Pin ?? null });
 
 /** 選裝備時的合計: 每一對實際拿到的 (一樣的併成一列, 不一樣才分開) —— 2026-12-23 使用者:「會幫我總合一下數值」 */
@@ -242,7 +209,7 @@ export function GearSetDialog({ open, onOpenChange, set, custom, weak, pairs, ed
     setWasOpen(open);
     if (open) setDraft(null);
   }
-  const cur: Draft = draft ?? { mode: set?.flat ? "flat" : "set", pieces: piecesOf(set), flat: set?.flat, isDefault: !custom };
+  const cur: Draft = draft ?? { mode: set?.flat ? "flat" : "set", pieces: piecesOf(set), flat: set?.flat, from: set?.flat, isDefault: !custom };
   const def = defaultGearSet(weak);
   const next: GearSet = cur.mode === "flat" ? { ...cur.pieces, flat: cur.flat ?? flatFromPieces(cur.pieces) } : cur.pieces;
   const isDefault = cur.isDefault || (!!def && sameGearSet(next, def));
@@ -310,7 +277,7 @@ export function GearSetDialog({ open, onOpenChange, set, custom, weak, pairs, ed
         <Glide className={segGlide} />
       </div>
       {flat ? (
-        <FlatEditor pairs={pairs} flat={flat} editable={editable} onChange={(f) => change({ flat: f })} />
+        <FlatEditor pairs={pairs} flat={flat} from={cur.from} editable={editable} onChange={(f) => change({ flat: f })} />
       ) : (
       <div className="divide-y">
         {SET_SLOTS.map((slot) => (
@@ -341,56 +308,45 @@ export function GearSetDialog({ open, onOpenChange, set, custom, weak, pairs, ed
 
 /** 直接填數值: 兩列, 一列兩個 (物攻白值 · 特攻白值 / 招式傷害 · 拍招傷害), 各自 [−] 數字 [＋]
  *  2026-12-23 使用者:「那個拉條是誰教你的 用兩列 正常的輸入框 可以加減 數值以5為單位 %數以1為單位」—— 不要把拉桿長回來
- *  影片軸反推出來的才有的 (有才畫, 接在後面): 條件詞條 = 名稱旁邊是對手的狀態圖 / 只有那一對吃得到 = 牠的卡面; 反推的白值不是 5 的倍數時, 沒動那一格就不進位 */
-export function FlatEditor({ flat, pairs, editable, onChange }: { flat: FlatGear; pairs: readonly GearPairInfo[]; editable: boolean; onChange: (f: FlatGear) => void }) {
-  const when = flat.when ?? [];
-  const nameOf = (id: string) => pairs.find((p) => p.pairId === id)?.name;
-  const total = flatLoad(flat);
-  const spa = flat.spa ?? flat.stat;
-  // 只有那一對吃到的白值跟整隊的合起來 ≤ 100
-  const ownStat = (k: "atk" | "spa", who?: string) => {
-    const by: Record<string, number> = {};
-    for (const w of when) if (w.who && (!who || w.who === who) && (w.on === "stat" || w.on === k)) by[w.who] = (by[w.who] ?? 0) + w.pct;
-    return Math.max(0, ...Object.values(by));
-  };
-  /** 只有那一對的白值這一格最多到多少 (那一對的 整隊 + stat + atk / spa ≤ 100) */
-  const statRoom = (w: FlatWhen) =>
-    Math.min(...(["atk", "spa"] as const).filter((k) => w.on === "stat" || w.on === k).map((k) => FLAT_MAX.stat - base[k] - ownStat(k, w.who) + w.pct));
-  /** 這一格最多到多少: 每一對各自吃到的 % 加起來 ≤ 45 (只有那一對的 = 看那一對) —— 滿了就停, 不動別格 */
-  const room = (cur: number, who?: string) => {
-    const l = who ? flatLoad(flat, who) : total;
-    return Math.max(cur, FLAT_MAX.pct - (l.move + l.sync - cur));
-  };
-  const put = (x: Partial<FlatGear>) => onChange(cleanFlat({ ...flat, spa, ...x })!);
-  const base = { atk: flat.stat, spa, move: flat.move, sync: flat.sync };
-  const rows: { key: string; on: GearValueKey[]; value: number; max: number; w?: FlatWhen; set: (v: number) => void }[] = [
-    ...GEAR_VALUE_KEYS.map((k) => ({
-      key: k as string, on: [k as GearValueKey], value: base[k],
-      max: k === "atk" || k === "spa" ? FLAT_MAX.stat - ownStat(k) : room(base[k]),
-      set: (v: number) => put(k === "atk" ? { stat: v } : { [k]: v }),
-    })),
-    ...when.map((w, i) => ({
-      key: whenKey(w), on: (w.on === "stat" ? ["atk", "spa"] : [w.on]) as GearValueKey[], value: w.pct, w,
-      max: isStatWhen(w) ? statRoom(w) : room(w.pct, w.who),
-      set: (v: number) => put({ when: when.map((x, j) => (j === i ? { ...w, pct: v } : x)) }),
-    })),
-  ];
+ *  固定四格, 不因為條件多一格 (2026-12-27 使用者:「無傷跟其他條件不要變成一個獨立的框了 … 你就寫在備註就好」):
+ *  數字 = 條件都成立時的合計 (flatValues), 哪些有條件寫在下面的備註; 動了哪一格, 那一格就變成單純的數字 (setFlatValue); 沒動的一個都不改 */
+export function FlatEditor({ flat, from, pairs, editable, onChange }: { flat: FlatGear; from?: FlatGear; pairs: readonly GearPairInfo[]; editable: boolean; onChange: (f: FlatGear) => void }) {
+  const team = pairs.map((p) => p.pairId);
+  const v = flatValues(flat, team);
+  const max = { atk: FLAT_MAX.stat, spa: FLAT_MAX.stat, move: FLAT_MAX.pct - v.sync, sync: FLAT_MAX.pct - v.move };
+  const notes = flatNotes(flat, (id) => pairs.find((p) => p.pairId === id)?.name);
   return (
-    <div className="grid grid-cols-2 gap-x-3 gap-y-3 py-3 sm:gap-x-6" data-axis="gear-values">
-      {rows.map((r) => {
-        const { step, unit } = GEAR_VALUES[r.on[0]!];
-        const name = r.on.length > 1 ? "白值" : GEAR_VALUES[r.on[0]!].name;
-        const label = r.w ? whenText(r.w, nameOf) : name;
-        return (
-          <StepField key={r.key} label={label} title={r.w ? label : undefined} value={r.value} max={r.max} step={step} unit={unit} editable={editable} onChange={r.set}
-            name={
-              <GearValueName icons={r.on.map((k) => GEAR_VALUES[k].icon)} name={name}>
-                {r.w && <CondMarks when={r.w.when} who={r.w.who} pairs={pairs} className={r.w.who ? "size-5 shrink-0" : "size-4 shrink-0"} />}
-              </GearValueName>
-            } />
-        );
-      })}
-    </div>
+    <>
+      <div className="grid grid-cols-2 gap-x-3 gap-y-3 py-3 sm:gap-x-6" data-axis="gear-values">
+        {GEAR_VALUE_KEYS.map((k) => {
+          const { name, icon, step, unit } = GEAR_VALUES[k];
+          return (
+            <StepField key={k} label={name} value={v[k]} max={max[k]} step={step} unit={unit} editable={editable}
+              onChange={(n) => n !== v[k] && onChange(setFlatValue(flat, k, n, from, team))} name={<GearValueName icons={[icon]} name={name} />} />
+          );
+        })}
+      </div>
+      {notes.length > 0 && (
+        <div className="border-t border-(--ax-line) pb-1 pt-3" data-axis="gear-notes">
+          <div className="mb-1 text-xs font-medium text-(--ax-sub)">備註</div>
+          <GearNotes notes={notes} />
+        </div>
+      )}
+    </>
+  );
+}
+
+/** 備註的幾行: 條件 / 拍組：有條件的數值 (編輯視窗與資訊視窗同一個) */
+export function GearNotes({ notes, className }: { notes: readonly FlatNote[]; className?: string }) {
+  return (
+    <ul className={cn("space-y-0.5 text-sm leading-relaxed tabular-nums", className)}>
+      {notes.map((n) => (
+        <li key={n.key}>
+          <span className="text-(--ax-sub)">{n.head}：</span>
+          {n.items.map((t, i) => <span key={i} className="inline-block">{t}{i < n.items.length - 1 && "、"}</span>)}
+        </li>
+      ))}
+    </ul>
   );
 }
 

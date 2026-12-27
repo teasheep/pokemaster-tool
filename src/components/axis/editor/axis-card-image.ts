@@ -18,7 +18,7 @@ import { foeFullName } from "@/lib/axis/foe-name";
 import { amountOf, chanceName, chanceShown, critRunKey, critRuns, legacyForced } from "@/lib/axis/chances";
 import type { AxisDoc } from "@/lib/axis/doc";
 import type { Chance, Cmd, EnginePair, EngineResult, EngineStageInfo, FlatGear, GearPiece, PairState, PotentialGroup, Row } from "@/lib/axis/engine-types";
-import { effectiveGearSet, flatCells, GEAR_VALUES, SET_SLOTS, TYPE_GEAR_STATS } from "@/lib/axis/gear-set";
+import { effectiveGearSet, flatCells, flatNotes, GEAR_VALUES, SET_SLOTS, TYPE_GEAR_STATS } from "@/lib/axis/gear-set";
 import { hpPctShown } from "@/lib/axis/hp";
 import { playedMove } from "@/lib/axis/pair-move";
 import { procsOf, zeroHit } from "@/lib/axis/row-hints";
@@ -318,12 +318,7 @@ function buildModel(input: AxisCardInput, gearData: SkillGearData | null): Model
     if (c && p.rec?.pairKind && p.rec.pairKind !== "none") add(`/reference/ui/${p.rec.pairKind}.webp`);
   }
   for (const g of gear) add(g.icon);
-  if (gearFlat) for (const c of flatCells(gearFlat)) for (const src of c.icons) add(src);
-  for (const w of gearFlat?.when ?? []) {
-    if (!w.when) continue;
-    const ic = statusIconOf(w.when);
-    if (ic.kind === "img") add(ic.src);
-  }
+  if (gearFlat) for (const c of flatCells(gearFlat)) add(c.icon);
   // 開場的機率開關 (新引擎; 沒有 = 空的)
   const open = chanceChips(result?.openChances ?? [], () => null);
   const chipIcons = (cs: Chip[]) => cs.flatMap((c) => (Array.isArray(c) ? c.map((s) => s.icon) : c.marks.map((m) => m.icon)));
@@ -1116,36 +1111,37 @@ function drawGear(ctx: CanvasRenderingContext2D, m: Model, img: Img, y0: number)
   const x0 = BX + width(ctx, "裝備", lf) + 12;
   const w = BX + BW - x0;
   if (m.gearFlat) {
-    // 直接填數值: 圖 + 數字 (排軸頁的 GearSetButton 同一套 flatCells; 拍招金色; 條件詞條 = 後面接對手的狀態圖, 只有那一對吃得到的 = 牠的卡面) —— 一行最多四格
-    const cells = flatCells(m.gearFlat);
-    const cols = Math.min(4, Math.max(3, cells.length));
-    const colW = w / cols;
+    // 直接填數值: 固定四格 圖 + 數字 (排軸頁的 GearSetButton 同一套 flatCells; 拍招金色), 哪些有條件寫在下面的備註 (flatNotes)
+    const idOf = (p: PairView) => p.rec?.pairId ?? "";
+    const cells = flatCells(m.gearFlat, m.pairs.map(idOf).filter(Boolean));
     const S = 15;
     cells.forEach((c, k) => {
-      let x = x0 + (k % cols) * colW;
-      const yy = cy + Math.floor(k / cols) * 22;
-      for (const src of c.icons) {
-        drawImg(ctx, img, src, x, yy - S / 2, S, S);
-        x += S + 2;
-      }
-      x += 3;
-      if (c.who) {
-        const D = 18;
-        const card = m.pairs.find((p) => p.rec?.pairId === c.who)?.card;
-        if (!drawImg(ctx, img, card, x - 3, yy - D / 2, D, D)) {
-          roundRect(ctx, x - 3, yy - D / 2, D, D, D * 0.18);
-          ctx.fillStyle = C.fill2;
-          ctx.fill();
-        }
-        x += D;
-      }
-      if (c.when) {
-        drawStatus(ctx, img, { icon: statusIconOf(c.when) }, x - 3, yy - S / 2, S);
-        x += S;
-      }
-      text(ctx, `+${c.value}${c.unit}`, x, yy + 0.5, font(12.5, 700), c.sync ? C.syncInk : C.text);
+      const x = x0 + (k * w) / cells.length;
+      drawImg(ctx, img, c.icon, x, cy - S / 2, S, S);
+      text(ctx, `+${c.value}${c.unit}`, x + S + 5, cy + 0.5, font(12.5, 700), c.sync ? C.syncInk : C.text);
     });
-    return y + 26 + 8 + (Math.ceil(cells.length / cols) - 1) * 22;
+    let yy = y + 26 + 8;
+    const notes = flatNotes(m.gearFlat, (id) => m.pairs.find((p) => idOf(p) === id)?.short);
+    if (notes.length) {
+      const nf = font(11, 500);
+      yy += 2;
+      text(ctx, "備註", BX, yy + 0.5, lf, C.sub);
+      for (const n of notes) {
+        // 一項一項排, 放不下整項換行 (「4%」不會被拆成兩行)
+        const lines = [`${n.head}：`];
+        n.items.forEach((t, k) => {
+          const part = t + (k < n.items.length - 1 ? "、" : ""), last = lines.length - 1;
+          if (width(ctx, lines[last]! + t, nf) <= w) lines[last] += part;
+          else lines.push(part);
+        });
+        for (const ln of lines.flatMap((x) => wrapF(ctx, x, w, nf))) {
+          text(ctx, ln, x0, yy + 0.5, nf, C.sub);
+          yy += 16;
+        }
+      }
+      yy += 2;
+    }
+    return yy;
   }
   const colW = w / 3;
   const S = 26;

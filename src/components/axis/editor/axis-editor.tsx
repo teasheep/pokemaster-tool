@@ -42,7 +42,7 @@ import { createClient } from "@/lib/supabase/client";
 import { foeCarryParts, rebuffZh } from "@/lib/axis/carry";
 import { fxEvents, hasFx } from "@/lib/axis/fx";
 import { liveDerived } from "@/lib/axis/derived";
-import { effectiveGearSet, GEAR_VALUES, gearTotals, isStatWhen, SET_SLOTS, whenText } from "@/lib/axis/gear-set";
+import { effectiveGearSet, flatNotes, GEAR_VALUE_KEYS, GEAR_VALUES, gearTotals, SET_SLOTS } from "@/lib/axis/gear-set";
 import { rowVideoOff } from "@/lib/axis/video-gap";
 import { cn } from "@/lib/utils";
 import { UserMenu } from "@/components/user-menu";
@@ -559,11 +559,15 @@ export function AxisEditor({
     if (!live && !hits) return null;
     let gear: AxisBuildInfo["gear"] = null;
     if (live?.gear) {
-      const t = gearTotals(doc.gearSet, gearData?.skills);
-      const keys = live.gear.stats ?? (["atk", "spa"] as const).filter((k) => (t.stats[k] ?? 0) > 0);
-      const whens = t.when ?? [], wText = (w: (typeof whens)[number]) => whenText(w, (id) => gearPairs.find((p) => p.pairId === id)?.name);
-      const statText = keys.map((k) => `${GEAR_VALUES[k].name} +${t.stats[k] ?? 0}`);
-      gear = { src: live.gear.src, text: [...statText, ...whens.filter(isStatWhen).map(wText), `${GEAR_VALUES.move.name} +${t.move}%`, ...whens.filter((w) => !isStatWhen(w)).map(wText), `${GEAR_VALUES.sync.name} +${t.sync}%`].join(" · "), title: "" };
+      const t = gearTotals(doc.gearSet, gearData?.skills, doc.team.map((p) => p.id));
+      const v = { atk: t.stats.atk ?? 0, spa: t.stats.spa ?? 0, move: t.move, sync: t.sync };
+      // 固定四格; 傷害定不出來的那一項白值 (物理隊的特攻) 寫「—」, 不寫隨便填的數字
+      const known = live.gear.stats;
+      gear = {
+        src: live.gear.src,
+        values: GEAR_VALUE_KEYS.map((k) => `${GEAR_VALUES[k].name} ${known && (k === "atk" || k === "spa") && !known.includes(k) ? "—" : `+${v[k]}${GEAR_VALUES[k].unit}`}`),
+        notes: doc.gearSet?.flat ? flatNotes(doc.gearSet.flat, (id) => gearPairs.find((p) => p.pairId === id)?.name) : [],
+      };
     }
     const pairs = doc.team.map((p, k) => {
       const rec = catalogById.get(p.id);

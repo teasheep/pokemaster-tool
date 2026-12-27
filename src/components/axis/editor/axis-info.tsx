@@ -10,8 +10,10 @@ import Link from "next/link";
 import { Clapperboard, Crosshair, Info, LogIn, Shirt, StickyNote, TriangleAlert, Video } from "lucide-react";
 
 import { AxisDialog } from "@/components/axis/dialog";
+import { GearNotes } from "@/components/axis/team/gear-set";
 import { MemberAvatar, memberLabel } from "@/components/gym/member-card";
 import { BUILD_SRC_LABELS, type BuildSrc, type DerivedItem } from "@/lib/axis/derived";
+import type { FlatNote } from "@/lib/axis/gear-set";
 import type { AxisRow } from "@/lib/axis/rows";
 import { cn } from "@/lib/utils";
 
@@ -38,8 +40,8 @@ export type AxisInfoData = {
 export type AxisBuildInfo = {
   /** 影片上有數字的那幾下, 落在引擎區間內幾下 (title = 對不上的那幾下) */
   hits: { n: number; total: number; title: string } | null;
-  /** 裝備合計 (白值 / 招式 % / 拍招 %); src 沒有 = 不是影片軸反推的 (使用者自己改過) */
-  gear: { src: BuildSrc; text: string; title: string } | null;
+  /** 裝備合計 (固定四格) + 備註 (哪些有條件); 沒有 = 不是影片軸反推的 (使用者自己改過) */
+  gear: { src: BuildSrc; values: string[]; notes: FlatNote[] } | null;
   pairs: { key: string; face: string | null; name: string; grid: DerivedItem | null; potential: DerivedItem | null }[];
 };
 
@@ -62,11 +64,21 @@ function BuildBlock({ b }: { b: AxisBuildInfo }) {
   return (
     <div className="space-y-1.5 border-y border-(--ax-line) py-2.5 text-sm">
       {b.gear && (
-        <div className="flex min-h-7 items-center gap-2.5" title={b.gear.title}>
-          <Shirt className={cn(NOTE_ICON, "mx-1 text-(--ax-sub)")} />
-          <span className="w-9 shrink-0">裝備</span>
-          <Src item={b.gear} />
-          <span className="min-w-0 tabular-nums text-(--ax-sub)">{b.gear.text}</span>
+        <div>
+          <div className="flex min-h-7 items-center gap-2.5">
+            <Shirt className={cn(NOTE_ICON, "mx-1 text-(--ax-sub)")} />
+            <span className="w-9 shrink-0">裝備</span>
+            <Src item={b.gear} />
+            <span className="flex min-w-0 flex-wrap gap-x-3 tabular-nums text-(--ax-sub)">
+              {b.gear.values.map((t) => <span key={t} className="whitespace-nowrap">{t}</span>)}
+            </span>
+          </div>
+          {b.gear.notes.length > 0 && (
+            <div className="flex gap-2.5 pb-1.5 pl-[2.125rem] pt-0.5">
+              <span className="w-9 shrink-0 leading-relaxed">備註</span>
+              <GearNotes notes={b.gear.notes} className="min-w-0" />
+            </div>
+          )}
         </div>
       )}
       {b.pairs.some((p) => p.grid || p.potential) && (

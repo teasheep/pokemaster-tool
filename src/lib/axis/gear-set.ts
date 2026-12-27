@@ -79,16 +79,13 @@ function cleanPiece(x: unknown): GearPiece | null {
 export const FLAT_WHEN = ["灼傷", "冰凍", "麻痺", "中毒", "睡眠", "混亂", "畏縮", "束縛", "異常", "妨害", "異常妨害", "自己異常", "物理", "特殊",
   "要害", "無傷", "晴天", "下雨", "冰雹", "沙暴", "電氣場地", "青草場地", "精神場地",
   "淨空領域", "冰柱領域", "拳頭領域", "劇毒領域", "大地領域", "藍天領域", "玉蟲領域", "岩石領域", "妖怪領域", "龍之領域", "惡顏領域", "鋼鐵領域", "妖精領域"] as const;
-/** 條件的說法 (title): 異常妨害 = 詞條「對手異常狀態妨害時招式 / 拍組招式威力提升N%」, 自己異常 = 詞條「異常狀態時招式威力提升N%」; 物理 / 特殊 不是「時」 */
-const whenLabel = (when: string) => (when === "異常妨害" ? "對手異常狀態妨害時" : when === "自己異常" ? "異常狀態時" : when === "物理" || when === "特殊" ? when : `${when}時`);
+/** 條件的說法 (備註): 照技能裝備詞條的官方字 (「對手麻痺時招式威力提升N%」「擊中要害時…」「無傷時…」); 物理 / 特殊 = 只有那一類的招式 */
+const FOE_WHEN = new Set(["灼傷", "冰凍", "麻痺", "中毒", "睡眠", "混亂", "畏縮", "束縛", "妨害"]);
+const whenLabel = (when: string) =>
+  FOE_WHEN.has(when) ? `對手${when}` : when === "異常" ? "對手異常狀態" : when === "異常妨害" ? "對手異常狀態妨害" : when === "自己異常" ? "異常狀態" : when === "要害" ? "擊中要害" : when;
 /** 只有那一對吃到的白值 (stat = 攻擊特攻都加 / atk / spa = 只加那一項): 沒有 when, 不佔 45% */
 export const isStatWhen = (w: Pick<FlatWhen, "on">): boolean => w.on === "stat" || w.on === "atk" || w.on === "spa";
-/** 一條條件詞條的字 (只給 title): 「麻痺時招式傷害 +21%」「物理拍招傷害 +3%」「小陽（冠軍） & 奈克洛茲瑪 招式傷害 +9%」 (nameOf = 拍組 id → 名字) */
-export const whenText = (w: FlatWhen, nameOf?: (id: string) => string | undefined) =>
-  w.on === "stat" ? `${nameOf?.(w.who ?? "") ?? ""} ${GEAR_VALUES.atk.name} / ${GEAR_VALUES.spa.name} +${w.pct}`.trim() :
-  w.on === "atk" || w.on === "spa" ? `${nameOf?.(w.who ?? "") ?? ""} ${GEAR_VALUES[w.on].name} +${w.pct}`.trim() :
-  `${w.who ? `${nameOf?.(w.who) ?? ""} ` : ""}${w.when ? whenLabel(w.when) : ""}${GEAR_VALUES[w.on].name} +${w.pct}%`.trim();
-/** 同一條 = 同一類 + 同一個條件 + 同一對 (也是畫面的 key) */
+/** 同一條 = 同一類 + 同一個條件 + 同一對 */
 export const whenKey = (w: Pick<FlatWhen, "on" | "when" | "who">) => [w.on, w.when, w.who].filter(Boolean).join("-");
 
 /** 直接填的數值夾進範圍: 招式先佔, 拍招最多到 45 − 招式, 剩下的才給條件詞條 (引擎 checkFlatGear 同一個順序) */
@@ -133,39 +130,77 @@ export function cleanFlat(x: unknown): FlatGear | undefined {
   return { stat, move, sync, ...(spa !== stat ? { spa } : {}), ...(when.length ? { when } : {}) };
 }
 
-/** 一對實際吃到的 招式 % / 拍招 % (整隊的 + 只有牠的); 沒給 who = 吃到最多的那一對 (九格細條與 45% 上限看這個) */
-export function flatLoad(f: Pick<FlatGear, "move" | "sync" | "when">, who?: string): { move: number; sync: number } {
-  const when = (f.when ?? []).filter((w) => !isStatWhen(w));
-  const load = (id?: string) => {
-    const sum = (on: FlatWhen["on"]) => when.reduce((n, w) => n + (w.on === on && (!w.who || w.who === id) ? w.pct : 0), 0);
-    return { move: f.move + sum("move"), sync: f.sync + sum("sync") };
-  };
-  if (who) return load(who);
-  return [undefined, ...new Set(when.flatMap((w) => w.who ?? []))].map(load).reduce((a, b) => (b.move + b.sync > a.move + a.sync ? b : a));
+/** 「輸入數值」畫的四個數字: 沒條件的 + 有條件的合起來 (2026-12-27 使用者:「無傷跟其他條件不要變成一個獨立的框了 … 你就寫在備註就好」)
+ *  只有某一對吃得到的 (who) = 每一格各自取「條件都成立時, 拿到最多的那一對」, 不把不同對的加在一起; team = 隊伍的拍組 id (給了就不算已經換掉的那一對)
+ *  ⚠ 只給畫面用, 計算照舊吃 stat / spa / move / sync / when */
+export function flatValues(f: FlatGear, team?: readonly string[]): Record<GearValueKey, number> {
+  const base = { atk: f.stat, spa: f.spa ?? f.stat, move: f.move, sync: f.sync };
+  const when = f.when ?? [];
+  const who = [undefined, ...(team?.length ? team : new Set(when.flatMap((w) => w.who ?? [])))];
+  const of = (k: GearValueKey, id?: string) => base[k] + when.reduce((n, w) => n + (hits(w, k) && (!w.who || w.who === id) ? w.pct : 0), 0);
+  return Object.fromEntries(GEAR_VALUE_KEYS.map((k) => [k, Math.max(...who.map((id) => of(k, id)))])) as Record<GearValueKey, number>;
+}
+/** 這一條加在哪一格 (stat = 物攻白值與特攻白值都加) */
+const hits = (w: FlatWhen, k: GearValueKey) => w.on === k || (w.on === "stat" && (k === "atk" || k === "spa"));
+
+/** 改了某一格的數字 = 那一格變成單純的數字 (那一格的條件拿掉, 備註跟著消失), 其他格的條件照留
+ *  from = 打開時存著的那一份: 數字改回跟它一樣的格子, 條件也回來 (打字「16」會先經過「1」; 全部改回去 = 原本那一份, 不算改過) */
+export function setFlatValue(flat: FlatGear, key: GearValueKey, value: number, from: FlatGear = flat, team?: readonly string[]): FlatGear {
+  const was = flatValues(from, team), now = { ...flatValues(flat, team), [key]: value };
+  const changed = GEAR_VALUE_KEYS.filter((k) => now[k] !== was[k]);
+  if (!changed.length) return from;
+  const base = { atk: from.stat, spa: from.spa ?? from.stat, move: from.move, sync: from.sync };
+  for (const k of changed) base[k] = now[k];
+  const when: FlatWhen[] = [];
+  for (const w of from.when ?? []) {
+    const left = GEAR_VALUE_KEYS.filter((k) => hits(w, k) && !changed.includes(k));
+    if (!left.length) continue;
+    // 物攻 / 特攻都加的那一條, 只改了其中一格 = 剩另一格的 (同一對本來就有的合起來)
+    const one: FlatWhen = w.on === "stat" && left.length === 1 ? { ...w, on: left[0]! } : { ...w };
+    const same = when.find((y) => whenKey(y) === whenKey(one));
+    if (same) same.pct += one.pct;
+    else when.push(one);
+  }
+  return cleanFlat({ stat: base.atk, spa: base.spa, move: base.move, sync: base.sync, when })!;
 }
 
-/** 裝備鈕 / 圖卡畫的那幾格 (圖 + 數字, 名字在 title): 物攻白值 · 特攻白值 · 招式傷害 · 條件詞條 (when = 狀態名, 畫圖; who = 只有那一對, 畫牠的卡面) · 拍招;
- *  固定的 % 是 0 而且有同一類的條件詞條 = 那一格不畫 */
-export type FlatCell = { key: string; icons: string[]; value: string; unit: "" | "%"; when?: string; who?: string; sync: boolean; title: string };
-export function flatCells(f: FlatGear, nameOf?: (id: string) => string | undefined): FlatCell[] {
-  const when = f.when ?? [];
-  const pct = (on: "move" | "sync"): FlatCell[] => {
-    const { name, icon } = GEAR_VALUES[on], sync = on === "sync";
-    const mine = when.filter((w) => w.on === on);
-    return [
-      ...(f[on] > 0 || !mine.length ? [{ key: on, icons: [icon], value: String(f[on]), unit: "%" as const, sync: sync && f[on] > 0, title: `${name} +${f[on]}%` }] : []),
-      ...mine.map((w) => ({ key: whenKey(w), icons: [icon], value: String(w.pct), unit: "%" as const, when: w.when, who: w.who, sync, title: whenText(w, nameOf) })),
-    ];
-  };
+/** 備註: 四格裡哪些是有條件的 —— 同一個條件一行 (「無傷：招式傷害 14%」), 同一對一行 (「莎莉娜：物攻白值 20、招式傷害 14%」); 沒有 = 空的 */
+export type FlatNote = { key: string; head: string; items: string[] };
+export function flatNotes(f: FlatGear, nameOf: (id: string) => string | undefined): FlatNote[] {
+  type Part = { when?: string; k: GearValueKey; pct: number };
+  const conds = new Map<string, Part[]>(), pairs = new Map<string, Part[]>();
+  for (const w of f.when ?? []) {
+    const [to, id] = w.who ? [pairs, w.who] : [conds, w.when!];
+    const list = to.get(id) ?? to.set(id, []).get(id)!;
+    for (const k of GEAR_VALUE_KEYS.filter((x) => hits(w, x))) {
+      const same = list.find((p) => p.k === k && p.when === w.when);
+      if (same) same.pct += w.pct;
+      else list.push({ when: w.when, k, pct: w.pct });
+    }
+  }
+  const amount = (p: Part) => `${GEAR_VALUES[p.k].name} ${p.pct}${GEAR_VALUES[p.k].unit}`;
+  const during = (when: string) => `${whenLabel(when)}${when === "物理" || when === "特殊" ? "" : "時"}`;
+  // 照四格的順序; 同一對的先寫一直都加的, 有條件的接在後面
+  const order = (x: Part, y: Part) => Number(!!x.when) - Number(!!y.when) || GEAR_VALUE_KEYS.indexOf(x.k) - GEAR_VALUE_KEYS.indexOf(y.k);
   return [
-    ...(["atk", "spa"] as const).map((k) => {
-      const v = k === "atk" ? f.stat : (f.spa ?? f.stat);
-      return { key: k, icons: [GEAR_VALUES[k].icon], value: String(v), unit: "" as const, sync: false, title: `${GEAR_VALUES[k].name} +${v}` };
+    ...[...conds].map(([when, list]) => ({ key: when, head: whenLabel(when), items: list.sort(order).map(amount) })),
+    // 名字查不到 = 那一對已經換掉了, 不寫
+    ...[...pairs].flatMap(([who, list]) => {
+      const head = nameOf(who);
+      return head ? [{ key: who, head, items: list.sort(order).map((p) => (p.when ? during(p.when) : "") + amount(p)) }] : [];
     }),
-    ...when.filter(isStatWhen).map((w) => ({ key: whenKey(w), icons: w.on === "atk" || w.on === "spa" ? [GEAR_VALUES[w.on].icon] : [GEAR_VALUES.atk.icon, GEAR_VALUES.spa.icon], value: String(w.pct), unit: "" as const, who: w.who, sync: false, title: whenText(w, nameOf) })),
-    ...pct("move"),
-    ...pct("sync"),
   ];
+}
+export const noteText = (n: FlatNote) => `${n.head}：${n.items.join("、")}`;
+
+/** 裝備鈕 / 圖卡畫的那四格 (圖 + 數字, 名字在 title): 一律 物攻白值 · 特攻白值 · 招式傷害 · 拍招傷害, 不因為條件多一格 (條件 = flatNotes) */
+export type FlatCell = { key: GearValueKey; icon: string; value: string; unit: "" | "%"; sync: boolean; title: string };
+export function flatCells(f: FlatGear, team?: readonly string[]): FlatCell[] {
+  const v = flatValues(f, team);
+  return GEAR_VALUE_KEYS.map((k) => {
+    const { name, icon, unit } = GEAR_VALUES[k];
+    return { key: k, icon, value: String(v[k]), unit, sync: k === "sync" && v[k] > 0, title: `${name} +${v[k]}${unit}` };
+  });
 }
 
 /** 讀回來的形狀不保證: 三件各自清一次; 不是物件 = undefined (照預設) */
@@ -274,9 +309,14 @@ export function gearSetBody(set: GearSet): Record<GearSlot, unknown> | { flat: {
 export function gearTotals(
   set: GearSet | null | undefined,
   skills: readonly { id: number; on: string; pct: number }[] | null | undefined,
-): { stats: Record<string, number>; move: number; sync: number; when?: FlatWhen[] } {
+  /** 隊伍的拍組 id (填數值時, 只有某一對吃得到的取最多的那一對) */
+  team?: readonly string[],
+): { stats: Record<string, number>; move: number; sync: number } {
   if (!set) return { stats: {}, move: 0, sync: 0 };
-  if (set.flat) return { stats: { atk: set.flat.stat, spa: set.flat.spa ?? set.flat.stat }, move: set.flat.move, sync: set.flat.sync, ...(set.flat.when?.length ? { when: set.flat.when } : {}) };
+  if (set.flat) {
+    const { atk, spa, move, sync } = flatValues(set.flat, team);
+    return { stats: { atk, spa }, move, sync };
+  }
   const byId = new Map((skills ?? []).map((s) => [s.id, s]));
   const stats: Record<string, number> = {};
   let move = 0, sync = 0;
