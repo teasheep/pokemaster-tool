@@ -14,7 +14,7 @@ import { X } from "lucide-react";
 import { Collapse, Glide } from "@/components/motion";
 import { Chip, FacetGroup, FILTER_PANEL, FilterClear, FilterSearch, FilterSort, FilterToggle, toggleIn } from "@/components/pair-filter-bar";
 import { DAMAGE_CLASS_LABELS, DAMAGE_CLASSES } from "@/lib/axis/damage-split";
-import { AXIS_TAGS, EASE_LABELS, EASES, ODDS_BAND_LABELS, ODDS_BANDS, TAG_LABELS } from "@/lib/axis/odds";
+import { AXIS_TAGS, ODDS_BAND_LABELS, ODDS_BANDS, OP_LABELS, OP_TAGS, TAG_LABELS } from "@/lib/axis/odds";
 import { pairName } from "@/lib/pairs/name";
 import type { ClientPairRecord } from "@/lib/pairs/types";
 import { cn } from "@/lib/utils";
@@ -28,7 +28,7 @@ import { PairFace, useMedia } from "../face";
 import { scrollPressedIntoView, TypeCountRow } from "../filters";
 import { segGlide, segItem, segTrack } from "../ui";
 import { DamageClassIcon } from "./damage-class-icon";
-import { AXES_SORTS, EMPTY_AXES_FILTER, hasAxesFilter, MAX_FILTER_PAIRS, panelCount, RACE_BANDS, sortLabel, type AxesFacets, type AxesFilter } from "./filter";
+import { AXES_SORTS, EMPTY_AXES_FILTER, hasAxesFilter, MAX_FILTER_PAIRS, panelCount, sortLabel, type AxesFacets, type AxesFilter } from "./filter";
 import { MODE_LABEL, PICK_MODES, type PickMode } from "./stage-text";
 
 type FilterProps = { filter: AxesFilter; onChange: (f: AxesFilter) => void };
@@ -91,18 +91,17 @@ export function AxesFilterRows({
         ...(gvg && (facets.tix.length > 1 || filter.tix.length) ? [{ label: "券", options: facets.tix, picked: filter.tix, toggle: (k: number) => ({ tix: toggleIn(filter.tix, k) }) }] : []),
       ];
 
-  // 難易度 / 搶拍 / 運氣 / 標籤 (lib/axis/odds.ts): 這份清單都還沒算過 = 整排不畫
+  // 操作 / 運氣 / 標籤 (lib/axis/odds.ts): 這份清單都還沒算過 = 整排不畫
   type Fixed = { label: string; options: { key: string; label: string; n: number; on: boolean; off: Partial<AxesFilter> }[] };
   const fixed: Fixed[] = [
-    { label: "難易度", options: EASES.map((k) => ({ key: `ease ${k}`, label: EASE_LABELS[k], n: facets.ease[k], on: filter.ease.includes(k), off: { ease: toggleIn(filter.ease, k) } })) },
-    { label: "搶拍", options: RACE_BANDS.map((k) => ({ key: `race ${k}`, label: k === 3 ? "3 次以上" : `${k} 次`, n: facets.race[k]!, on: filter.race.includes(k), off: { race: toggleIn(filter.race, k) } })) },
+    { label: "操作", options: OP_TAGS.map((k) => ({ key: `op ${k}`, label: OP_LABELS[k], n: facets.op[k], on: filter.op.includes(k), off: { op: toggleIn(filter.op, k) } })) },
     { label: "運氣", options: ODDS_BANDS.map((k) => ({ key: `odds ${k}`, label: ODDS_BAND_LABELS[k], n: facets.odds[k], on: filter.odds.includes(k), off: { odds: toggleIn(filter.odds, k) } })) },
     { label: "標籤", options: AXIS_TAGS.map((k) => ({ key: `tag ${k}`, label: TAG_LABELS[k], n: facets.tag[k], on: filter.tag.includes(k), off: { tag: toggleIn(filter.tag, k) } })) },
   ];
 
   // 收著時: 面板裡選了什麼 (點了 = 拿掉)
   const active: { key: string; label: string; off: Partial<AxesFilter> }[] = [
-    ...fixed.flatMap((r) => r.options.filter((o) => o.on).map((o) => ({ ...o, label: r.label === "運氣" || r.label === "搶拍" ? `${r.label} ${o.label}` : o.label }))),
+    ...fixed.flatMap((r) => r.options.filter((o) => o.on).map((o) => ({ ...o, label: r.label === "運氣" ? `${r.label} ${o.label}` : o.label }))),
     ...filter.weak.map((k) => ({ key: `weak ${k}`, label: `弱點 ${TYPE_LABELS[k]}`, off: { weak: toggleIn(filter.weak, k) } })),
     ...filter.dmg.map((k) => ({ key: k, label: DAMAGE_CLASS_LABELS[k], off: { dmg: toggleIn(filter.dmg, k) } })),
     ...(filter.own ? [{ key: "own", label: "僅顯示已持有", off: { own: false } }] : []),

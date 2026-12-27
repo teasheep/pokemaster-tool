@@ -2,14 +2,14 @@
 
 // 清單一列的標籤 + 展開那一塊的細節 (2026-12-27 使用者:「困難與否應該是搶拍次數 最後幾動能不能打得出來 … 跟運氣有一點容易搞混」
 //   「標籤也做清楚一點 然後加上可以點擊查看細節」)
-//   三種, 長相分開: 操作 = 填色 (難易度 / 搶拍 / 剩幾秒) · 運氣 = 外框 + 骰子 (機率 / 開場重開 / 異常) · 條件 = 只有圖和字 (接力 / 指定裝備 / 寶3 以下)
+//   三種, 長相分開: 操作 = 填色 (搶拍 / 剩幾秒; 只有看影片讀到的) · 運氣 = 外框 + 骰子 (機率 / 開場重開 / 異常) · 條件 = 只有圖和字 (接力 / 指定裝備 / 寶3 以下)
 //   每一顆都是鈕: 點了 = 展開那一列, 停在那一段 (操作 / 運氣 / 裝備 / 開場)
 import { useEffect, useState } from "react";
 import { ArrowRight, Dices, Hexagon, Repeat2, RotateCcw, Shirt, Timer, Zap } from "lucide-react";
 
 import { battleIconSrc } from "@/lib/axis/status-icons";
 import { readDetail, type AxisDetail } from "@/lib/axis/detail";
-import { EASE_LABELS, EASES, isTight, oddsLines, oddsShown, oddsText, TAG_LABELS, type AxisEase, type AxisTag } from "@/lib/axis/odds";
+import { isTight, oddsLines, oddsShown, oddsText, OP_LABELS, TAG_LABELS, type AxisTag } from "@/lib/axis/odds";
 import { cn } from "@/lib/utils";
 
 import { hpPctShown } from "@/lib/axis/hp";
@@ -28,21 +28,8 @@ const LUCK_TAGS: readonly AxisTag[] = ["restart", "status"];
 const COND_PART: Partial<Record<AxisTag, RowPart>> = { gear: "gear", relay: "opening" };
 const ICON = "size-3.5 shrink-0";
 
-/** 難易度的圖 = 三格量條 */
-function EaseBars({ ease }: { ease: AxisEase }) {
-  const n = EASES.indexOf(ease) + 1;
-  return (
-    <span aria-hidden className="flex h-3 items-end gap-[2px]">
-      {[1, 2, 3].map((k) => (
-        <span key={k} className={cn("w-[3px] rounded-[1px] bg-current", k > n && "opacity-25")} style={{ height: `${4 + k * 2.6}px` }} />
-      ))}
-    </span>
-  );
-}
-
 const LOOK = {
   op: "bg-(--ax-fill-2) font-medium hover:bg-(--ax-fill-3)",
-  hard: "bg-(--ax-foe-wash) font-medium text-(--ax-foe) hover:bg-(--ax-foe)/20",
   luck: "ring-1 ring-inset ring-foreground/20 hover:bg-(--ax-fill-2)",
   cond: "px-1! text-(--ax-sub) hover:bg-(--ax-fill-2) hover:text-foreground",
 };
@@ -69,8 +56,7 @@ export function RowTags({ card, onOpen, className }: { card: AxisCardData; onOpe
   const cond = o.tags.filter((t) => !LUCK_TAGS.includes(t));
   return (
     <span className={cn("flex min-w-0 flex-wrap items-center gap-1.5", className)}>
-      <Tag look={o.ease === "hard" ? "hard" : "op"} icon={<EaseBars ease={o.ease} />} onClick={go("op")}>{EASE_LABELS[o.ease]}</Tag>
-      {o.op.races.length > 0 && <Tag look="op" icon={<Zap className={ICON} />} onClick={go("op")}>搶拍 {o.op.races.length}</Tag>}
+      {o.op.races.length > 0 && <Tag look="op" icon={<Zap className={ICON} />} onClick={go("op")}>{OP_LABELS.race}</Tag>}
       {isTight(o.op) && <Tag look="op" icon={<Timer className={ICON} />} onClick={go("op")}>剩 {o.op.tail!.left.toFixed(1)} 秒</Tag>}
       <Tag look="luck" icon={<Dices className={ICON} />} onClick={go("luck")}>{oddsText(o.p)}</Tag>
       {o.tags.includes("restart") && <Tag look="luck" icon={<RotateCcw className={ICON} />} onClick={go("luck")}>{TAG_LABELS.restart}</Tag>}
@@ -153,45 +139,39 @@ export function RowDetails({ card, byId, detail, loading, part }: { card: AxisCa
   const lines = o && oddsShown(o.p) < 100 ? oddsLines(o) : [];
   return (
     <div>
-      {o && (
+      {o && (o.op.races.length > 0 || o.op.tail) && (
         <Part id={partId(card.key, "op")} label="操作" on={part === "op"}>
-          <span className={cn("inline-flex items-center gap-1.5 font-medium", o.ease === "hard" && "text-(--ax-foe)")}>
-            <EaseBars ease={o.ease} />
-            {EASE_LABELS[o.ease]}
-          </span>
-          {(o.op.races.length > 0 || o.op.tail) && (
-            <ul className="mt-0.5 space-y-0.5" data-axis="op-lines">
-              {o.op.races.map((r) => (
-                <li key={r.i} className="flex min-h-6 items-center gap-x-2 max-sm:flex-wrap">
-                  <span className="inline-flex w-14 shrink-0 items-center gap-1 whitespace-nowrap text-(--ax-sub)">
-                    <Zap className="size-3" />
-                    搶拍
+          <ul className="space-y-0.5" data-axis="op-lines">
+            {o.op.races.map((r) => (
+              <li key={r.i} className="flex min-h-6 items-center gap-x-2 max-sm:flex-wrap">
+                <span className="inline-flex w-14 shrink-0 items-center gap-1 whitespace-nowrap text-(--ax-sub)">
+                  <Zap className="size-3" />
+                  {OP_LABELS.race}
+                </span>
+                <StepAt card={card} byId={byId} i={r.i} detail={detail} />
+                <ArrowRight className="size-3 shrink-0 text-(--ax-faint)" />
+                <StepAt card={card} byId={byId} i={r.n} detail={detail} />
+                {(r.left != null || r.ko === false) && (
+                  <span className="ml-auto shrink-0 whitespace-nowrap text-(--ax-sub)">
+                    未搶到 <b className="font-medium tabular-nums text-foreground">{r.ko === false ? "未打倒" : `${Math.round(r.left! * 100)}%`}</b>
                   </span>
-                  <StepAt card={card} byId={byId} i={r.i} detail={detail} />
-                  <ArrowRight className="size-3 shrink-0 text-(--ax-faint)" />
-                  <StepAt card={card} byId={byId} i={r.n} detail={detail} />
-                  {(r.left != null || r.ko === false) && (
-                    <span className="ml-auto shrink-0 whitespace-nowrap text-(--ax-sub)">
-                      未搶到 <b className="font-medium tabular-nums text-foreground">{r.ko === false ? "未打倒" : `${Math.round(r.left! * 100)}%`}</b>
-                    </span>
-                  )}
-                </li>
-              ))}
-              {o.op.tail && (
-                <li className="flex min-h-6 items-center gap-2">
-                  <span className="inline-flex w-14 shrink-0 items-center gap-1 whitespace-nowrap text-(--ax-sub)">
-                    <Timer className="size-3" />
-                    收尾
-                  </span>
-                  <StepAt card={card} byId={byId} i={o.op.tail.i} detail={detail} />
-                  <span className="ml-auto shrink-0 whitespace-nowrap tabular-nums">
-                    <b className={cn("font-medium", isTight(o.op) && "text-(--ax-foe)")}>剩 {o.op.tail.left.toFixed(1)} 秒</b>
-                    <span className="ml-2 text-(--ax-sub)">{Math.round(o.op.tail.share * 100)}% 傷害</span>
-                  </span>
-                </li>
-              )}
-            </ul>
-          )}
+                )}
+              </li>
+            ))}
+            {o.op.tail && (
+              <li className="flex min-h-6 items-center gap-2">
+                <span className="inline-flex w-14 shrink-0 items-center gap-1 whitespace-nowrap text-(--ax-sub)">
+                  <Timer className="size-3" />
+                  收尾
+                </span>
+                <StepAt card={card} byId={byId} i={o.op.tail.i} detail={detail} />
+                <span className="ml-auto shrink-0 whitespace-nowrap tabular-nums">
+                  <b className={cn("font-medium", isTight(o.op) && "text-(--ax-foe)")}>剩 {o.op.tail.left.toFixed(1)} 秒</b>
+                  <span className="ml-2 text-(--ax-sub)">{Math.round(o.op.tail.share * 100)}% 傷害</span>
+                </span>
+              </li>
+            )}
+          </ul>
         </Part>
       )}
       {o && (

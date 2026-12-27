@@ -14,7 +14,7 @@
 import { ALL_TYPES, TYPE_LABELS } from "@/data/sync-pairs";
 import { DAMAGE_CLASS_LABELS, damageClass, DAMAGE_CLASSES, damageTypeIds, type DamageClass } from "@/lib/axis/damage-split";
 import type { AxisMode } from "@/lib/axis/doc";
-import { AXIS_TAGS, EASES, ODDS_BANDS, oddsBand, type AxisEase, type AxisOdds, type AxisTag, type OddsBand } from "@/lib/axis/odds";
+import { AXIS_TAGS, ODDS_BANDS, oddsBand, OP_TAGS, opTags, type AxisOpTag, type AxisTag, type OddsBand } from "@/lib/axis/odds";
 import { formatTaipeiDateTime } from "@/lib/gym/pairs-updated";
 import { roundLabel } from "@/lib/gym/types";
 import { shortId } from "@/lib/url-params";
@@ -24,10 +24,10 @@ import { typeOfId } from "../team/team-state";
 import type { AxisCardData } from "./card-data";
 import { PICK_MODES, type PickMode } from "./stage-text";
 
-export type AxesSort = "new" | "score" | "race";
-export const AXES_SORTS: readonly AxesSort[] = ["new", "score", "race"];
+export type AxesSort = "new" | "score";
+export const AXES_SORTS: readonly AxesSort[] = ["new", "score"];
 
-const SORT_LABEL: Record<AxesSort, string> = { new: "最新", score: "分數", race: "搶拍少" };
+const SORT_LABEL: Record<AxesSort, string> = { new: "最新", score: "分數" };
 /** 只選了一類傷害 = 「分數」照那一類的傷害排 (sortValue); 沒選 / 選了好幾類 = 照分數 */
 export const soleDmg = (f: Pick<AxesFilter, "dmg">): DamageClass | null => (f.dmg.length === 1 ? f.dmg[0]! : null);
 export const sortLabel = (k: AxesSort, f: AxesFilter) => {
@@ -56,19 +56,17 @@ export type AxesFilter = {
   own: boolean;
   /** 傷害: 物理 / 特殊 / 混合 (少的那一邊 < 10% 算純的) */
   dmg: DamageClass[];
-  /** 難易度 / 運氣 (照畫面上那個值分四級) / 標籤 (還沒算過的軸選了就不列) */
-  ease: AxisEase[];
-  /** 搶拍幾次 (3 = 3 次以上) */
-  race: number[];
+  /** 操作 (搶拍 / 壓秒) / 運氣 (照畫面上那個值分四級) / 標籤 (還沒算過的軸選了就不列) */
+  op: AxisOpTag[];
   odds: OddsBand[];
   tag: AxisTag[];
   /** 最新 (預設) / 分數高的在前 —— 都只在同一個種類裡排; 選了物理 / 特殊 = 照那一類的傷害 */
   sort: AxesSort;
 };
 
-export const EMPTY_AXES_FILTER: AxesFilter = { mode: null, type: [], weak: [], period: [], stage: [], q: "", round: [], tix: [], pairs: [], own: false, dmg: [], ease: [], race: [], odds: [], tag: [], sort: "new" };
+export const EMPTY_AXES_FILTER: AxesFilter = { mode: null, type: [], weak: [], period: [], stage: [], q: "", round: [], tix: [], pairs: [], own: false, dmg: [], op: [], odds: [], tag: [], sort: "new" };
 /** 網址上的參數名 (tests/url-state.test.ts 釘住 page.tsx 有讀) */
-export const AXES_FILTER_KEYS = ["mode", "type", "weak", "period", "stage", "q", "round", "tix", "pairs", "own", "dmg", "ease", "race", "odds", "tag", "sort"] as const;
+export const AXES_FILTER_KEYS = ["mode", "type", "weak", "period", "stage", "q", "round", "tix", "pairs", "own", "dmg", "op", "odds", "tag", "sort"] as const;
 export type AxesFilterKey = (typeof AXES_FILTER_KEYS)[number];
 /** 要放得下一條 YouTube 連結 (帶播放清單 / 時間的更長) */
 const Q_MAX = 200;
@@ -99,8 +97,7 @@ export function parseAxesFilter(sp: Partial<Record<AxesFilterKey, Raw>>): AxesFi
     pairs,
     own: first(sp.own) === "1",
     dmg: many(sp.dmg).filter((k): k is DamageClass => (DAMAGE_CLASSES as readonly string[]).includes(k)),
-    ease: many(sp.ease).filter((k): k is AxisEase => (EASES as readonly string[]).includes(k)),
-    race: nums(sp.race, /^[0-3]$/),
+    op: many(sp.op).filter((k): k is AxisOpTag => (OP_TAGS as readonly string[]).includes(k)),
     odds: many(sp.odds).filter((k): k is OddsBand => (ODDS_BANDS as readonly string[]).includes(k)),
     tag: many(sp.tag).filter((k): k is AxisTag => (AXIS_TAGS as readonly string[]).includes(k)),
     sort: AXES_SORTS.find((k) => k === first(sp.sort)) ?? "new",
@@ -123,8 +120,7 @@ export function serializeAxesFilter(f: AxesFilter): Record<AxesFilterKey, string
     pairs: f.pairs.length ? f.pairs.slice(0, MAX_FILTER_PAIRS).join(",") : null,
     own: f.own ? "1" : null,
     dmg: list(f.dmg),
-    ease: list(f.ease),
-    race: list(f.race),
+    op: list(f.op),
     odds: list(f.odds),
     tag: list(f.tag),
     sort: f.sort === "new" ? null : f.sort,
@@ -132,7 +128,7 @@ export function serializeAxesFilter(f: AxesFilter): Record<AxesFilterKey, string
 }
 
 /** 有沒有在篩 (排序不算: 清除之後排序照舊) */
-export const hasAxesFilter = (f: AxesFilter) => !!(f.mode || f.type.length || f.weak.length || f.q.trim() || f.pairs.length || f.own || f.dmg.length || f.ease.length || f.race.length || f.odds.length || f.tag.length);
+export const hasAxesFilter = (f: AxesFilter) => !!(f.mode || f.type.length || f.weak.length || f.q.trim() || f.pairs.length || f.own || f.dmg.length || f.op.length || f.odds.length || f.tag.length);
 
 /** 全形半形 / 大小寫都算同一個字 (拍組名早就統一半形, 打字的人不一定) */
 export const normText = (s: string) => s.normalize("NFKC").toLowerCase();
@@ -171,16 +167,13 @@ export function cardText(c: AxisCardData, nameOf: (pairId: string) => string | n
   return `${t}\n${t.replace(/[ \t]+/g, "")}`;
 }
 
-type Facet = "mode" | "type" | "weak" | "period" | "stage" | "q" | "round" | "tix" | "pairs" | "own" | "dmg" | "ease" | "race" | "odds" | "tag";
+type Facet = "mode" | "type" | "weak" | "period" | "stage" | "q" | "round" | "tix" | "pairs" | "own" | "dmg" | "op" | "odds" | "tag";
 /** 每一份軸的搜尋字 (key → cardText), 呼叫端算一次留著 */
 export type TextOf = ReadonlyMap<string, string>;
 /** 我有的拍組 (pairId; 寶1 以上) */
 export type Owned = ReadonlySet<string>;
 
 type Ctx = { f: AxesFilter; words: string[]; text: TextOf; owned: Owned | null };
-/** 篩選那一排: 0 / 1 / 2 / 3 次以上 */
-export const RACE_BANDS = [0, 1, 2, 3] as const;
-const raceBand = (o: AxisOdds) => Math.min(3, o.op.races.length);
 /** 三對我都有 (一對都沒有的軸不算) */
 export const ownsAll = (c: AxisCardData, owned: Owned | null) => !!owned && c.faces.length > 0 && c.faces.every((x) => owned.has(x.pairId));
 
@@ -197,7 +190,8 @@ function passes(c: AxisCardData, { f, words, text, owned }: Ctx, skip: ReadonlyS
   // 我的收藏還沒到 (owned = null) 就先不篩 —— 不會整份清單先空掉再長回來
   if (!skip.has("own") && f.own && owned && !ownsAll(c, owned)) return false;
   if (miss("dmg", f.dmg, damageClass(c.stats))) return false;
-  if (miss("ease", f.ease, c.odds?.ease) || miss("race", f.race, c.odds && raceBand(c.odds)) || miss("odds", f.odds, c.odds && oddsBand(c.odds.p))) return false;
+  if (miss("odds", f.odds, c.odds && oddsBand(c.odds.p))) return false;
+  if (!skip.has("op") && f.op.length && !(c.odds && opTags(c.odds.op).some((t) => f.op.includes(t)))) return false;
   if (!skip.has("tag") && f.tag.length && !f.tag.some((t) => c.odds?.tags.includes(t))) return false;
   if (!skip.has("q") && words.length) {
     const t = text.get(c.key) ?? "";
@@ -225,15 +219,14 @@ export function sortValue(c: AxisCardData, dmg: DamageClass | null = null): numb
   return c.score;
 }
 
-/** 最新 = 日期新的在前 (沒有日期的放後面, 再照分數); 搶拍少 = 次數少的在前 (同次數照分數; 還沒算過的放後面); 分數 = 分數高的在前 (沒有分數的放後面) —— 穩定排序, 同分照原本的順序
+/** 最新 = 日期新的在前 (沒有日期的放後面, 再照分數); 分數 = 分數高的在前 (沒有分數的放後面) —— 穩定排序, 同分照原本的順序
  *  dmg = 篩選選了物理 / 特殊: 分數換成那一類的傷害 */
 export function sortAxes<T extends AxisCardData>(cards: readonly T[], sort: AxesSort, dmg: DamageClass | null = null): T[] {
   const score = (c: T) => sortValue(c, dmg) ?? -Infinity;
   const date = (c: T) => c.date ?? "";
-  const race = (c: T) => c.odds?.op.races.length ?? 99;
   return cards
     .map((c, i) => ({ c, i }))
-    .sort((a, b) => (sort === "new" ? date(b.c).localeCompare(date(a.c)) : sort === "race" ? race(a.c) - race(b.c) : 0) || score(b.c) - score(a.c) || a.i - b.i)
+    .sort((a, b) => (sort === "new" ? date(b.c).localeCompare(date(a.c)) : 0) || score(b.c) - score(a.c) || a.i - b.i)
     .map((x) => x.c);
 }
 
@@ -276,7 +269,7 @@ export const orderByMode = <T extends AxisCardData>(cards: readonly T[]): T[] =>
 
 /** 篩選面板裡選了幾項 (種類 / 屬性 / 搜尋在外面看得到, 不算) */
 export const panelCount = (f: AxesFilter) =>
-  f.weak.length + f.dmg.length + f.ease.length + f.race.length + f.odds.length + f.tag.length + (f.mode ? f.period.length + f.stage.length : 0) + (f.mode === "gvg" ? f.round.length + f.tix.length : 0) + (f.own ? 1 : 0) + f.pairs.length;
+  f.weak.length + f.dmg.length + f.op.length + f.odds.length + f.tag.length + (f.mode ? f.period.length + f.stage.length : 0) + (f.mode === "gvg" ? f.round.length + f.tix.length : 0) + (f.own ? 1 : 0) + f.pairs.length;
 
 export type PeriodOption = { key: string; label: string; n: number };
 export type StageOption = { key: number; label: string; n: number };
@@ -302,9 +295,7 @@ export type AxesFacets = {
   dmg: Record<DamageClass, number>;
   /** 關卡的弱點: 有的才列 */
   weak: { key: SyncPairType; n: number }[];
-  ease: Record<AxisEase, number>;
-  /** 第 k 個 = 搶拍 k 次 (最後一個 = 3 次以上) */
-  race: number[];
+  op: Record<AxisOpTag, number>;
   odds: Record<OddsBand, number>;
   tag: Record<AxisTag, number>;
 };
@@ -318,8 +309,7 @@ const SKIP_ROUND: ReadonlySet<Facet> = new Set(["round", "tix"]);
 const SKIP_TIX: ReadonlySet<Facet> = new Set(["tix"]);
 const SKIP_OWN: ReadonlySet<Facet> = new Set(["own"]);
 const SKIP_DMG: ReadonlySet<Facet> = new Set(["dmg"]);
-const SKIP_EASE: ReadonlySet<Facet> = new Set(["ease"]);
-const SKIP_RACE: ReadonlySet<Facet> = new Set(["race"]);
+const SKIP_OP: ReadonlySet<Facet> = new Set(["op"]);
 const SKIP_ODDS: ReadonlySet<Facet> = new Set(["odds"]);
 const SKIP_TAG: ReadonlySet<Facet> = new Set(["tag"]);
 /** 拍組那一排最多幾對 (選了的另外算) */
@@ -348,8 +338,7 @@ export function axesFacets(cards: readonly AxisCardData[], f: AxesFilter, text: 
   const weak = new Map<SyncPairType, number>();
   let own = 0;
   const dmg: Record<DamageClass, number> = { physical: 0, special: 0, mixed: 0 };
-  const ease: Record<AxisEase, number> = { easy: 0, mid: 0, hard: 0 };
-  const race = RACE_BANDS.map(() => 0);
+  const op: Record<AxisOpTag, number> = { race: 0, tight: 0 };
   const odds: Record<OddsBand, number> = { sure: 0, high: 0, low: 0, rare: 0 };
   const tag: Record<AxisTag, number> = { restart: 0, status: 0, gear: 0, relay: 0, low: 0 };
   const no = (k: number) => (f.mode === "gvg" ? k : k + 1);
@@ -372,9 +361,8 @@ export function axesFacets(cards: readonly AxisCardData[], f: AxesFilter, text: 
     const k = damageClass(c.stats);
     if (k && passes(c, ctx, SKIP_DMG) && once(`dmg ${k}`, c)) dmg[k]++;
     if (c.odds) {
-      const o = c.odds, b = oddsBand(o.p), rb = raceBand(o);
-      if (passes(c, ctx, SKIP_EASE) && once(`ease ${o.ease}`, c)) ease[o.ease]++;
-      if (passes(c, ctx, SKIP_RACE) && once(`race ${rb}`, c)) race[rb]++;
+      const o = c.odds, b = oddsBand(o.p), ops = opTags(o.op);
+      if (ops.length && passes(c, ctx, SKIP_OP)) for (const t of ops) if (once(`op ${t}`, c)) op[t]++;
       if (passes(c, ctx, SKIP_ODDS) && once(`odds ${b}`, c)) odds[b]++;
       if (o.tags.length && passes(c, ctx, SKIP_TAG)) for (const t of o.tags) if (once(`tag ${t}`, c)) tag[t]++;
     }
@@ -437,8 +425,7 @@ export function axesFacets(cards: readonly AxisCardData[], f: AxesFilter, text: 
     own: owned ? own : null,
     dmg,
     weak: ALL_TYPES.map((key) => ({ key, n: weak.get(key) ?? 0 })),
-    ease,
-    race,
+    op,
     odds,
     tag,
   };

@@ -13,15 +13,16 @@
 import { NextResponse } from "next/server";
 
 import { damageSplit } from "@/lib/axis/damage-split";
-import { docFromVideo, normalizeDoc, withVideoTimes } from "@/lib/axis/doc";
+import { docFromVideo, normalizeDoc, withVideoTimes, type AxisDoc } from "@/lib/axis/doc";
 import { engine, engineDown, engineLacks, oddsDoc, runDoc, type AxisEngine } from "@/lib/axis/engine";
-import { foldOdds, oddsPart, type StoredOdds } from "@/lib/axis/odds";
+import { foldOdds, oddsPart, readOdds, type AxisOp, type StoredOdds } from "@/lib/axis/odds";
 import { axisDetail } from "@/lib/axis/detail";
 import { loadMoves } from "@/lib/game/data";
 import { getAxis, saveAxisOdds, saveAxisStats, videoRow, type AxisRow } from "@/lib/axis/rows";
 import { loadSkillGear } from "@/lib/axis/skill-gear";
 import { loadPairsForClient } from "@/lib/pairs/loader";
 import { pairName } from "@/lib/pairs/name";
+import videoOdds from "@/data/video-axis-odds.json";
 import { createClient, getSessionUser } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -48,6 +49,15 @@ function oddsTurn(who: string): (() => void) | null {
     const x = oddsUse.get(who);
     if (x?.busy === mine) x.busy = 0;
   };
+}
+
+/** 操作只寫看影片讀到的 (引擎猜的搶拍四成會錯, 一律不用): 從影片軸存下來、隊伍與出招都沒改過 = 用影片軸那一份; 改過 = 影片上的秒數也不算數了 */
+async function opFromVideo(e: AxisEngine, row: AxisRow, op: AxisOp): Promise<AxisOp> {
+  const id = row.forkedFrom?.startsWith("v:") ? row.forkedFrom.slice(2) : null;
+  if (!id) return { races: [], ...(op.tail && !row.doc.enemyEdited ? { tail: op.tail } : {}) };
+  const seen = readOdds((videoOdds as Record<string, unknown>)[id])?.op, v = seen ? await e.video(id).catch(() => null) : null, from = v ? docFromVideo(v) : null;
+  const key = (d: AxisDoc) => JSON.stringify([d.team.map((p) => p.id), d.script.map((c) => [c.actor, c.sync ? "s" : c.moveId ?? ""])]);
+  return seen && from && key(from) === key(row.doc) ? seen : { races: [] };
 }
 
 /** 12/12 以前從影片軸複製的: 跟排軸頁一樣先補影片上的秒數 (敵方照順序插), 不然算出來跟打開那一頁的不一樣 */
@@ -126,6 +136,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ op: string }> }
           // 存著的分數是舊引擎的: 等分數換新 (stats 那一條), 不然會配到兩版
           if (r.engine && r.engine !== row.engine) return ok({ off: true });
           if (part.step === "start" && !r.empty && !r.op) return ok({ off: true, all: true }); // 引擎還是沒有搶拍的那一版: 不記
+          if (r.op) r.op = await opFromVideo(e, row, r.op);
           next = foldOdds(row.odds.todo, part, r, row.doc);
         } catch (err) {
           // 引擎停著 / 線上還是沒有這個方法的那一版: 安靜留空, 不記, 這一頁也不再試別份

@@ -1,24 +1,21 @@
 // 一份軸多難照著打 (2026-12-27 使用者:「軸也想要寫個機率欄位 表示大概多難復刻」「可以給軸一些標籤 還有難易度等等」)
 //   機率 = 照著打一次, 打到九成以上分數的機會 (道館對戰原本有打倒的 = 還打得倒)
-//   難易度 = 搶拍幾次 + 最後一招是不是剩 2 秒以內 (2026-12-28 使用者:「困難與否應該是搶拍次數 最後幾動能不能打得出來等等」), 跟機率分開看
+//   操作 = 搶拍 / 壓秒 (2026-12-28 使用者:「困難與否應該是搶拍次數 最後幾動能不能打得出來等等」), 跟機率分開看
+//     只標看影片畫面讀到的。不寫次數、不分難易: 「沒有搶」畫面讀不準 (盲驗 14 對 9), 「有搶」才準 → 沒標 = 不知道, 不寫「不用搶拍」
 //   標籤 = 自動判斷; 資料: 影片軸 = data/video-axis-odds.json (poma-sim tools/video/odds.mjs 產生)
 //   ⚠ 這個檔不可以標 "use client", 也不可以有 runtime import (server / client / 產生器都 import)
 import type { AxisDoc } from "./doc";
 
-export type AxisEase = "easy" | "mid" | "hard";
-export const EASES: readonly AxisEase[] = ["easy", "mid", "hard"];
-export const EASE_LABELS: Record<AxisEase, string> = { easy: "簡單", mid: "普通", hard: "困難" };
-
-/** 操作 (poma-sim lab/odds.mjs op): races = 第 i 招拍招演完要搶在對手前面按下第 n 招 (都從 0 數); left = 沒搶到剩幾成分數 (掉不到半成的沒有), ko false = 沒搶到就打不倒
- *  tail = 必要的最後一招 (第 i 招) 出手時剩幾秒, 它和後面的佔全部傷害幾成 */
+/** 操作 (poma-sim lab/odds.mjs op): races = 第 i 招拍招演完要搶在對手前面按下第 n 招 (都從 0 數), 只有沒搶到就掉一成以上的; left = 沒搶到剩幾成分數, ko false = 沒搶到就打不倒
+ *  tail = 必要的最後一招 (第 i 招) 出手時剩幾秒 (影片上的秒數; 沒有影片 = 沒有), 它和後面的佔全部傷害幾成 */
 export type AxisOp = { races: { i: number; n: number; left?: number; ko?: false }[]; tail?: { i: number; left: number; share: number } };
 /** 剩這麼多秒以內 = 最後一招很趕 */
 export const TIGHT_S = 2;
 export const isTight = (op: AxisOp) => op.tail != null && op.tail.left <= TIGHT_S;
-export const easeOf = (op: AxisOp): AxisEase => {
-  const n = op.races.length + (isTight(op) ? 1 : 0);
-  return n === 0 ? "easy" : n <= 2 ? "mid" : "hard";
-};
+export type AxisOpTag = "race" | "tight";
+export const OP_TAGS: readonly AxisOpTag[] = ["race", "tight"];
+export const OP_LABELS: Record<AxisOpTag, string> = { race: "搶拍", tight: "壓秒" };
+export const opTags = (op: AxisOp): AxisOpTag[] => [...(op.races.length ? (["race"] as const) : []), ...(isTight(op) ? (["tight"] as const) : [])];
 const readOp = (x: unknown): AxisOp | null => {
   const o = x as Partial<AxisOp> | null | undefined, int = (v: unknown) => Number.isInteger(v) && (v as number) >= 0;
   if (!o || typeof o !== "object" || !Array.isArray(o.races)) return null;
@@ -53,10 +50,9 @@ export type AxisTag = "restart" | "gear" | "relay" | "status" | "low";
 export const AXIS_TAGS: readonly AxisTag[] = ["restart", "status", "gear", "relay", "low"];
 export const TAG_LABELS: Record<AxisTag, string> = { restart: "開場重開", status: "異常", gear: "指定裝備", relay: "接力", low: "寶3 以下" };
 export type AxisOdds = {
-  /** 2 = 難易度照搶拍 (12/28); 1 (慢幾 %) 當沒有, 重算 */
-  v: 2;
+  /** 3 = 搶拍只寫看得到畫面的 (12/28); 以前的 (慢幾 % / 引擎猜的) 當沒有, 重算 */
+  v: 3;
   p: number;
-  ease: AxisEase;
   op: AxisOp;
   /** 影響最大的, 最多四項 */
   keys: OddsKey[];
@@ -103,9 +99,9 @@ export function readOdds(x: unknown): AxisOdds | null {
   if (!x || typeof x !== "object") return null;
   const o = x as Partial<AxisOdds>;
   const op = readOp(o.op);
-  if (o.v !== 2 || typeof o.p !== "number" || !(o.p >= 0 && o.p <= 1) || !op) return null;
+  if (o.v !== 3 || typeof o.p !== "number" || !(o.p >= 0 && o.p <= 1) || !op) return null;
   const keys = (Array.isArray(o.keys) ? o.keys : []).filter((k) => k && typeof k.p === "number" && typeof k.t === "number" && typeof k.what === "string").slice(0, 4);
-  return { v: 2, p: o.p, ease: easeOf(op), op, keys, tags: (Array.isArray(o.tags) ? o.tags : []).filter((t) => AXIS_TAGS.includes(t)), ...(typeof o.rest === "number" && o.rest >= 0 && o.rest <= 1 ? { rest: o.rest } : {}), ...(o.forced ? { forced: o.forced } : {}) };
+  return { v: 3, p: o.p, op, keys, tags: (Array.isArray(o.tags) ? o.tags : []).filter((t) => AXIS_TAGS.includes(t)), ...(typeof o.rest === "number" && o.rest >= 0 && o.rest <= 1 ? { rest: o.rest } : {}), ...(o.forced ? { forced: o.forced } : {}) };
 }
 
 /** 展開那一列列出來的: 「第 1 招 招式次數回復 30%」「第 1–22 招 招式次數回復 30% 至少 4/9」; 列的相乘不到左邊那個數字 = 最後補一項「其他」 */
@@ -127,7 +123,7 @@ export function oddsLines(odds: AxisOdds): OddsLine[] {
 // ---- 自己的軸: 引擎一次只算一段 (一份軸要跑兩三百趟, 一次請求有 CPU 上限), 算到哪存到哪, 存在 axes.stats 的 odds
 //   內容 / 引擎換了 → stats 整份重寫, odds 跟著不見 = 重算, 不用另外比版本
 /** 算到一半: win = 成功的是第幾次; rolled = 擲了幾次 */
-export type OddsTodo = { op: AxisOp; forced: number; blind: number; win: number[]; rolled: number };
+export type OddsTodo = { v: 3; op: AxisOp; forced: number; blind: number; win: number[]; rolled: number };
 /** engine = 存著的分數是哪一版引擎算的: 不同就不算, 直接回引擎現在的版本 */
 export type OddsAsk = OddsPart & { engine: string | null };
 export type OddsPart = { step: "start" } | { step: "more"; from: number } | { step: "keys"; win: number[]; rolled: number };
@@ -145,7 +141,7 @@ export function readStoredOdds(stats: unknown): OddsState {
   if (x.none === true) return { odds: null, todo: null, done: true };
   const t = x.todo, n = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
   const op = readOp(t?.op);
-  if (t && op && n(t.forced) && n(t.blind) && n(t.rolled) && t.rolled > 0 && Array.isArray(t.win) && t.win.every(n)) return { odds: null, todo: { op, forced: t.forced, blind: t.blind, rolled: t.rolled, win: t.win }, done: false };
+  if (t?.v === 3 && op && n(t.forced) && n(t.blind) && n(t.rolled) && t.rolled > 0 && Array.isArray(t.win) && t.win.every(n)) return { odds: null, todo: { v: 3, op, forced: t.forced, blind: t.blind, rolled: t.rolled, win: t.win }, done: false };
   const odds = readOdds(x);
   return { odds, todo: null, done: !!odds };
 }
@@ -158,12 +154,12 @@ export function foldOdds(t: OddsTodo | null, part: OddsPart, r: OddsReply, doc: 
   const finish = (x: OddsTodo, p: number, keys: OddsKey[], rest: number): StoredOdds => {
     if (x.blind >= 10 && p < 0.05) return { none: true };
     const tags = [...oddsTags(p, keys, rest), ...docTags(doc)];
-    return { v: 2, p: Math.round(p * 1000) / 1000, ease: easeOf(x.op), op: x.op, keys, tags, ...(keys.length ? { rest: Math.round(rest * 1000) / 1000 } : {}), ...(x.forced ? { forced: x.forced } : {}) };
+    return { v: 3, p: Math.round(p * 1000) / 1000, op: x.op, keys, tags, ...(keys.length ? { rest: Math.round(rest * 1000) / 1000 } : {}), ...(x.forced ? { forced: x.forced } : {}) };
   };
   if (part.step === "keys") return finish(t!, r.p ?? 0, r.keys ?? [], r.rest ?? 1);
   const op = part.step === "start" ? readOp(r.op) : t!.op;
-  if (!op) throw new Error("難易度: 引擎沒有回搶拍");
-  const next: OddsTodo = part.step === "start" ? { op, forced: r.forced ?? 0, blind: r.blind ?? 0, win: r.win ?? [], rolled: r.rolled ?? 0 } : { ...t!, win: [...t!.win, ...(r.win ?? [])], rolled: r.rolled ?? t!.rolled };
+  if (!op) throw new Error("機率: 引擎沒有回操作");
+  const next: OddsTodo = part.step === "start" ? { v: 3, op, forced: r.forced ?? 0, blind: r.blind ?? 0, win: r.win ?? [], rolled: r.rolled ?? 0 } : { ...t!, win: [...t!.win, ...(r.win ?? [])], rolled: r.rolled ?? t!.rolled };
   if (!(next.rolled > (t?.rolled ?? 0))) throw new Error("機率: 沒有往前");
   const p = next.win.length / next.rolled;
   return p >= 0.95 ? finish(next, p, [], 1) : { todo: next };
