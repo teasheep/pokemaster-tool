@@ -126,9 +126,21 @@ export const hasAxesFilter = (f: AxesFilter) => !!(f.mode || f.type.length || f.
 
 /** 全形半形 / 大小寫都算同一個字 (拍組名早就統一半形, 打字的人不一定) */
 export const normText = (s: string) => s.normalize("NFKC").toLowerCase();
-/** YouTube 連結 → 影片編號 (watch?v= / youtu.be / shorts / live / embed, 後面帶什麼都不管): 貼哪一種連結都找得到同一支 (2026-12-25) */
-const ytId = (s: string) => /(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:[^\s#]*&)?v=|shorts\/|live\/|embed\/))([\w-]{11})(?![\w-])/i.exec(s)?.[1] ?? null;
-const tokensOf = (q: string) => normText(q).split(/\s+/).filter(Boolean).map((w) => ytId(w) ?? w);
+/** 影片連結 → 影片編號 (YouTube / B 站 / X / Reddit, 後面帶什麼都不管): 貼哪一種寫法都找得到同一支 (2026-12-25, 12/27 補 B 站的 ?p= / X / Reddit)
+ *  b23.tv 的短碼與 Reddit 的 /s/ 分享碼裡沒有編號, 認不出來 */
+const VIDEO_LINKS = [
+  /(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^\s#]*&)?v=|shorts\/|live\/|embed\/))([\w-]{11})(?![\w-])/i,
+  /(?:bilibili\.com|b23\.tv)\/[^\s#]*?(bv1[0-9a-z]{9})(?![0-9a-z])/i,
+  /(?:twitter|\bx)\.com\/[^\s?#]*?status(?:es)?\/(\d{10,})/i,
+  /(?:reddit\.com\/[^\s?#]*?comments\/|redd\.it\/)([0-9a-z]{5,10})(?![0-9a-z])/i,
+];
+const videoId = (s: string) => VIDEO_LINKS.map((re) => re.exec(s)?.[1]).find(Boolean) ?? null;
+/** 有貼影片連結 = 只看連結 (App 複製出來的前面還有一串「【標題】」, 標題的字不一定跟站上的一樣) */
+const tokensOf = (q: string) => {
+  const w = normText(q).split(/\s+/).filter(Boolean);
+  const ids = w.map(videoId).filter((x) => x != null);
+  return ids.length ? ids : w;
+};
 
 /** 搜尋比對的字: 三對的名字 (人名 & 寶可夢) + 標題 + 關卡字 + 弱點屬性 + 誰的 (道館成員 / 頻道) + 資訊視窗的字 (影片原標題 / 影片編號 / 備註)
  *  空白拿掉的那一份也接在後面 —— 「2張」「第3關」也找得到「2 張」「第 3 關」 */
@@ -136,7 +148,7 @@ export function cardText(c: AxisCardData, nameOf: (pairId: string) => string | n
   const l = c.label;
   const ty = typeOfId(l.weakId);
   const t = normText(
-    [c.title, l.modeLabel, l.period, l.stage, l.round, ty ? `${TYPE_LABELS[ty]}屬性` : null, c.author?.displayName, c.author?.lineName, c.channel, c.fromVideo, c.fromVideo != null ? "來自影片" : null, c.gymName, c.videoTitle, c.videoUrl && (ytId(c.videoUrl) ?? c.videoUrl), c.note, ...c.faces.map((f) => nameOf(f.pairId))]
+    [c.title, l.modeLabel, l.period, l.stage, l.round, ty ? `${TYPE_LABELS[ty]}屬性` : null, c.author?.displayName, c.author?.lineName, c.channel, c.fromVideo, c.fromVideo != null ? "來自影片" : null, c.gymName, c.videoTitle, c.videoUrl && (videoId(c.videoUrl) ?? c.videoUrl), c.note, ...c.faces.map((f) => nameOf(f.pairId))]
       .filter(Boolean)
       .join("\n"),
   );

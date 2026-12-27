@@ -272,6 +272,25 @@ describe("首頁篩選: 篩出來的", () => {
     expect(find("https://youtu.be/AAAAAAAAAAA")).toEqual([]);
     expect(find("計量槽加速")).toEqual(["n"]);
   });
+  it("B 站 / X / Reddit 的連結也是哪一種寫法都找得到; App 複製出來的前面有標題也行 (2026-12-27)", () => {
+    const vid = (key: string, videoUrl: string) => card(key, "video", "8110", 0, ["p1"], { videoUrl });
+    const cs = [
+      ...CARDS, vid("bili", "https://www.bilibili.com/video/BV1L23T65E43"), vid("bili3", "https://www.bilibili.com/video/BV1AxvWB4EXN?p=3"), vid("yt", "https://www.youtube.com/watch?v=enkY2HsxCNk"),
+      vid("x", "https://x.com/i/status/2109650729325703572"), vid("rd", "https://www.reddit.com/comments/1yc6ywr/"),
+    ];
+    const text = new Map(cs.map((c) => [c.key, cardText(c, nameOf)]));
+    const find = (q: string) => keys(filterAxes(cs, parseAxesFilter(sp(serializeAxesFilter(F({ q })))), text));
+    const want: Record<string, string[]> = {
+      bili: ["https://www.bilibili.com/video/BV1L23T65E43?p=1", "https://www.bilibili.com/video/BV1L23T65E43/?spm_id_from=333.1387.homepage.video_card.click&vd_source=0123456789abcdef0123456789abcdef", "https://m.bilibili.com/video/BV1L23T65E43", "https://b23.tv/BV1L23T65E43",
+        "https://player.bilibili.com/player.html?isOutside=true&bvid=BV1L23T65E43&p=1", "BV1L23T65E43", "【寶可夢大師EX 妖精】 https://www.bilibili.com/video/BV1L23T65E43/?share_source=copy_web", "【寶可夢大師EX】https://www.bilibili.com/video/BV1L23T65E43"],
+      bili3: ["https://www.bilibili.com/video/BV1AxvWB4EXN?p=3", "https://www.bilibili.com/video/BV1AxvWB4EXN"],
+      x: ["https://x.com/someone/status/2109650729325703572?s=20", "https://twitter.com/someone/status/2109650729325703572/video/1", "https://x.com/i/web/status/2109650729325703572", "2109650729325703572"],
+      rd: ["https://www.reddit.com/r/PokemonMasters/comments/1yc6ywr/some_title_here/?utm_source=share&utm_medium=web3x", "https://old.reddit.com/r/PokemonMasters/comments/1yc6ywr/", "https://redd.it/1yc6ywr", "https://www.reddit.com/comments/1yc6ywr/"],
+      yt: ["某某的影片 https://youtu.be/enkY2HsxCNk?si=abc"],
+    };
+    for (const [key, qs] of Object.entries(want)) for (const q of qs) expect(find(q), q).toEqual([key]);
+    for (const q of ["https://www.bilibili.com/video/BV1111111111", "https://x.com/a/status/2109650729325703573", "https://redd.it/zzzzzzz"]) expect(find(q), q).toEqual([]);
+  });
   it("圖鑑查不到的拍組不會冒出 null 字樣", () => {
     expect(cardText(card("x", "mine", "8110", 0, ["zz"]), nameOf)).not.toContain("null");
   });
