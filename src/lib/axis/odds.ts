@@ -9,10 +9,12 @@ export type AxisEase = "easy" | "mid" | "hard";
 export const EASES: readonly AxisEase[] = ["easy", "mid", "hard"];
 export const EASE_LABELS: Record<AxisEase, string> = { easy: "簡單", mid: "普通", hard: "困難" };
 
-/** 關鍵的一件: 沒照這樣發生, 分數掉 5% 以上 (打倒的 = 打不倒) */
+/** 關鍵的一項: 成功的那幾趟裡, 單獨把它翻掉就失敗 (產生器試過); 有 min = 同一種的 n 次裡至少要 min 次 */
 export type OddsKey = {
   /** 我方第幾招 (從 0 數); 沒有 = 對手的行動 / 開場 */
   i?: number;
+  /** 到第幾招 (從 0 數; min 那一種才有) */
+  to?: number;
   /** 對手第幾隻的行動 */
   foe?: number;
   /** 第幾秒 */
@@ -23,6 +25,9 @@ export type OddsKey = {
   p: number;
   /** false = 要「沒發生」 */
   on?: boolean;
+  /** 同一招一樣的有幾件; 有 min = 整組幾次 */
+  n?: number;
+  min?: number;
 };
 export type AxisTag = "restart" | "gear" | "relay" | "status" | "low";
 export const AXIS_TAGS: readonly AxisTag[] = ["restart", "status", "gear", "relay", "low"];
@@ -31,7 +36,10 @@ export type AxisOdds = {
   v: 1;
   p: number;
   ease: AxisEase;
+  /** 影響最大的, 最多四項 */
   keys: OddsKey[];
+  /** 沒列出來的加起來的機會: 列出來的相乘 × rest = p */
+  rest?: number;
   tags: AxisTag[];
   /** 引擎算到時間到、影片上有出手的招數 (照影片的秒數判斷) */
   forced?: number;
@@ -52,10 +60,10 @@ export const oddsBand = (p: number): OddsBand => {
   return n === 100 ? "sure" : n >= 50 ? "high" : n >= 10 ? "low" : "rare";
 };
 
-/** 開場重開 = 關鍵的都在前 30 秒 (沒中馬上重開); 異常 = 要靠對手中異常 / 妨害 */
-export function oddsTags(p: number, keys: readonly OddsKey[]): AxisTag[] {
+/** 開場重開 = 要靠運氣的都在前 30 秒 (沒中馬上重開), 後面剩下的穩定; 異常 = 要靠對手中異常 / 妨害 */
+export function oddsTags(p: number, keys: readonly OddsKey[], rest = 1): AxisTag[] {
   const out: AxisTag[] = [];
-  if (p < 0.95 && keys.length && keys.every((k) => k.t < 30)) out.push("restart");
+  if (p < 0.95 && keys.length && rest >= 0.9 && keys.every((k) => k.t < 30 && k.min == null)) out.push("restart");
   if (keys.some((k) => k.on !== false && k.i != null && /麻痺|畏縮|睡眠|冰凍|混亂/.test(k.name ?? ""))) out.push("status");
   return out;
 }
@@ -73,22 +81,21 @@ export function readOdds(x: unknown): AxisOdds | null {
   if (!x || typeof x !== "object") return null;
   const o = x as Partial<AxisOdds>;
   if (o.v !== 1 || typeof o.p !== "number" || !(o.p >= 0 && o.p <= 1) || !EASES.includes(o.ease as AxisEase)) return null;
-  const keys = (Array.isArray(o.keys) ? o.keys : []).filter((k) => k && typeof k.p === "number" && typeof k.t === "number" && typeof k.what === "string").slice(0, 60);
-  return { v: 1, p: o.p, ease: o.ease!, keys, tags: (Array.isArray(o.tags) ? o.tags : []).filter((t) => AXIS_TAGS.includes(t)), ...(o.forced ? { forced: o.forced } : {}) };
+  const keys = (Array.isArray(o.keys) ? o.keys : []).filter((k) => k && typeof k.p === "number" && typeof k.t === "number" && typeof k.what === "string").slice(0, 4);
+  return { v: 1, p: o.p, ease: o.ease!, keys, tags: (Array.isArray(o.tags) ? o.tags : []).filter((t) => AXIS_TAGS.includes(t)), ...(typeof o.rest === "number" && o.rest >= 0 && o.rest <= 1 ? { rest: o.rest } : {}), ...(o.forced ? { forced: o.forced } : {}) };
 }
 
-/** 展開那一列列出來的: 同一招的同一件事收成一項 (×3) */
-export type OddsLine = { key: string; at: string; name: string; p: string; n: number };
+/** 展開那一列列出來的: 「第 1 招 招式次數回復 30%」「第 1–22 招 招式次數回復 30% 至少 4/9」; 列的相乘不到左邊那個數字 = 最後補一項「其他」 */
+export type OddsLine = { key: string; at: string; name: string; p: string; note: string };
 export function oddsLines(odds: AxisOdds): OddsLine[] {
-  const out: OddsLine[] = [];
-  for (const k of odds.keys) {
+  const out = odds.keys.map((k): OddsLine => {
     // 引擎的名字帶「招式後…2」這種尾巴: 只留是什麼
-    const name = (k.name ?? "追加效果").replace(/^招式後/, "").replace(/(回復|提升|增強)\d+$/, "$1");
-    const at = k.i != null ? `第 ${k.i + 1} 招` : k.t > 0 ? `對手 ${Math.floor(k.t / 60)}:${String(k.t % 60).padStart(2, "0")}` : "開場";
-    const key = [at, name, k.on, k.p].join("|");
-    const same = out.find((x) => x.key === key);
-    if (same) same.n++;
-    else out.push({ key, at, name: k.on === false ? `未${name}` : name, p: `${Math.max(1, Math.round(k.p * 100))}%`, n: 1 });
-  }
+    const name = (k.name ?? (k.what === "pick" ? "隨機能力" : "追加效果")).replace(/^招式後/, "").replace(/(回復|提升|增強)\d+$/, "$1");
+    const at = k.i != null ? `第 ${k.i + 1}${k.to != null ? `–${k.to + 1}` : ""} 招` : k.t > 0 ? `對手 ${Math.floor(k.t / 60)}:${String(k.t % 60).padStart(2, "0")}` : "開場";
+    const note = k.min != null ? `至少 ${k.min}/${k.n}` : k.n ? `×${k.n}` : "";
+    return { key: [at, k.t, name, k.on, k.p, note].join("|"), at, name: k.on === false ? name.replace(/^(對手)?/, "$1未") : name, p: `${Math.max(1, Math.round(k.p * 100))}%`, note };
+  });
+  const rest = odds.rest == null ? 100 : oddsShown(odds.rest);
+  if (out.length && rest < 100) out.push({ key: "rest", at: "", name: "其他", p: oddsText(odds.rest!), note: "" });
   return out;
 }

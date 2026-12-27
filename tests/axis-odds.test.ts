@@ -32,6 +32,7 @@ describe("標籤", () => {
     expect(oddsTags(0.3, [k(5), k(31)])).toEqual([]);
     expect(oddsTags(0.96, [k(5)])).toEqual([]);
     expect(oddsTags(0.3, [])).toEqual([]);
+    expect(oddsTags(0.1, [k(5)], 0.4)).toEqual([]); // 後面還有別的要靠運氣
   });
   it("異常: 要對手中才算, 「沒中才對」與對手的行動不算", () => {
     expect(oddsTags(0.3, [k(60, { name: "對手麻痺" })])).toEqual(["status"]);
@@ -48,13 +49,17 @@ describe("標籤", () => {
   });
 });
 
-it("展開那一列: 同一招的同一件事收成一項, 「沒中才對」寫未X", () => {
-  const e = { i: 2, t: 20, what: "effect", name: "灼傷", p: 0.9, on: false };
-  expect(oddsLines(O(0.3, { keys: [{ i: 0, t: 8, what: "effect", name: "招式後招式次數回復2", p: 0.3 }, e, e, { foe: 1, t: 65, what: "hit", name: "命中", p: 0.8, on: false }] })).map((l) => `${l.at} ${l.name} ${l.p}${l.n > 1 ? ` ×${l.n}` : ""}`)).toEqual([
-    "第 1 招 招式次數回復 30%",
-    "第 3 招 未灼傷 90% ×2",
-    "對手 1:05 未命中 80%",
-  ]);
+it("展開那一列: 整組的寫至少幾次, 「沒中才對」寫未X, 剩下的寫其他", () => {
+  const text = (o: AxisOdds) => oddsLines(o).map((l) => [l.at, l.name, l.p, l.note].filter(Boolean).join(" "));
+  expect(text(O(0.03, { rest: 0.42, keys: [
+    { i: 0, t: 8, what: "effect", name: "招式後招式次數回復2", p: 0.3 },
+    { i: 1, to: 22, t: 12, what: "effect", name: "招式後招式次數回復2", p: 0.3, n: 8, min: 4 },
+    { i: 2, t: 20, what: "effect", name: "對手灼傷", p: 0.9, on: false, n: 2 },
+    { foe: 1, t: 65, what: "hit", name: "命中", p: 0.8, on: false },
+  ] }))).toEqual(["第 1 招 招式次數回復 30%", "第 2–23 招 招式次數回復 30% 至少 4/8", "第 3 招 對手未灼傷 90% ×2", "對手 1:05 未命中 80%", "其他 約 40%"]);
+  // 剩下的穩定 = 不寫; 一項都沒有 = 什麼都不列
+  expect(text(O(0.3, { rest: 0.97, keys: [{ i: 0, t: 8, what: "effect", name: "麻痺", p: 0.3 }] }))).toEqual(["第 1 招 麻痺 30%"]);
+  expect(text(O(0.7, { rest: 0.7 }))).toEqual([]);
 });
 
 describe("篩選", () => {
@@ -86,8 +91,19 @@ describe("篩選", () => {
 
 describe("影片軸的資料", () => {
   it("每一份都讀得懂, 而且跟傷害明細是同一批軸", () => {
-    for (const [id, x] of Object.entries(odds)) expect(readOdds(x), id).not.toBeNull();
+    // null = 基準本身打不出來 (唱歌轉招每一次都當沒中), 刻意不寫
+    for (const [id, x] of Object.entries(odds)) if (x) expect(readOdds(x), id).not.toBeNull();
+    expect(Object.values(odds).filter((x) => !x).length).toBeLessThanOrEqual(5);
     expect(Object.keys(stats).filter((id) => !(id in odds))).toEqual([]);
+  });
+  it("列出來的跟左邊的機率不矛盾: 相乘 × 其他 = 機率", () => {
+    const tail = (p: number, n: number, min: number) => { let d = [1]; for (let k = 0; k < n; k++) d = Array.from({ length: d.length + 1 }, (_, m) => (d[m] ?? 0) * (1 - p) + (d[m - 1] ?? 0) * p); return d.slice(min).reduce((a, x) => a + x, 0); };
+    for (const [id, x] of Object.entries(odds)) {
+      const o = readOdds(x);
+      if (!o?.keys.length) continue;
+      const all = o.keys.reduce((a, k) => a * (k.min != null ? tail(k.p, k.n!, k.min) : k.p ** (k.n ?? 1)), 1) * (o.rest ?? 1);
+      expect(Math.abs(all - o.p), `${id} ${all} ${o.p}`).toBeLessThan(0.1); // 擲 200 次本身的誤差
+    }
   });
   it("讀不懂的 = null", () => {
     for (const x of [null, {}, { v: 1, p: 2, ease: "mid" }, { v: 1, p: 0.5, ease: "?" }, { v: 2, p: 0.5, ease: "mid" }]) expect(readOdds(x)).toBeNull();

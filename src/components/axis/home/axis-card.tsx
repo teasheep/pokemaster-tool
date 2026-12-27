@@ -268,8 +268,8 @@ function OddsKeys({ odds }: { odds: AxisOdds }) {
       <span className="text-(--ax-sub)">機率</span>
       {lines.map((l) => (
         <span key={l.key} className="whitespace-nowrap">
-          <span className="text-(--ax-sub)">{l.at}</span> {l.name} <span className="font-medium tabular-nums">{l.p}</span>
-          {l.n > 1 && <span className="text-(--ax-sub)"> ×{l.n}</span>}
+          {l.at && <span className="text-(--ax-sub)">{l.at} </span>}{l.name} <span className="font-medium tabular-nums">{l.p}</span>
+          {l.note && <span className="text-(--ax-sub)"> {l.note}</span>}
         </span>
       ))}
     </div>
