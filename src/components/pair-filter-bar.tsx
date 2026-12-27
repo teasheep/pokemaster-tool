@@ -69,6 +69,7 @@ export function Chip({
   return (
     <button
       type="button"
+      aria-pressed={active}
       onClick={onClick}
       title={title}
       className={cn(
@@ -97,6 +98,71 @@ export function FacetGroup({ label, children }: { label: string; children: React
     </div>
   );
 }
+
+// ── 篩選列的零件 (2026-12-27 使用者:「跟其他地方的篩選邏輯也有差」) ── 拍組頁與排軸首頁 (axis/home/axes-filter-bar.tsx) 同一份, 不要再各刻一份
+//   順序固定: 搜尋 → 排序下拉 → 篩選 (數字) → 清除 → 頁面自己的東西; 面板 = FILTER_PANEL 裡一排一個 FacetGroup
+
+export function FilterSearch({ value, onChange, placeholder, className }: { value: string; onChange: (v: string) => void; placeholder: string; className?: string }) {
+  return (
+    <div className={cn("relative w-56 max-sm:w-auto max-sm:min-w-0 max-sm:flex-1", className)}>
+      <Search className="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+      <Input value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className="pl-9" />
+    </div>
+  );
+}
+
+export function FilterSort<K extends string>({ value, onChange, options }: { value: K; onChange: (v: K) => void; options: readonly (readonly [K, string])[] }) {
+  return (
+    <Select value={value} onValueChange={(v) => onChange(v as K)}>
+      <SelectTrigger className="w-[118px] shrink-0" aria-label="排序">
+        <SelectValue placeholder="排序" />
+      </SelectTrigger>
+      <SelectContent>
+        {options.map(([k, label]) => (
+          <SelectItem key={k} value={k}>
+            {label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
+export function FilterToggle({ open, count, onClick }: { open: boolean; count: number; onClick: () => void }) {
+  return (
+    <Button
+      variant={open || count > 0 ? "secondary" : "outline"}
+      onClick={onClick}
+      // 觸控裝置上與同列的搜尋框/排序下拉一樣高 (44px), 這一列才不會長短不齊
+      className="pointer-coarse:min-h-11"
+    >
+      <SlidersHorizontal className="mr-1 h-4 w-4" />
+      篩選
+      {count > 0 && (
+        <span className="ml-1 rounded-full bg-primary px-1.5 text-[11px] font-bold leading-4 text-primary-foreground max-sm:text-xs">
+          {count}
+        </span>
+      )}
+    </Button>
+  );
+}
+
+export function FilterClear({ onClick }: { onClick: () => void }) {
+  return (
+    <Button
+      variant="ghost"
+      onClick={onClick}
+      aria-label="清除篩選"
+      className="shrink-0 pointer-coarse:min-h-11 max-sm:min-w-11 max-sm:px-0"
+    >
+      <X className="h-4 w-4 sm:mr-1" />
+      <span className="max-sm:hidden">清除</span>
+    </Button>
+  );
+}
+
+/** 篩選面板那一塊的底 */
+export const FILTER_PANEL = "space-y-2 rounded-lg border bg-muted/30 px-3 py-2.5";
 
 /** 主題預設露幾顆 (兩排左右; 其餘按「還有 N 種」才展開) */
 const THEME_SHOWN = 16;
@@ -137,7 +203,7 @@ function moreCountOf(f: PairFilters): number {
   return f.weaks.length + f.moves.length + f.themes.length + f.tags.length;
 }
 
-function toggleIn(list: string[], v: string): string[] {
+export function toggleIn<T>(list: readonly T[], v: T): T[] {
   return list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
 }
 
@@ -183,63 +249,19 @@ export function PairFilterBar({
   const [moreOpen, setMoreOpen] = useState(moreCountOf(filters) > 0);
   const [allThemes, setAllThemes] = useState(false);
   // 桌機在篩選列、手機在屬性那條橫捲列最前面 —— 同一顆 (值在外面), 畫兩份
-  const sortSelect = (
-    <Select value={sortBy} onValueChange={(v) => onSortChange(v as PairSortKey)}>
-      <SelectTrigger className="w-[118px] shrink-0" aria-label="排序">
-        <SelectValue placeholder="排序" />
-      </SelectTrigger>
-      <SelectContent>
-        {PAIR_SORT_ORDER.map((s) => (
-          <SelectItem key={s} value={s}>
-            {PAIR_SORT_LABELS[s]}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  );
+  const sortSelect = <FilterSort value={sortBy} onChange={onSortChange} options={PAIR_SORT_ORDER.map((s) => [s, PAIR_SORT_LABELS[s]] as const)} />;
 
   return (
     <div className="space-y-2.5">
       {/* 搜尋 + 排序 + 篩選開關 + 頁面控制項 (手機: 搜尋 + 篩選一排, 排序與頁面控制項併進下面那條橫捲列) */}
       <div className="flex items-center gap-2 sm:flex-wrap">
-        <div className="relative w-56 max-sm:w-auto max-sm:min-w-0 max-sm:flex-1">
-          <Search className="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={filters.search}
-            onChange={(e) => set({ search: e.target.value })}
-            placeholder="搜尋訓練家或寶可夢"
-            className="pl-9"
-          />
-        </div>
+        <FilterSearch value={filters.search} onChange={(search) => set({ search })} placeholder="搜尋訓練家或寶可夢" />
 
         <div className="max-sm:hidden">{sortSelect}</div>
 
-        <Button
-          variant={advOpen || advCount > 0 ? "secondary" : "outline"}
-          onClick={() => setAdvOpen((v) => !v)}
-          // 觸控裝置上與同列的搜尋框/排序下拉一樣高 (44px), 這一列才不會長短不齊
-          className="pointer-coarse:min-h-11"
-        >
-          <SlidersHorizontal className="mr-1 h-4 w-4" />
-          篩選
-          {advCount > 0 && (
-            <span className="ml-1 rounded-full bg-primary px-1.5 text-[11px] font-bold leading-4 text-primary-foreground max-sm:text-xs">
-              {advCount}
-            </span>
-          )}
-        </Button>
+        <FilterToggle open={advOpen} count={advCount} onClick={() => setAdvOpen((v) => !v)} />
 
-        {hasActiveFilters(filters) && (
-          <Button
-            variant="ghost"
-            onClick={() => onChange({ ...EMPTY_PAIR_FILTERS })}
-            aria-label="清除篩選"
-            className="shrink-0 pointer-coarse:min-h-11 max-sm:min-w-11 max-sm:px-0"
-          >
-            <X className="h-4 w-4 sm:mr-1" />
-            <span className="max-sm:hidden">清除</span>
-          </Button>
-        )}
+        {hasActiveFilters(filters) && <FilterClear onClick={() => onChange({ ...EMPTY_PAIR_FILTERS })} />}
 
         <div className="contents max-sm:hidden">{children}</div>
         {trailing ? <div className="ml-auto flex items-center gap-2">{trailing}</div> : null}
@@ -277,7 +299,7 @@ export function PairFilterBar({
 
       {/* 篩選面板 (分組 chips) */}
       <Collapse open={advOpen} className="-mt-2.5">{() => (
-        <div className="mt-2.5 space-y-2 rounded-lg border bg-muted/30 px-3 py-2.5">
+        <div className={cn("mt-2.5", FILTER_PANEL)}>
           {/* 屬性在手機已經常駐在上面那條橫捲列了, 這裡只留給桌機 (面向沒有增減, 只是位置不同) */}
           <div className="max-sm:hidden">
             <FacetGroup label="屬性">

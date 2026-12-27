@@ -29,40 +29,45 @@ export function TypeCountRow({
   counts,
   unit,
   mark,
-  hideEmpty = false,
+  lead,
   className,
 }: {
-  value: SyncPairType | "all";
+  /** 一個 (挑拍組), 或好幾個 (首頁: 空的 = 全部) */
+  value: SyncPairType | "all" | readonly SyncPairType[];
   onChange: (t: SyncPairType | "all") => void;
   counts: ReadonlyMap<SyncPairType | "all", number>;
   /** title / 讀屏的量詞: 拍組「對」/ 軸「份」 */
   unit: string;
   mark?: SyncPairType | null;
-  /** 0 的不列 (首頁; 挑拍組照舊淡掉) */
-  hideEmpty?: boolean;
+  /** 排在最前面、跟著一起橫捲的東西 (首頁手機: 排序) */
+  lead?: React.ReactNode;
   /** 橫捲時要撐到螢幕邊 (-mx-* px-*), 照外面那一層的留白給 */
   className?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => scrollPressedIntoView(ref.current), [value]);
+  const all = typeof value === "string" ? value === "all" : !value.length;
+  const isOn = (t: SyncPairType) => (typeof value === "string" ? value === t : value.includes(t));
+  const key = String(value);
+  useEffect(() => scrollPressedIntoView(ref.current), [key]);
   return (
     <div ref={ref} className={cn("scroll-fade-x relative overflow-x-auto", className)}>
       <div className="flex w-max gap-0.5 sm:w-auto sm:flex-wrap">
+        {lead}
         <button
           type="button"
           onClick={() => onChange("all")}
-          aria-pressed={value === "all"}
+          aria-pressed={all}
           className={cn(
             "flex h-11 shrink-0 flex-col items-center justify-center rounded-xl px-2.5 text-xs leading-none transition-colors duration-150",
-            value === "all" ? "bg-foreground font-medium text-background" : "text-(--ax-sub) hover:bg-(--ax-fill-2)",
+            all ? "bg-foreground font-medium text-background" : "text-(--ax-sub) hover:bg-(--ax-fill-2)",
           )}
         >
           全部
           <span className="mt-1 text-[10px] tabular-nums opacity-70">{counts.get("all") ?? 0}</span>
         </button>
-        {ALL_TYPES.filter((t) => !hideEmpty || value === t || (counts.get(t) ?? 0) > 0).map((t) => {
+        {ALL_TYPES.map((t) => {
           const n = counts.get(t) ?? 0;
-          const on = value === t;
+          const on = isOn(t);
           return (
             <button
               key={t}

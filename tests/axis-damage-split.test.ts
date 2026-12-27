@@ -115,7 +115,7 @@ describe("清單的傷害篩選與排序", () => {
   const cards = [card("a", 1000, 0), card("b", 50, 950), card("c", 600, 500), card("d", null), card("e", 2000, 100)];
   const text = new Map<string, string>();
   it("物理 / 特殊 / 混合; 還沒有明細的不列", () => {
-    const f = (dmg: "physical" | "special" | "mixed") => filterAxes(cards, { ...EMPTY_AXES_FILTER, dmg }, text).map((c) => c.key);
+    const f = (dmg: "physical" | "special" | "mixed") => filterAxes(cards, { ...EMPTY_AXES_FILTER, dmg: [dmg] }, text).map((c) => c.key);
     expect(f("physical")).toEqual(["a", "e"]);
     expect(f("special")).toEqual(["b"]);
     expect(f("mixed")).toEqual(["c"]);
@@ -127,9 +127,9 @@ describe("清單的傷害篩選與排序", () => {
     expect(sortValue(cards[3], "physical")).toBeNull();
   });
   it("dmg 進網址, 讀回來一樣; 亂塞的值不篩", () => {
-    const f = { ...EMPTY_AXES_FILTER, dmg: "special" as const };
+    const f = { ...EMPTY_AXES_FILTER, dmg: ["special" as const] };
     expect(parseAxesFilter(serializeAxesFilter(f) as Record<string, string>)).toEqual(f);
-    expect(parseAxesFilter({ dmg: "magic" }).dmg).toBeNull();
+    expect(parseAxesFilter({ dmg: "magic" }).dmg).toEqual([]);
   });
   it("展開的列 / 第幾頁: 寫進去讀得回來; 第 1 頁不寫; 超過最後一頁 = 最後一頁", () => {
     const toks = [openToken({ id: "1234abcd-0000-0000-0000-000000000000", videoId: null }), openToken({ id: null, videoId: "guRIVFTm6I0" })];
@@ -137,7 +137,7 @@ describe("清單的傷害篩選與排序", () => {
     expect(parseOpen(serializeOpen(toks)!)).toEqual(toks);
     expect(parseOpen("<script>,1234abcd")).toEqual(["1234abcd"]);
     expect(["3", "0", "-1", "abc", "1234", undefined].map(parsePage)).toEqual([3, 1, 1, 1, 1, 1]);
-    expect(["videos", "shared", "nope", undefined].map(parseTab)).toEqual(["videos", "shared", "mine", "mine"]);
+    expect(["videos", "shared", "nope", undefined].map(parseTab)).toEqual(["videos", "shared", null, null]);
     expect(clampPage(9, PAGE_SIZE * 2 + 1)).toBe(3);
     expect(clampPage(undefined, 0)).toBe(1);
   });
