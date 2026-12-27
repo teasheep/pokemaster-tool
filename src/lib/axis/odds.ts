@@ -99,3 +99,45 @@ export function oddsLines(odds: AxisOdds): OddsLine[] {
   if (out.length && rest < 100) out.push({ key: "rest", at: "", name: "其他", p: oddsText(odds.rest!), note: "" });
   return out;
 }
+
+// ---- 自己的軸: 引擎一次只算一段 (一份軸要跑兩三百趟, 一次請求有 CPU 上限), 算到哪存到哪, 存在 axes.stats 的 odds
+//   內容 / 引擎換了 → stats 整份重寫, odds 跟著不見 = 重算, 不用另外比版本
+/** 算到一半: at = 慢幾 % 掉一成 (99 = 沒掉); win = 成功的是第幾次; rolled = 擲了幾次 */
+export type OddsTodo = { at: number; forced: number; blind: number; win: number[]; rolled: number };
+/** engine = 存著的分數是哪一版引擎算的: 不同就不算, 直接回引擎現在的版本 */
+export type OddsAsk = OddsPart & { engine: string | null };
+export type OddsPart = { step: "start" } | { step: "more"; from: number } | { step: "keys"; win: number[]; rolled: number };
+/** 引擎回的一段 (照哪一段有不同的欄位); empty = 沒有傷害 */
+export type OddsReply = { empty?: boolean; at?: number; forced?: number; blind?: number; rolled?: number; win?: number[]; p?: number; rest?: number; keys?: OddsKey[]; engine?: string };
+/** 存的樣子: 算好的 / 算到一半 / 不寫 (基準打不出來 / 算失敗: 同一份內容和引擎不再試) */
+export type StoredOdds = AxisOdds | { todo: OddsTodo } | { none: true };
+
+const ENOUGH = 12, MOST = 1000;
+export type OddsState = { odds: AxisOdds | null; todo: OddsTodo | null; done: boolean };
+export const NO_STORED_ODDS: OddsState = { odds: null, todo: null, done: false };
+export function readStoredOdds(stats: unknown): OddsState {
+  const x = (stats as { odds?: unknown } | null | undefined)?.odds as { none?: unknown; todo?: Partial<OddsTodo> } | null | undefined;
+  if (!x || typeof x !== "object") return NO_STORED_ODDS;
+  if (x.none === true) return { odds: null, todo: null, done: true };
+  const t = x.todo, n = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+  if (t && n(t.at) && n(t.forced) && n(t.blind) && n(t.rolled) && t.rolled > 0 && Array.isArray(t.win) && t.win.every(n)) return { odds: null, todo: { at: t.at, forced: t.forced, blind: t.blind, rolled: t.rolled, win: t.win }, done: false };
+  const odds = readOdds(x);
+  return { odds, todo: null, done: !!odds };
+}
+/** 下一段: 成功太少先多擲, 夠了才找是哪幾件 */
+export const oddsPart = (t: OddsTodo | null): OddsPart =>
+  !t ? { step: "start" } : t.win.length < ENOUGH && t.rolled < MOST ? { step: "more", from: t.rolled } : { step: "keys", win: t.win, rolled: t.rolled };
+/** 這一段的結果接上去 → 要存的 */
+export function foldOdds(t: OddsTodo | null, part: OddsPart, r: OddsReply, doc: Pick<AxisDoc, "team" | "gearSet" | "carry">): StoredOdds {
+  if (r.empty) return { none: true };
+  const finish = (x: OddsTodo, p: number, keys: OddsKey[], rest: number): StoredOdds => {
+    if (x.blind >= 10 && p < 0.05) return { none: true };
+    const tags = [...oddsTags(p, keys, rest), ...docTags(doc)];
+    return { v: 1, p: Math.round(p * 1000) / 1000, ease: x.at <= 2 ? "hard" : x.at <= 6 ? "mid" : "easy", keys, tags, ...(keys.length ? { rest: Math.round(rest * 1000) / 1000 } : {}), ...(x.forced ? { forced: x.forced } : {}) };
+  };
+  if (part.step === "keys") return finish(t!, r.p ?? 0, r.keys ?? [], r.rest ?? 1);
+  const next: OddsTodo = part.step === "start" ? { at: r.at ?? 99, forced: r.forced ?? 0, blind: r.blind ?? 0, win: r.win ?? [], rolled: r.rolled ?? 0 } : { ...t!, win: [...t!.win, ...(r.win ?? [])], rolled: r.rolled ?? t!.rolled };
+  if (!(next.rolled > (t?.rolled ?? 0))) throw new Error("機率: 沒有往前");
+  const p = next.win.length / next.rolled;
+  return p >= 0.95 ? finish(next, p, [], 1) : { todo: next };
+}

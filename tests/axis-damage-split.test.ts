@@ -155,7 +155,7 @@ describe("存檔與補明細", () => {
   });
   it("補明細 0094 還沒套 = 什麼都不寫 (不退回只寫分數: 舊 trigger 會改 updated_at)", () => {
     const at = rows.indexOf("export async function saveAxisStats");
-    const fn = rows.slice(at, rows.indexOf("export async function setAxisShares", at));
+    const fn = rows.slice(at, rows.indexOf("export async function saveAxisOdds", at));
     expect(fn.match(/\.update\(/g)).toHaveLength(1);
   });
   it("排軸頁存檔帶 stats; 沒動過也補一次", () => {

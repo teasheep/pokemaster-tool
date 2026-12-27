@@ -1,0 +1,107 @@
+// 自己的軸的機率 / 難易度: 分段算, 存在 axes.stats 的 odds (2026-12-27)
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+import type { AxisCardData } from "@/components/axis/home/card-data";
+import { NO_ODDS, nextForOdds, ODDS_OFF, withOdds } from "@/components/axis/home/use-odds";
+import { NO_SCORES, scoreKey } from "@/components/axis/home/use-scores";
+import { readStats } from "@/lib/axis/damage-split";
+import { engineDown, engineLacks } from "@/lib/axis/engine";
+import { foldOdds, oddsPart, readStoredOdds, type OddsTodo } from "@/lib/axis/odds";
+import { saveAxisOdds } from "@/lib/axis/rows";
+
+const DOC = { team: [], carry: null } as never;
+const seeds = (n: number, from = 0) => Array.from({ length: n }, (_, k) => from + k + 1);
+const STATS = { v: 1 as const, all: { p: [1, 2, 1], s: [0, 0, 0] }, foes: [], pairs: [], pf: [], pts: 9 } as never;
+const todo = (o: Partial<OddsTodo> = {}): OddsTodo => ({ at: 99, forced: 0, blind: 0, win: seeds(50), rolled: 200, ...o });
+
+describe("分段", () => {
+  it("先算難易度和 200 次; 成功不到 12 次就多擲 (最多 1000), 夠了才找是哪幾件", () => {
+    expect(oddsPart(null)).toEqual({ step: "start" });
+    expect(oddsPart(todo({ win: seeds(3) }))).toEqual({ step: "more", from: 200 });
+    expect(oddsPart(todo({ win: seeds(3), rolled: 1000 }))).toMatchObject({ step: "keys", rolled: 1000 });
+    expect(oddsPart(todo())).toMatchObject({ step: "keys", rolled: 200 });
+  });
+  it("接起來: 穩定的一段就好; 其他存到一半, 最後一段收成一份", () => {
+    expect(foldOdds(null, { step: "start" }, { at: 2, forced: 0, blind: 0, rolled: 200, win: seeds(196) }, DOC)).toEqual({ v: 1, p: 0.98, ease: "hard", keys: [], tags: [] });
+    const a = foldOdds(null, { step: "start" }, { at: 4, forced: 2, blind: 0, rolled: 200, win: seeds(5) }, DOC) as { todo: OddsTodo };
+    expect(readStoredOdds({ odds: a })).toMatchObject({ done: false, odds: null, todo: { at: 4, rolled: 200 } });
+    const b = foldOdds(a.todo, oddsPart(a.todo), { rolled: 400, win: seeds(9, 200) }, DOC) as { todo: OddsTodo };
+    expect([b.todo.win.length, b.todo.rolled]).toEqual([14, 400]);
+    const key = { i: 0, t: 8, what: "effect", name: "麻痺", p: 0.3 };
+    const c = foldOdds(b.todo, oddsPart(b.todo), { p: 0.035, rest: 0.95, keys: [key] }, DOC);
+    expect(c).toEqual({ v: 1, p: 0.035, ease: "mid", keys: [key], tags: ["restart", "status"], rest: 0.95, forced: 2 });
+    expect(readStoredOdds(JSON.parse(JSON.stringify({ odds: c })))).toMatchObject({ done: true, odds: { p: 0.035, forced: 2 } });
+  });
+  it("不寫的也記下來, 不會一直重算; 沒有往前 = 丟錯, 不會無限迴圈", () => {
+    expect(foldOdds(null, { step: "start" }, { empty: true }, DOC)).toEqual({ none: true });
+    expect(foldOdds(todo({ blind: 30, win: [] }), { step: "keys", win: [], rolled: 1000 }, { p: 0, rest: 0, keys: [] }, DOC)).toEqual({ none: true });
+    expect(readStoredOdds({ odds: { none: true } })).toEqual({ odds: null, todo: null, done: true });
+    expect(() => foldOdds(todo(), { step: "more", from: 200 }, { rolled: 200, win: [] }, DOC)).toThrow();
+  });
+  it("讀不懂的 = 重算; 傷害明細照舊讀得到", () => {
+    for (const odds of [undefined, null, 3, { todo: { at: 1 } }, { v: 1, p: 9 }]) expect(readStoredOdds({ odds })).toMatchObject({ done: false, todo: null });
+    expect(readStats({ ...(STATS as object), odds: { none: true } })?.pts).toBe(9);
+  });
+});
+
+describe("存: 不蓋掉別人剛存的傷害明細, 不動「最後更新」", () => {
+  /** 一列的假資料庫: 條件都符合才寫 */
+  const db = (row: Record<string, unknown>) => {
+    const conds: [string, unknown][] = [];
+    let patch: Record<string, unknown> = {};
+    const at = (k: string) => (k === "stats->all" ? JSON.stringify((row.stats as { all: unknown }).all) : k === "stats->>pts" ? ((row.stats as { pts?: number }).pts ?? null) : row[k]);
+    const q = {
+      update: (p: Record<string, unknown>) => ((patch = p), q),
+      eq: (k: string, v: unknown) => (conds.push([k, v]), q),
+      filter: (k: string, _op: string, v: unknown) => (conds.push([k, v]), q),
+      select: async () => (conds.every(([k, v]) => at(k) === v) ? (Object.assign(row, patch), { data: [{ id: row.id }], error: null }) : { data: [], error: null }),
+    };
+    return { sb: { from: () => q } as never, sent: () => patch };
+  };
+  const READ = { id: "a", stats: STATS, engine: "e1", updatedAt: "t1" };
+  const live = (o = {}) => ({ id: "a", stats: STATS, engine: "e1", updated_at: "t1", ...o });
+  it("沒人動過 = 寫進去, 只送 stats, 原本的明細都在", async () => {
+    const row = live(), d = db(row);
+    expect(await saveAxisOdds(d.sb, READ, { none: true })).toBe(true);
+    expect(Object.keys(d.sent())).toEqual(["stats"]);
+    expect(row.stats).toEqual({ ...(STATS as object), odds: { none: true } });
+  });
+  it("算的期間內容又存過 / 換了引擎 / 明細剛補上「分」 = 不寫, 那邊存的留著", async () => {
+    const fresh = { ...(STATS as object), pts: 12 };
+    for (const o of [{ updated_at: "t2" }, { engine: "e2" }, { stats: fresh }, { stats: { ...(STATS as object), all: { p: [5, 5, 5], s: [0, 0, 0] } } }]) {
+      const row = live(o), before = JSON.stringify(row);
+      expect(await saveAxisOdds(db(row).sb, READ, { none: true })).toBe(false);
+      expect(JSON.stringify(row)).toBe(before);
+    }
+  });
+  it("只動 stats 的更新不算改過這份軸 (0094 的 trigger)", () => {
+    expect(readFileSync("supabase/migrations/0094_axis_stats.sql", "utf8")).toMatch(/array\['stats', 'score', 'engine', 'updated_at'\]/);
+  });
+});
+
+describe("首頁補算", () => {
+  const card = (o: Partial<AxisCardData>) => ({ key: "a", id: "a", kind: "mine", stats: STATS, engine: "e1", date: "d", ...o }) as AxisCardData;
+  it("只算自己的、有明細的、還沒算完的; 引擎沒有這個方法 = 整頁都不再試", () => {
+    expect(nextForOdds([card({ oddsDone: true }), card({ key: "b", kind: "shared" }), card({ key: "c", stats: null }), card({ key: "d", empty: true }), card({ key: "e" })], NO_ODDS, NO_SCORES)?.key).toBe("e");
+    expect(nextForOdds([card({})], new Map([[scoreKey(card({})), null]]), NO_SCORES)).toBeNull();
+    expect(nextForOdds([card({})], new Map([[ODDS_OFF, null]]), NO_SCORES)).toBeNull();
+  });
+  it("分數剛換成新引擎的 = 重算; 算好的補到那一列", () => {
+    const c = card({ oddsDone: true });
+    expect(nextForOdds([c], NO_ODDS, new Map([[scoreKey(c), { score: 1, stats: STATS, engine: "e2" }]]))).toBe(c);
+    const odds = { v: 1 as const, p: 0.5, ease: "mid" as const, keys: [], tags: [] };
+    expect(withOdds(c, new Map([[scoreKey(c), odds]])).odds).toBe(odds);
+  });
+  it("引擎停著 / 舊版沒有這個方法 = 留空不記; 其他錯 = 記下來", () => {
+    expect([new Error("計算暫時無法使用，請稍後再試。")].every(engineDown)).toBe(true);
+    expect(engineLacks(new Error('The RPC receiver does not implement the method "odds".'))).toBe(true);
+    expect(engineDown(new Error("boom")) || engineLacks(new Error("boom"))).toBe(false);
+  });
+  it("這一條只收自己的軸的 id, 不收傳來的整份; 不進 MCP", () => {
+    const route = readFileSync("src/app/api/axis/[op]/route.ts", "utf8"), odds = route.slice(route.indexOf('op === "odds"'));
+    expect(odds.slice(0, 400)).toMatch(/row\?\.mine/);
+    expect(route.slice(route.indexOf("export async function POST"))).not.toMatch(/odds/i);
+    expect(readFileSync("src/lib/axis/mcp.ts", "utf8")).not.toMatch(/oddsDoc|axis\/odds/);
+  });
+});

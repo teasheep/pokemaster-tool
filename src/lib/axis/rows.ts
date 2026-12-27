@@ -7,6 +7,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/lib/supabase/types";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { readStats, type AxisStats } from "./damage-split";
+import { NO_STORED_ODDS, readStoredOdds, type OddsState, type StoredOdds } from "./odds";
 import { docFromVideo, emptyDoc, normalizeDoc, type AxisDoc } from "./doc";
 import type { VideoAxis } from "./engine-types";
 
@@ -36,6 +37,8 @@ export type AxisRow = {
   engine: string | null;
   /** 存檔時算的傷害明細 (0094; 物理 / 特殊 × 每一隻 / 每一對) —— 清單展開與物理 / 特殊篩選用; 還沒算過 = null */
   stats: AxisStats | null;
+  /** 機率 / 難易度 / 標籤 (存在 stats 裡): todo = 算到一半; done = 算完了 (odds 可以是 null = 不寫) */
+  odds: OddsState;
   createdAt: string;
   updatedAt: string;
   /** 是不是我建的 (= 我改得動) */
@@ -58,7 +61,7 @@ const groupShares = (xs: ShareRaw[]) => {
 const toRow = (r: Raw, me: string | null, author: AxisRow["author"] = null, shares: AxisShare[] = []): AxisRow => ({
   id: r.id, title: r.title, dcId: r.dc_id, stage: r.stage, doc: normalizeDoc(r.doc) ?? emptyDoc(r.dc_id, r.stage),
   visibility: r.visibility, shares, note: r.note, videoUrl: r.video_url, forkedFrom: r.forked_from,
-  score: r.score, engine: r.engine, stats: readStats((r as Partial<Raw>).stats), createdAt: r.created_at, updatedAt: r.updated_at, mine: !!me && r.user_id === me, author,
+  score: r.score, engine: r.engine, stats: readStats((r as Partial<Raw>).stats), odds: readStoredOdds((r as Partial<Raw>).stats), createdAt: r.created_at, updatedAt: r.updated_at, mine: !!me && r.user_id === me, author,
 });
 
 /** 我看得到的全部軸 (自己的 + 分享到我道館的), 新的在前; mine 分兩塊由畫面決定 */
@@ -118,7 +121,7 @@ export function videoRow(v: VideoAxis): AxisRow | null {
   const channel = v.source.author?.trim();
   return {
     id: `v:${v.id}`, title: videoTitle(v), dcId: doc.dcId, stage: doc.stage, doc, visibility: "private", shares: [], note: "", videoUrl: v.source.url, videoTitle: v.source.title?.trim() || v.title, forkedFrom: null,
-    score: v.score, engine: null, stats: null, createdAt: v.source.date ?? "", updatedAt: v.source.date ?? "", mine: false,
+    score: v.score, engine: null, stats: null, odds: NO_STORED_ODDS, createdAt: v.source.date ?? "", updatedAt: v.source.date ?? "", mine: false,
     author: channel ? { displayName: channel, lineName: null, avatarUrl: null } : null,
   };
 }
@@ -132,7 +135,7 @@ export function draftRow(dcId: string | undefined, stage: string | undefined): A
   const doc = emptyDoc(dcId, Number(stage));
   return {
     id: DRAFT_ID, title: "", dcId, stage: doc.stage, doc, visibility: "private", shares: [], note: "", videoUrl: null, forkedFrom: null,
-    score: null, engine: null, stats: null, createdAt: "", updatedAt: "", mine: true, author: null,
+    score: null, engine: null, stats: null, odds: NO_STORED_ODDS, createdAt: "", updatedAt: "", mine: true, author: null,
   };
 }
 
@@ -198,6 +201,22 @@ export async function saveAxisStats(sb: Db, id: string, v: { stats: AxisStats | 
     .eq("id", id);
   if (ifUpdatedAt) q = q.eq("updated_at", ifUpdatedAt);
   const { data, error } = await q.select("id");
+  return !error && !!data?.length;
+}
+
+/** 機率算完一段就存 (stats.odds; 只動 stats = updated_at 不動, 0094)
+ *  傷害明細是同一欄, 整欄重寫的時候不可以拿舊的蓋掉別人剛存的: 內容 (updated_at) / 引擎 / 明細 (全部的合計與「分」) 都還是讀到的那一份才寫 */
+export async function saveAxisOdds(sb: Db, row: Pick<AxisRow, "id" | "stats" | "engine" | "updatedAt">, odds: StoredOdds): Promise<boolean> {
+  if (!row.stats || !row.engine) return false;
+  const { data, error } = await sb
+    .from("axes")
+    .update({ stats: { ...row.stats, odds } as unknown as Json })
+    .eq("id", row.id)
+    .eq("updated_at", row.updatedAt)
+    .eq("engine", row.engine)
+    .eq("stats->all", JSON.stringify(row.stats.all))
+    .filter("stats->>pts", row.stats.pts == null ? "is" : "eq", row.stats.pts ?? null)
+    .select("id");
   return !error && !!data?.length;
 }
 

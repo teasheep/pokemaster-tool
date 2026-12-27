@@ -2,6 +2,7 @@
 //   拍組用圖鑑裡查得到的 (才畫得出臉); 練度有的給、有的不給 (= 引擎預設, 卡上不標寶數)
 //   ⚠ 這些列不在資料庫裡: demo 的改名 / 刪除只改畫面 (axes-home.tsx)
 import type { AxisStats } from "@/lib/axis/damage-split";
+import { NO_STORED_ODDS } from "@/lib/axis/odds";
 import { emptyDoc, type AxisPair } from "@/lib/axis/doc";
 import type { AxisRow, AxisVisibility } from "@/lib/axis/rows";
 
@@ -25,7 +26,7 @@ function row(o: {
   return {
     id: o.id, title: o.title, dcId: o.dcId, stage, doc: { ...emptyDoc(o.dcId, stage), team: o.team },
     visibility: o.visibility, shares: o.gymId ? [{ gymId: o.gymId, advisors: true }] : [], note: "", videoUrl: o.videoUrl ?? null, forkedFrom: null,
-    score: o.score, engine: null, stats: o.stats ?? null, createdAt: at, updatedAt: at, mine: o.mine, author: o.author ?? null,
+    score: o.score, engine: null, stats: o.stats ?? null, odds: NO_STORED_ODDS, createdAt: at, updatedAt: at, mine: o.mine, author: o.author ?? null,
   };
 }
 

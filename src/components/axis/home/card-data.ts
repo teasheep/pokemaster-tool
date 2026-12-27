@@ -32,6 +32,8 @@ export type AxisCardData = {
   stats: AxisStats | null;
   /** 機率 / 難易度 / 標籤 (lib/axis/odds.ts): 影片軸 = data/video-axis-odds.json; 還沒算過 = 沒有 (那兩格留空) */
   odds?: AxisOdds | null;
+  /** 自己的軸: 機率算完了 (odds 是 null = 不寫); false = 首頁補算 (use-odds.ts) */
+  oddsDone?: boolean;
   /** 排「最新」用: 我的軸 / 道館的軸 = 最後改的時間; 影片軸 = 影片日期 (軸庫有寫才有) */
   date: string | null;
   /** 影片軸: 存檔時的引擎分數跟影片差超過 2% (lib/axis/video-gap.ts 的 listGap; 正 = 引擎多) */

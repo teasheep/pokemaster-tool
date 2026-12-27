@@ -34,6 +34,7 @@ import { useUrlState } from "@/lib/use-url-state";
 
 import { StagePickerPanel, type PickedStage } from "../stage-picker";
 import { AxisRow } from "./axis-card";
+import { NO_ODDS, useOdds, withOdds, type OddsMap } from "./use-odds";
 import { NO_SCORES, useScores, withScore, type ScoreMap } from "./use-scores";
 import { AxesFilterRows, AxesToolbar } from "./axes-filter-bar";
 import type { AxisCardData, TrashCard } from "./card-data";
@@ -145,7 +146,8 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: own
 
   // 篩選三份清單共用; 打字時輸入框先動, 清單晚一個 frame 跟上 (影片軸一多, 一列三張卡面)
   const [got, setGot] = useState<ScoreMap>(NO_SCORES);
-  const lists = useMemo(() => ({ mine: mine.map((c) => withScore(c, got)), shared: (hasGym ? shared : []).map((c) => withScore(c, got)), videos: videos.map((c) => withScore(c, got)) }), [mine, shared, videos, hasGym, got]);
+  const [gotOdds, setGotOdds] = useState<OddsMap>(NO_ODDS);
+  const lists = useMemo(() => ({ mine: mine.map((c) => withOdds(withScore(c, got), gotOdds)), shared: (hasGym ? shared : []).map((c) => withScore(c, got)), videos: videos.map((c) => withScore(c, got)) }), [mine, shared, videos, hasGym, got, gotOdds]);
   const text = useMemo(() => {
     const nameOf = (id: string) => {
       const r = byId.get(id);
@@ -175,6 +177,7 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: own
   // 收起來的版本也要算, 不然不知道哪一份最高
   const scoring = useMemo(() => rows.flatMap((g) => [g.top, ...g.others]), [rows]);
   useScores(scoring, got, setGot, !demo, engine);
+  useOdds(scoring, gotOdds, setGotOdds, got, !demo, engine);
   const listRef = useRef<HTMLDivElement>(null);
   const goPage = (n: number) => {
     setPg({ key: listKey, page: n });

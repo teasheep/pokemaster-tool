@@ -92,6 +92,8 @@ export async function loadAxesHome(userId: string, { demo = false }: { demo?: bo
     engine: r.engine,
     empty: !r.doc.script.length,
     stats: r.stats,
+    odds: r.odds.odds,
+    oddsDone: r.odds.done,
     date: r.updatedAt,
     // 道館戰不比: 影片上的是打倒分數 (100,000), 存的是傷害 —— 單位不同 (12/23 使用者看到 +15866.7%)
     gap: modeOf(r.dcId) === "gvg" ? null : listGap(r.doc.videoScore, r.score),

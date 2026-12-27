@@ -10,6 +10,7 @@ import { CALC_FAIL } from "./calc-error";
 import { defaultOrders, enemyForRun, followsVideoEnemy, forceOf } from "./doc";
 import { enemyFollowOf } from "./foe-order";
 import { effectiveGearSet, gearSetBody } from "./gear-set";
+import type { OddsAsk, OddsReply } from "./odds";
 import { gridBoard } from "@/lib/game/grid";
 import { gamePair, type TeamAsk } from "@/lib/game/pairs";
 import { gameStageInfo, gameStages, stageWeak } from "@/lib/game/stages";
@@ -23,6 +24,8 @@ type EngineRpc = {
   run(body: EngineRunBody): Promise<EngineResult>;
   /** 只拿 grid (預設石盤) / gridFrom / gaps 與學院拍組會哪幾招 (moves 的 id); 招式與練度用 lib/game 的。state = 使用者改過的寶數 / 段數 → 石盤照這個練度配 */
   team(dcId: string, stage: number, team: TeamAsk[]): Promise<Pick<EnginePair, "grid" | "gridFrom" | "gaps" | "moves">[]>;
+  /** 照著打一次的機率 / 難易度 / 是哪幾件: 一次一段 (lib/axis/odds.ts); 只回數字與事件 */
+  odds(body: EngineRunBody & { vt: (number | null)[] }, part: OddsAsk): Promise<OddsReply>;
   /** 影片軸清單 (輕的, 一支不到 1 KB) + 軸用到的舊期別; engine = 現在的引擎版本碼 (跟軸存的 engine 比) */
   videoIndex(): Promise<{ axes: VideoAxisLight[]; dcs?: EngineStages["dcs"]; engine?: string }>;
   /** 一支影片軸的整份; 沒有這一支 = null */
@@ -31,7 +34,7 @@ type EngineRpc = {
   stage(dcId: string, stage: number): Promise<{ gym?: { warnings?: string[] } }>;
 };
 /** 排軸的資料入口: 遊戲資料 (本地) + 計算引擎 */
-export type AxisEngine = Pick<EngineRpc, "run" | "videoIndex" | "video"> & {
+export type AxisEngine = Pick<EngineRpc, "run" | "odds" | "videoIndex" | "video"> & {
   stages(): Promise<EngineStages>;
   stage(dcId: string, stage: number): Promise<EngineStageInfo>;
   potentials(): Promise<PotentialGroup[]>;
@@ -55,14 +58,26 @@ export type EngineRunBody = {
 // 本機開發才會看到的兩種錯誤 (線上照原文): 引擎沒開 / 引擎重開過 (next dev 手上的連線是舊的, 要重開 next dev)
 const DEV_HINT = "本機引擎沒開: 跑 C:/code/team/axis-tool/restart-engine.ps1 (poma-engine, port 8400; 見 C:/code/poma-sim/HANDOFF.md)";
 const OFFLINE = CALC_FAIL;
+const NO_BINDING = "ENGINE binding 沒有設定";
 const UNREACHABLE = /Network connection lost|Worker "[^"]*" not found|local dev session|Couldn.t find|not running|No such|fetch failed/i;
 const DEV_STALE = "本機引擎重開過，這邊的連線還是舊的: 重開 next dev (npm run dev)";
+/** 本機: 同一個 json 函式留著用 —— getPlatformProxy 的函式第一次呼叫是**同步**的 (整個 next dev 卡到引擎算完), 知道它回 Promise 之後才是非同步。
+ *  每次重拿一個 = 每次都卡: 算機率那幾秒整個本機網站都打不開 (2026-12-27 量到 robots.txt 等 10 秒) */
+type JsonFn = (op: string, ...a: unknown[]) => Promise<string | null>;
+const devJson = new WeakMap<object, JsonFn>();
+const jsonOf = (rpc: object): JsonFn => {
+  const had = devJson.get(rpc);
+  if (had) return had;
+  const f = (rpc as { json: JsonFn }).json;
+  devJson.set(rpc, f);
+  return f;
+};
 /** 線上與本機都是 binding (wrangler.jsonc 的 services); 本機叫不到 = sim 的 poma-engine 沒開, 換成看得懂的錯誤
  *  ⚠ RPC 回來的東西不是普通物件 (傳給 Client Component 會整頁掛掉: "Only plain objects…"), 一律過一次 JSON 變成普通物件 */
 async function remote(): Promise<EngineRpc> {
   const { getCloudflareContext } = await import("@opennextjs/cloudflare");
   const env = (await getCloudflareContext({ async: true })).env as unknown as { ENGINE?: EngineRpc };
-  if (!env.ENGINE) throw new Error("ENGINE binding 沒有設定");
+  if (!env.ENGINE) throw new Error(NO_BINDING);
   const rpc = env.ENGINE;
   const dev = process.env.NODE_ENV !== "production";
   /** 本機引擎有沒有 json() (null = 還沒試過) */
@@ -75,7 +90,7 @@ async function remote(): Promise<EngineRpc> {
         //   ⚠ 只在本機: 線上的 poma-engine 還是 12/10 那版 (沒有 json()); 線上是真的 service binding (structured clone), 沒有這一層
         if (dev && hasJson !== false) {
           try {
-            const s = await (rpc as unknown as { json: (op: string, ...a: unknown[]) => Promise<string | null> }).json(k, ...args);
+            const s = await jsonOf(rpc)(k, ...args);
             hasJson = true;
             return s == null ? null : JSON.parse(s);
           } catch (err) {
@@ -93,7 +108,7 @@ async function remote(): Promise<EngineRpc> {
         throw new Error(msg);
       }
     }) as EngineRpc[K];
-  return { run: wrap("run"), team: wrap("team"), videoIndex: wrap("videoIndex"), video: wrap("video"), stage: wrap("stage") };
+  return { run: wrap("run"), odds: wrap("odds"), team: wrap("team"), videoIndex: wrap("videoIndex"), video: wrap("video"), stage: wrap("stage") };
 }
 
 /** 關卡 / 潛能 / 石盤 / 招式從公開的遊戲資料回答 (lib/game), 真的要算的才叫引擎 —— 引擎停著時, 看關卡與石盤照樣可以 */
@@ -109,10 +124,16 @@ export async function engine(): Promise<AxisEngine> {
     },
     notSimulated: async (dcId, stage) => (await (await remote()).stage(dcId, stage).catch(() => null))?.gym?.warnings ?? [],
     run: async (body) => (await remote()).run(body),
+    odds: async (body, part) => (await remote()).odds(body, part),
     videoIndex: async () => (await remote()).videoIndex(),
     video: async (id) => (await remote()).video(id),
   };
 }
+
+/** 引擎叫不到 (停著 / 正在換版) —— 跟「這一份算不出來」分開: 前者之後再試, 後者記下來 */
+export const engineDown = (e: unknown): boolean => [OFFLINE, DEV_HINT, DEV_STALE, NO_BINDING].includes(String((e as Error)?.message ?? e));
+/** 引擎還沒有這個方法 (網站先換版) */
+export const engineLacks = (e: unknown): boolean => /does not implement|not a function|沒有這個方法/i.test(String((e as Error)?.message ?? e));
 
 /** 一份軸 → 引擎要的格式 (沒改過的練度 / 潛能 / 石盤用引擎的預設)
  *  weak = 這一關的弱點屬性 (裝備沒改過時的預設 = 三件弱點屬性 ★3; 不知道 = 不送, 交給引擎的舊預設) */
@@ -155,14 +176,7 @@ export function toRunBody(doc: AxisDoc, pairs: EnginePair[], weak: number | null
 }
 
 /** 算一份軸 (route handler 與排軸頁的 server 端共用): 先問引擎這三對的預設, 再照軸跑 */
-export async function runDoc(doc: AxisDoc, timing?: Record<string, number>): Promise<{ pairs: EnginePair[]; result: EngineResult | null }> {
-  if (!doc.team.length) return { pairs: [], result: null };
-  const e = await engine();
-  let t = Date.now();
-  const lap = (k: string) => {
-    if (timing) timing[k] = Date.now() - t;
-    t = Date.now();
-  };
+async function docBody(e: AxisEngine, doc: AxisDoc): Promise<{ pairs: EnginePair[]; body: EngineRunBody | null }> {
   // 使用者改過練度就帶寶數 / 段數: 沒改過石盤時, 預設石盤要跟著練度 (不然降了寶數還在用寶5 / 70 的格子, 分數偏高)
   // 裝備沒改過 = 預設看這一關的弱點, 那要問一次關卡 (跟三對的預設平行問)
   const [pairs, weak] = await Promise.all([
@@ -172,11 +186,30 @@ export async function runDoc(doc: AxisDoc, timing?: Record<string, number>): Pro
     }))),
     doc.gearSet ? Promise.resolve(null) : stageWeak(doc.dcId, doc.stage).catch(() => null),
   ]);
+  return { pairs, body: toRunBody(doc, pairs, weak) };
+}
+
+export async function runDoc(doc: AxisDoc, timing?: Record<string, number>): Promise<{ pairs: EnginePair[]; result: EngineResult | null }> {
+  if (!doc.team.length) return { pairs: [], result: null };
+  const e = await engine();
+  let t = Date.now();
+  const lap = (k: string) => {
+    if (timing) timing[k] = Date.now() - t;
+    t = Date.now();
+  };
+  const { pairs, body } = await docBody(e, doc);
   lap("team");
-  const body = toRunBody(doc, pairs, weak);
   // 還沒出招也算一次: 要的是開場的狀態 (result.start = 拍招倒數 / 計量槽 / 能按什麼; sim-ntd7), 出招鍵照它亮 / 暗
   if (!body) return { pairs, result: null };
   const result = await e.run(body);
   lap("run");
   return { pairs, result };
+}
+
+/** 機率的一段 (排軸首頁, 自己的軸); 沒有拍組 / 送不出去 = empty */
+export async function oddsDoc(doc: AxisDoc, part: OddsAsk): Promise<OddsReply> {
+  if (!doc.team.length || !doc.script.length) return { empty: true };
+  const e = await engine();
+  const { body } = await docBody(e, doc);
+  return body ? e.odds({ ...body, vt: doc.script.map((c) => c.vt ?? null) }, part) : { empty: true };
 }
