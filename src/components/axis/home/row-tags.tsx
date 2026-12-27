@@ -12,6 +12,11 @@ import { readDetail, type AxisDetail } from "@/lib/axis/detail";
 import { EASE_LABELS, EASES, oddsLines, oddsShown, oddsText, TAG_LABELS, type AxisEase, type AxisTag } from "@/lib/axis/odds";
 import { cn } from "@/lib/utils";
 
+import { hpPctShown } from "@/lib/axis/hp";
+import type { ClientPairRecord } from "@/lib/pairs/types";
+
+import { carryItems, StatusBadge, statusItem } from "../editor/live-state";
+import { PairFace } from "../face";
 import { GearNotes } from "../team/gear-set";
 import type { AxisCardData } from "./card-data";
 
@@ -117,11 +122,27 @@ export function Part({ id, label, on, children }: { id: string; label: string; o
   );
 }
 
-export function RowDetails({ card, detail, loading, part }: { card: AxisCardData; detail: AxisDetail | null; loading: boolean; part: RowPart | null }) {
+/** 第幾招 = 那一對的小卡面 + 招式名 (拍招 = 遊戲的圖); 還沒讀到 = 位置留著 */
+function MoveAt({ card, byId, move }: { card: AxisCardData; byId: Map<string, ClientPairRecord>; move: AxisDetail["moves"][number] | undefined }) {
+  const face = move && card.faces[move[0]];
+  return (
+    <span className="inline-flex min-w-0 items-center gap-1.5">
+      <PairFace rec={face ? byId.get(face.pairId) : undefined} rarity={face?.star ?? undefined} className="size-5" />
+      {move?.[1] === null ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src="/reference/ui/sync_icon.webp" alt="拍招" title="拍招" className="size-4" />
+      ) : (
+        <span className="truncate">{move?.[1]}</span>
+      )}
+    </span>
+  );
+}
+
+export function RowDetails({ card, byId, detail, loading, part }: { card: AxisCardData; byId: Map<string, ClientPairRecord>; detail: AxisDetail | null; loading: boolean; part: RowPart | null }) {
   const o = card.odds;
   const lines = o && oddsShown(o.p) < 100 ? oddsLines(o) : [];
   return (
-    <div className="divide-y divide-(--ax-line)">
+    <div>
       {o && (
         <Part id={partId(card.key, "op")} label="操作" on={part === "op"}>
           <span className={cn("inline-flex items-center gap-1.5 font-medium", o.ease === "hard" && "text-(--ax-foe)")}>
@@ -136,9 +157,10 @@ export function RowDetails({ card, detail, loading, part }: { card: AxisCardData
           {lines.length > 0 && (
             <ul className="mt-0.5 space-y-0.5" data-axis="odds-keys">
               {lines.map((l) => (
-                <li key={l.key} className="flex items-baseline gap-2">
-                  {l.at && <span className="w-20 shrink-0 tabular-nums text-(--ax-sub)">{l.at}</span>}
-                  <span className="min-w-0">{l.name}</span>
+                <li key={l.key} className="flex min-h-6 items-center gap-2">
+                  {l.at && <span className="w-14 shrink-0 whitespace-nowrap tabular-nums text-(--ax-sub)">{l.at}</span>}
+                  {l.i != null && <MoveAt card={card} byId={byId} move={detail?.moves[l.i]} />}
+                  <span className="shrink-0">{l.name}</span>
                   <span className="ml-auto shrink-0 font-medium tabular-nums">{l.p}</span>
                   {l.note && <span className="shrink-0 tabular-nums text-(--ax-sub)">{l.note}</span>}
                 </li>
@@ -168,12 +190,20 @@ export function RowDetails({ card, detail, loading, part }: { card: AxisCardData
       )}
       {detail && (detail.opening.length > 0 || detail.cheer) && (
         <Part id={partId(card.key, "opening")} label="開場" on={part === "opening"}>
-          {detail.opening.map((f) => (
-            <span key={f.foe} className="flex gap-2">
-              <span className="shrink-0 text-(--ax-sub)">{f.foe}</span>
-              <span className="min-w-0">{f.parts.join("、")}</span>
-            </span>
-          ))}
+          {detail.opening.map(({ foe, carry }) => {
+            const down = carry.hpPct != null && carry.hpPct <= 0;
+            return (
+              <span key={foe} className="flex min-h-6 items-center gap-2">
+                <span className="shrink-0 text-(--ax-sub)">{foe}</span>
+                {!down && <span className="w-9 shrink-0 font-medium tabular-nums">{hpPctShown(carry.hpPct ?? 100)}%</span>}
+                <span className="flex min-w-0 flex-wrap items-center gap-1.5">
+                  {(down ? [statusItem("倒下")] : carryItems(carry, foe)).map((it) => (
+                    <StatusBadge key={it.key} it={it} size={20} />
+                  ))}
+                </span>
+              </span>
+            );
+          })}
           {detail.cheer && <span className="block">聲援</span>}
         </Part>
       )}

@@ -221,7 +221,7 @@ export function AxisRow({
 
       <Collapse open={!!open} className="relative z-10 order-2 col-span-full">
         <div className="mt-1 grid gap-x-6 rounded-xl bg-(--ax-fill) p-2 xl:ml-[4.5rem] xl:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
-          <RowDetails card={card} detail={detail} loading={loading} part={part} />
+          <RowDetails card={card} byId={byId} detail={detail} loading={loading} part={part} />
           <div className="min-w-0 max-xl:border-t max-xl:border-(--ax-line)">
             <Part id={partId(card.key, "damage")} label="傷害" on={part === "damage"}>
               <AxisBreakdown card={card} byId={byId} load={load} />

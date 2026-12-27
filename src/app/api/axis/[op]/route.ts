@@ -17,6 +17,7 @@ import { docFromVideo, normalizeDoc, withVideoTimes } from "@/lib/axis/doc";
 import { engine, engineDown, engineLacks, oddsDoc, runDoc, type AxisEngine } from "@/lib/axis/engine";
 import { foldOdds, oddsPart, type StoredOdds } from "@/lib/axis/odds";
 import { axisDetail } from "@/lib/axis/detail";
+import { loadMoves } from "@/lib/game/data";
 import { getAxis, saveAxisOdds, saveAxisStats, videoRow, type AxisRow } from "@/lib/axis/rows";
 import { loadSkillGear } from "@/lib/axis/skill-gear";
 import { loadPairsForClient } from "@/lib/pairs/loader";
@@ -104,7 +105,8 @@ export async function GET(req: Request, ctx: { params: Promise<{ op: string }> }
       if (!row) return bad("找不到此排軸", 404);
       if (op === "copy") return ok({ id: row.id, title: row.title, doc: row.doc, videoUrl: row.videoUrl });
       const names = new Map((await loadPairsForClient()).map((p) => [p.pairId, pairName(p)]));
-      return ok(axisDetail(row.doc, (p) => names.get(p), (await loadSkillGear().catch(() => null))?.skills));
+      const moves = await loadMoves();
+      return ok(axisDetail(row.doc, (p) => names.get(p), (await loadSkillGear().catch(() => null))?.skills, (m) => moves[m]?.name));
     }
     if (op === "odds") {
       const sb = await createClient();

@@ -86,14 +86,15 @@ export function readOdds(x: unknown): AxisOdds | null {
 }
 
 /** 展開那一列列出來的: 「第 1 招 招式次數回復 30%」「第 1–22 招 招式次數回復 30% 至少 4/9」; 列的相乘不到左邊那個數字 = 最後補一項「其他」 */
-export type OddsLine = { key: string; at: string; name: string; p: string; note: string };
+/** i = 我方那一招 (從 0 數; 一段範圍的不給) */
+export type OddsLine = { key: string; i?: number; at: string; name: string; p: string; note: string };
 export function oddsLines(odds: AxisOdds): OddsLine[] {
   const out = odds.keys.map((k): OddsLine => {
     // 引擎的名字帶「招式後…2」這種尾巴: 只留是什麼
     const name = (k.name ?? (k.what === "pick" ? "隨機能力" : "追加效果")).replace(/^招式後/, "").replace(/(回復|提升|增強)\d+$/, "$1");
     const at = k.i != null ? `第 ${k.i + 1}${k.to != null ? `–${k.to + 1}` : ""} 招` : k.t > 0 ? `對手 ${Math.floor(k.t / 60)}:${String(k.t % 60).padStart(2, "0")}` : "開場";
     const note = k.min != null ? `至少 ${k.min}/${k.n}` : k.n ? `×${k.n}` : "";
-    return { key: [at, k.t, name, k.on, k.p, note].join("|"), at, name: k.on === false ? name.replace(/^(對手)?/, "$1未") : name, p: `${Math.max(1, Math.round(k.p * 100))}%`, note };
+    return { key: [at, k.t, name, k.on, k.p, note].join("|"), ...(k.i != null && k.to == null ? { i: k.i } : {}), at, name: k.on === false ? name.replace(/^(對手)?/, "$1未") : name, p: `${Math.max(1, Math.round(k.p * 100))}%`, note };
   });
   const rest = odds.rest == null ? 100 : oddsShown(odds.rest);
   if (out.length && rest < 100) out.push({ key: "rest", at: "", name: "其他", p: oddsText(odds.rest!), note: "" });
