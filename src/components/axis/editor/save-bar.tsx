@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 /** 同一支影片已經存過一份 (2026-12-23): 開啟那一份, 或還是再存一份 */
 export function SavedCopyDialog({ open, onOpenChange, onOpen, onAgain }: { open: boolean; onOpenChange: (o: boolean) => void; onOpen: () => void; onAgain: () => void }) {
   return (
-    <AxisDialog open={open} onOpenChange={onOpenChange} title="存到我的軸">
+    <AxisDialog open={open} onOpenChange={onOpenChange} title="儲存至個人">
       <p className="text-sm leading-relaxed">已有來自此影片的排軸。</p>
       <div className="mt-4 flex justify-end gap-2">
         <Button variant="outline" className="pointer-coarse:min-h-11" onClick={onAgain}>

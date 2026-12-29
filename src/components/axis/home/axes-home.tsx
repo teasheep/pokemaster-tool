@@ -18,7 +18,7 @@
 //     「之後軸也會越來越多 可能要考慮分頁問題」→ 一頁 PAGE_SIZE 份, 第幾頁進網址 pg=; 換篩選 / 換分頁籤回到第 1 頁
 import { Fragment, startTransition, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, ChevronRight, ListChecks, MoreHorizontal, Plus, Trash2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Globe, ListChecks, MoreHorizontal, Plus, Trash2, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 
 import { Glide, Swap } from "@/components/motion";
@@ -33,6 +33,7 @@ import { createClient } from "@/lib/supabase/client";
 import { rememberAxesUrl } from "@/lib/axis/nav";
 import { useUrlState } from "@/lib/use-url-state";
 
+import { VISIBILITY_ICON } from "../editor/share-dialog";
 import { ShareCard, type CardMeta } from "./share-card";
 import { StagePickerPanel, type PickedStage } from "../stage-picker";
 import { AxisRow } from "./axis-card";
@@ -241,7 +242,7 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: own
       if (!r.ok) throw new Error(((await r.json().catch(() => null)) as { error?: string } | null)?.error ?? String(r.status));
       const id = await copyAxis(supabase, (await r.json()) as Pick<AxisRecord, "id" | "title" | "doc" | "videoUrl">, defaultTitle(card.label));
       setCopies((m) => new Map(m).set(from, id));
-      toast.success("已存到我的軸", { action: { label: "開啟", onClick: () => open(`/axes/${id}`) } });
+      toast.success("已儲存至個人", { action: { label: "開啟", onClick: () => open(`/axes/${id}`) } });
       router.refresh();
     } catch (err) {
       toast.error("儲存失敗", { description: errText(err) });
@@ -314,7 +315,7 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: own
       />
       <div className="mb-1 flex items-center gap-4 border-b border-foreground/15 sm:mb-3">
         <div role="tablist" aria-label="排軸清單" className="flex min-w-0 gap-4 sm:gap-6">
-          {TABS.filter(([k]) => k !== "shared" || hasGym).map(([k, label]) => (
+          {TABS.filter(([k]) => k !== "shared" || hasGym).map(([k, label, Icon]) => (
             <button
               key={k}
               type="button"
@@ -329,6 +330,7 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: own
                 tab === k ? "border-foreground font-semibold" : "border-transparent text-(--ax-sub) hover:text-foreground",
               )}
             >
+              <Icon className="size-4 shrink-0" />
               {label}
               <span className="text-xs font-normal tabular-nums text-(--ax-sub)"><Swap kind="num" value={totals[k]} /></span>
             </button>
@@ -414,8 +416,9 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: own
             {/* 這個分頁籤沒有、別的有 (預設停在「我的軸」, 貼影片連結時最常遇到) */}
             {hasAxesFilter(shown) && (
               <div className="flex justify-center gap-2 empty:hidden">
-                {TABS.filter(([k]) => k !== tab && hits[k].length).map(([k, label]) => (
+                {TABS.filter(([k]) => k !== tab && hits[k].length).map(([k, label, Icon]) => (
                   <button key={k} type="button" onClick={() => { pick(null); setTab(k); }} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-(--ax-fill-2) px-3 text-foreground transition-colors duration-150 hover:bg-(--ax-fill-3) pointer-coarse:h-11">
+                    <Icon className="size-4 shrink-0 text-(--ax-sub)" />
                     {label}
                     <span className="text-xs tabular-nums text-(--ax-sub)">{hits[k].length}</span>
                   </button>
@@ -447,7 +450,13 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: own
   );
 }
 
-const TABS: readonly (readonly [HomeSection, string])[] = [["mine", "我的軸"], ["shared", "道館分享"], ["videos", "影片軸"]];
+/** 誰看得到 = 名字 + 圖 (2026-12-29 使用者:「讓大家清晰的認識到這是私人 部分公開 完全公開的概念」); 圖跟分享視窗的公開範圍同一套;
+ *  「總覺得不夠專業 去參考其他系統用詞」→ 只寫範圍 (Notion: 私人 / 已分享 / 團隊空間)。寫「個人」不寫「私人」: 自己分享出去的也在這一份 */
+const TABS: readonly (readonly [HomeSection, string, LucideIcon])[] = [
+  ["mine", "個人", VISIBILITY_ICON.private],
+  ["shared", "道館共享", VISIBILITY_ICON.gym],
+  ["videos", "公開", Globe],
+];
 
 /** 站名列 + 黏住的那一條的下緣 (scroll-mt-28) */
 const STICKY_BOTTOM = 112;

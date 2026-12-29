@@ -1,7 +1,7 @@
 "use client";
 
 // 這份軸的資訊卡 (2026-12-13 使用者:「QA 排軸 / 看影片 傷害照影片 還有底下那一大堆字 感覺都可以藏進某個需要展開的資訊卡內 放最下面」)
-//   原本散在三個地方: 最上面那一條底下的作者 + 看影片 / 分數旁邊的提醒 (石盤不合練度 · 敵方照影片) / 整塊底下的備註 + 「登入後存到我的軸」
+//   原本散在三個地方: 最上面那一條底下的作者 + 看影片 / 分數旁邊的提醒 (石盤不合練度 · 敵方照影片) / 整塊底下的備註 + 「登入後儲存至個人」
 //   收著 = 一行只有圖 (作者頭像 / 影片 / ⚠ / 敵方照影片 / 備註 / 登入), 名字放 title;
 //   展開 = 作者、提醒的名稱、備註全文 —— 不設高度、不在裡面捲
 //   2026-12-29 使用者:「不要一直指引使用者去觀看影片 那邊就是跟備註放一起 有連結自動變成會開新視窗的連結卡片就好」→ 影片連結 = 備註裡的一張卡 (note.tsx)
@@ -30,7 +30,7 @@ export type AxisInfoData = {
   gridIssue: string | null;
   videoEnemy: boolean;
   note: string | null;
-  /** 訪客: 登入後存到我的軸 */
+  /** 訪客: 登入後儲存至個人 */
   loginHref: string | null;
   /** 按了登入: 記著回來要接著存 */
   onLogin?: () => void;
@@ -154,7 +154,7 @@ export function AxisInfoBody({ d, className }: { d: AxisInfoData; className?: st
         <div className={row}>
           <LogIn className={cn(NOTE_ICON, "mx-1 text-(--ax-sub)")} />
           <span>
-            <Link href={d.loginHref} onClick={d.onLogin} className="text-primary hover:underline">登入</Link>後存到我的軸
+            <Link href={d.loginHref} onClick={d.onLogin} className="text-primary hover:underline">登入</Link>後儲存至個人
           </span>
         </div>
       )}

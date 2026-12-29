@@ -58,3 +58,8 @@ it("篩選 / 搜尋得到; 換成別的種類就不算", () => {
 it("還沒算過機率的也畫被動", () => {
   expect(readFileSync("src/components/axis/home/row-tags.tsx", "utf8")).toContain("if (!o && !card.passive) return null;");
 });
+
+it("三個分頁籤 = 誰看得到 (2026-12-29 使用者:「私人 部分公開 完全公開」), 圖跟分享視窗同一套", () => {
+  const src = readFileSync("src/components/axis/home/axes-home.tsx", "utf8");
+  expect(src).toMatch(/"個人", VISIBILITY_ICON\.private[\s\S]*"道館共享", VISIBILITY_ICON\.gym[\s\S]*"公開", Globe/);
+});

@@ -8,7 +8,7 @@
 //   隊伍那一塊拆掉了 (使用者:「拍組相關的 就放下面跟招式部分結合」): 每一對的設定圖示 / 迎擊 / 打了幾成 / 這一刻的能力 = 出招鍵上那一對的 pairBar
 //     一對的設定 (PairDialog) / 挑拍組 (PickPairDialog) / 隊伍 (整隊裝備 + 帶入我的練度) 都是 modal, 由這裡開
 //   分享 = 最上面右上角那一顆開 modal (share-dialog.tsx); 道館戰的開場狀態 = HP 那一排右邊開 modal (opening-dialog.tsx)
-//   改了就重算 (/api/axis/run, 80ms 合併); 打開就能改, 不會自己存 —— 按儲存才寫 (別人的軸 = 存到我的軸, 新的一份), 有沒存的要離開時問一次
+//   改了就重算 (/api/axis/run, 80ms 合併); 打開就能改, 不會自己存 —— 按儲存才寫 (別人的軸 = 儲存至個人, 新的一份), 有沒存的要離開時問一次
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -235,7 +235,7 @@ export function AxisEditor({
   }, [doc.dcId, doc.stage, loggedIn]);
 
   // ── 儲存 (2026-12-23 使用者:「反正不幫他存 或要存 要離開的時候提示他 那他就應該要可以隨便改」「一起改 該推翻的東西就要推翻」) ──
-  //   打開就能改、內容不會自己存; 按儲存才寫 (自己的 = 蓋掉這一份, 改之前那一版進歷史 / 新的 = 這時才建檔 / 別人的 = 存到我的軸)
+  //   打開就能改、內容不會自己存; 按儲存才寫 (自己的 = 蓋掉這一份, 改之前那一版進歷史 / 新的 = 這時才建檔 / 別人的 = 儲存至個人)
   /** 存著的那一份 (新的軸 = 空的) */
   const [base, setBase] = useState<AxisDoc>(row.doc);
   const dirty = useMemo(() => doc !== base && JSON.stringify(doc) !== JSON.stringify(base), [doc, base]);
@@ -270,7 +270,7 @@ export function AxisEditor({
         savedAt.current = await axisUpdatedAt(sb, id);
         // 新的一份只有自己看得到
         setMeta((m) => ({ ...m, title: m.title || stageLabel, ...(anew ? { visibility: "private" as const, shares: [] } : {}) }));
-        if (anew) toast.success("已存到我的軸");
+        if (anew) toast.success("已儲存至個人");
         setAxisId(id);
         window.history.replaceState(null, "", `/axes/${id}`);
       }
@@ -409,7 +409,7 @@ export function AxisEditor({
       clearDraft(draftKey);
       // 還在存的時候又改了: 帶到新的那一份 (打開就是「未儲存」), 不要跟著換頁不見
       if (docRef.current !== d) writeDraft(draftId(userId ?? "", id), docRef.current);
-      toast.success("已存到我的軸");
+      toast.success("已儲存至個人");
       return id;
     } catch (e) {
       toast.error("儲存失敗", { description: errText(e) });
@@ -432,7 +432,7 @@ export function AxisEditor({
     else router.push(`/axes/${id}`);
   };
 
-  // 剛剛還是訪客時按了「存到我的軸」: 登入回來接著存
+  // 剛剛還是訪客時按了「儲存至個人」: 登入回來接著存
   const forkRef = useRef(fork);
   useEffect(() => {
     forkRef.current = fork;
@@ -709,8 +709,8 @@ export function AxisEditor({
           doc={doc}
           showHp={false}
           details={<AxisDetailsButton faces={faces} stats={stats} score={score} odds={!dirty && base === row.doc ? odds : null} detail={detail} byId={catalogById} />}
-          // 右上角: 匯出圖卡 (mango) + 分享 / 存到我的軸
-          //   最右邊一律是有框的鈕 (儲存 / 存到我的軸), 不往外推: 會被外面那一塊 overflow 切掉右邊框 (12/15 使用者:「複製一份的按鈕會被右邊裁切到」)
+          // 右上角: 匯出圖卡 (mango) + 分享 / 儲存至個人
+          //   最右邊一律是有框的鈕 (儲存 / 儲存至個人), 不往外推: 會被外面那一塊 overflow 切掉右邊框 (12/15 使用者:「複製一份的按鈕會被右邊裁切到」)
           action={
             <span className="flex min-w-0 items-center gap-0.5">
             {/* 整隊裝備 (桌機): 原本在出招鍵上面那一條, 那一條只剩它 = 對手與三對中間一大塊空白 (12/14 使用者截圖打 X) → 搬上來 */}
@@ -767,7 +767,7 @@ export function AxisEditor({
               // 12/15 使用者:「複製一份 這四個字也不太直觀」→ 講結果: 存進「我的軸」, 之後在那裡改
               <Button size="sm" variant="outline" className="h-8 pointer-coarse:min-h-10" disabled={saving} onClick={() => void fork()}>
                 <CopyPlus className="mr-1 size-3.5" />
-                存到我的軸
+                儲存至個人
               </Button>
             )}
             {row.mine && <SaveButton dirty={dirty} saving={saving} onSave={() => void saveMine()} />}
@@ -1017,4 +1017,4 @@ export function AxisEditor({
   );
 }
 
-/** 別人的軸的備註 + 沒登入的「登入後存到我的軸」 */
+/** 別人的軸的備註 + 沒登入的「登入後儲存至個人」 */

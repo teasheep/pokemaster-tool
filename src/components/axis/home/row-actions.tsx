@@ -2,8 +2,8 @@
 
 // 清單一列最右邊的操作 (2026-12-27 使用者:「觀看影片好像不太需要 那一列應該可以放其他操作」「僅自己 那個應該可以直接變成分享的按鈕」)
 //   我的軸 = 分享 (圖 = 現在的公開範圍, 開的是排軸頁那個分享視窗) + ⋯ (變更名稱 / 複製連結 / 刪除)
-//   影片軸 / 道館分享 = 存到我的軸 (已經存過 = 開啟那一份) + 複製連結。影片連結在展開那一塊的備註
-//   2026-12-29: 最前面一顆「開啟」; 分享 / 存到我的軸沒有框, 手機只剩圖 —— 一列有框的只有「明細」「開啟」
+//   影片軸 / 道館分享 = 儲存至個人 (已經存過 = 開啟那一份) + 複製連結。影片連結在展開那一塊的備註
+//   2026-12-29: 最前面一顆「開啟」; 分享 / 儲存至個人沒有框, 手機只剩圖 —— 一列有框的只有「明細」「開啟」
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { Check, ChevronRight, CopyPlus, Link2, Loader2, MoreHorizontal } from "lucide-react";
@@ -73,7 +73,7 @@ export function RowActions({ card, href, ops, onRename, className }: { card: Axi
           <span className="max-sm:sr-only">分享</span>
         </button>
       ) : saved ? (
-        <Link href={`/axes/${saved}`} title="開啟我的軸" className={main}>
+        <Link href={`/axes/${saved}`} title="開啟" className={main}>
           <Check className="size-3.5" />
           <span className="max-sm:sr-only">已存</span>
         </Link>
@@ -85,11 +85,11 @@ export function RowActions({ card, href, ops, onRename, className }: { card: Axi
             setSaving(true);
             void ops.onSave!(card).finally(() => setSaving(false));
           }}
-          title="存到我的軸"
+          title="儲存至個人"
           className={main}
         >
           {saving ? <Loader2 className="size-3.5 animate-spin" /> : <CopyPlus className="size-3.5" />}
-          <span className="max-sm:sr-only">存到我的軸</span>
+          <span className="max-sm:sr-only">儲存至個人</span>
         </button>
       ) : null}
       {mine ? <CardMenu card={card} href={href} onRename={onRename} onDelete={ops.onDelete} /> : href ? <CopyLink href={href} /> : null}

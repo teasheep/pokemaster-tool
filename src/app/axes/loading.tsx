@@ -20,7 +20,7 @@ export default function Loading() {
         <div>
           <div className="mb-1 flex h-11 items-center gap-6 border-b sm:mb-3 border-foreground/15">
             {[0, 1, 2].map((i) => (
-              <Sk key={i} className="h-4 w-16" delay={i * 50} />
+              <Sk key={i} className="h-4 w-24" delay={i * 50} />
             ))}
           </div>
           <div className="flex items-center gap-2 py-1.5">

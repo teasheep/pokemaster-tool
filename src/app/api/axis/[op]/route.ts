@@ -111,7 +111,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ op: string }> }
       if (vid && /^[\w:-]{1,80}$/.test(vid)) {
         const v = await e.video(vid);
         const doc = v ? docFromVideo(v) : null;
-        if (!doc) return bad("找不到此影片軸", 404);
+        if (!doc) return bad("找不到此排軸", 404);
         const { result } = await runDoc(doc);
         return ok({ stats: damageSplit(result, doc.team.length), score: result?.score ?? null, engine: result?.engine ?? null }, "private, max-age=300");
       }

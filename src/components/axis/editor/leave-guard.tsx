@@ -96,7 +96,7 @@ export function LeaveDialog({ open, mine, saving, onOpenChange, onSave, onDiscar
         <Button variant="outline" className="pointer-coarse:min-h-11" disabled={saving} onClick={onDiscard}>不儲存</Button>
         <Button className="pointer-coarse:min-h-11" disabled={saving} onClick={onSave}>
           {mine ? <Save className="mr-1 size-4" /> : <CopyPlus className="mr-1 size-4" />}
-          {mine ? "儲存" : "存到我的軸"}
+          {mine ? "儲存" : "儲存至個人"}
         </Button>
       </div>
     </AxisDialog>
