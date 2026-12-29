@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 /**
  * 排軸頁的載入骨架 (force-dynamic 的頁沒有 loading.tsx 就不會被 prefetch; AGENTS) —— 跟 components/axis/editor/axis-editor.tsx 同構 (2026-12-13 照新版面重做):
  *   外框 = 同一個 section 的 class (手機 flex-col 剛好一個螢幕高 / 桌機 grid 左 2 右 3、xl 左邊 30rem; 四列 = 最上面一條 / 對手 · 出招列表 / 出招鍵 / 資訊卡 · 出招鍵)
- *   最上面一條 (stage-hero.tsx): 頭目 size-10 + 三行字 (11px / 15px / 11px) | 分數 (1.35rem / lg 1.6rem + 一行 11px; 手機自己一行, 桌機靠右) | 右上角的鈕
+ *   最上面一條 (stage-hero.tsx): 頭目 size-10 + 三行字 (11px / 15px / 11px) | 分數 (1.35rem / lg 1.75rem) + 「明細」鈕 (h-8; 手機負 margin 不佔高度) + 一行 11px ( 手機自己一行, 桌機靠右) | 右上角的鈕
  *     + 開場狀態那一行 (h-5, 觸控 32px; 道館戰才有, 骨架照道館戰畫)
  *   對手 (live-state.tsx FoeRow): 手機一隻一列 min-h-6; 桌機三隻並排 = 名字 + HP 條 h-2 + 剩多少 h-3.5 + 狀態一排 (reserve 21px)
  *   出招列表 (axis-list.tsx): 一列一招 (GRID 照抄; 欄名那一條 12/13 拿掉了)
@@ -91,8 +91,9 @@ function Hero() {
           {/* 分數 (手機: 排到最後、自己一行, 靠右) */}
           <div className="shrink-0 max-lg:order-last max-lg:flex max-lg:basis-full max-lg:justify-end lg:ml-auto lg:min-w-[8.5rem]">
             <div className="flex flex-col items-end">
-              <div className="flex h-[1.35rem] items-center lg:h-[1.6rem]">
+              <div className="flex h-[1.35rem] items-center gap-2.5 lg:h-8">
                 <Sk className="h-5 w-36 lg:h-6 lg:w-40" delay={150} />
+                <Sk className="h-8 w-[3.4rem] rounded-lg pointer-coarse:h-7" delay={150} />
               </div>
               <div className="mt-1 flex h-3.5 items-center">
                 <Sk className="h-2.5 w-24" delay={200} />

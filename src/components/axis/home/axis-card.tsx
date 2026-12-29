@@ -5,10 +5,12 @@
 //     第一層 = 打的是什麼屬性 (大圖示) + 物理 / 特殊 · 輪與張數 | 三對 | 分數 (展開鈕); 哪一關是小字 (同一天使用者:「主要還是看他打的是什麼屬性傷害才對」)
 //     第二層 = 標籤 (row-tags.tsx: 操作 / 運氣 / 條件, 點了展開到那一段)
 //     第三層 = 誰的 · 日期 · 其他版本; 使用者自己取的名字照舊當主標 (關卡改寫在小字)
-//     最右邊 = 操作 (row-actions.tsx); 觀看影片在展開那一塊
+//     最右邊 = 開啟 + 操作 (row-actions.tsx)
 //   xl 起一行; 平板兩行 (標籤 | 操作 在第二行); 手機三行: 屬性 + 關卡 → 三對 | 分數 → 標籤 | 操作
 //   整列可點 (主標那一個連結撐滿整列); 列上其他按鈕疊在它上面 (z-10), 不要把按鈕塞進 <a> 裡
-//   2026-12-19 使用者:「把軸展開 然後跟點進去 有一點分別」→ 分數那一格是展開鈕: 展開 = 操作 / 運氣 / 裝備 / 開場 + 傷害明細 (axis-breakdown.tsx), 點主標 / 整列照舊是進排軸頁
+//   2026-12-19 使用者:「把軸展開 然後跟點進去 有一點分別」→ 分數那一格是展開鈕: 展開 = 操作 / 運氣 / 裝備 / 開場 + 傷害明細 (axis-breakdown.tsx) + 備註
+//   2026-12-29 使用者:「展開分數細節跟點進去的按鈕會看不太出來要點怎麼樣」→ 兩個動作各一顆有字有框的鈕: 分數旁邊「明細 ⌄」/ 右邊「開啟 ›」; 點主標 / 整列照舊也是開啟
+//     同一天「去除一下UI裡的AI味」(他給的影片: 間距有規律 / 對齊同一條線 / 少一層框 / 數字大而不粗): 屬性圖示不再墊色塊; 展開 = 整列一塊底色, 裡面不再有第二個框, 每一段對齊上面那一列的主標與標籤
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Check, ChevronDown, Clapperboard } from "lucide-react";
@@ -18,7 +20,6 @@ import { MemberAvatar, memberLabel } from "@/components/gym/member-card";
 import { TypeIcon } from "@/components/sync-pair-badges";
 import { GRADE_LABELS } from "@/lib/gym/types";
 import { DAMAGE_CLASS_LABELS } from "@/lib/axis/damage-split";
-import { MOVE_TYPE_HEX } from "@/lib/axis/move-colors";
 import { TYPE_LABELS } from "@/data/sync-pairs";
 import { videoAxisPath } from "@/lib/axis/rows";
 import { pairName } from "@/lib/pairs/name";
@@ -27,6 +28,8 @@ import type { SyncPairType } from "@/lib/supabase/types";
 import { cn } from "@/lib/utils";
 
 import { PairCard } from "../face";
+import { hasNote, NoteBody } from "../note";
+import { textBtn } from "../ui";
 import { AxisBreakdown, useAxisStats } from "./axis-breakdown";
 import { DamageClassIcon } from "./damage-class-icon";
 import type { AxisCardData } from "./card-data";
@@ -55,20 +58,16 @@ export function AxisFaces({ faces, byId, className }: { faces: AxisCardData["fac
   );
 }
 
-/** 打的屬性: 大圖示 (兩個屬性 = 兩個疊著), 底色淡淡帶那個屬性 */
+/** 打的屬性: 大圖示 (兩個屬性 = 兩個疊著) */
 function TypeTile({ types, title }: { types: readonly SyncPairType[]; title: string }) {
   return (
-    <span
-      className="grid size-12 shrink-0 place-items-center rounded-xl bg-(--ax-fill-2) xl:size-14"
-      style={types[0] && { backgroundColor: `color-mix(in oklab, ${MOVE_TYPE_HEX[types[0]]} 18%, transparent)` }}
-      title={title}
-    >
+    <span className="grid size-10 shrink-0 place-items-center" title={title}>
       {types.length > 1 ? (
-        <span className="flex -space-x-2.5">
-          {types.map((t) => <TypeIcon key={t} type={t} className="size-7 rounded-full xl:size-8" />)}
+        <span className="flex -space-x-2">
+          {types.map((t) => <TypeIcon key={t} type={t} className="size-6 rounded-full" />)}
         </span>
       ) : (
-        types[0] && <TypeIcon type={types[0]} className="size-9 xl:size-10" />
+        types[0] && <TypeIcon type={types[0]} className="size-10" />
       )}
     </span>
   );
@@ -138,11 +137,12 @@ export function AxisRow({
       className={cn(
         "group relative isolate grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 py-3",
         "before:absolute before:-inset-x-2 before:inset-y-0.5 before:-z-10 before:rounded-lg before:transition-colors before:duration-150 before:content-[''] hover:before:bg-(--ax-fill) has-[a.stretch:active,button.stretch:active]:before:bg-(--ax-fill-2)",
-        "md:grid-cols-[auto_minmax(0,1fr)_auto_10rem] xl:grid-cols-[auto_16.5rem_auto_minmax(0,1fr)_10rem_9.5rem] xl:gap-x-4",
+        "md:grid-cols-[auto_minmax(0,1fr)_auto_auto] xl:grid-cols-[auto_16.5rem_auto_minmax(0,1fr)_12rem_12.5rem] xl:gap-x-4",
+        open && "before:bg-(--ax-fill)",
       )}
     >
       {select ? (
-        <span className="grid size-12 place-items-center xl:size-14">
+        <span className="grid size-10 place-items-center">
           <span aria-hidden className={cn("grid size-5 place-items-center rounded-full border transition-colors duration-150", select.on ? "border-foreground bg-foreground text-background" : "border-foreground/30")}>
             {select.on && <Check className="size-3.5" />}
           </span>
@@ -207,15 +207,18 @@ export function AxisRow({
         <button
           type="button"
           aria-expanded={open}
-          aria-label={open ? "收起細節" : "展開細節"}
+          data-axis="expand"
           onClick={() => {
             setPart(null);
             onToggle(card);
           }}
-          className="relative z-10 -mr-1 flex items-center justify-end gap-1 rounded-lg py-1.5 pl-2 pr-1 text-right transition-colors duration-150 hover:bg-(--ax-fill-2) pointer-coarse:min-h-11"
+          className="group/x relative z-10 flex items-center justify-end gap-2.5 rounded-lg text-right pointer-coarse:min-h-11"
         >
           <span><Score card={card} /></span>
-          <ChevronDown className={cn("size-4 shrink-0 text-(--ax-sub) transition-transform duration-200 ease-(--ax-ease)", open && "rotate-180")} />
+          <span className={cn(textBtn, open ? "bg-foreground text-background ring-transparent" : "group-hover/x:bg-(--ax-fill-3)")}>
+            明細
+            <ChevronDown className={cn("size-3.5 transition-transform duration-200 ease-(--ax-ease)", open && "rotate-180")} />
+          </span>
         </button>
       ) : (
         <span className="flex items-center justify-end gap-1 py-1.5 pl-2 text-right">
@@ -226,18 +229,15 @@ export function AxisRow({
       <span className="max-xl:order-1 max-xl:self-start">{!select && <RowActions card={card} href={href} ops={ops} onRename={() => setEditing(true)} />}</span>
 
       <Collapse open={!!open} className="relative z-10 order-2 col-span-full">
-        <div className="mt-1 grid gap-x-6 rounded-xl bg-(--ax-fill) p-2 xl:ml-[4.5rem] xl:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
+        <div className="grid gap-x-4 max-xl:-mx-2 max-xl:border-t max-xl:border-(--ax-line) max-xl:pt-1 xl:pb-1 xl:pl-12 xl:grid-cols-[30.5rem_minmax(0,46rem)]">
           <RowDetails card={card} byId={byId} detail={detail} loading={loading} part={part} />
-          <div className="min-w-0 max-xl:border-t max-xl:border-(--ax-line)">
+          <div className="min-w-0 max-xl:order-first">
             <Part id={partId(card.key, "damage")} label="傷害" on={part === "damage"}>
               <AxisBreakdown card={card} byId={byId} load={load} />
             </Part>
-            {card.videoUrl && (
-              <Part id={partId(card.key, "video" as RowPart)} label="影片" on={false}>
-                <a href={card.videoUrl} target="_blank" rel="noopener noreferrer" className="inline-flex max-w-full items-center gap-1.5 font-medium underline-offset-4 hover:underline pointer-coarse:min-h-11">
-                  <Clapperboard className="size-3.5 shrink-0" />
-                  <span className="truncate">{card.videoTitle || "觀看影片"}</span>
-                </a>
+            {hasNote(card.note, card.videoUrl) && (
+              <Part id={partId(card.key, "note")} label="備註" on={false}>
+                <NoteBody note={card.note} videoUrl={card.videoUrl} videoTitle={card.videoTitle} />
               </Part>
             )}
           </div>
@@ -255,7 +255,7 @@ function Score({ card }: { card: AxisCardData }) {
   const dmgOnly = pts == null && n != null && card.label.mode === "gvg";
   return (
     <>
-      <span className="block text-[17px] font-semibold leading-6 tabular-nums">
+      <span className="block text-xl font-medium leading-6 tracking-tight tabular-nums">
         {n != null ? <>{n.toLocaleString("en-US")}{pts != null && <span className="ml-0.5 text-xs font-medium text-(--ax-sub)">分</span>}</> : <span className="text-xs font-normal text-(--ax-sub)">{card.empty ? "尚未設定出招" : "—"}</span>}
       </span>
       {dmgOnly && <span className="block text-[11px] leading-tight text-(--ax-sub)">傷害</span>}

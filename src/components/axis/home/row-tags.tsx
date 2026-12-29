@@ -2,7 +2,8 @@
 
 // 清單一列的標籤 + 展開那一塊的細節 (2026-12-27 使用者:「困難與否應該是搶拍次數 最後幾動能不能打得出來 … 跟運氣有一點容易搞混」
 //   「標籤也做清楚一點 然後加上可以點擊查看細節」)
-//   三種, 長相分開: 操作 = 填色 (搶拍 / 剩幾秒; 只有看影片讀到的) · 運氣 = 外框 + 骰子 (機率 / 開場重開 / 異常) · 條件 = 只有圖和字 (接力 / 指定裝備 / 寶3 以下)
+//   操作 = 填色 (搶拍 / 剩幾秒; 只有看影片讀到的) · 運氣 = 圖 + 深字 (機率 / 開場重開 / 異常) · 條件 = 圖 + 淡字 (接力 / 指定裝備 / 寶3 以下)
+//   12/29 起標籤都沒有外框: 有框的只留給「明細」「開啟」, 不然標籤看起來也像按鈕
 //   每一顆都是鈕: 點了 = 展開那一列, 停在那一段 (操作 / 運氣 / 裝備 / 開場)
 import { useEffect, useState } from "react";
 import { ArrowRight, Dices, Hexagon, Repeat2, RotateCcw, Shirt, Timer, Zap } from "lucide-react";
@@ -21,7 +22,9 @@ import { GearNotes } from "../team/gear-set";
 import type { AxisCardData } from "./card-data";
 
 /** 展開那一塊的哪一段 */
-export type RowPart = "op" | "luck" | "gear" | "opening" | "damage";
+export type RowPart = "op" | "luck" | "gear" | "opening" | "damage" | "note";
+/** 細節那幾段要的 (排軸頁的「明細」也用同一份, 那裡沒有整張卡) */
+type DetailCard = Pick<AxisCardData, "key" | "faces" | "odds">;
 export const partId = (key: string, part: RowPart) => `axis-${key.replace(/[^\w-]/g, "_")}-${part}`;
 
 const LUCK_TAGS: readonly AxisTag[] = ["restart", "status"];
@@ -30,8 +33,8 @@ const ICON = "size-3.5 shrink-0";
 
 const LOOK = {
   op: "bg-(--ax-fill-2) font-medium hover:bg-(--ax-fill-3)",
-  luck: "ring-1 ring-inset ring-foreground/20 hover:bg-(--ax-fill-2)",
-  cond: "px-1! text-(--ax-sub) hover:bg-(--ax-fill-2) hover:text-foreground",
+  luck: "px-0! hover:text-(--ax-sub)",
+  cond: "px-0! text-(--ax-sub) hover:text-foreground",
 };
 function Tag({ look, icon, onClick, children }: { look: keyof typeof LOOK; icon: React.ReactNode; onClick?: () => void; children: React.ReactNode }) {
   const cls = cn("relative z-10 inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-md px-2 text-xs tabular-nums transition-colors duration-150", LOOK[look]);
@@ -55,7 +58,7 @@ export function RowTags({ card, onOpen, className }: { card: AxisCardData; onOpe
   const go = (part: RowPart) => (onOpen ? () => onOpen(part) : undefined);
   const cond = o.tags.filter((t) => !LUCK_TAGS.includes(t));
   return (
-    <span className={cn("flex min-w-0 flex-wrap items-center gap-1.5", className)}>
+    <span className={cn("flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5", className)}>
       {o.op.races.length > 0 && <Tag look="op" icon={<Zap className={ICON} />} onClick={go("op")}>{OP_LABELS.race}</Tag>}
       {isTight(o.op) && <Tag look="op" icon={<Timer className={ICON} />} onClick={go("op")}>剩 {o.op.tail!.left.toFixed(1)} 秒</Tag>}
       <Tag look="luck" icon={<Dices className={ICON} />} onClick={go("luck")}>{oddsText(o.p)}</Tag>
@@ -104,14 +107,14 @@ export function useAxisDetail(card: AxisCardData, open: boolean): { detail: Axis
 export function Part({ id, label, on, children }: { id: string; label: string; on: boolean; children: React.ReactNode }) {
   return (
     <section id={id} className={cn("grid scroll-mt-32 grid-cols-[2.5rem_minmax(0,1fr)] gap-x-3 rounded-md px-2 py-2 text-xs transition-colors duration-300", on && "bg-(--ax-fill-3)")}>
-      <h3 className="leading-5 text-(--ax-sub)">{label}</h3>
-      <div className="min-w-0 leading-5">{children}</div>
+      <h3 className="leading-6 text-(--ax-sub)">{label}</h3>
+      <div className="min-w-0 leading-6">{children}</div>
     </section>
   );
 }
 
 /** 第幾招 = 那一對的小卡面 + 招式名 (拍招 = 遊戲的圖); 還沒讀到 = 位置留著 */
-function MoveAt({ card, byId, move }: { card: AxisCardData; byId: Map<string, ClientPairRecord>; move: AxisDetail["moves"][number] | undefined }) {
+function MoveAt({ card, byId, move }: { card: DetailCard; byId: Map<string, ClientPairRecord>; move: AxisDetail["moves"][number] | undefined }) {
   const face = move && card.faces[move[0]];
   return (
     <span className="inline-flex min-w-0 items-center gap-1.5">
@@ -127,14 +130,14 @@ function MoveAt({ card, byId, move }: { card: AxisCardData; byId: Map<string, Cl
 }
 
 /** 第 N 招 + 是哪一招 */
-const StepAt = ({ card, byId, i, detail }: { card: AxisCardData; byId: Map<string, ClientPairRecord>; i: number; detail: AxisDetail | null }) => (
+const StepAt = ({ card, byId, i, detail }: { card: DetailCard; byId: Map<string, ClientPairRecord>; i: number; detail: AxisDetail | null }) => (
   <span className={cn("inline-flex items-center gap-1.5", detail?.moves[i]?.[1] === null ? "shrink-0" : "min-w-10")}>
     <span className="shrink-0 tabular-nums text-(--ax-sub)">{i + 1}</span>
     <MoveAt card={card} byId={byId} move={detail?.moves[i]} />
   </span>
 );
 
-export function RowDetails({ card, byId, detail, loading, part }: { card: AxisCardData; byId: Map<string, ClientPairRecord>; detail: AxisDetail | null; loading: boolean; part: RowPart | null }) {
+export function RowDetails({ card, byId, detail, loading, part }: { card: DetailCard; byId: Map<string, ClientPairRecord>; detail: AxisDetail | null; loading: boolean; part: RowPart | null }) {
   const o = card.odds;
   const lines = o && oddsShown(o.p) < 100 ? oddsLines(o) : [];
   return (

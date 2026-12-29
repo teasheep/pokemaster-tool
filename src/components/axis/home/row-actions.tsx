@@ -2,10 +2,11 @@
 
 // 清單一列最右邊的操作 (2026-12-27 使用者:「觀看影片好像不太需要 那一列應該可以放其他操作」「僅自己 那個應該可以直接變成分享的按鈕」)
 //   我的軸 = 分享 (圖 = 現在的公開範圍, 開的是排軸頁那個分享視窗) + ⋯ (變更名稱 / 複製連結 / 刪除)
-//   影片軸 / 道館分享 = 存到我的軸 (已經存過 = 開啟那一份) + 複製連結。影片連結在展開那一塊
+//   影片軸 / 道館分享 = 存到我的軸 (已經存過 = 開啟那一份) + 複製連結。影片連結在展開那一塊的備註
+//   2026-12-29: 最前面一顆「開啟」; 分享 / 存到我的軸沒有框, 手機只剩圖 —— 一列有框的只有「明細」「開啟」
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { Check, CopyPlus, Link2, Loader2, MoreHorizontal } from "lucide-react";
+import { Check, ChevronRight, CopyPlus, Link2, Loader2, MoreHorizontal } from "lucide-react";
 import { toast } from "sonner";
 
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -14,10 +15,11 @@ import { VISIBILITY_LABELS } from "@/lib/axis/rows";
 import { cn } from "@/lib/utils";
 
 import { VISIBILITY_ICON } from "../editor/share-dialog";
+import { textBtn } from "../ui";
 import type { AxisCardData } from "./card-data";
 
 const icon = "relative z-10 grid size-8 shrink-0 place-items-center rounded-lg text-(--ax-sub) transition-colors duration-150 hover:bg-(--ax-fill-3) hover:text-foreground after:absolute after:content-[''] pointer-coarse:size-9 pointer-coarse:after:-inset-1";
-const main = "relative z-10 inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-xs font-medium ring-1 ring-inset ring-foreground/15 transition-colors duration-150 hover:bg-(--ax-fill-3) disabled:opacity-60 after:absolute after:inset-x-0 after:content-[''] pointer-coarse:h-9 pointer-coarse:after:-inset-y-1";
+const main = "relative z-10 inline-flex h-8 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2 text-xs text-(--ax-sub) transition-colors duration-150 hover:bg-(--ax-fill-3) hover:text-foreground disabled:opacity-60 max-sm:w-9 max-sm:px-0 after:absolute after:inset-x-0 after:content-[''] pointer-coarse:h-9 pointer-coarse:after:-inset-y-1";
 
 const copyLink = (href: string) =>
   navigator.clipboard.writeText(`${location.origin}${href}`).then(
@@ -58,16 +60,22 @@ export function RowActions({ card, href, ops, onRename, className }: { card: Axi
   const Vis = VISIBILITY_ICON[card.visibility ?? "private"];
   const saved = ops.savedAs?.(card) ?? null;
   return (
-    <span className={cn("flex items-center justify-end gap-0.5 pointer-coarse:gap-1.5", className)}>
+    <span className={cn("flex items-center justify-end gap-0.5 pointer-coarse:gap-1", className)}>
+      {href && (
+        <Link href={href} className={cn(textBtn, "z-10 mr-1 hover:bg-(--ax-fill-3)")}>
+          開啟
+          <ChevronRight className="size-3.5" />
+        </Link>
+      )}
       {mine ? (
         <button type="button" onClick={() => ops.onShare?.(card)} title={`分享：${VISIBILITY_LABELS[card.visibility ?? "private"]}`} aria-label={`分享 (${VISIBILITY_LABELS[card.visibility ?? "private"]})`} className={main}>
           <Vis className="size-3.5" />
-          分享
+          <span className="max-sm:sr-only">分享</span>
         </button>
       ) : saved ? (
-        <Link href={`/axes/${saved}`} title="開啟我的軸" className={cn(main, "text-(--ax-sub) ring-transparent")}>
+        <Link href={`/axes/${saved}`} title="開啟我的軸" className={main}>
           <Check className="size-3.5" />
-          已存
+          <span className="max-sm:sr-only">已存</span>
         </Link>
       ) : ops.onSave ? (
         <button
@@ -81,7 +89,7 @@ export function RowActions({ card, href, ops, onRename, className }: { card: Axi
           className={main}
         >
           {saving ? <Loader2 className="size-3.5 animate-spin" /> : <CopyPlus className="size-3.5" />}
-          存到我的軸
+          <span className="max-sm:sr-only">存到我的軸</span>
         </button>
       ) : null}
       {mine ? <CardMenu card={card} href={href} onRename={onRename} onDelete={ops.onDelete} /> : href ? <CopyLink href={href} /> : null}

@@ -5,7 +5,7 @@ import { PageHeadingSkeleton, Sk } from "@/components/skeletons";
  * /axes 的載入骨架 (force-dynamic 的頁沒有 loading.tsx 就不會被 prefetch; AGENTS) —— 跟真的版面同構:
  *   components/axis/home/axes-home.tsx (2026-12-23 重排, 12/27 第二輪): 標題右邊「新增軸」h-8 → 分頁籤一列 h-11 → 搜尋 / 排序 / 篩選 + 頁碼 py-1.5 → 種類 + 弱點 → 段頭 h-9 (手機跟頁碼同一行 h-10) → 清單
  *   components/axis/home/axes-filter-bar.tsx: 搜尋 w-72 / 排序 w-[118px] / 篩選 都是 h-8 (觸控 h-11); 種類分段 h-9 (觸控 h-11), 弱點 h-11; xl 起並排, 以下疊兩行; 面板預設收著
- *   components/axis/home/axis-card.tsx 的 AxisRow (py-3: 對手 size-12 / xl size-14 | 小字 h-4 + 主標 h-6 + 作者 h-5 | 三對 size-16 卡 (手機 size-14) | 標籤 h-6 (觸控 h-7) | 分數 h-9 | 操作 h-8 (觸控 h-9))
+ *   components/axis/home/axis-card.tsx 的 AxisRow (py-3: 屬性 size-10 | 小字 h-4 + 主標 h-6 + 作者 h-5 | 三對 size-16 卡 (手機 size-14) | 標籤 h-6 (觸控 h-7) | 分數 h-9 | 操作 h-8 (觸控 h-9))
  *   列數: 影片軸大家都看得到而且有十幾二十支, 內容一定比一個螢幕長 —— 骨架也要比螢幕長 (2560×1440 也是),
  *   不然頁尾先出現在畫面裡、內容長出來時被推下去 (2026-12-13 量到 1440×900 的 layout shift 0.067 就是這個)。
  */
@@ -48,8 +48,8 @@ export default function Loading() {
 /** 一份軸一列 (AxisRow 的格線照抄) */
 function RowSkeleton({ delay }: { delay: number }) {
   return (
-    <li className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 py-3 md:grid-cols-[auto_minmax(0,1fr)_auto_10rem] xl:grid-cols-[auto_16.5rem_auto_minmax(0,1fr)_10rem_9.5rem] xl:gap-x-4">
-      <Sk className="size-12 rounded-xl xl:size-14" delay={delay} />
+    <li className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 py-3 md:grid-cols-[auto_minmax(0,1fr)_auto_auto] xl:grid-cols-[auto_16.5rem_auto_minmax(0,1fr)_12rem_12.5rem] xl:gap-x-4">
+      <Sk className="size-10 rounded-full" delay={delay} />
       <span className="min-w-0 max-md:col-span-2">
         <span className="flex h-4 items-center">
           <Sk className="h-3 w-36 max-w-full" delay={delay} />
@@ -70,8 +70,9 @@ function RowSkeleton({ delay }: { delay: number }) {
         <Sk className="h-6 w-14 rounded-md pointer-coarse:h-7" delay={delay} />
         <Sk className="h-6 w-[4.5rem] rounded-md pointer-coarse:h-7" delay={delay + 50} />
       </span>
-      <span className="flex h-9 items-center justify-end pointer-coarse:h-11">
-        <Sk className="h-4 w-24" delay={delay} />
+      <span className="flex h-8 items-center justify-end gap-2.5 pointer-coarse:h-11">
+        <Sk className="h-5 w-20" delay={delay} />
+        <Sk className="h-8 w-[3.4rem] rounded-lg pointer-coarse:h-9" delay={delay} />
       </span>
       <span className="flex justify-end max-xl:order-1 max-xl:self-start">
         <Sk className="h-8 w-24 pointer-coarse:h-9" delay={delay} />

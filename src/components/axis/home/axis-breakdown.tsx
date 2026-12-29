@@ -4,7 +4,7 @@
 //   「還有我方的三隻分別出了多少傷害跟比例」「感覺可以是把軸展開 然後跟點進去 有一點分別的那種感覺」→ 選「排軸首頁清單那一列展開」)
 //   一張小表: 列 = 我方三對 (小卡面) + 物理 + 特殊; 欄 = 對手 (左 中 右 = 三個點, 單體關不畫) + 合計 + 比例
 //   數字一律區間「低–高」(wanRange, 跟排軸頁同一支); 比例照期望值; 沒打到寫 0, 整列都是 0 的物理 / 特殊不列; 手機合計與比例排在最前面 (12/23)
-//   ⚠ 「每一對打了全隊幾成」12/13 在排軸頁被否決 (tests/axis-no-share.test.ts), 12/19 使用者要的是清單展開這一份 —— 只在這裡, 不要搬進排軸頁
+//   12/29 使用者:「點進去以後 找不到分數細節的地方」→ 排軸頁分數旁邊的「明細」也開這一份 (editor/axis-details.tsx); 出招鍵 / 隊伍 / 圖卡照舊不畫比例 (tests/axis-no-share.test.ts)
 //   明細是存檔時算好的 (axes.stats / data/video-axis-stats.json); 沒有的第一次展開才叫 /api/axis/stats 現算 (自己的軸算完順手存回去)
 import { useEffect, useState } from "react";
 
@@ -84,7 +84,7 @@ function Share({ part, total }: { part: number; total: number }) {
   );
 }
 
-export function AxisBreakdown({ card, byId, load }: { card: AxisCardData; byId: ReadonlyMap<string, ClientPairRecord>; load: Load }) {
+export function AxisBreakdown({ card, byId, load }: { card: Pick<AxisCardData, "faces" | "score">; byId: ReadonlyMap<string, ClientPairRecord>; load: Load }) {
   const { stats, state } = load;
   const narrow = useMedia("(max-width: 639.98px)");
   if (state === "loading") return <BreakdownSkeleton />;
@@ -118,7 +118,7 @@ export function AxisBreakdown({ card, byId, load }: { card: AxisCardData; byId: 
 
   return (
     <div className="scroll-fade-x -mx-2 overflow-x-auto px-2 pb-1" title={cls ? DAMAGE_CLASS_LABELS[cls] : undefined}>
-      <div role="table" className="grid min-w-max items-center gap-x-4 text-xs" style={{ gridTemplateColumns: narrow ? `1.75rem max-content auto ${foes.map(() => "minmax(max-content,1fr)").join(" ")}` : `1.75rem ${foes.map(() => "minmax(max-content,1fr)").join(" ")} minmax(max-content,1fr) auto` }}>
+      <div role="table" className="grid min-w-max items-center text-xs [&>[role=row]>*+*]:pl-4" style={{ gridTemplateColumns: narrow ? `1.75rem max-content auto ${foes.map(() => "minmax(max-content,1fr)").join(" ")}` : `1.75rem ${foes.map(() => "minmax(max-content,1fr)").join(" ")} minmax(max-content,1fr) auto` }}>
         <div role="row" className="contents">
           <span role="columnheader" />
           {(() => {

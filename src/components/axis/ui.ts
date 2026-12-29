@@ -29,6 +29,10 @@ export const chip = (on: boolean) =>
 export const listRow = (on: boolean) =>
   cn("flex w-full items-start gap-2 rounded-lg px-2.5 py-2 text-left transition-colors duration-150 pointer-coarse:min-h-11", on ? "bg-(--ax-fill-2)" : "hover:bg-(--ax-fill)");
 
+/** 有字的小鈕 (清單一列的「明細」「開啟」、排軸頁分數旁邊的「明細」): 清單上只有它們有框 = 看得出哪裡可以按 (標籤不可以再畫框) */
+export const textBtn =
+  "relative inline-flex h-8 shrink-0 items-center gap-0.5 whitespace-nowrap rounded-lg pl-2.5 pr-1.5 text-xs font-medium ring-1 ring-inset ring-foreground/20 transition-colors duration-150 after:absolute after:inset-x-0 after:content-[''] pointer-coarse:h-9 pointer-coarse:after:-inset-y-1";
+
 /** 排軸頁的小圖示鈕 (復原 / 分享 / 往前往後…): 32px, 觸控 40px */
 export const iconBtn = cn(
   "grid size-8 shrink-0 place-items-center rounded-lg text-(--ax-sub) hover:bg-(--ax-fill-2) hover:text-foreground disabled:pointer-events-none disabled:opacity-30 pointer-coarse:size-10",

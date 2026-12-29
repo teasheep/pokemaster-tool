@@ -32,7 +32,10 @@ import { defaultOrders, followsVideoEnemy, modeOf, type AxisDoc, type AxisPair }
 import type { Cmd, EnginePair, EngineResult, EngineStageInfo } from "@/lib/axis/engine-types";
 import { axisUpdatedAt, copyAxis, createAxis, deleteAxis, DRAFT_ID, isAxisGone, myCopyOf, saveAxisStats, setAxisShares, updateAxis, VISIBILITY_LABELS, type AxisRow } from "@/lib/axis/rows";
 import { clearDraft, draftId, dropOldDrafts, readDraft, writeDraft } from "@/lib/axis/draft";
-import { damageSplit } from "@/lib/axis/damage-split";
+import { damageSplit, type AxisStats } from "@/lib/axis/damage-split";
+import { axisDetail } from "@/lib/axis/detail";
+import type { AxisOdds } from "@/lib/axis/odds";
+import { moveIn } from "@/lib/axis/pair-move";
 import { readAxesUrl } from "@/lib/axis/nav";
 import { listVersions, snapshotAxis, type AxisVersion } from "@/lib/axis/history";
 import { insertCmd, removePair, replacePair } from "@/lib/axis/spans";
@@ -47,11 +50,13 @@ import { rowVideoOff } from "@/lib/axis/video-gap";
 import { cn } from "@/lib/utils";
 import { UserMenu } from "@/components/user-menu";
 import type { MemberCardData } from "@/components/gym/member-card";
+import { docFaces } from "../home/card-data";
 import { iconBtn } from "../ui";
 import { AxisList } from "./axis-list";
 import { BattlePad, pairFullName, ResetButton, SaveMark, type PadState, type SaveState } from "./battle-pad";
 import { AllyHp, AllyStatus, FieldPills, FoeRow, liveStateAt } from "./live-state";
 import { AxisCardButton } from "./axis-card-button";
+import { AxisDetailsButton } from "./axis-details";
 import { AxisInfoButton, type AxisBuildInfo, type AxisInfoData } from "./axis-info";
 import { SaveButton, SavedCopyDialog } from "./save-bar";
 import { playFx } from "./fx-play";
@@ -69,7 +74,7 @@ const HISTORY = 100;
 type Meta = AxisMeta;
 
 export function AxisEditor({
-  row, stageLabel, hero, initial, gyms, loggedIn, email = null, me = null, start = null, unsavedKey = null, userId = null,
+  row, stageLabel, hero, initial, gyms, loggedIn, email = null, me = null, start = null, unsavedKey = null, userId = null, odds = null,
 }: {
   row: AxisRow;
   /** 關卡的預設標題 (沒取名字 = 這一句) */
@@ -88,6 +93,8 @@ export function AxisEditor({
   unsavedKey?: string | null;
   /** 登入的人 (沒存的那一份照帳號分開留) */
   userId?: string | null;
+  /** 存著的那一份算過的操作 / 運氣 (明細用; 還沒算 = 沒有) */
+  odds?: AxisOdds | null;
 }) {
   const router = useRouter();
   // 新增軸還沒有資料庫那一列 (axisId = null), 按儲存才建檔
@@ -536,7 +543,14 @@ export function AxisEditor({
       rest.forEach(([, i], r) => (next[i] = r + 2));
       return { ...d, orders: next };
     });
-  // 資訊卡 (axis-info.tsx): 作者 / 看影片 / 提醒 / 備註 / 訪客的登入 —— 原本散在最上面那一條底下、分數旁邊、整塊底下
+  // 明細 (axis-details.tsx): 傷害 / 裝備 / 開場照這一刻的軸; 操作 / 運氣只有沒改過的那一份才有
+  const stats = useMemo(() => JSON.parse(statsJson) as AxisStats | null, [statsJson]);
+  const faces = useMemo(() => docFaces(doc), [doc]);
+  const detail = useMemo(
+    () => axisDetail(doc, (id) => gearPairs.find((p) => p.pairId === id)?.name, gearData?.skills, (m) => calc.pairs.map((p) => moveIn(p, m)?.name).find(Boolean)),
+    [doc, gearPairs, gearData, calc.pairs],
+  );
+  // 資訊卡 (axis-info.tsx): 作者 / 提醒 / 備註 / 訪客的登入 —— 原本散在最上面那一條底下、分數旁邊、整塊底下
   const gridIssues = calc.result?.gridIssues;
   // 影片軸的練度那一塊 (derived.ts): 每一項怎麼來的 + 影片每一下對上幾下 —— 算的期間 (behind) 不比, 免得數字跳
   const build = useMemo<AxisBuildInfo | null>(() => {
@@ -692,6 +706,7 @@ export function AxisEditor({
           computing={behind}
           doc={doc}
           showHp={false}
+          details={<AxisDetailsButton faces={faces} stats={stats} score={score} odds={!dirty && base === row.doc ? odds : null} detail={detail} byId={catalogById} />}
           // 右上角: 匯出圖卡 (mango) + 分享 / 存到我的軸
           //   最右邊一律是有框的鈕 (儲存 / 存到我的軸), 不往外推: 會被外面那一塊 overflow 切掉右邊框 (12/15 使用者:「複製一份的按鈕會被右邊裁切到」)
           action={

@@ -2,7 +2,7 @@
 
 // 分享 modal (2026-12-11 使用者:「像分享權限這種就應該去右上角然後跳 modal」)
 //   入口 = 排軸頁最上面右上角那一顆 (圖示照現在的權限: 鎖 / 道館 / 連結); 以前攤在頁面最下面
-//   內容: 名稱 (選填) / 誰看得到 (只有自己 / 道館成員可以看 / 有連結就能看) + 分享到哪幾館 / 影片連結 / 備註 / 刪除
+//   內容: 名稱 (選填) / 誰看得到 (只有自己 / 道館成員可以看 / 有連結就能看) + 分享到哪幾館 / 備註 (裡面的連結變成卡片; 軸的影片連結也在這裡, 12/29 起沒有單獨一格) / 刪除
 import { useState } from "react";
 import { Check, Link2, Lock, Trash2, Users } from "lucide-react";
 import { toast } from "sonner";
@@ -11,7 +11,9 @@ import { Glide, IconSwap, Swap } from "@/components/motion";
 import { Button } from "@/components/ui/button";
 import { VISIBILITY_LABELS, type AxisShare, type AxisVisibility } from "@/lib/axis/rows";
 import { cn } from "@/lib/utils";
+import { noteLink, noteLinks } from "@/lib/axis/note-links";
 import { AxisDialog } from "../dialog";
+import { LinkCard } from "../note";
 import { segGlide, segItem, segTrack } from "../ui";
 
 export type AxisMeta = { title: string; visibility: AxisVisibility; shares: AxisShare[]; note: string; videoUrl: string | null };
@@ -30,7 +32,9 @@ export function ShareDialog({ open, onOpenChange, id, meta, stageLabel, gyms, on
 }) {
   const [confirm, setConfirm] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [video, setVideo] = useState(meta.videoUrl ?? "");
+  // 打在備註裡的連結改字就好; 軸自己的影片連結不在字裡, 卡片上給一顆移除
+  const typed = new Set(noteLinks(meta.note).map((l) => l.url));
+  const own = noteLink(meta.videoUrl)?.url;
   const vis: AxisVisibility[] = ["private", "gym", "link"];
   return (
     <AxisDialog open={open} onOpenChange={onOpenChange} title="分享">
@@ -87,30 +91,17 @@ export function ShareDialog({ open, onOpenChange, id, meta, stageLabel, gyms, on
           />
         </Row>
 
-        <Row label="影片">
-          <input
-            value={video}
-            onChange={(e) => setVideo(e.target.value)}
-            onBlur={() => {
-              const v = video.trim();
-              if (v && !/^https?:\/\//.test(v)) return toast.error("請輸入完整的影片網址");
-              onMeta({ videoUrl: v ? v.slice(0, 300) : null });
-            }}
-            placeholder="https://"
-            inputMode="url"
-            aria-label="影片連結"
-            className="h-9 w-full rounded-md border bg-background px-2 text-sm pointer-coarse:h-11"
-          />
-        </Row>
-
         <Row label="備註">
           <textarea
             value={meta.note}
             onChange={(e) => onMeta({ note: e.target.value.slice(0, 2000) })}
             rows={3}
             aria-label="備註"
-            className="w-full rounded-md border bg-background px-2 py-1.5 text-sm"
+            className="block w-full rounded-md border bg-background px-2 py-1.5 text-sm"
           />
+          {noteLinks(meta.note, meta.videoUrl).map((l) => (
+            <LinkCard key={l.url} link={l} onRemove={l.url === own && !typed.has(l.url) ? () => onMeta({ videoUrl: null }) : undefined} />
+          ))}
         </Row>
 
         <div className="flex justify-end border-t pt-3">

@@ -123,7 +123,11 @@ describe("影片軸的資料", () => {
   });
 });
 
-it("機率 / 難易度只在首頁, 排軸頁與圖卡不畫", () => {
+it("機率 / 操作只在首頁與排軸頁的「明細」視窗; 改過出招就不拿存著的那一份來配", () => {
   const walk = (d: string): string[] => readdirSync(d).flatMap((n) => (statSync(join(d, n)).isDirectory() ? walk(join(d, n)) : [join(d, n)]));
-  for (const f of walk("src/components/axis/editor")) expect(readFileSync(f, "utf8"), f).not.toMatch(/axis\/odds/);
+  for (const f of walk("src/components/axis/editor")) {
+    if (/axis-(details|editor)\.tsx$/.test(f)) continue;
+    expect(readFileSync(f, "utf8"), f).not.toMatch(/axis\/odds|RowDetails/);
+  }
+  expect(readFileSync("src/components/axis/editor/axis-editor.tsx", "utf8")).toContain("odds={!dirty && base === row.doc ? odds : null}");
 });

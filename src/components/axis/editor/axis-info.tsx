@@ -3,13 +3,15 @@
 // 這份軸的資訊卡 (2026-12-13 使用者:「QA 排軸 / 看影片 傷害照影片 還有底下那一大堆字 感覺都可以藏進某個需要展開的資訊卡內 放最下面」)
 //   原本散在三個地方: 最上面那一條底下的作者 + 看影片 / 分數旁邊的提醒 (石盤不合練度 · 敵方照影片) / 整塊底下的備註 + 「登入後存到我的軸」
 //   收著 = 一行只有圖 (作者頭像 / 影片 / ⚠ / 敵方照影片 / 備註 / 登入), 名字放 title;
-//   展開 = 作者、看影片、提醒的名稱、備註全文 —— 不設高度、不在裡面捲
+//   展開 = 作者、提醒的名稱、備註全文 —— 不設高度、不在裡面捲
+//   2026-12-29 使用者:「不要一直指引使用者去觀看影片 那邊就是跟備註放一起 有連結自動變成會開新視窗的連結卡片就好」→ 影片連結 = 備註裡的一張卡 (note.tsx)
 //   桌機 = 左邊出招列表的最下面 (展開時列表讓出位置); 手機 = 出招鍵上面那一條的一顆圖 → 底部抽屜 (手機的列表只有 100-150px, 不再擠一行)
 import { useState } from "react";
 import Link from "next/link";
-import { Clapperboard, Crosshair, Info, LogIn, Shirt, StickyNote, TriangleAlert, Video } from "lucide-react";
+import { Clapperboard, Crosshair, Info, LogIn, Shirt, StickyNote, TriangleAlert } from "lucide-react";
 
 import { AxisDialog } from "@/components/axis/dialog";
+import { hasNote, NoteBody } from "@/components/axis/note";
 import { GearNotes } from "@/components/axis/team/gear-set";
 import { MemberAvatar, memberLabel } from "@/components/gym/member-card";
 import { BUILD_SRC_LABELS, type BuildSrc, type DerivedItem } from "@/lib/axis/derived";
@@ -62,7 +64,7 @@ function Src({ item }: { item: Pick<DerivedItem, "src" | "alts"> | null }) {
 function BuildBlock({ b }: { b: AxisBuildInfo }) {
   const head = "text-[11px] text-(--ax-sub)";
   return (
-    <div className="space-y-1.5 border-y border-(--ax-line) py-2.5 text-sm">
+    <div className="space-y-1.5 text-sm">
       {b.gear && (
         <div>
           <div className="flex min-h-7 items-center gap-2.5">
@@ -129,14 +131,6 @@ export function AxisInfoBody({ d, className }: { d: AxisInfoData; className?: st
           <span className="min-w-0 truncate">{memberLabel({ displayName: d.author.displayName, lineName: d.author.lineName })}</span>
         </div>
       )}
-      {d.videoUrl && (
-        <div className={row}>
-          <Video className={cn(NOTE_ICON, "mx-1 text-(--ax-sub)")} />
-          <a href={d.videoUrl} target="_blank" rel="noreferrer" className="text-primary hover:underline">
-            {d.videoTitle || "觀看影片"}
-          </a>
-        </div>
-      )}
       {d.build && <BuildBlock b={d.build} />}
       {d.gridIssue && (
         <div className={cn(row, "text-amber-800 dark:text-amber-300")} title={d.gridIssue}>
@@ -150,10 +144,10 @@ export function AxisInfoBody({ d, className }: { d: AxisInfoData; className?: st
           對手依影片
         </div>
       )}
-      {d.note && (
-        <div className="flex gap-2.5 pt-1 text-sm">
-          <StickyNote className={cn(NOTE_ICON, "mx-1 mt-0.5 text-(--ax-sub)")} />
-          <p className="min-w-0 whitespace-pre-wrap break-words leading-relaxed">{d.note}</p>
+      {hasNote(d.note, d.videoUrl) && (
+        <div className="flex gap-2.5 pt-2 text-sm">
+          <StickyNote aria-label="備註" className={cn(NOTE_ICON, "mx-1 mt-0.5 text-(--ax-sub)")} />
+          <NoteBody note={d.note} videoUrl={d.videoUrl} videoTitle={d.videoTitle} className="flex-1" />
         </div>
       )}
       {d.loginHref && (
@@ -186,7 +180,7 @@ export function AxisInfoButton({ d, className }: { d: AxisInfoData; className?: 
         {d.gridIssue && <span aria-hidden className="absolute right-1 top-1 size-1.5 rounded-full bg-amber-500 pointer-coarse:right-2 pointer-coarse:top-2" />}
       </button>
       <AxisDialog open={open} onOpenChange={setOpen} title="資訊">
-        <AxisInfoBody d={d} className="px-4 pb-5" />
+        <AxisInfoBody d={d} />
       </AxisDialog>
     </>
   );

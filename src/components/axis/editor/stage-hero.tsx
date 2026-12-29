@@ -41,7 +41,7 @@ export type StageHeroData = {
 };
 
 export function StageHero({
-  hero, title, result, error, computing, doc, action, corner, lead, opening, info, showHp = true,
+  hero, title, result, error, computing, doc, action, corner, lead, opening, info, showHp = true, details,
 }: {
   hero: StageHeroData;
   /** 使用者取的名字 (沒取 = 空字串) */
@@ -62,6 +62,8 @@ export function StageHero({
   info?: React.ReactNode;
   /** 畫不畫最後剩多少 HP 的那幾條 (排軸頁: 不畫 —— 對手那一排已經有「這一刻」的 HP) */
   showHp?: boolean;
+  /** 分數旁邊的「明細」(axis-details.tsx) */
+  details?: React.ReactNode;
 }) {
   const ty = typeOfId(hero.weakId);
   const g = result?.gym;
@@ -127,9 +129,12 @@ export function StageHero({
           ) : result && doc.script.length ? (
             <div className="ml-auto">
               {/* 算的期間: 分數照舊 (不淡), 旁邊一顆小轉圈 —— 絕對定位, 出現 / 消失時分數不會被推 (原本插在前面, 每點一招分數左右晃一下) */}
-              <div className="relative flex items-center justify-end text-[1.35rem] font-semibold tabular-nums leading-none tracking-tight lg:text-[1.6rem]">
+              <div className="flex items-center justify-end gap-2.5">
+              <div className="relative flex items-center justify-end text-[1.35rem] font-medium tabular-nums leading-none tracking-tight lg:text-[1.75rem]">
                 {computing && <Loader2 aria-label="計算中" className="absolute -left-5 top-1/2 size-3.5 -translate-y-1/2 animate-spin text-(--ax-faint)" />}
                 {points != null ? <><Tween values={[points, points]} exact /><span className="ml-1 text-sm">分</span></> : <Tween values={range!} />}
+              </div>
+              {details}
               </div>
               <div className="mt-1 flex flex-wrap items-center justify-end gap-x-2.5 whitespace-nowrap text-[11px] tabular-nums leading-tight text-(--ax-sub)">
                 {points != null && <span>{wanRange(range![0], range![1])}</span>}
