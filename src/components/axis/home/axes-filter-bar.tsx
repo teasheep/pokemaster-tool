@@ -89,6 +89,7 @@ export function AxesFilterRows({
         ...(facets.stages.length ? [{ label: gvg ? "館主" : "關卡", options: facets.stages, picked: filter.stage, toggle: (k: number) => ({ stage: toggleIn(filter.stage, k) }) }] : []),
         ...(gvg && (facets.rounds.length > 1 || filter.round.length) ? [{ label: "輪", options: facets.rounds, picked: filter.round, toggle: (k: number) => ({ round: toggleIn(filter.round, k) }) }] : []),
         ...(gvg && (facets.tix.length > 1 || filter.tix.length) ? [{ label: "券", options: facets.tix, picked: filter.tix, toggle: (k: number) => ({ tix: toggleIn(filter.tix, k) }) }] : []),
+        ...(gvg && (facets.passives.length > 1 || filter.passive.length) ? [{ label: "被動", options: facets.passives, picked: filter.passive, toggle: (k: string) => ({ passive: toggleIn(filter.passive, k) }) }] : []),
       ];
 
   // 操作 / 運氣 / 標籤 (lib/axis/odds.ts): 這份清單都還沒算過 = 整排不畫
@@ -212,7 +213,7 @@ export function AxesFilterRows({
                 role="radio"
                 aria-checked={on}
                 // 期別 / 第幾關 / 輪 / 券跟著種類走: 換種類就清掉
-                onClick={() => set({ mode: m, period: [], stage: [], round: [], tix: [] })}
+                onClick={() => set({ mode: m, period: [], stage: [], round: [], tix: [], passive: [] })}
                 // 手機照字的長短分寬度 (四個一樣寬的話「傷害挑戰 12」在 360 寬擠不下); 留白只設下限, 有空位會自己長回來; 380 以下字小一號 (12/25: 數字到三位數, 最右邊那格超出灰底)
                 className={cn(segItem(on), "whitespace-nowrap max-sm:flex-auto max-sm:gap-0.5 max-sm:px-1 max-[380px]:text-[13px] max-[340px]:text-xs sm:flex-none sm:px-3 xl:flex-auto xl:px-1")}
               >

@@ -16,6 +16,7 @@ import { createClient } from "@/lib/supabase/server";
 
 import { docFaces, videoFaces, type AxisCardData, type TrashCard } from "./card-data";
 import { shownTitle, stageText, type TrainerNames } from "./stage-text";
+import { gymPassives } from "@/lib/game/stages";
 import { listGap } from "@/lib/axis/video-gap";
 import { readStats } from "@/lib/axis/damage-split";
 import { readOdds } from "@/lib/axis/odds";
@@ -100,6 +101,7 @@ export async function loadAxesHome(userId: string, { demo = false }: { demo?: bo
     // 道館戰不比: 影片上的是打倒分數 (100,000), 存的是傷害 —— 單位不同 (12/23 使用者看到 +15866.7%)
     gap: modeOf(r.dcId) === "gvg" ? null : listGap(r.doc.videoScore, r.score),
     videoScore: modeOf(r.dcId) === "gvg" ? null : (r.doc.videoScore ?? null),
+    passive: gymPassives(r.dcId)?.tag,
     faces: docFaces(r.doc),
     author: r.mine ? null : r.author,
     channel: null,
@@ -129,9 +131,10 @@ export async function loadAxesHome(userId: string, { demo = false }: { demo?: bo
     stats: readStats((videoStats as Record<string, { stats?: unknown }>)[v.id]?.stats),
     odds: readOdds((videoOdds as Record<string, unknown>)[v.id]),
     date: v.source.date ?? null,
+    passive: gymPassives(v.site!.dcId)?.tag,
     faces: videoFaces(v),
     author: null,
-    // 作者已經在標題, 清單上不另外畫; 收版本要用 (filter.ts 的 versionKey: 不同人的影片不收成一列)
+    // 作者已經在標題, 清單上不另外畫; 搜尋要用
     channel: v.source.author?.trim() || null,
     visibility: null,
     gymName: null,

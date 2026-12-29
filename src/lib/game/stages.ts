@@ -1,11 +1,12 @@
 // 關卡: 激鬥訓練 / 每週傷害挑戰 / 道館戰的清單與一關的資訊 (對手 / 會的招 / 規則 / HP / 券)
+import type { GymPassives } from "@/lib/axis/detail";
 import type { EngineStage, EngineStageInfo, EngineStages, FoeMoves, GymStageInfo } from "@/lib/axis/engine-types";
 import rulesFile from "@/data/gvg-stage-rules.json";
 import { loadPotentials, commonPotentials } from "@/lib/pairs/potentials";
 import { roundLabel } from "@/lib/gym/types";
 import { loadChallenges, loadGymFoes, loadMoves, loadPassives, TARGET_ZH, TYPE_ZH, type GameChallenge, type GameFoe, type GymFoes } from "./data";
 
-type Rules = { gvgId: number; title: string[]; stages: { leader: string; rounds: { round: number; rules: string[]; hp: number[] }[] }[] };
+type Rules = { gvgId: number; title: string[]; stages: { leader: string; own: string[]; rounds: { round: number; rules: string[]; fresh: string[]; hp: number[] }[] }[] };
 const RULES = new Map((Object.values(rulesFile.editions) as unknown as Rules[]).map((e) => [String(e.gvgId), e]));
 /** 遊戲裡打得到第幾輪 (R1–R3 + Ex1–Ex15); 資料只列到 Ex12 (前幾回更少), 之後照最後一輪推 */
 const MAX_ROUND = 18;
@@ -74,6 +75,24 @@ async function gymInfo(m: RegExpExecArray): Promise<Omit<GymStageInfo, "warnings
 
 /** 資料最後一輪之後: 規則三輪一循環, 取同一個位置的那一輪 */
 const ruleRoundOf = (round: number, last: number) => (round > last ? round - 3 * Math.ceil((round - last) / 3) : round);
+
+/** 第一、二次的限制寫成整句 → 後面幾次同一個效果的官方名稱 */
+const LIMIT_NAMES: Record<string, string> = {
+  對手不會受到物理攻擊所造成的傷害: "物理傷害0",
+  對手不會受到特殊攻擊所造成的傷害: "特殊傷害0",
+  "對手不會受到效果絕佳以外的攻擊所造成的傷害": "非效果絕佳時傷害0",
+  "對手非異常或妨害時不會受到攻擊所造成的傷害": "非異常或妨害時傷害0",
+};
+/** 道館對戰這一輪的被動: 限制 (第一個 = 三輪一循環的那一個) + 館主身上到這一輪為止的; tag = 清單上的標籤 (Ex = 限制的第一個, R1–R3 沒有限制 = 這一輪新加的) */
+export function gymPassives(dcId: string): GymPassives | null {
+  const m = GVG_ID.exec(dcId), st = m && RULES.get(m[1])?.stages[+m[2] - 1];
+  if (!m || !st) return null;
+  const round = +m[3], last = st.rounds.length, r = st.rounds[ruleRoundOf(round, last) - 1];
+  if (!r) return null;
+  const whole = LIMIT_NAMES[r.rules.join("")];
+  const limit = whole ? [whole] : r.rules;
+  return { tag: limit[0] ?? r.fresh[0] ?? null, limit, leader: [...st.rounds.slice(0, Math.min(round, last)).flatMap((x) => x.fresh), ...st.own] };
+}
 
 /** 對手的被動 (0 中 / 1 右 / 2 左; 道館戰 = 到這一輪生效的全部) 與每一招的屬性 / 威力 / 說明 */
 export async function stagePassives(dcId: string, stage: number) {

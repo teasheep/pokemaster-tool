@@ -34,7 +34,7 @@ describe("最近刪除", () => {
   });
   it("多選: 只刪看得到的, 刪除按兩下", () => {
     const src = read("src/components/axis/home/axes-home.tsx");
-    expect(src).toContain("const chosen = selecting ? onPage.filter((c) => picked.has(c.key)) : [];");
+    expect(src).toContain("const chosen = selecting ? rows.filter((c) => picked.has(c.key)) : [];");
     expect(src).toContain("(armed ? void remove(chosen) : setArmed(true))");
   });
 });

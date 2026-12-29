@@ -1,10 +1,10 @@
 // 避免帳號底下堆廢棄的軸 (2026-12-23 使用者:「就是現在的模式 其他使用者帳號底下也會出現或塞一大堆的廢棄軸」→「很棒 照你的走」)
-//   1. 選完關卡是草稿 (/axes/new), 按儲存才建檔   3. 同一關同一隊收成一列
+//   1. 選完關卡是草稿 (/axes/new), 按儲存才建檔
 import fs from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import type { AxisCardData } from "@/components/axis/home/card-data";
-import { axesFacets, cardText, EMPTY_AXES_FILTER, groupVersions, sortGroups, versionKey } from "@/components/axis/home/filter";
+import { axesFacets, cardText, EMPTY_AXES_FILTER } from "@/components/axis/home/filter";
 import { stageText } from "@/components/axis/home/stage-text";
 import { DRAFT_ID, draftPath, draftRow } from "@/lib/axis/rows";
 
@@ -39,42 +39,15 @@ describe("新的軸: 按儲存才建檔", () => {
   });
 });
 
-describe("同一關同一隊收成一列", () => {
-  const a = card("a", { score: 10, date: "2026-12-20" });
-  const b = card("b", { score: 30, date: "2026-12-01" }, ["3", "1", "2"]);
-  const c = card("c", { score: null, date: "2026-12-22" });
-  it("不看順序; 分數最高的在外面, 最新 = 這幾份裡最後改的", () => {
-    const [g, ...rest] = groupVersions([a, b, c]);
-    expect(rest).toEqual([]);
-    expect(g!.top.key).toBe("b");
-    expect(g!.others.map((x) => x.key)).toEqual(["a", "c"]);
-    const other = card("d", { score: 20, date: "2026-12-21" }, ["1", "2", "9"]);
-    expect(sortGroups(groupVersions([a, b, c, other]), "new").map((x) => x.top.key)).toEqual(["b", "d"]);
-    expect(sortGroups(groupVersions([a, b, other]), "new").map((x) => x.top.key)).toEqual(["d", "b"]);
-    expect(sortGroups(groupVersions([a, b, other]), "score").map((x) => x.top.key)).toEqual(["b", "d"]);
+describe("一份軸一列 (2026-12-29 使用者:「把收納這個邏輯完全拿掉好了 因為不同的軸不同的東西太多了」)", () => {
+  it("同一關同一隊也各自一列, 篩選的數字 = 份數", () => {
+    const cards = [card("a", { score: 10 }), card("b", { score: 30 }, ["3", "1", "2"]), card("c")];
+    const f = axesFacets(cards, EMPTY_AXES_FILTER, new Map(cards.map((x) => [x.key, cardText(x, (id) => id)])));
+    expect(f.modes.all).toBe(3);
+    expect(f.pairs.find((p) => p.pairId === "3")?.n).toBe(3);
   });
-  it("不同關 / 不同期 / 不同人 / 沒選滿三對的不收在一起", () => {
-    expect(versionKey(a)).not.toBe(versionKey(card("e", { stage: 1 })));
-    expect(versionKey(a)).not.toBe(versionKey(card("e", { dcId: "8111" })));
-    const by = (displayName: string) => card(displayName, { kind: "shared", author: { displayName, lineName: null, avatarUrl: null } });
-    expect(versionKey(by("甲"))).not.toBe(versionKey(by("乙")));
-    // 影片軸: 不同頻道的不收 (2026-12-24 Aozoros 的小霞 Ex2 被收進 Silicrex 那一列); load-home 要把頻道帶進來
-    const ch = (channel: string) => card("v", { kind: "video", channel });
-    expect(versionKey(ch("甲"))).not.toBe(versionKey(ch("乙")));
-    expect(versionKey(ch("甲"))).toBe(versionKey(ch("甲")));
-    expect(fs.readFileSync("src/components/axis/home/load-home.ts", "utf8")).toContain("channel: v.source.author?.trim() || null");
-    expect(groupVersions([card("x", {}, ["1"]), card("y", {}, ["1"]), card("z", {}, [])])).toHaveLength(3);
-  });
-  it("展開的記號不跟著「哪一份最高」變", () => {
-    expect(groupVersions([a, b])[0]!.token).toBe(groupVersions([{ ...a, score: 99 }, b])[0]!.token);
-  });
-  it("篩選的數字 = 列數", () => {
-    const cards = [a, b, c, card("d", {}, ["1", "2", "9"])];
-    const text = new Map(cards.map((x) => [x.key, cardText(x, (id) => id)]));
-    const f = axesFacets(cards, EMPTY_AXES_FILTER, text, null, versionKey);
-    expect(f.modes.all).toBe(2);
-    expect(f.pairs.find((p) => p.pairId === "1")?.n).toBe(2);
-    expect(f.pairs.find((p) => p.pairId === "3")?.n).toBe(1);
+  it("沒有「另有 N 個版本」", () => {
+    for (const f of ["axes-home.tsx", "axis-card.tsx", "filter.ts"]) expect(read(`src/components/axis/home/${f}`).replace(/^\s*\/\/.*$/gm, ""), f).not.toMatch(/個版本|groupVersions|versionKey/);
   });
 });
 

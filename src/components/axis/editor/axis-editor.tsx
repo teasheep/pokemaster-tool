@@ -33,7 +33,7 @@ import type { Cmd, EnginePair, EngineResult, EngineStageInfo } from "@/lib/axis/
 import { axisUpdatedAt, copyAxis, createAxis, deleteAxis, DRAFT_ID, isAxisGone, myCopyOf, saveAxisStats, setAxisShares, updateAxis, VISIBILITY_LABELS, type AxisRow } from "@/lib/axis/rows";
 import { clearDraft, draftId, dropOldDrafts, readDraft, writeDraft } from "@/lib/axis/draft";
 import { damageSplit, type AxisStats } from "@/lib/axis/damage-split";
-import { axisDetail } from "@/lib/axis/detail";
+import { axisDetail, type GymPassives } from "@/lib/axis/detail";
 import type { AxisOdds } from "@/lib/axis/odds";
 import { moveIn } from "@/lib/axis/pair-move";
 import { readAxesUrl } from "@/lib/axis/nav";
@@ -74,7 +74,7 @@ const HISTORY = 100;
 type Meta = AxisMeta;
 
 export function AxisEditor({
-  row, stageLabel, hero, initial, gyms, loggedIn, email = null, me = null, start = null, unsavedKey = null, userId = null, odds = null,
+  row, stageLabel, hero, initial, gyms, loggedIn, email = null, me = null, start = null, unsavedKey = null, userId = null, odds = null, passives = null,
 }: {
   row: AxisRow;
   /** 關卡的預設標題 (沒取名字 = 這一句) */
@@ -95,6 +95,8 @@ export function AxisEditor({
   userId?: string | null;
   /** 存著的那一份算過的操作 / 運氣 (明細用; 還沒算 = 沒有) */
   odds?: AxisOdds | null;
+  /** 道館對戰這一輪的被動 (明細用) */
+  passives?: GymPassives | null;
 }) {
   const router = useRouter();
   // 新增軸還沒有資料庫那一列 (axisId = null), 按儲存才建檔
@@ -547,8 +549,8 @@ export function AxisEditor({
   const stats = useMemo(() => JSON.parse(statsJson) as AxisStats | null, [statsJson]);
   const faces = useMemo(() => docFaces(doc), [doc]);
   const detail = useMemo(
-    () => axisDetail(doc, (id) => gearPairs.find((p) => p.pairId === id)?.name, gearData?.skills, (m) => calc.pairs.map((p) => moveIn(p, m)?.name).find(Boolean)),
-    [doc, gearPairs, gearData, calc.pairs],
+    () => ({ passives, ...axisDetail(doc, (id) => gearPairs.find((p) => p.pairId === id)?.name, gearData?.skills, (m) => calc.pairs.map((p) => moveIn(p, m)?.name).find(Boolean)) }),
+    [passives, doc, gearPairs, gearData, calc.pairs],
   );
   // 資訊卡 (axis-info.tsx): 作者 / 提醒 / 備註 / 訪客的登入 —— 原本散在最上面那一條底下、分數旁邊、整塊底下
   const gridIssues = calc.result?.gridIssues;

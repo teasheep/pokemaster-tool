@@ -40,10 +40,12 @@ export type AxisCardData = {
   gap?: number | null;
   /** 影片上的分數 (傷害; 道館戰是「分」不比 = null): 分數換成新引擎的之後 gap 跟著重算 (use-scores.ts) */
   videoScore?: number | null;
+  /** 道館對戰這一輪的被動 (標籤 / 搜尋 / 篩選; 全部的在展開那一塊) */
+  passive?: string | null;
   faces: AxisFace[];
   /** 道館成員分享的軸: 誰建的 */
   author: AxisRow["author"];
-  /** 影片軸: 影片是誰的 (頻道名); 標題已經有, 清單上不畫, 只拿來分版本 (versionKey) */
+  /** 影片軸: 影片是誰的 (頻道名); 標題已經有, 清單上不畫, 只拿來搜尋 */
   channel: string | null;
   /** 從影片軸存下來的: 頻道名 (軸庫已經沒有那一支 = 空字串); 不是 = 沒有這一欄 */
   fromVideo?: string | null;

@@ -13,6 +13,7 @@ import { DRAFT_ID, draftPath, draftRow, getAxis, videoRow } from "@/lib/axis/row
 import { getMyMemberships } from "@/lib/gym/active-gym";
 import { getMyFace } from "@/lib/gym/me";
 import { modeOf, withVideoTimes } from "@/lib/axis/doc";
+import { gymPassives } from "@/lib/game/stages";
 import { decodeImport, importPath } from "@/lib/axis/import-link";
 import videoOdds from "@/data/video-axis-odds.json";
 import { readOdds } from "@/lib/axis/odds";
@@ -88,6 +89,7 @@ export default async function AxisPage({ params, searchParams }: { params: Promi
           stageLabel={defaultTitle(st)}
           hero={hero.data}
           odds={libraryId ? readOdds((videoOdds as Record<string, unknown>)[libraryId]) : row.odds.odds}
+          passives={gymPassives(row.dcId)}
           initial={"error" in initial ? { pairs: [] as EnginePair[], result: null as EngineResult | null, error: initial.error } : initial}
           gyms={gyms}
           loggedIn={!!user}

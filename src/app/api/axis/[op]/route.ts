@@ -10,6 +10,7 @@
 //   POST run  { doc: AxisDoc }                                    → { pairs, result } (沒改過的練度 / 潛能 / 石盤用引擎預設)
 //   授權: 要登入 (不在 middleware 的 PUBLIC_ROUTES; 這裡自己再擋一次, AGENTS「middleware 樂觀放行」)
 //   ⚠ 有連結就能看 (免登入) 的軸之後由 gym 另外開一條唯讀的路, 不要把這支整個放進 PUBLIC_ROUTES
+import { gymPassives } from "@/lib/game/stages";
 import { NextResponse } from "next/server";
 
 import { damageSplit } from "@/lib/axis/damage-split";
@@ -124,7 +125,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ op: string }> }
       if (op === "copy") return ok({ id: row.id, title: row.title, doc: row.doc, videoUrl: row.videoUrl });
       const names = new Map((await loadPairsForClient()).map((p) => [p.pairId, pairName(p)]));
       const moves = await loadMoves();
-      return ok(axisDetail(row.doc, (p) => names.get(p), (await loadSkillGear().catch(() => null))?.skills, (m) => moves[m]?.name));
+      return ok({ ...axisDetail(row.doc, (p) => names.get(p), (await loadSkillGear().catch(() => null))?.skills, (m) => moves[m]?.name), passives: gymPassives(row.dcId) });
     }
     if (op === "odds") {
       const sb = await createClient();

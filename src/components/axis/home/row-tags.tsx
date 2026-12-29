@@ -3,10 +3,11 @@
 // 清單一列的標籤 + 展開那一塊的細節 (2026-12-27 使用者:「困難與否應該是搶拍次數 最後幾動能不能打得出來 … 跟運氣有一點容易搞混」
 //   「標籤也做清楚一點 然後加上可以點擊查看細節」)
 //   操作 = 填色 (搶拍 / 剩幾秒; 只有看影片讀到的) · 運氣 = 圖 + 深字 (機率 / 開場重開 / 異常) · 條件 = 圖 + 淡字 (接力 / 指定裝備 / 寶3 以下)
+//   被動 = 磚紅的盾 + 名稱 (道館對戰這一輪對手身上的, 12/29 使用者:「道館對戰中的標籤可能還要幫我加上被動」); 排最前面, 還沒算過機率也有
 //   12/29 起標籤都沒有外框: 有框的只留給「明細」「開啟」, 不然標籤看起來也像按鈕
 //   每一顆都是鈕: 點了 = 展開那一列, 停在那一段 (操作 / 運氣 / 裝備 / 開場)
 import { useEffect, useState } from "react";
-import { ArrowRight, Dices, Hexagon, Repeat2, RotateCcw, Shirt, Timer, Zap } from "lucide-react";
+import { ArrowRight, Dices, Hexagon, Repeat2, RotateCcw, ShieldAlert, Shirt, Timer, Zap } from "lucide-react";
 
 import { battleIconSrc } from "@/lib/axis/status-icons";
 import { readDetail, type AxisDetail } from "@/lib/axis/detail";
@@ -22,7 +23,7 @@ import { GearNotes } from "../team/gear-set";
 import type { AxisCardData } from "./card-data";
 
 /** 展開那一塊的哪一段 */
-export type RowPart = "op" | "luck" | "gear" | "opening" | "damage" | "note";
+export type RowPart = "passive" | "op" | "luck" | "gear" | "opening" | "damage" | "note";
 /** 細節那幾段要的 (排軸頁的「明細」也用同一份, 那裡沒有整張卡) */
 type DetailCard = Pick<AxisCardData, "key" | "faces" | "odds">;
 export const partId = (key: string, part: RowPart) => `axis-${key.replace(/[^\w-]/g, "_")}-${part}`;
@@ -34,6 +35,7 @@ const ICON = "size-3.5 shrink-0";
 const LOOK = {
   op: "bg-(--ax-fill-2) font-medium hover:bg-(--ax-fill-3)",
   luck: "px-0! hover:text-(--ax-sub)",
+  foe: "px-0! font-medium hover:text-(--ax-sub)",
   cond: "px-0! text-(--ax-sub) hover:text-foreground",
 };
 function Tag({ look, icon, onClick, children }: { look: keyof typeof LOOK; icon: React.ReactNode; onClick?: () => void; children: React.ReactNode }) {
@@ -54,11 +56,20 @@ function Tag({ look, icon, onClick, children }: { look: keyof typeof LOOK; icon:
 
 export function RowTags({ card, onOpen, className }: { card: AxisCardData; onOpen?: (part: RowPart) => void; className?: string }) {
   const o = card.odds;
-  if (!o) return null;
+  if (!o && !card.passive) return null;
   const go = (part: RowPart) => (onOpen ? () => onOpen(part) : undefined);
-  const cond = o.tags.filter((t) => !LUCK_TAGS.includes(t));
   return (
     <span className={cn("flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5", className)}>
+      {card.passive && <Tag look="foe" icon={<ShieldAlert className={cn(ICON, "text-(--ax-foe)")} />} onClick={go("passive")}>{card.passive}</Tag>}
+      {o && <OddsTags o={o} go={go} />}
+    </span>
+  );
+}
+
+function OddsTags({ o, go }: { o: NonNullable<AxisCardData["odds"]>; go: (part: RowPart) => (() => void) | undefined }) {
+  const cond = o.tags.filter((t) => !LUCK_TAGS.includes(t));
+  return (
+    <>
       {o.op.races.length > 0 && <Tag look="op" icon={<Zap className={ICON} />} onClick={go("op")}>{OP_LABELS.race}</Tag>}
       {isTight(o.op) && <Tag look="op" icon={<Timer className={ICON} />} onClick={go("op")}>剩 {o.op.tail!.left.toFixed(1)} 秒</Tag>}
       <Tag look="luck" icon={<Dices className={ICON} />} onClick={go("luck")}>{oddsText(o.p)}</Tag>
@@ -72,7 +83,7 @@ export function RowTags({ card, onOpen, className }: { card: AxisCardData; onOpe
           {TAG_LABELS[t]}
         </Tag>
       ))}
-    </span>
+    </>
   );
 }
 
@@ -140,8 +151,19 @@ const StepAt = ({ card, byId, i, detail }: { card: DetailCard; byId: Map<string,
 export function RowDetails({ card, byId, detail, loading, part }: { card: DetailCard; byId: Map<string, ClientPairRecord>; detail: AxisDetail | null; loading: boolean; part: RowPart | null }) {
   const o = card.odds;
   const lines = o && oddsShown(o.p) < 100 ? oddsLines(o) : [];
+  const pas = [["限制", detail?.passives?.limit], ["館主", detail?.passives?.leader]] as const;
   return (
     <div>
+      {pas.some(([, xs]) => xs?.length) && (
+        <Part id={partId(card.key, "passive")} label="被動" on={part === "passive"}>
+          {pas.map(([label, xs]) => xs && xs.length > 0 && (
+            <span key={label} className="flex gap-2">
+              <span className="w-14 shrink-0 text-(--ax-sub)">{label}</span>
+              <span className="flex min-w-0 flex-wrap gap-x-4">{xs.map((x) => <span key={x}>{x}</span>)}</span>
+            </span>
+          ))}
+        </Part>
+      )}
       {o && (o.op.races.length > 0 || o.op.tail) && (
         <Part id={partId(card.key, "op")} label="操作" on={part === "op"}>
           <ul className="space-y-0.5" data-axis="op-lines">

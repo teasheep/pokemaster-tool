@@ -26,11 +26,11 @@ export type RowHead = {
   /** 主標是自己取的名字 (屬性只剩圖) */
   named: boolean;
 };
-export function rowHead(card: Pick<AxisCardData, "kind" | "label" | "title" | "fromVideo" | "date" | "author" | "stats">, dated = false): RowHead {
+export function rowHead(card: Pick<AxisCardData, "kind" | "label" | "title" | "fromVideo" | "date" | "author" | "stats">): RowHead {
   const h = stageHead(card.label), t = card.title.trim(), fromVideo = card.fromVideo != null;
   const named = !!t && t !== defaultTitle(card.label) && card.kind !== "video" && !AUTO_VIDEO.test(t);
   const byVideo = card.kind === "video" || AUTO_VIDEO.test(t), time = versionTime(card);
-  const by = [byVideo ? t : fromVideo ? card.fromVideo || "來自影片" : null, card.kind === "mine" && (dated || !(byVideo || fromVideo)) ? time : null].filter(Boolean).join(" · ") || null;
+  const by = [byVideo ? t : fromVideo ? card.fromVideo || "來自影片" : null, card.kind === "mine" && !(byVideo || fromVideo) ? time : null].filter(Boolean).join(" · ") || null;
   const types = axisTypes(card), cls = damageClass(card.stats);
   const dmg = [types.map((x) => TYPE_LABELS[x]).join("・"), cls && DAMAGE_CLASS_LABELS[cls]].filter(Boolean).join(" ");
   const stage = [h.over, h.main].filter(Boolean).join(" · ");

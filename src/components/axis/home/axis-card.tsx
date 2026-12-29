@@ -4,7 +4,7 @@
 //   2026-12-27 第二輪重排 (使用者:「UI有改善 但好像沒有質變 還是層級有點問題」): 主標從「頻道名 日期」換成關卡 —— 照 pomatools 清單 (圖 → 小字種類 → 粗體主標 → 日期)
 //     第一層 = 打的是什麼屬性 (大圖示) + 物理 / 特殊 · 輪與張數 | 三對 | 分數 (展開鈕); 哪一關是小字 (同一天使用者:「主要還是看他打的是什麼屬性傷害才對」)
 //     第二層 = 標籤 (row-tags.tsx: 操作 / 運氣 / 條件, 點了展開到那一段)
-//     第三層 = 誰的 · 日期 · 其他版本; 使用者自己取的名字照舊當主標 (關卡改寫在小字)
+//     第三層 = 誰的 · 日期; 使用者自己取的名字照舊當主標 (關卡改寫在小字)
 //     最右邊 = 開啟 + 操作 (row-actions.tsx)
 //   xl 起一行; 平板兩行 (標籤 | 操作 在第二行); 手機三行: 屬性 + 關卡 → 三對 | 分數 → 標籤 | 操作
 //   整列可點 (主標那一個連結撐滿整列); 列上其他按鈕疊在它上面 (z-10), 不要把按鈕塞進 <a> 裡
@@ -81,8 +81,6 @@ export function AxisRow({
   ops = {},
   open = false,
   onToggle,
-  versions,
-  dated = false,
   select,
 }: {
   card: AxisCardData;
@@ -92,10 +90,6 @@ export function AxisRow({
   /** 展開了; 沒給 onToggle = 不能展開 */
   open?: boolean;
   onToggle?: (card: AxisCardData, open?: boolean) => void;
-  /** 同一關同一隊的其他版本 (收在這一列底下) */
-  versions?: { n: number; open: boolean; onToggle: () => void };
-  /** 寫最後改的時間 (攤開的其他版本: 光看標題分不出差在哪; 影片軸不寫) */
-  dated?: boolean;
   /** 選取中: 整列 = 勾 / 不勾 (不進排軸頁), 操作收起來 */
   select?: { on: boolean; onToggle: () => void };
 }) {
@@ -106,7 +100,7 @@ export function AxisRow({
   // 從哪一顆標籤點進來的 (那一段亮一下)
   const [part, setPart] = useState<RowPart | null>(null);
   // 展開時才現算的也換上去 (自己的軸沒存過明細)
-  const head = rowHead(load.stats && !card.stats ? { ...card, stats: load.stats } : card, dated);
+  const head = rowHead(load.stats && !card.stats ? { ...card, stats: load.stats } : card);
   const full = [head.over, head.named ? null : head.main, head.round].filter(Boolean).join(" ");
   const openAt = (p: RowPart) => {
     setPart(p);
@@ -182,17 +176,6 @@ export function AxisRow({
             </span>
           )}
           {card.gymName && <span className="min-w-0 truncate">{card.gymName}</span>}
-          {versions && !select && (
-            <button
-              type="button"
-              aria-expanded={versions.open}
-              onClick={versions.onToggle}
-              className="relative z-10 inline-flex h-5 shrink-0 items-center gap-0.5 rounded-md px-1 transition-colors after:absolute after:-inset-y-2.5 after:inset-x-0 hover:bg-(--ax-fill-2) hover:text-foreground"
-            >
-              另有 {versions.n} 個版本
-              <ChevronDown className={cn("size-3.5 transition-transform duration-200 ease-(--ax-ease)", versions.open && "rotate-180")} />
-            </button>
-          )}
         </span>
       </div>
 
