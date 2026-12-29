@@ -7,9 +7,11 @@
 //   2. AxesFilterRows = 種類分段 + 弱點屬性 (常駐, 一按就篩; 0 份的淡掉) → 收著時選了的 chip → 面板 (網址 fp=1; 手機 = 底部抽屜)
 //      弱點屬性以前收在面板裡, 要多按一次 (「很難找」)
 //   3. 拍組那一排 = 這幾份軸裡有誰 (卡面 + 幾份), 隊伍裡「都要有」, 最多三對; 跟種類有關的 (次數 / 關卡 / 輪 / 券) 選了種類才畫
+//   5. 手機 (2026-12-29 使用者:「手機板是不是有很多東西可以簡化一下啊 我操作起來還是覺得太複雜 主要是在前面的選單那些」): 頁面上只留 搜尋 + 篩選 / 種類,
+//      排序與屬性收進抽屜; 抽屜先攤常用的 (排序 / 屬性 / 傷害 / 次數・館主・輪・被動 / 拍組), 券・操作・運氣・標籤・弱點收在「更多」
 //   4. 每個選項後面的數字 = 其他排不變、只選它剩幾份; 0 份的不列
-import { useEffect, useRef } from "react";
-import { X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ChevronDown, X } from "lucide-react";
 
 import { Collapse, Glide } from "@/components/motion";
 import { Chip, FacetGroup, FILTER_PANEL, FilterClear, FilterSearch, FilterSort, FilterToggle, toggleIn } from "@/components/pair-filter-bar";
@@ -20,7 +22,7 @@ import type { ClientPairRecord } from "@/lib/pairs/types";
 import { cn } from "@/lib/utils";
 
 import { TypeIcon } from "@/components/sync-pair-badges";
-import { TYPE_LABELS } from "@/data/sync-pairs";
+import { ALL_TYPES, TYPE_LABELS } from "@/data/sync-pairs";
 import type { SyncPairType } from "@/lib/supabase/types";
 
 import { AxisDialog } from "../dialog";
@@ -41,15 +43,19 @@ const Sort = ({ filter, onChange }: FilterProps) => (
   <FilterSort value={filter.sort} onChange={(sort) => onChange({ ...filter, sort })} options={AXES_SORTS.map((k) => [k, sortLabel(k, filter)] as const)} />
 );
 
+/** 手機 = 抽屜 */
+const NARROW = "(max-width: 639.98px)";
+
 export function AxesToolbar({ filter, onChange, panel, onPanel }: FilterProps & PanelProps) {
+  const narrow = useMedia(NARROW);
   return (
     <>
       <FilterSearch value={filter.q} onChange={(q) => onChange({ ...filter, q })} placeholder="拍組、標題、作者、影片連結" className="sm:w-72" />
       <div className="max-sm:hidden">
         <Sort filter={filter} onChange={onChange} />
       </div>
-      <FilterToggle open={panel} count={panelCount(filter)} onClick={() => onPanel(!panel)} />
-      {hasAxesFilter(filter) && <FilterClear onClick={() => onChange(cleared(filter))} />}
+      <FilterToggle open={panel} count={panelCount(filter) + (narrow ? filter.type.length : 0)} onClick={() => onPanel(!panel)} />
+      {!narrow && hasAxesFilter(filter) && <FilterClear onClick={() => onChange(cleared(filter))} />}
     </>
   );
 }
@@ -72,7 +78,8 @@ export function AxesFilterRows({
   }) {
   const set = (patch: Partial<AxesFilter>) => onChange({ ...filter, ...patch });
   const modes: (PickMode | null)[] = [null, ...PICK_MODES];
-  const narrow = useMedia("(max-width: 639.98px)");
+  const narrow = useMedia(NARROW);
+  const [moreOpen, setMoreOpen] = useState(false);
   const nameOf = (id: string) => {
     const rec = byId.get(id);
     return rec ? pairName(rec) : id;
@@ -102,6 +109,8 @@ export function AxesFilterRows({
 
   // 收著時: 面板裡選了什麼 (點了 = 拿掉)
   const active: { key: string; label: string; off: Partial<AxesFilter> }[] = [
+    ...(narrow && filter.sort !== EMPTY_AXES_FILTER.sort ? [{ key: "sort", label: sortLabel(filter.sort, filter), off: { sort: EMPTY_AXES_FILTER.sort } }] : []),
+    ...(narrow ? filter.type.map((k) => ({ key: `type ${k}`, label: TYPE_LABELS[k], off: { type: toggleIn(filter.type, k) } })) : []),
     ...fixed.flatMap((r) => r.options.filter((o) => o.on).map((o) => ({ ...o, label: r.label === "運氣" ? `${r.label} ${o.label}` : o.label }))),
     ...filter.weak.map((k) => ({ key: `weak ${k}`, label: `弱點 ${TYPE_LABELS[k]}`, off: { weak: toggleIn(filter.weak, k) } })),
     ...filter.dmg.map((k) => ({ key: k, label: DAMAGE_CLASS_LABELS[k], off: { dmg: toggleIn(filter.dmg, k) } })),
@@ -110,9 +119,7 @@ export function AxesFilterRows({
     ...rows.flatMap((r) => r.picked.map((k) => ({ key: `${r.label} ${k}`, label: r.options.find((o) => o.key === k)?.label ?? String(k), off: r.toggle(k as never) }))),
   ];
 
-  const fields = (
-    <>
-      {fixed.map((r) => {
+  const fixedRows = fixed.map((r) => {
         const shown = r.options.filter((o) => o.n > 0 || o.on);
         return shown.length > 0 ? (
           <FacetGroup key={r.label} label={r.label}>
@@ -124,9 +131,9 @@ export function AxesFilterRows({
             ))}
           </FacetGroup>
         ) : null;
-      })}
+      });
 
-      {(filter.dmg.length > 0 || DAMAGE_CLASSES.some((k) => facets.dmg[k] > 0)) && (
+  const dmgRow = (filter.dmg.length > 0 || DAMAGE_CLASSES.some((k) => facets.dmg[k] > 0)) && (
         <FacetGroup label="傷害">
           {DAMAGE_CLASSES.filter((k) => facets.dmg[k] > 0 || filter.dmg.includes(k)).map((k) => (
             <Chip key={k} active={filter.dmg.includes(k)} onClick={() => set({ dmg: toggleIn(filter.dmg, k) })}>
@@ -136,9 +143,9 @@ export function AxesFilterRows({
             </Chip>
           ))}
         </FacetGroup>
-      )}
+      );
 
-      {(filter.weak.length > 0 || facets.weak.some((w) => w.n > 0)) && (
+  const weakRow = (filter.weak.length > 0 || facets.weak.some((w) => w.n > 0)) && (
         <FacetGroup label="弱點">
           {facets.weak.filter((w) => w.n > 0 || filter.weak.includes(w.key)).map((w) => (
             <Chip key={w.key} active={filter.weak.includes(w.key)} onClick={() => set({ weak: toggleIn(filter.weak, w.key) })}>
@@ -148,9 +155,9 @@ export function AxesFilterRows({
             </Chip>
           ))}
         </FacetGroup>
-      )}
+      );
 
-      {(facets.pairs.length > 0 || facets.own != null) && (
+  const pairsRow = (facets.pairs.length > 0 || facets.own != null) && (
         <FacetGroup label="拍組">
           {facets.own != null && (
             <Chip active={filter.own} onClick={() => set({ own: !filter.own })}>
@@ -182,9 +189,9 @@ export function AxesFilterRows({
             })}
           </PairRow>
         </FacetGroup>
-      )}
+      );
 
-      {rows.map((r) => (
+  const modeRow = (r: Row) => (
         <FacetGroup key={r.label} label={r.label}>
           {r.options
             .filter((o) => o.n > 0 || r.picked.includes(o.key))
@@ -196,9 +203,11 @@ export function AxesFilterRows({
               </Chip>
             ))}
         </FacetGroup>
-      ))}
-    </>
-  );
+      );
+
+  // 手機「更多」裡選了幾個 (選了 = 一律攤開)
+  const more = fixed.reduce((n, r) => n + r.options.filter((o) => o.on).length, 0) + filter.weak.length + filter.tix.length;
+  const moreShown = moreOpen || more > 0;
 
   return (
     <div className="mb-1 space-y-2 sm:mb-2">
@@ -214,30 +223,24 @@ export function AxesFilterRows({
                 aria-checked={on}
                 // 期別 / 第幾關 / 輪 / 券跟著種類走: 換種類就清掉
                 onClick={() => set({ mode: m, period: [], stage: [], round: [], tix: [], passive: [] })}
-                // 手機照字的長短分寬度 (四個一樣寬的話「傷害挑戰 12」在 360 寬擠不下); 留白只設下限, 有空位會自己長回來; 380 以下字小一號 (12/25: 數字到三位數, 最右邊那格超出灰底)
-                className={cn(segItem(on), "whitespace-nowrap max-sm:flex-auto max-sm:gap-0.5 max-sm:px-1 max-[380px]:text-[13px] max-[340px]:text-xs sm:flex-none sm:px-3 xl:flex-auto xl:px-1")}
+                // 手機照字的長短分寬度, 不寫份數 (12/29 簡化)
+                className={cn(segItem(on), "whitespace-nowrap max-sm:flex-auto max-sm:px-1 max-[340px]:text-xs sm:flex-none sm:px-3 xl:flex-auto xl:px-1")}
               >
                 {m ? MODE_LABEL[m] : "全部"}
-                <span className={cn("text-[11px] tabular-nums", on ? "opacity-70" : "text-(--ax-sub)")}>{facets.modes[m ?? "all"]}</span>
+                <span className={cn("text-[11px] tabular-nums max-sm:hidden", on ? "opacity-70" : "text-(--ax-sub)")}>{facets.modes[m ?? "all"]}</span>
               </button>
             );
           })}
           <Glide className={segGlide} />
         </div>
-        <div className="flex min-w-0 items-center gap-2 xl:flex-1" role="group" aria-label="屬性">
-          <span className="shrink-0 text-xs font-medium text-muted-foreground max-sm:hidden">屬性</span>
+        <div className="flex min-w-0 items-center gap-2 max-sm:hidden xl:flex-1" role="group" aria-label="屬性">
+          <span className="shrink-0 text-xs font-medium text-muted-foreground">屬性</span>
           <TypeCountRow
             value={filter.type}
             onChange={(t) => set({ type: t === "all" ? [] : toggleIn(filter.type, t) })}
             counts={facets.types}
             unit="份"
-            className="min-w-0 flex-1 max-sm:-mx-3 max-sm:px-3"
-            lead={
-              <span className="mr-1.5 flex items-center gap-2 sm:hidden">
-                <Sort filter={filter} onChange={onChange} />
-                <span className="text-xs font-medium text-muted-foreground">屬性</span>
-              </span>
-            }
+            className="min-w-0 flex-1"
           />
         </div>
       </div>
@@ -268,12 +271,46 @@ export function AxesFilterRows({
             </div>
           }
         >
-          <div className="space-y-4">{fields}</div>
+          <div className="space-y-4">
+            <FacetGroup label="排序">
+              {AXES_SORTS.map((k) => (
+                <Chip key={k} active={filter.sort === k} onClick={() => set({ sort: k })}>{sortLabel(k, filter)}</Chip>
+              ))}
+            </FacetGroup>
+            <FacetGroup label="屬性">
+              {ALL_TYPES.filter((t) => (facets.types.get(t) ?? 0) > 0 || filter.type.includes(t)).map((t) => (
+                <Chip key={t} active={filter.type.includes(t)} title={TYPE_LABELS[t]} onClick={() => set({ type: toggleIn(filter.type, t) })}>
+                  <TypeIcon type={t} className="size-5" />
+                  <N n={facets.types.get(t) ?? 0} />
+                </Chip>
+              ))}
+            </FacetGroup>
+            {dmgRow}
+            {rows.filter((r) => r.label !== "券").map(modeRow)}
+            {pairsRow}
+            <button type="button" aria-expanded={moreShown} disabled={more > 0} onClick={() => setMoreOpen(!moreOpen)} className="flex h-11 w-full items-center justify-between border-t border-(--ax-line) text-sm font-medium">
+              更多
+              <ChevronDown className={cn("size-4 transition-transform duration-200 ease-(--ax-ease)", moreShown && "rotate-180")} />
+            </button>
+            {moreShown && (
+              <>
+                {rows.filter((r) => r.label === "券").map(modeRow)}
+                {fixedRows}
+                {weakRow}
+              </>
+            )}
+          </div>
         </AxisDialog>
       ) : (
         // 上面那一列的間距 (space-y-2) 收著時由 -mt-2 抵掉, 收合到底才不會再跳一下
         <Collapse open={panel} className="-mt-2">
-          <div className={cn("mt-2", FILTER_PANEL)}>{fields}</div>
+          <div className={cn("mt-2", FILTER_PANEL)}>
+            {fixedRows}
+            {dmgRow}
+            {weakRow}
+            {pairsRow}
+            {rows.map(modeRow)}
+          </div>
         </Collapse>
       )}
     </div>

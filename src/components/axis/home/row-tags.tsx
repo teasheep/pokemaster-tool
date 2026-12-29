@@ -36,7 +36,7 @@ const LOOK = {
   op: "bg-(--ax-fill-2) font-medium hover:bg-(--ax-fill-3)",
   luck: "px-0! hover:text-(--ax-sub)",
   foe: "px-0! font-medium hover:text-(--ax-sub)",
-  cond: "px-0! text-(--ax-sub) hover:text-foreground",
+  cond: "px-0! text-(--ax-sub) hover:text-foreground max-sm:hidden",
 };
 function Tag({ look, icon, onClick, children }: { look: keyof typeof LOOK; icon: React.ReactNode; onClick?: () => void; children: React.ReactNode }) {
   const cls = cn("relative z-10 inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-md px-2 text-xs tabular-nums transition-colors duration-150", LOOK[look]);
@@ -78,6 +78,7 @@ function OddsTags({ o, go }: { o: NonNullable<AxisCardData["odds"]>; go: (part: 
         // eslint-disable-next-line @next/next/no-img-element
         <Tag look="luck" icon={<img src={battleIconSrc("abnormal_paralysis")} alt="" className="size-4" />} onClick={go("luck")}>{TAG_LABELS.status}</Tag>
       )}
+      {/* 手機不列條件 (接力 / 指定裝備 / 寶3 以下): 明細裡都有, 列上少一行 (12/29 簡化) */}
       {cond.map((t) => (
         <Tag key={t} look="cond" icon={t === "gear" ? <Shirt className={ICON} /> : t === "relay" ? <Repeat2 className={ICON} /> : <Hexagon className={ICON} />} onClick={go(COND_PART[t] ?? "damage")}>
           {TAG_LABELS[t]}

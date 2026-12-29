@@ -33,7 +33,7 @@ import { textBtn } from "../ui";
 import { AxisBreakdown, useAxisStats } from "./axis-breakdown";
 import { DamageClassIcon } from "./damage-class-icon";
 import type { AxisCardData } from "./card-data";
-import { RowActions, type RowOps } from "./row-actions";
+import { RowActions, RowMenu, type RowOps } from "./row-actions";
 import { rowHead } from "./row-head";
 import { Part, partId, RowDetails, RowTags, useAxisDetail, type RowPart } from "./row-tags";
 import { gapText } from "@/lib/axis/video-gap";
@@ -145,7 +145,13 @@ export function AxisRow({
         <TypeTile types={head.types} title={head.types.map((t) => TYPE_LABELS[t]).join("・")} />
       )}
 
-      <div className="min-w-0 max-md:col-span-2">
+      {!select && (card.kind !== "mine" || ops.onShare) && (
+        <span className="absolute -right-2 top-1.5 z-20 sm:hidden">
+          <RowMenu card={card} href={href} ops={ops} onRename={() => setEditing(true)} full />
+        </span>
+      )}
+
+      <div className="min-w-0 max-md:col-span-2 max-sm:pr-8">
         <span className="block truncate text-xs leading-4 text-(--ax-sub)" title={full}>{head.over}</span>
         {editing && ops.onRename ? (
           <TitleInput

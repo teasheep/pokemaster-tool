@@ -219,7 +219,7 @@ export function StagePicker({
               className="block w-full rounded-xl text-left"
               title={listOpen ? undefined : "變更期別"}
             >
-              <PeriodRow p={period} today={today} active trailing={<ChevronDown className={cn("size-4 shrink-0 text-(--ax-sub) transition-transform", listOpen && "rotate-180")} />} />
+              <PeriodRow p={period} today={today} active brief={period.stages.length > 1} trailing={<ChevronDown className={cn("size-4 shrink-0 text-(--ax-sub) transition-transform", listOpen && "rotate-180")} />} />
             </button>
             <Collapse open={listOpen} className="-mt-1.5">
               <div role="listbox" aria-label="期別" className="scroll-fade mt-1.5 max-h-[60dvh] space-y-0.5 overflow-y-auto">
@@ -324,13 +324,14 @@ function StatusBadge({ p, today }: { p: Period; today: string }) {
 }
 
 /** 一期: 狀態 + 日期 / 名字 / 每一關的弱點屬性; 右邊頭目立繪 (道館戰八個館主放不下, 不畫) */
-function PeriodRow({ p, today, active, trailing }: { p: Period; today: string; active: boolean; trailing?: React.ReactNode }) {
+function PeriodRow({ p, today, active, brief, trailing }: { p: Period; today: string; active: boolean; /** 選好的那一期: 手機不列屬性 (下面每一關自己有), 壓成矮的一條 */ brief?: boolean; trailing?: React.ReactNode }) {
   const year = today.slice(0, 4);
   const boss = p.mode !== "gvg" ? p.stages[0]?.art : null;
   return (
     <div
       className={cn(
         "relative flex min-h-16 items-center gap-2 overflow-hidden rounded-xl px-3 py-2 transition-colors",
+        brief && "max-sm:min-h-12",
         active ? "bg-(--ax-fill-2)" : "hover:bg-(--ax-fill)",
       )}
     >
@@ -342,7 +343,7 @@ function PeriodRow({ p, today, active, trailing }: { p: Period; today: string; a
           </span>
         </div>
         <div className={cn("truncate text-sm font-semibold", boss && "pr-12")}>{p.title}</div>
-        <div className="flex items-center gap-0.5">
+        <div className={cn("flex items-center gap-0.5", brief && "max-sm:hidden")}>
           {p.stages.map((s) => {
             const ty = typeOfId(s.weakId);
             return ty ? <TypeIcon key={s.key} type={ty} className="size-4" /> : null;

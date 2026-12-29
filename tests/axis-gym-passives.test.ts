@@ -63,3 +63,12 @@ it("三個分頁籤 = 誰看得到 (2026-12-29 使用者:「私人 部分公開 
   const src = readFileSync("src/components/axis/home/axes-home.tsx", "utf8");
   expect(src).toMatch(/"個人", VISIBILITY_ICON\.private[\s\S]*"道館共享", VISIBILITY_ICON\.gym[\s\S]*"公開", Globe/);
 });
+
+it("手機首頁只留三排: 排序與屬性在抽屜裡, 分享 / 儲存至個人在 ⋯ (2026-12-29 使用者:「手機板是不是有很多東西可以簡化一下」)", () => {
+  const read = (f: string) => readFileSync(`src/components/axis/home/${f}`, "utf8");
+  const bar = read("axes-filter-bar.tsx");
+  expect(bar).toMatch(/max-sm:hidden xl:flex-1" role="group" aria-label="屬性"/);
+  expect(bar).toMatch(/<AxisDialog[\s\S]*label="排序"[\s\S]*label="屬性"[\s\S]*更多[\s\S]*<\/AxisDialog>/);
+  expect(read("axis-card.tsx")).toMatch(/sm:hidden">\s*<RowMenu[^>]* full/);
+  expect(read("row-actions.tsx")).toMatch(/full && mine[\s\S]*分享[\s\S]*full && !mine[\s\S]*儲存至個人/);
+});

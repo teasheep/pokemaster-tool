@@ -304,16 +304,20 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: own
   return (
     <div className="axis-ui">
       {/* 新增軸 = 頁面層級的動作, 跟拍組頁一樣放標題那一行 (12/27 使用者:「新增軸那個按鈕位置跟間距都不太行」; 原本貼在分頁籤那條線上) */}
-      <PageHeading
-        title="排軸工具"
-        action={
-          <Button onClick={() => setPickerOpen(true)}>
-            <Plus />
-            新增軸
-          </Button>
-        }
-      />
-      <div className="mb-1 flex items-center gap-4 border-b border-foreground/15 sm:mb-3">
+      {/* 手機不畫標題那一行 (2026-12-29 使用者:「手機板是不是有很多東西可以簡化 … 主要是在前面的選單那些」): 底部分頁列已經標著「排軸工具」, 新增軸搬到分頁籤那一排 */}
+      <h1 className="sr-only sm:hidden">排軸工具</h1>
+      <div className="max-sm:hidden">
+        <PageHeading
+          title="排軸工具"
+          action={
+            <Button onClick={() => setPickerOpen(true)}>
+              <Plus />
+              新增軸
+            </Button>
+          }
+        />
+      </div>
+      <div className="mb-1 flex items-center gap-4 border-b border-foreground/15 max-sm:-mt-2 sm:mb-3">
         <div role="tablist" aria-label="排軸清單" className="flex min-w-0 gap-4 sm:gap-6">
           {TABS.filter(([k]) => k !== "shared" || hasGym).map(([k, label, Icon]) => (
             <button
@@ -332,11 +336,14 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: own
             >
               <Icon className="size-4 shrink-0" />
               {label}
-              <span className="text-xs font-normal tabular-nums text-(--ax-sub)"><Swap kind="num" value={totals[k]} /></span>
+              <span className={cn("text-xs font-normal tabular-nums text-(--ax-sub)", tab !== k && "max-sm:hidden")}><Swap kind="num" value={totals[k]} /></span>
             </button>
           ))}
           <Glide kind="line" className="bg-foreground" />
         </div>
+        <Button size="icon" aria-label="新增軸" title="新增軸" onClick={() => setPickerOpen(true)} className="relative ml-auto size-9 shrink-0 rounded-full after:absolute after:-inset-1 after:content-[''] sm:hidden">
+          <Plus />
+        </Button>
       </div>
 
       {/* 搜尋 / 排序 / 篩選 + 頁碼: 黏在站名列 (h-14) 下面, 捲到哪裡都換得了; 底下種類與弱點那兩排跟著捲走 */}
@@ -390,19 +397,12 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: own
       </div>
 
       <div ref={listRef} role="tabpanel" className="scroll-mt-28 border-t border-(--ax-line)">
-        {/* 手機: 頁碼放不進上面那一條, 跟第一段的段頭同一行 */}
-        {sorted.length > PAGE_SIZE && (
-          <div className="flex h-9 items-center gap-1.5 text-xs font-medium text-(--ax-sub) pointer-coarse:h-10 sm:hidden">
-            {modes.size > 1 && rows[0] && <ModeHead mode={rows[0].label.mode} n={modes.get(rows[0].label.mode)} />}
-            <Stepper total={sorted.length} page={page} onPage={goPage} className="ml-auto" />
-          </div>
-        )}
         {rows.length ? (
           <ul className="divide-y divide-(--ax-line)">
             {rows.map((c, i) => (
               <Fragment key={c.key}>
                 {modes.size > 1 && c.label.mode !== rows[i - 1]?.label.mode && (
-                  <li className={cn("flex h-9 items-end gap-1.5 pb-1.5 text-xs font-medium text-(--ax-sub)", i === 0 && sorted.length > PAGE_SIZE && "max-sm:hidden")}>
+                  <li className="flex h-9 items-end gap-1.5 pb-1.5 text-xs font-medium text-(--ax-sub)">
                     <ModeHead mode={c.label.mode} n={modes.get(c.label.mode)} />
                   </li>
                 )}

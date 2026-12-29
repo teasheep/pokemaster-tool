@@ -3,7 +3,7 @@
 // 清單一列最右邊的操作 (2026-12-27 使用者:「觀看影片好像不太需要 那一列應該可以放其他操作」「僅自己 那個應該可以直接變成分享的按鈕」)
 //   我的軸 = 分享 (圖 = 現在的公開範圍, 開的是排軸頁那個分享視窗) + ⋯ (變更名稱 / 複製連結 / 刪除)
 //   影片軸 / 道館分享 = 儲存至個人 (已經存過 = 開啟那一份) + 複製連結。影片連結在展開那一塊的備註
-//   2026-12-29: 最前面一顆「開啟」; 分享 / 儲存至個人沒有框, 手機只剩圖 —— 一列有框的只有「明細」「開啟」
+//   2026-12-29: 最前面一顆「開啟」; 分享 / 儲存至個人沒有框, 一列有框的只有「明細」「開啟」; 手機這裡只剩「開啟」, 其他收進那一列右上角的 ⋯ (RowMenu full)
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { Check, ChevronRight, CopyPlus, Link2, Loader2, MoreHorizontal } from "lucide-react";
@@ -67,6 +67,7 @@ export function RowActions({ card, href, ops, onRename, className }: { card: Axi
           <ChevronRight className="size-3.5" />
         </Link>
       )}
+      <span className="contents max-sm:hidden">
       {mine ? (
         <button type="button" onClick={() => ops.onShare?.(card)} title={`分享：${VISIBILITY_LABELS[card.visibility ?? "private"]}`} aria-label={`分享 (${VISIBILITY_LABELS[card.visibility ?? "private"]})`} className={main}>
           <Vis className="size-3.5" />
@@ -92,13 +93,17 @@ export function RowActions({ card, href, ops, onRename, className }: { card: Axi
           <span className="max-sm:sr-only">儲存至個人</span>
         </button>
       ) : null}
-      {mine ? <CardMenu card={card} href={href} onRename={onRename} onDelete={ops.onDelete} /> : href ? <CopyLink href={href} /> : null}
+      {mine ? <RowMenu card={card} href={href} ops={ops} onRename={onRename} /> : href ? <CopyLink href={href} /> : null}
+      </span>
     </span>
   );
 }
 
-/** 我的軸: 改名 / 複製連結 (別人打得開才有) / 刪除 (按兩下, 不跳對話框) */
-function CardMenu({ card, href, onRename, onDelete }: { card: AxisCardData; href: string | null; onRename: () => void; onDelete?: (card: AxisCardData) => void }) {
+/** ⋯: 改名 / 複製連結 (別人打得開才有) / 刪除 (按兩下, 不跳對話框); full = 手機, 分享 / 儲存至個人也在這裡 */
+export function RowMenu({ card, href, ops, onRename, full }: { card: AxisCardData; href: string | null; ops: RowOps; onRename: () => void; full?: boolean }) {
+  const { onDelete } = ops;
+  const mine = card.kind === "mine";
+  const saved = ops.savedAs?.(card) ?? null;
   const [armed, setArmed] = useState(false);
   // 改名要等選單整個關掉才開輸入框: 選單開著時焦點被關在選單裡, 輸入框拿不到焦點 (打字沒反應、Enter 存不了)
   const renameNext = useRef(false);
@@ -117,9 +122,12 @@ function CardMenu({ card, href, onRename, onDelete }: { card: AxisCardData; href
           onRename();
         }}
       >
-        <DropdownMenuItem onSelect={() => (renameNext.current = true)}>變更名稱</DropdownMenuItem>
+        {full && mine && <DropdownMenuItem onSelect={() => ops.onShare?.(card)}>分享</DropdownMenuItem>}
+        {full && !mine && saved && <DropdownMenuItem asChild><Link href={`/axes/${saved}`}>開啟已儲存的排軸</Link></DropdownMenuItem>}
+        {full && !mine && !saved && ops.onSave && <DropdownMenuItem onSelect={() => void ops.onSave!(card)}>儲存至個人</DropdownMenuItem>}
+        {mine && <DropdownMenuItem onSelect={() => (renameNext.current = true)}>變更名稱</DropdownMenuItem>}
         {href && card.visibility !== "private" && <DropdownMenuItem onSelect={() => void copyLink(href)}>複製連結</DropdownMenuItem>}
-        {onDelete ? (
+        {mine && onDelete ? (
           <DropdownMenuItem
             variant="destructive"
             onSelect={(e) => {

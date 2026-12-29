@@ -29,7 +29,6 @@ export function TypeCountRow({
   counts,
   unit,
   mark,
-  lead,
   className,
 }: {
   /** 一個 (挑拍組), 或好幾個 (首頁: 空的 = 全部) */
@@ -39,8 +38,6 @@ export function TypeCountRow({
   /** title / 讀屏的量詞: 拍組「對」/ 軸「份」 */
   unit: string;
   mark?: SyncPairType | null;
-  /** 排在最前面、跟著一起橫捲的東西 (首頁手機: 排序) */
-  lead?: React.ReactNode;
   /** 橫捲時要撐到螢幕邊 (-mx-* px-*), 照外面那一層的留白給 */
   className?: string;
 }) {
@@ -52,7 +49,6 @@ export function TypeCountRow({
   return (
     <div ref={ref} className={cn("scroll-fade-x relative overflow-x-auto", className)}>
       <div className="flex w-max gap-0.5 sm:w-auto sm:flex-wrap">
-        {lead}
         <button
           type="button"
           onClick={() => onChange("all")}

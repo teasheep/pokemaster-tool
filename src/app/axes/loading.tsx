@@ -3,7 +3,7 @@ import { PageHeadingSkeleton, Sk } from "@/components/skeletons";
 
 /**
  * /axes 的載入骨架 (force-dynamic 的頁沒有 loading.tsx 就不會被 prefetch; AGENTS) —— 跟真的版面同構:
- *   components/axis/home/axes-home.tsx (2026-12-23 重排, 12/27 第二輪): 標題右邊「新增軸」h-8 → 分頁籤一列 h-11 → 搜尋 / 排序 / 篩選 + 頁碼 py-1.5 → 種類 + 弱點 → 段頭 h-9 (手機跟頁碼同一行 h-10) → 清單
+ *   components/axis/home/axes-home.tsx (2026-12-23 重排, 12/27 第二輪): 標題右邊「新增軸」h-8 → 分頁籤一列 h-11 → 搜尋 / 排序 / 篩選 + 頁碼 py-1.5 → 種類 + 弱點 → 段頭 h-9 → 清單
  *   components/axis/home/axes-filter-bar.tsx: 搜尋 w-72 / 排序 w-[118px] / 篩選 都是 h-8 (觸控 h-11); 種類分段 h-9 (觸控 h-11), 弱點 h-11; xl 起並排, 以下疊兩行; 面板預設收著
  *   components/axis/home/axis-card.tsx 的 AxisRow (py-3: 屬性 size-10 | 小字 h-4 + 主標 h-6 + 作者 h-5 | 三對 size-16 卡 (手機 size-14) | 標籤 h-6 (觸控 h-7) | 分數 h-9 | 操作 h-8 (觸控 h-9))
  *   列數: 影片軸大家都看得到而且有十幾二十支, 內容一定比一個螢幕長 —— 骨架也要比螢幕長 (2560×1440 也是),
@@ -16,12 +16,16 @@ export default function Loading() {
         <span className="sr-only" role="status">
           載入中
         </span>
-        <PageHeadingSkeleton width="w-24" actions={["h-8 w-[5.25rem]"]} />
+        {/* 手機沒有標題那一行, 新增軸在分頁籤右邊 (12/29) */}
+        <div className="max-sm:hidden">
+          <PageHeadingSkeleton width="w-24" actions={["h-8 w-[5.25rem]"]} />
+        </div>
         <div>
-          <div className="mb-1 flex h-11 items-center gap-6 border-b sm:mb-3 border-foreground/15">
+          <div className="mb-1 flex h-11 items-center gap-6 border-b sm:mb-3 border-foreground/15 max-sm:-mt-2">
             {[0, 1, 2].map((i) => (
-              <Sk key={i} className="h-4 w-24" delay={i * 50} />
+              <Sk key={i} className="h-4 w-16 sm:w-24" delay={i * 50} />
             ))}
+            <Sk className="ml-auto size-9 rounded-full sm:hidden" delay={150} />
           </div>
           <div className="flex items-center gap-2 py-1.5">
             <Sk className="h-8 w-72 pointer-coarse:h-11 max-sm:w-auto max-sm:flex-1" />
@@ -31,9 +35,9 @@ export default function Loading() {
           </div>
           <div className="mb-1 flex flex-col gap-2 sm:mb-2 sm:mt-1 xl:flex-row xl:items-center xl:gap-5">
             <Sk className="h-9 w-[25rem] rounded-[10px] max-sm:w-full pointer-coarse:h-11" delay={100} />
-            <Sk className="h-11 w-full max-w-[45rem] rounded-xl" delay={150} />
+            <Sk className="h-11 w-full max-w-[45rem] rounded-xl max-sm:hidden" delay={150} />
           </div>
-          <div className="h-9 border-t border-(--ax-line) max-sm:pointer-coarse:h-10" />
+          <div className="h-9 border-t border-(--ax-line)" />
           <ul className="divide-y divide-(--ax-line)">
             {Array.from({ length: 16 }, (_, i) => (
               <RowSkeleton key={i} delay={(i % 6) * 100} />
@@ -75,7 +79,7 @@ function RowSkeleton({ delay }: { delay: number }) {
         <Sk className="h-8 w-[3.4rem] rounded-lg pointer-coarse:h-9" delay={delay} />
       </span>
       <span className="flex justify-end max-xl:order-1 max-xl:self-start">
-        <Sk className="h-8 w-24 pointer-coarse:h-9" delay={delay} />
+        <Sk className="h-8 w-16 sm:w-24 pointer-coarse:h-9" delay={delay} />
       </span>
     </li>
   );
