@@ -1,7 +1,7 @@
 // 一份軸多難照著打 (2026-12-27 使用者:「軸也想要寫個機率欄位 表示大概多難復刻」「可以給軸一些標籤 還有難易度等等」)
 //   機率 = 照著打一次, 打到九成以上分數的機會 (道館對戰原本有打倒的 = 還打得倒)
-//   操作 = 搶拍 / 壓秒 (2026-12-28 使用者:「困難與否應該是搶拍次數 最後幾動能不能打得出來等等」), 跟機率分開看
-//     只標看影片畫面讀到的。不寫次數、不分難易: 「沒有搶」畫面讀不準 (盲驗 14 對 9), 「有搶」才準 → 沒標 = 不知道, 不寫「不用搶拍」
+//   難易度 = 簡單 / 普通 / 困難, 看搶拍幾次 + 最後一招剩幾秒 (2026-12-28 使用者:「困難與否應該是搶拍次數 最後幾動能不能打得出來等等」;
+//     12/29:「剩0.7秒這種tag就不用了 放難易度就好」「這種模糊一點沒關係」), 跟機率分開看。只用影片讀到的, 兩樣都沒有 = 不標
 //   標籤 = 自動判斷; 資料: 影片軸 = data/video-axis-odds.json (poma-sim tools/video/odds.mjs 產生)
 //   ⚠ 這個檔不可以標 "use client", 也不可以有 runtime import (server / client / 產生器都 import)
 import type { AxisDoc } from "./doc";
@@ -12,10 +12,18 @@ export type AxisOp = { races: { i: number; n: number; left?: number; ko?: false 
 /** 剩這麼多秒以內 = 最後一招很趕 */
 export const TIGHT_S = 2;
 export const isTight = (op: AxisOp) => op.tail != null && op.tail.left <= TIGHT_S;
-export type AxisOpTag = "race" | "tight";
-export const OP_TAGS: readonly AxisOpTag[] = ["race", "tight"];
-export const OP_LABELS: Record<AxisOpTag, string> = { race: "搶拍", tight: "壓秒" };
-export const opTags = (op: AxisOp): AxisOpTag[] => [...(op.races.length ? (["race"] as const) : []), ...(isTight(op) ? (["tight"] as const) : [])];
+export type AxisEase = "easy" | "mid" | "hard";
+export const EASES: readonly AxisEase[] = ["easy", "mid", "hard"];
+export const EASE_LABELS: Record<AxisEase, string> = { easy: "簡單", mid: "普通", hard: "困難" };
+/** 搶拍一次 = 1, 最後一招剩 2 秒以內 = 1、半秒以內 = 2; 0 簡單 / 1 普通 / 2 以上 困難。搶拍和秒數都沒有 = 不知道 (null) */
+export const easeOf = (op: AxisOp): AxisEase | null => {
+  if (!op.races.length && !op.tail) return null;
+  const n = op.races.length + (isTight(op) ? (op.tail!.left <= 0.5 ? 2 : 1) : 0);
+  return n === 0 ? "easy" : n === 1 ? "mid" : "hard";
+};
+/** 滑過去的說明:「搶拍 2 · 剩 0.7 秒」; 有搶拍而且時間還很多 = 不寫秒數 */
+export const easeWhy = (op: AxisOp): string =>
+  [...(op.races.length ? [`搶拍 ${op.races.length}`] : []), ...(op.tail && (isTight(op) || !op.races.length) ? [`剩 ${op.tail.left.toFixed(1)} 秒`] : [])].join(" · ");
 const readOp = (x: unknown): AxisOp | null => {
   const o = x as Partial<AxisOp> | null | undefined, int = (v: unknown) => Number.isInteger(v) && (v as number) >= 0;
   if (!o || typeof o !== "object" || !Array.isArray(o.races)) return null;

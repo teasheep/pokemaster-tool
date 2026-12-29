@@ -102,12 +102,23 @@ export function AxisRow({
   // 展開時才現算的也換上去 (自己的軸沒存過明細)
   const head = rowHead(load.stats && !card.stats ? { ...card, stats: load.stats } : card);
   const full = [head.over, head.named ? null : head.main, head.round].filter(Boolean).join(" ");
+  const jump = useRef<RowPart | null>(null);
+  const scrollTo = (p: RowPart) => document.getElementById(partId(card.key, p))?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   const openAt = (p: RowPart) => {
     setPart(p);
+    if (open && !loading) return scrollTo(p);
+    jump.current = p;
     if (!open) onToggle?.(card, true);
-    // 展開 (200ms) 之後再捲: 內容還沒長出來時捲不到
-    setTimeout(() => document.getElementById(partId(card.key, p))?.scrollIntoView({ block: "nearest", behavior: "smooth" }), open ? 0 : 260);
   };
+  // 展開 (200ms) 而且被動 / 裝備都拿到之後再捲: 先捲的話上面的段落一長出來位置就跑掉
+  useEffect(() => {
+    if (!open || loading || !jump.current) return;
+    const p = jump.current, t = setTimeout(() => {
+      jump.current = null;
+      scrollTo(p);
+    }, 260);
+    return () => clearTimeout(t);
+  });
 
   const main = (
     <>

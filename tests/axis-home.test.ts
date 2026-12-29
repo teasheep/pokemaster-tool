@@ -240,7 +240,7 @@ describe("首頁篩選: 網址", () => {
     expect(serializeAxesFilter(EMPTY_AXES_FILTER)).toEqual({ mode: null, type: null, weak: null, period: null, stage: null, q: null, round: null, tix: null, passive: null, pairs: null, own: null, dmg: null, op: null, odds: null, tag: null, from: null, to: null, sort: null });
     expect(serializeAxesFilter(F({ q: "  小剛 " })).q).toBe("小剛");
     expect(serializeAxesFilter(F({ period: ["8110"], stage: [3] }))).toMatchObject({ period: null, stage: null });
-    const full = { mode: "strong", type: "ghost", weak: "dark", period: "8110", stage: "0", q: "N", round: null, tix: null, passive: null, pairs: "p1,p3", own: "1", dmg: "physical", op: "tight", odds: "low", tag: "gear", from: "2026-12-01", to: "2026-12-10", sort: "score" } as const;
+    const full = { mode: "strong", type: "ghost", weak: "dark", period: "8110", stage: "0", q: "N", round: null, tix: null, passive: null, pairs: "p1,p3", own: "1", dmg: "physical", op: "hard", odds: "low", tag: "gear", from: "2026-12-01", to: "2026-12-10", sort: "score" } as const;
     expect(serializeAxesFilter(parseAxesFilter(sp(full)))).toEqual(full);
     const g = { mode: "gvg", type: null, weak: null, period: null, stage: null, q: null, round: "15", tix: "2", passive: null, pairs: null, own: null, dmg: null, op: null, odds: null, tag: null, from: null, to: null, sort: null } as const;
     expect(serializeAxesFilter(parseAxesFilter(sp(g)))).toEqual(g);
@@ -534,7 +534,7 @@ describe("首頁篩選跟拍組頁同一套 (2026-12-27 使用者:「這一塊�
     expect([t.get("all"), t.get(T(3)), t.get(T(5))]).toEqual([2, 1, 1]);
   });
   it("網址: 逗號分隔, 讀回來一樣; 去重、垃圾那一個不收、其他照收; 以前的單一值照樣讀得懂", () => {
-    const f = { mode: "gvg", type: "fire,water", weak: "ice,rock", period: "8110,8100", stage: "3,5", q: null, round: "2,15", tix: "1,3", passive: "特殊傷害0,物理傷害0", pairs: null, own: null, dmg: "physical,mixed", op: "race,tight", odds: "low,rare", tag: "relay", from: null, to: null, sort: null };
+    const f = { mode: "gvg", type: "fire,water", weak: "ice,rock", period: "8110,8100", stage: "3,5", q: null, round: "2,15", tix: "1,3", passive: "特殊傷害0,物理傷害0", pairs: null, own: null, dmg: "physical,mixed", op: "mid,hard", odds: "low,rare", tag: "relay", from: null, to: null, sort: null };
     expect(serializeAxesFilter(parseAxesFilter(sp(f)))).toEqual(f);
     expect(parseAxesFilter({ mode: "gvg", type: "fire,yy,fire", stage: "3,abc,5", dmg: "special,x" })).toMatchObject({ type: ["fire"], stage: [3, 5], dmg: ["special"] });
     expect(parseAxesFilter({ type: "fire" }).type).toEqual(["fire"]);

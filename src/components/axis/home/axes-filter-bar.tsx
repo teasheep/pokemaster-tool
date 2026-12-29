@@ -17,7 +17,7 @@ import { PairSearchPanel } from "@/components/gym/pair-picker";
 import { Collapse, Glide } from "@/components/motion";
 import { Chip, FacetGroup, FILTER_PANEL, FilterClear, FilterSearch, FilterSort, FilterToggle, toggleIn } from "@/components/pair-filter-bar";
 import { DAMAGE_CLASS_LABELS, DAMAGE_CLASSES } from "@/lib/axis/damage-split";
-import { AXIS_TAGS, ODDS_BAND_LABELS, ODDS_BANDS, OP_LABELS, OP_TAGS, TAG_LABELS } from "@/lib/axis/odds";
+import { AXIS_TAGS, EASE_LABELS, EASES, ODDS_BAND_LABELS, ODDS_BANDS, TAG_LABELS } from "@/lib/axis/odds";
 import { pairName } from "@/lib/pairs/name";
 import type { ClientPairRecord } from "@/lib/pairs/types";
 import { cn } from "@/lib/utils";
@@ -115,10 +115,10 @@ export function AxesFilterRows({
         ...(gvg && (facets.passives.length > 1 || filter.passive.length) ? [{ label: "被動", options: facets.passives, picked: filter.passive, toggle: (k: string) => ({ passive: toggleIn(filter.passive, k) }) }] : []),
       ];
 
-  // 操作 / 運氣 / 標籤 (lib/axis/odds.ts): 這份清單都還沒算過 = 整排不畫
+  // 難易度 / 運氣 / 標籤 (lib/axis/odds.ts): 這份清單都還沒算過 = 整排不畫
   type Fixed = { label: string; options: { key: string; label: string; n: number; on: boolean; off: Partial<AxesFilter> }[] };
   const fixed: Fixed[] = [
-    { label: "操作", options: OP_TAGS.map((k) => ({ key: `op ${k}`, label: OP_LABELS[k], n: facets.op[k], on: filter.op.includes(k), off: { op: toggleIn(filter.op, k) } })) },
+    { label: "難易度", options: EASES.map((k) => ({ key: `op ${k}`, label: EASE_LABELS[k], n: facets.op[k], on: filter.op.includes(k), off: { op: toggleIn(filter.op, k) } })) },
     { label: "運氣", options: ODDS_BANDS.map((k) => ({ key: `odds ${k}`, label: ODDS_BAND_LABELS[k], n: facets.odds[k], on: filter.odds.includes(k), off: { odds: toggleIn(filter.odds, k) } })) },
     { label: "標籤", options: AXIS_TAGS.map((k) => ({ key: `tag ${k}`, label: TAG_LABELS[k], n: facets.tag[k], on: filter.tag.includes(k), off: { tag: toggleIn(filter.tag, k) } })) },
   ];

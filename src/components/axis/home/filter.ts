@@ -16,7 +16,7 @@
 import { ALL_TYPES, TYPE_LABELS } from "@/data/sync-pairs";
 import { DAMAGE_CLASS_LABELS, damageClass, DAMAGE_CLASSES, damageTypeIds, type DamageClass } from "@/lib/axis/damage-split";
 import type { AxisMode } from "@/lib/axis/doc";
-import { AXIS_TAGS, ODDS_BANDS, oddsBand, OP_TAGS, opTags, type AxisOpTag, type AxisTag, type OddsBand } from "@/lib/axis/odds";
+import { AXIS_TAGS, easeOf, EASES, ODDS_BANDS, oddsBand, type AxisEase, type AxisTag, type OddsBand } from "@/lib/axis/odds";
 import { formatTaipeiDate, formatTaipeiDateTime } from "@/lib/gym/pairs-updated";
 import { roundLabel } from "@/lib/gym/types";
 import { shortId } from "@/lib/url-params";
@@ -63,8 +63,8 @@ export type AxesFilter = {
   own: boolean;
   /** 傷害: 物理 / 特殊 / 混合 (少的那一邊 < 10% 算純的) */
   dmg: DamageClass[];
-  /** 操作 (搶拍 / 壓秒) / 運氣 (照畫面上那個值分四級) / 標籤 (還沒算過的軸選了就不列) */
-  op: AxisOpTag[];
+  /** 難易度 / 運氣 (照畫面上那個值分四級) / 標籤 (還沒算過的軸選了就不列) */
+  op: AxisEase[];
   odds: OddsBand[];
   tag: AxisTag[];
   /** 日期範圍 (YYYY-MM-DD, 含頭尾; 只填一邊也可以) */
@@ -115,7 +115,7 @@ export function parseAxesFilter(sp: Partial<Record<AxesFilterKey, Raw>>): AxesFi
     pairs,
     own: first(sp.own) === "1",
     dmg: many(sp.dmg).filter((k): k is DamageClass => (DAMAGE_CLASSES as readonly string[]).includes(k)),
-    op: many(sp.op).filter((k): k is AxisOpTag => (OP_TAGS as readonly string[]).includes(k)),
+    op: many(sp.op).filter((k): k is AxisEase => (EASES as readonly string[]).includes(k)),
     odds: many(sp.odds).filter((k): k is OddsBand => (ODDS_BANDS as readonly string[]).includes(k)),
     tag: many(sp.tag).filter((k): k is AxisTag => (AXIS_TAGS as readonly string[]).includes(k)),
     from: dayIn(sp.from),
@@ -231,7 +231,7 @@ function passes(c: AxisCardData, { f, words, text, owned }: Ctx, skip: ReadonlyS
   }
   if (miss("dmg", f.dmg, damageClass(c.stats))) return false;
   if (miss("odds", f.odds, c.odds && oddsBand(c.odds.p))) return false;
-  if (!skip.has("op") && f.op.length && !(c.odds && opTags(c.odds.op).some((t) => f.op.includes(t)))) return false;
+  if (!skip.has("op") && f.op.length && !(c.odds && f.op.some((k) => k === easeOf(c.odds!.op)))) return false;
   if (!skip.has("tag") && f.tag.length && !f.tag.some((t) => c.odds?.tags.includes(t))) return false;
   if (!skip.has("q") && words.length) {
     const t = text.get(c.key) ?? "";
@@ -311,7 +311,7 @@ export type AxesFacets = {
   dmg: Record<DamageClass, number>;
   /** 關卡的弱點: 有的才列 */
   weak: { key: SyncPairType; n: number }[];
-  op: Record<AxisOpTag, number>;
+  op: Record<AxisEase, number>;
   odds: Record<OddsBand, number>;
   tag: Record<AxisTag, number>;
 };
@@ -347,7 +347,7 @@ export function axesFacets(cards: readonly AxisCardData[], f: AxesFilter, text: 
   const weak = new Map<SyncPairType, number>();
   let own = 0;
   const dmg: Record<DamageClass, number> = { physical: 0, special: 0, mixed: 0 };
-  const op: Record<AxisOpTag, number> = { race: 0, tight: 0 };
+  const op: Record<AxisEase, number> = { easy: 0, mid: 0, hard: 0 };
   const odds: Record<OddsBand, number> = { sure: 0, high: 0, low: 0, rare: 0 };
   const tag: Record<AxisTag, number> = { restart: 0, status: 0, gear: 0, relay: 0, low: 0 };
   const no = (k: number) => (f.mode === "gvg" ? k : k + 1);
@@ -370,8 +370,8 @@ export function axesFacets(cards: readonly AxisCardData[], f: AxesFilter, text: 
     const k = damageClass(c.stats);
     if (k && passes(c, ctx, SKIP_DMG)) dmg[k]++;
     if (c.odds) {
-      const o = c.odds, b = oddsBand(o.p), ops = opTags(o.op);
-      if (ops.length && passes(c, ctx, SKIP_OP)) for (const t of ops) op[t]++;
+      const o = c.odds, b = oddsBand(o.p), ease = easeOf(o.op);
+      if (ease && passes(c, ctx, SKIP_OP)) op[ease]++;
       if (passes(c, ctx, SKIP_ODDS)) odds[b]++;
       if (o.tags.length && passes(c, ctx, SKIP_TAG)) for (const t of o.tags) tag[t]++;
     }

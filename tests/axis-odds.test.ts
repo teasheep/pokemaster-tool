@@ -7,7 +7,7 @@ import { filterAxes, axesFacets, cardText, parseAxesFilter, serializeAxesFilter,
 import type { AxisCardData } from "@/components/axis/home/card-data";
 import odds from "@/data/video-axis-odds.json";
 import stats from "@/data/video-axis-stats.json";
-import { docTags, isTight, oddsBand, oddsLines, oddsShown, oddsTags, oddsText, opTags, readOdds, type AxisOdds } from "@/lib/axis/odds";
+import { docTags, easeOf, easeWhy, oddsBand, oddsLines, oddsShown, oddsTags, oddsText, readOdds, type AxisOdds } from "@/lib/axis/odds";
 
 const O = (p: number, x: Partial<AxisOdds> = {}): AxisOdds => ({ v: 4, p, op: { races: [] }, keys: [], tags: [], ...x });
 
@@ -25,16 +25,22 @@ describe("機率的寫法: 不寫得比準度細", () => {
   });
 });
 
-describe("操作 = 搶拍 / 壓秒", () => {
+describe("難易度 = 搶拍幾次 + 最後一招剩幾秒", () => {
   const races = (n: number) => Array.from({ length: n }, (_, k) => ({ i: k, n: k + 3, left: 0.8 })), tail = (left: number) => ({ i: 9, left, share: 0.3 });
-  it("最後一招剩 2 秒以內 = 壓秒; 沒有的不標", () => {
-    expect([isTight({ races: [], tail: tail(2) }), isTight({ races: [], tail: tail(2.1) }), isTight({ races: [] })]).toEqual([true, false, false]);
-    expect([opTags({ races: races(2), tail: tail(1.5) }), opTags({ races: races(1), tail: tail(8) }), opTags({ races: [] })]).toEqual([["race", "tight"], ["race"], []]);
+  it("簡單 / 普通 / 困難; 兩樣都不知道 = 不標", () => {
+    expect([easeOf({ races: [], tail: tail(2.1) }), easeOf({ races: [], tail: tail(2) }), easeOf({ races: [], tail: tail(0.5) })]).toEqual(["easy", "mid", "hard"]);
+    expect([easeOf({ races: races(1) }), easeOf({ races: races(1), tail: tail(8) }), easeOf({ races: races(1), tail: tail(1.5) }), easeOf({ races: races(2) })]).toEqual(["mid", "mid", "hard", "hard"]);
+    expect(easeOf({ races: [] })).toBeNull();
+    expect([easeWhy({ races: races(2), tail: tail(0.7) }), easeWhy({ races: [], tail: tail(5) }), easeWhy({ races: races(1), tail: tail(83) })]).toEqual(["搶拍 2 · 剩 0.7 秒", "剩 5.0 秒", "搶拍 1"]);
   });
-  it("不分難易、不數次數 (「沒有搶」讀不準); 以前引擎猜的那一版當沒有", () => {
+  it("清單上只有一顆難易度, 沒有「剩 N 秒」「搶拍」的標籤 (使用者 12/29)", () => {
+    const src = readFileSync("src/components/axis/home/row-tags.tsx", "utf8"), tags = src.slice(src.indexOf("function OddsTags"), src.indexOf("// ---- 展開那一塊"));
+    expect(tags).toContain("EASE_LABELS[ease]");
+    expect(tags).not.toMatch(/搶拍|壓秒|剩 |toFixed/);
+  });
+  it("以前引擎猜的那一版當沒有", () => {
     expect(readOdds({ v: 4, p: 0.5, ease: "hard", op: { races: races(1), guess: true } })).toEqual({ v: 4, p: 0.5, op: { races: races(1) }, keys: [], tags: [] });
     expect(readOdds({ v: 2, p: 0.5, op: { races: races(1) } })).toBeNull();
-    for (const f of ["row-tags.tsx", "axes-filter-bar.tsx", "filter.ts"]) expect(readFileSync(join("src/components/axis/home", f), "utf8").replace(/^\s*\/\/.*$/gm, ""), f).not.toMatch(/難易度|簡單|困難|不用搶|次以上|races\.length\}/);
   });
 });
 
@@ -84,21 +90,21 @@ describe("篩選", () => {
   const keys = (x: object) => filterAxes(CARDS, F(x), TEXT).map((c) => c.key).join("");
   it("同一排 = 或, 不同排 = 且; 還沒算過的不列", () => {
     expect(keys({})).toBe("abcd");
-    expect(keys({ op: ["race"] })).toBe("b");
-    expect(keys({ op: ["race", "tight"] })).toBe("bc");
+    expect(keys({ op: ["hard"] })).toBe("");
+    expect(keys({ op: ["mid", "hard"] })).toBe("bc");
     expect(keys({ odds: ["low", "rare"], tag: ["relay"] })).toBe("c");
     expect(keys({ tag: ["gear", "relay"] })).toBe("bc");
   });
   it("選項的數字 = 只換那一排時的份數", () => {
-    const f = axesFacets(CARDS, F({ op: ["race"] }), TEXT);
-    expect(f.op).toEqual({ race: 1, tight: 1 });
-    expect(f.odds).toEqual({ sure: 0, high: 0, low: 1, rare: 0 });
-    expect(f.tag).toEqual({ restart: 1, status: 0, gear: 1, relay: 0, low: 0 });
+    const f = axesFacets(CARDS, F({ op: ["mid"] }), TEXT);
+    expect(f.op).toEqual({ easy: 0, mid: 2, hard: 0 });
+    expect(f.odds).toEqual({ sure: 0, high: 0, low: 1, rare: 1 });
+    expect(f.tag).toEqual({ restart: 1, status: 0, gear: 1, relay: 1, low: 0 });
   });
   it("網址: 來回一樣, 看不懂的丟掉", () => {
-    const f = parseAxesFilter({ op: "tight,race,x", odds: "low", tag: "gear,zzz" });
-    expect([f.op, f.odds, f.tag]).toEqual([["tight", "race"], ["low"], ["gear"]]);
-    expect(serializeAxesFilter(f)).toMatchObject({ op: "tight,race", odds: "low", tag: "gear" });
+    const f = parseAxesFilter({ op: "hard,mid,race", odds: "low", tag: "gear,zzz" });
+    expect([f.op, f.odds, f.tag]).toEqual([["hard", "mid"], ["low"], ["gear"]]);
+    expect(serializeAxesFilter(f)).toMatchObject({ op: "hard,mid", odds: "low", tag: "gear" });
   });
 });
 

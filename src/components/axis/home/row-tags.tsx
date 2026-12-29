@@ -2,16 +2,16 @@
 
 // 清單一列的標籤 + 展開那一塊的細節 (2026-12-27 使用者:「困難與否應該是搶拍次數 最後幾動能不能打得出來 … 跟運氣有一點容易搞混」
 //   「標籤也做清楚一點 然後加上可以點擊查看細節」)
-//   操作 = 填色 (搶拍 / 剩幾秒; 只有看影片讀到的) · 運氣 = 圖 + 深字 (機率 / 開場重開 / 異常) · 條件 = 圖 + 淡字 (接力 / 指定裝備 / 寶3 以下)
+//   難易度 = 填色 (簡單 / 普通 / 困難; 12/29 使用者:「剩0.7秒這種tag就不用了 放難易度就好」, 搶拍 / 幾秒在滑過去與明細) · 運氣 = 圖 + 深字 (機率 / 開場重開 / 異常) · 條件 = 圖 + 淡字 (接力 / 指定裝備 / 寶3 以下)
 //   被動 = 磚紅的盾 + 名稱 (道館對戰這一輪對手身上的, 12/29 使用者:「道館對戰中的標籤可能還要幫我加上被動」); 排最前面, 還沒算過機率也有
 //   12/29 起標籤都沒有外框: 有框的只留給「明細」「開啟」, 不然標籤看起來也像按鈕
-//   每一顆都是鈕: 點了 = 展開那一列, 停在那一段 (操作 / 運氣 / 裝備 / 開場)
+//   每一顆都是鈕: 點了 = 展開那一列, 停在那一段 (難易度 / 運氣 / 裝備 / 開場)
 import { useEffect, useState } from "react";
 import { ArrowRight, Dices, Hexagon, Repeat2, RotateCcw, ShieldAlert, Shirt, Timer, Zap } from "lucide-react";
 
 import { battleIconSrc } from "@/lib/axis/status-icons";
 import { readDetail, type AxisDetail } from "@/lib/axis/detail";
-import { isTight, oddsLines, oddsShown, oddsText, OP_LABELS, TAG_LABELS, type AxisTag } from "@/lib/axis/odds";
+import { EASE_LABELS, easeOf, easeWhy, isTight, oddsLines, oddsShown, oddsText, TAG_LABELS, type AxisTag } from "@/lib/axis/odds";
 import { cn } from "@/lib/utils";
 
 import { hpPctShown } from "@/lib/axis/hp";
@@ -38,16 +38,16 @@ const LOOK = {
   foe: "px-0! font-medium hover:text-(--ax-sub)",
   cond: "px-0! text-(--ax-sub) hover:text-foreground max-sm:hidden",
 };
-function Tag({ look, icon, onClick, children }: { look: keyof typeof LOOK; icon: React.ReactNode; onClick?: () => void; children: React.ReactNode }) {
+function Tag({ look, icon, title, onClick, children }: { look: keyof typeof LOOK; icon?: React.ReactNode; title?: string; onClick?: () => void; children: React.ReactNode }) {
   const cls = cn("relative z-10 inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-md px-2 text-xs tabular-nums transition-colors duration-150", LOOK[look]);
   // 觸控: 看得到的大小不變, 按得到的地方上下各多一點
   return onClick ? (
-    <button type="button" onClick={onClick} className={cn(cls, "after:absolute after:inset-x-0 after:-inset-y-1 pointer-coarse:h-7 pointer-coarse:after:-inset-y-1.5")}>
+    <button type="button" title={title} onClick={onClick} className={cn(cls, "after:absolute after:inset-x-0 after:-inset-y-1 pointer-coarse:h-7 pointer-coarse:after:-inset-y-1.5")}>
       {icon}
       {children}
     </button>
   ) : (
-    <span className={cls}>
+    <span title={title} className={cls}>
       {icon}
       {children}
     </span>
@@ -68,10 +68,10 @@ export function RowTags({ card, onOpen, className }: { card: AxisCardData; onOpe
 
 function OddsTags({ o, go }: { o: NonNullable<AxisCardData["odds"]>; go: (part: RowPart) => (() => void) | undefined }) {
   const cond = o.tags.filter((t) => !LUCK_TAGS.includes(t));
+  const ease = easeOf(o.op);
   return (
     <>
-      {o.op.races.length > 0 && <Tag look="op" icon={<Zap className={ICON} />} onClick={go("op")}>{OP_LABELS.race}</Tag>}
-      {isTight(o.op) && <Tag look="op" icon={<Timer className={ICON} />} onClick={go("op")}>剩 {o.op.tail!.left.toFixed(1)} 秒</Tag>}
+      {ease && <Tag look="op" title={easeWhy(o.op)} onClick={go("op")}>{EASE_LABELS[ease]}</Tag>}
       <Tag look="luck" icon={<Dices className={ICON} />} onClick={go("luck")}>{oddsText(o.p)}</Tag>
       {o.tags.includes("restart") && <Tag look="luck" icon={<RotateCcw className={ICON} />} onClick={go("luck")}>{TAG_LABELS.restart}</Tag>}
       {o.tags.includes("status") && (
@@ -118,7 +118,7 @@ export function useAxisDetail(card: AxisCardData, open: boolean): { detail: Axis
 /** 一段: 左邊名稱, 右邊內容; 從標籤點進來的那一段亮一下 */
 export function Part({ id, label, on, children }: { id: string; label: string; on: boolean; children: React.ReactNode }) {
   return (
-    <section id={id} className={cn("grid scroll-mt-32 grid-cols-[2.5rem_minmax(0,1fr)] gap-x-3 rounded-md px-2 py-2 text-xs transition-colors duration-300", on && "bg-(--ax-fill-3)")}>
+    <section id={id} className={cn("grid scroll-mt-32 scroll-mb-24 grid-cols-[2.5rem_minmax(0,1fr)] gap-x-3 rounded-md px-2 py-2 text-xs transition-colors duration-300", on && "bg-(--ax-fill-3)")}>
       <h3 className="leading-6 text-(--ax-sub)">{label}</h3>
       <div className="min-w-0 leading-6">{children}</div>
     </section>
@@ -152,6 +152,7 @@ const StepAt = ({ card, byId, i, detail }: { card: DetailCard; byId: Map<string,
 export function RowDetails({ card, byId, detail, loading, part }: { card: DetailCard; byId: Map<string, ClientPairRecord>; detail: AxisDetail | null; loading: boolean; part: RowPart | null }) {
   const o = card.odds;
   const lines = o && oddsShown(o.p) < 100 ? oddsLines(o) : [];
+  const ease = o && easeOf(o.op);
   const pas = [["限制", detail?.passives?.limit], ["館主", detail?.passives?.leader]] as const;
   return (
     <div>
@@ -165,14 +166,15 @@ export function RowDetails({ card, byId, detail, loading, part }: { card: Detail
           ))}
         </Part>
       )}
-      {o && (o.op.races.length > 0 || o.op.tail) && (
-        <Part id={partId(card.key, "op")} label="操作" on={part === "op"}>
+      {o && ease && (
+        <Part id={partId(card.key, "op")} label="難易度" on={part === "op"}>
+          <span className="font-medium">{EASE_LABELS[ease]}</span>
           <ul className="space-y-0.5" data-axis="op-lines">
             {o.op.races.map((r) => (
               <li key={r.i} className="flex min-h-6 items-center gap-x-2 max-sm:flex-wrap">
                 <span className="inline-flex w-14 shrink-0 items-center gap-1 whitespace-nowrap text-(--ax-sub)">
                   <Zap className="size-3" />
-                  {OP_LABELS.race}
+                  搶拍
                 </span>
                 <StepAt card={card} byId={byId} i={r.i} detail={detail} />
                 <ArrowRight className="size-3 shrink-0 text-(--ax-faint)" />
