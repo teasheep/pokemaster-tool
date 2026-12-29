@@ -111,10 +111,10 @@ export function FilterSearch({ value, onChange, placeholder, className }: { valu
   );
 }
 
-export function FilterSort<K extends string>({ value, onChange, options }: { value: K; onChange: (v: K) => void; options: readonly (readonly [K, string])[] }) {
+export function FilterSort<K extends string>({ value, onChange, options, className }: { value: K; onChange: (v: K) => void; options: readonly (readonly [K, string])[]; className?: string }) {
   return (
     <Select value={value} onValueChange={(v) => onChange(v as K)}>
-      <SelectTrigger className="w-[118px] shrink-0" aria-label="排序">
+      <SelectTrigger className={cn("w-[118px] shrink-0", className)} aria-label="排序">
         <SelectValue placeholder="排序" />
       </SelectTrigger>
       <SelectContent>

@@ -25,7 +25,7 @@ export const dynamic = "force-dynamic";
 export default async function AxesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ new?: string; demo?: string; mode?: string; type?: string; weak?: string; period?: string; stage?: string; q?: string; round?: string; tix?: string; passive?: string; pairs?: string; own?: string; dmg?: string; op?: string; odds?: string; tag?: string; sort?: string; open?: string; tab?: string; pg?: string; fp?: string; trash?: string; import?: string }>;
+  searchParams: Promise<{ new?: string; demo?: string; mode?: string; type?: string; weak?: string; period?: string; stage?: string; q?: string; round?: string; tix?: string; passive?: string; pairs?: string; own?: string; dmg?: string; op?: string; odds?: string; tag?: string; from?: string; to?: string; sort?: string; open?: string; tab?: string; pg?: string; fp?: string; trash?: string; import?: string }>;
 }) {
   const [user, sp] = await Promise.all([getSessionUser(), searchParams]);
   if (!user) redirect(`/login?redirect=${encodeURIComponent(sp.import ? importPath(sp.import) : "/axes")}`);

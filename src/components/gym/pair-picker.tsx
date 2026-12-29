@@ -509,6 +509,7 @@ export function PairSearchPanel({
   filterType,
   fullCatalogUrl,
   ownedByAny,
+  autoFocus = true,
 }: {
   ref?: React.Ref<HTMLDivElement>;
   style?: React.CSSProperties;
@@ -530,6 +531,8 @@ export function PairSearchPanel({
   fullCatalogUrl?: string;
   /** 有給 = 不在裡面的 (全館沒有人持有) 反灰排最後, 照樣選得到 */
   ownedByAny?: ReadonlySet<string>;
+  /** false = 打開不把游標放進搜尋框 (手機的抽屜裡會直接跳出鍵盤) */
+  autoFocus?: boolean;
 }) {
   const [query, setQuery] = useState("");
   const allowedSet = useMemo(
@@ -606,7 +609,7 @@ export function PairSearchPanel({
         <div className="relative flex-1">
           <Search className="absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input
-            autoFocus
+            autoFocus={autoFocus}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="搜尋訓練家或寶可夢"

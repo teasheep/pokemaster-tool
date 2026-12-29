@@ -4,15 +4,16 @@
 //   2026-12-27 使用者:「這一塊的UI再重構一下 有人說很難找 跟其他地方的篩選邏輯也有差 整體不好看」→ 跟拍組頁 (pair-filter-bar.tsx) 同一套:
 //     順序 = 搜尋 → 排序下拉 → 篩選 (數字) → 清除, 面板裡一排左邊是名稱、右邊是 chip; 同一排可以選好幾個 = 或, 不同排 = 且。零件直接用那邊的, 不要在這裡再刻一份
 //   1. AxesToolbar = 那一列 (axes-home.tsx 放進黏住的那一條)
-//   2. AxesFilterRows = 種類分段 + 弱點屬性 (常駐, 一按就篩; 0 份的淡掉) → 收著時選了的 chip → 面板 (網址 fp=1; 手機 = 底部抽屜)
-//      弱點屬性以前收在面板裡, 要多按一次 (「很難找」)
-//   3. 拍組那一排 = 這幾份軸裡有誰 (卡面 + 幾份), 隊伍裡「都要有」, 最多三對; 跟種類有關的 (次數 / 關卡 / 輪 / 券) 選了種類才畫
-//   5. 手機 (2026-12-29 使用者:「手機板是不是有很多東西可以簡化一下啊 我操作起來還是覺得太複雜 主要是在前面的選單那些」): 頁面上只留 搜尋 + 篩選 / 種類,
-//      排序與屬性收進抽屜; 抽屜先攤常用的 (排序 / 屬性 / 傷害 / 次數・館主・輪・被動 / 拍組), 券・操作・運氣・標籤・弱點收在「更多」
+//   2. AxesFilterRows = 種類分段 + 傷害屬性 (常駐, 一按就篩; 0 份的淡掉) → 收著時選了的 chip → 面板 (網址 fp=1; 手機 = 底部抽屜)
+//   3. 面板 (2026-12-29 使用者:「日期想要可以篩範圍 拍組想要是比較的那種篩選樣式 然後多一個開關是只顯示我有的拍組 這樣就好 然後想要排序」):
+//      日期 (從 – 到) → 拍組 (「＋ 拍組」+ 選了的 chip, 點開 = 成員頁比較那一塊 PairSearchPanel, 不要另外刻; 最多三對, 隊伍裡「都要有」) + 一顆開關 → 傷害 → 次數 / 館主 / 輪 / 被動;
+//      券 / 操作 / 運氣 / 標籤 / 弱點收在「更多」。電腦手機同一份, 手機多一排屬性
 //   4. 每個選項後面的數字 = 其他排不變、只選它剩幾份; 0 份的不列
-import { useEffect, useRef, useState } from "react";
-import { ChevronDown, X } from "lucide-react";
+//   5. 手機 (2026-12-29 使用者:「手機板是不是有很多東西可以簡化一下啊 … 主要是在前面的選單那些」): 頁面上只留 搜尋 + 篩選 / 種類, 屬性收進抽屜; 排序在清單上面那一行 (AxesSortSelect)
+import { useState } from "react";
+import { ChevronDown, Plus, X } from "lucide-react";
 
+import { PairSearchPanel } from "@/components/gym/pair-picker";
 import { Collapse, Glide } from "@/components/motion";
 import { Chip, FacetGroup, FILTER_PANEL, FilterClear, FilterSearch, FilterSort, FilterToggle, toggleIn } from "@/components/pair-filter-bar";
 import { DAMAGE_CLASS_LABELS, DAMAGE_CLASSES } from "@/lib/axis/damage-split";
@@ -22,15 +23,16 @@ import type { ClientPairRecord } from "@/lib/pairs/types";
 import { cn } from "@/lib/utils";
 
 import { TypeIcon } from "@/components/sync-pair-badges";
+import { Input } from "@/components/ui/input";
 import { ALL_TYPES, TYPE_LABELS } from "@/data/sync-pairs";
 import type { SyncPairType } from "@/lib/supabase/types";
 
 import { AxisDialog } from "../dialog";
-import { PairFace, useMedia } from "../face";
-import { scrollPressedIntoView, TypeCountRow } from "../filters";
+import { useMedia } from "../face";
+import { TypeCountRow } from "../filters";
 import { segGlide, segItem, segTrack } from "../ui";
 import { DamageClassIcon } from "./damage-class-icon";
-import { AXES_SORTS, EMPTY_AXES_FILTER, hasAxesFilter, MAX_FILTER_PAIRS, panelCount, sortLabel, type AxesFacets, type AxesFilter } from "./filter";
+import { EMPTY_AXES_FILTER, hasAxesFilter, MAX_FILTER_PAIRS, panelCount, sortLabel, sortsOf, type AxesFacets, type AxesFilter } from "./filter";
 import { MODE_LABEL, PICK_MODES, type PickMode } from "./stage-text";
 
 type FilterProps = { filter: AxesFilter; onChange: (f: AxesFilter) => void };
@@ -39,20 +41,34 @@ type PanelProps = { panel: boolean; onPanel: (open: boolean) => void };
 /** 清除不動排序 */
 const cleared = (f: AxesFilter): AxesFilter => ({ ...EMPTY_AXES_FILTER, sort: f.sort });
 
-const Sort = ({ filter, onChange }: FilterProps) => (
-  <FilterSort value={filter.sort} onChange={(sort) => onChange({ ...filter, sort })} options={AXES_SORTS.map((k) => [k, sortLabel(k, filter)] as const)} />
+/** videos = 影片軸那一份 (沒有「最近編輯」) */
+export const AxesSortSelect = ({ filter, onChange, videos, className }: FilterProps & { videos: boolean; className?: string }) => (
+  <FilterSort
+    value={videos && filter.sort === "date" ? "new" : filter.sort}
+    onChange={(sort) => onChange({ ...filter, sort })}
+    options={sortsOf(videos).map((k) => [k, sortLabel(k, filter, videos)] as const)}
+    className={className}
+  />
 );
+
+/** 2026-12-01 → 2026/12/1 */
+const slash = (d: string) => d.split("-").map(Number).join("/");
+const rangeText = ({ from, to }: Pick<AxesFilter, "from" | "to">) => {
+  const [a, b] = from && to && from > to ? [to, from] : [from, to];
+  if (a === b) return slash(a!);
+  return `${a ? slash(a) : ""} – ${b ? (a?.slice(0, 4) === b.slice(0, 4) ? slash(b).slice(5) : slash(b)) : ""}`.trim();
+};
 
 /** 手機 = 抽屜 */
 const NARROW = "(max-width: 639.98px)";
 
-export function AxesToolbar({ filter, onChange, panel, onPanel }: FilterProps & PanelProps) {
+export function AxesToolbar({ filter, onChange, panel, onPanel, videos }: FilterProps & PanelProps & { videos: boolean }) {
   const narrow = useMedia(NARROW);
   return (
     <>
       <FilterSearch value={filter.q} onChange={(q) => onChange({ ...filter, q })} placeholder="拍組、標題、作者、影片連結" className="sm:w-72" />
       <div className="max-sm:hidden">
-        <Sort filter={filter} onChange={onChange} />
+        <AxesSortSelect filter={filter} onChange={onChange} videos={videos} className="w-36" />
       </div>
       <FilterToggle open={panel} count={panelCount(filter) + (narrow ? filter.type.length : 0)} onClick={() => onPanel(!panel)} />
       {!narrow && hasAxesFilter(filter) && <FilterClear onClick={() => onChange(cleared(filter))} />}
@@ -73,18 +89,18 @@ export function AxesFilterRows({
     facets: AxesFacets;
     /** 現在這一份清單篩完剩幾份 */
     total: number;
-    /** 拍組那一排的卡面 (首頁那一份圖鑑子集) */
+    /** 首頁那一份圖鑑子集 (選拍組那一塊的卡) */
     byId: ReadonlyMap<string, ClientPairRecord>;
   }) {
   const set = (patch: Partial<AxesFilter>) => onChange({ ...filter, ...patch });
   const modes: (PickMode | null)[] = [null, ...PICK_MODES];
   const narrow = useMedia(NARROW);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [picking, setPicking] = useState(false);
   const nameOf = (id: string) => {
     const rec = byId.get(id);
     return rec ? pairName(rec) : id;
   };
-  const full = filter.pairs.length >= MAX_FILTER_PAIRS;
   const gvg = filter.mode === "gvg";
 
   // 選了種類才有的幾排: 換次數 = 關卡重選 (同一個號碼, 館主不一樣)
@@ -109,7 +125,7 @@ export function AxesFilterRows({
 
   // 收著時: 面板裡選了什麼 (點了 = 拿掉)
   const active: { key: string; label: string; off: Partial<AxesFilter> }[] = [
-    ...(narrow && filter.sort !== EMPTY_AXES_FILTER.sort ? [{ key: "sort", label: sortLabel(filter.sort, filter), off: { sort: EMPTY_AXES_FILTER.sort } }] : []),
+    ...(filter.from || filter.to ? [{ key: "date", label: rangeText(filter), off: { from: null, to: null } }] : []),
     ...(narrow ? filter.type.map((k) => ({ key: `type ${k}`, label: TYPE_LABELS[k], off: { type: toggleIn(filter.type, k) } })) : []),
     ...fixed.flatMap((r) => r.options.filter((o) => o.on).map((o) => ({ ...o, label: r.label === "運氣" ? `${r.label} ${o.label}` : o.label }))),
     ...filter.weak.map((k) => ({ key: `weak ${k}`, label: `弱點 ${TYPE_LABELS[k]}`, off: { weak: toggleIn(filter.weak, k) } })),
@@ -157,39 +173,61 @@ export function AxesFilterRows({
         </FacetGroup>
       );
 
-  const pairsRow = (facets.pairs.length > 0 || facets.own != null) && (
-        <FacetGroup label="拍組">
-          {facets.own != null && (
-            <Chip active={filter.own} onClick={() => set({ own: !filter.own })}>
-              僅顯示已持有
-              <N n={facets.own} />
-            </Chip>
-          )}
-          <PairRow active={filter.pairs.join(",")}>
-            {facets.pairs.map((p) => {
-              const on = filter.pairs.includes(p.pairId);
-              return (
-                <button
-                  key={p.pairId}
-                  type="button"
-                  aria-pressed={on}
-                  aria-label={nameOf(p.pairId)}
-                  title={`${nameOf(p.pairId)} · ${p.n} 份`}
-                  onClick={() => set({ pairs: toggleIn(filter.pairs, p.pairId) })}
-                  disabled={!on && full}
-                  className={cn(
-                    "flex shrink-0 flex-col items-center gap-0.5 rounded-xl border p-1 transition-[background-color,border-color,opacity] duration-150 disabled:opacity-35",
-                    on ? "border-primary bg-accent shadow-sm" : "border-transparent hover:bg-accent",
-                  )}
-                >
-                  <PairFace rec={byId.get(p.pairId)} className="size-10 pointer-coarse:size-12" />
-                  <span className={cn("text-[11px] leading-none tabular-nums", on ? "font-medium" : "text-muted-foreground")}>{p.n}</span>
-                </button>
-              );
-            })}
-          </PairRow>
-        </FacetGroup>
-      );
+  const dateRow = (
+    <FacetGroup label="日期">
+      <div className="flex w-full items-center gap-2 sm:w-auto">
+        <Input type="date" aria-label="開始日期" value={filter.from ?? ""} max={filter.to ?? undefined} onChange={(e) => set({ from: e.target.value || null })} className="min-w-0 flex-1 sm:w-[9.5rem] sm:flex-none" />
+        <span className="text-muted-foreground">–</span>
+        <Input type="date" aria-label="結束日期" value={filter.to ?? ""} min={filter.from ?? undefined} onChange={(e) => set({ to: e.target.value || null })} className="min-w-0 flex-1 sm:w-[9.5rem] sm:flex-none" />
+      </div>
+    </FacetGroup>
+  );
+
+  // 選得到的 = 還排得進現在這份清單的 (選了一對之後只剩跟牠同隊過的; 打開開關 = 只剩我有的)
+  const togglePair = (id: string) => {
+    const pairs = toggleIn(filter.pairs, id);
+    set({ pairs });
+    if (pairs.length >= MAX_FILTER_PAIRS) setPicking(false);
+  };
+  const pairsRow = (
+    <FacetGroup label="拍組">
+      <Chip active={picking} onClick={() => setPicking(!picking)} title="指定拍組">
+        <Plus className="size-4" />
+        拍組
+      </Chip>
+      {filter.pairs.map((id) => {
+        const rec = byId.get(id);
+        return (
+          <Chip key={id} active onClick={() => togglePair(id)} title={`移除 ${nameOf(id)}`}>
+            {rec && <TypeIcon type={rec.type as SyncPairType} className="size-5" />}
+            <span className="max-w-40 truncate">{nameOf(id)}</span>
+            <X className="size-3.5 opacity-60" />
+          </Chip>
+        );
+      })}
+      {facets.own != null && (
+        <button type="button" role="switch" aria-checked={filter.own} onClick={() => set({ own: !filter.own })} className="flex min-h-8 items-center gap-2 px-1 text-sm pointer-coarse:min-h-11 max-sm:w-full">
+          <span className={cn("flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition-colors", filter.own ? "bg-primary" : "bg-muted-foreground/30")}>
+            <span className={cn("size-4 rounded-full bg-background shadow-sm transition-transform duration-250", filter.own && "translate-x-4")} />
+          </span>
+          僅顯示已持有的拍組
+          <N n={facets.own} />
+        </button>
+      )}
+      {picking && (
+        <PairSearchPanel
+          className="w-full bg-muted/30"
+          catalog={facets.pairs.flatMap((p) => byId.get(p.pairId) ?? [])}
+          chosen={new Set(filter.pairs)}
+          full={filter.pairs.length >= MAX_FILTER_PAIRS}
+          countLabel={`已選 ${filter.pairs.length}/${MAX_FILTER_PAIRS}`}
+          onToggle={togglePair}
+          onClose={() => setPicking(false)}
+          autoFocus={!narrow}
+        />
+      )}
+    </FacetGroup>
+  );
 
   const modeRow = (r: Row) => (
         <FacetGroup key={r.label} label={r.label}>
@@ -205,9 +243,44 @@ export function AxesFilterRows({
         </FacetGroup>
       );
 
-  // 手機「更多」裡選了幾個 (選了 = 一律攤開)
+  // 「更多」裡選了幾個 (選了 = 一律攤開)
   const more = fixed.reduce((n, r) => n + r.options.filter((o) => o.on).length, 0) + filter.weak.length + filter.tix.length;
   const moreShown = moreOpen || more > 0;
+  const fields = (
+    <>
+      {dateRow}
+      {pairsRow}
+      {narrow && (
+        <FacetGroup label="屬性">
+          {ALL_TYPES.filter((t) => (facets.types.get(t) ?? 0) > 0 || filter.type.includes(t)).map((t) => (
+            <Chip key={t} active={filter.type.includes(t)} title={TYPE_LABELS[t]} onClick={() => set({ type: toggleIn(filter.type, t) })}>
+              <TypeIcon type={t} className="size-5" />
+              <N n={facets.types.get(t) ?? 0} />
+            </Chip>
+          ))}
+        </FacetGroup>
+      )}
+      {dmgRow}
+      {rows.filter((r) => r.label !== "券").map(modeRow)}
+      <button
+        type="button"
+        aria-expanded={moreShown}
+        disabled={more > 0}
+        onClick={() => setMoreOpen(!moreOpen)}
+        className="flex h-11 w-full items-center justify-between border-t border-(--ax-line) text-sm font-medium sm:h-9 sm:justify-start sm:gap-1"
+      >
+        更多
+        <ChevronDown className={cn("size-4 transition-transform duration-200 ease-(--ax-ease)", moreShown && "rotate-180")} />
+      </button>
+      {moreShown && (
+        <>
+          {rows.filter((r) => r.label === "券").map(modeRow)}
+          {fixedRows}
+          {weakRow}
+        </>
+      )}
+    </>
+  );
 
   return (
     <div className="mb-1 space-y-2 sm:mb-2">
@@ -262,6 +335,7 @@ export function AxesFilterRows({
           open={panel}
           onOpenChange={onPanel}
           title="篩選"
+          quietFocus
           foot={
             <div className="flex gap-2">
               <button type="button" disabled={!hasAxesFilter(filter)} onClick={() => onChange(cleared(filter))} className="h-11 rounded-full bg-(--ax-fill-2) px-5 text-sm disabled:opacity-35">清除</button>
@@ -271,46 +345,12 @@ export function AxesFilterRows({
             </div>
           }
         >
-          <div className="space-y-4">
-            <FacetGroup label="排序">
-              {AXES_SORTS.map((k) => (
-                <Chip key={k} active={filter.sort === k} onClick={() => set({ sort: k })}>{sortLabel(k, filter)}</Chip>
-              ))}
-            </FacetGroup>
-            <FacetGroup label="屬性">
-              {ALL_TYPES.filter((t) => (facets.types.get(t) ?? 0) > 0 || filter.type.includes(t)).map((t) => (
-                <Chip key={t} active={filter.type.includes(t)} title={TYPE_LABELS[t]} onClick={() => set({ type: toggleIn(filter.type, t) })}>
-                  <TypeIcon type={t} className="size-5" />
-                  <N n={facets.types.get(t) ?? 0} />
-                </Chip>
-              ))}
-            </FacetGroup>
-            {dmgRow}
-            {rows.filter((r) => r.label !== "券").map(modeRow)}
-            {pairsRow}
-            <button type="button" aria-expanded={moreShown} disabled={more > 0} onClick={() => setMoreOpen(!moreOpen)} className="flex h-11 w-full items-center justify-between border-t border-(--ax-line) text-sm font-medium">
-              更多
-              <ChevronDown className={cn("size-4 transition-transform duration-200 ease-(--ax-ease)", moreShown && "rotate-180")} />
-            </button>
-            {moreShown && (
-              <>
-                {rows.filter((r) => r.label === "券").map(modeRow)}
-                {fixedRows}
-                {weakRow}
-              </>
-            )}
-          </div>
+          <div className="space-y-4">{fields}</div>
         </AxisDialog>
       ) : (
         // 上面那一列的間距 (space-y-2) 收著時由 -mt-2 抵掉, 收合到底才不會再跳一下
         <Collapse open={panel} className="-mt-2">
-          <div className={cn("mt-2", FILTER_PANEL)}>
-            {fixedRows}
-            {dmgRow}
-            {weakRow}
-            {pairsRow}
-            {rows.map(modeRow)}
-          </div>
+          <div className={cn("mt-2", FILTER_PANEL)}>{fields}</div>
         </Collapse>
       )}
     </div>
@@ -318,14 +358,3 @@ export function AxesFilterRows({
 }
 
 const N = ({ n }: { n: number }) => <span className="text-[11px] tabular-nums opacity-70">{n}</span>;
-
-/** 一排卡面: 橫捲 (換行的話四十對會長好幾排); 選好的那一對一律捲進畫面 */
-function PairRow({ active, children }: { active: string; children: React.ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => scrollPressedIntoView(ref.current), [active]);
-  return (
-    <div ref={ref} className="scroll-fade-x relative flex w-full min-w-0 items-end gap-1 overflow-x-auto py-0.5">
-      {children}
-    </div>
-  );
-}

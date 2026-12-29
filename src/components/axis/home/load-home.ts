@@ -43,11 +43,14 @@ export type AxesHomeData = {
   engine: string | null;
   /** 最近刪除 (0096); null = 資料庫還沒有這張表 */
   trash: TrashCard[] | null;
+  /** axes 表沒讀到 (逾時…): 畫面寫「讀取失敗」, 不是 0 份 */
+  failed: boolean;
 };
 
 /** @param demo 本機看版面: 我的軸 / 道館的軸換成 demo.ts 的假資料 (影片軸照樣是引擎的) */
 export async function loadAxesHome(userId: string, { demo = false }: { demo?: boolean } = {}): Promise<AxesHomeData> {
   const supabase = await createClient();
+  let failed = false;
   const [eng, real, gyms, fullCatalog, mineIds, trashRows] = await Promise.all([
     engine()
       .then(async (e) => {
@@ -58,6 +61,7 @@ export async function loadAxesHome(userId: string, { demo = false }: { demo?: bo
     demo
       ? ([] as AxisRow[])
       : listAxes(supabase, userId).catch((err) => {
+          failed = true;
           console.error("[axes] listAxes:", (err as Error)?.message ?? err);
           return [] as AxisRow[];
         }),
@@ -159,6 +163,7 @@ export async function loadAxesHome(userId: string, { demo = false }: { demo?: bo
     gyms: gyms.map((g) => ({ id: g.id, name: g.name })),
     engine: eng.vids?.engine ?? null,
     trash,
+    failed,
   };
 }
 

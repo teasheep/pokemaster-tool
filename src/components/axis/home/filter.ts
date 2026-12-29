@@ -10,12 +10,14 @@
 //     還沒算過明細的軸 (stats = null) 選了傷害就不列 (展開它一次就算好了)
 //   2026-12-27 使用者:「這一塊的UI再重構一下 有人說很難找 跟其他地方的篩選邏輯也有差」→ 跟拍組頁同一條規則: 同一排可以選好幾個 (或), 不同排之間是且;
 //     種類還是一次一種 (期別 / 關卡跟著它走), 拍組維持「都要有」。網址用逗號, 以前的單一值照樣讀得懂
+//   2026-12-29 使用者:「日期想要可以篩範圍 拍組想要是比較的那種篩選樣式 然後多一個開關是只顯示我有的拍組 這樣就好 然後想要排序」→
+//     日期 from / to (shownDay = 那一列寫的日期, 含頭尾); 排序 = 日期 / 分數兩個方向, 自己的與道館的多一個「最近編輯」(預設)
 //   ⚠ 這個檔不可以標 "use client": server 的 app/axes/page.tsx 用 parseAxesFilter 讀網址的初始值
 import { ALL_TYPES, TYPE_LABELS } from "@/data/sync-pairs";
 import { DAMAGE_CLASS_LABELS, damageClass, DAMAGE_CLASSES, damageTypeIds, type DamageClass } from "@/lib/axis/damage-split";
 import type { AxisMode } from "@/lib/axis/doc";
 import { AXIS_TAGS, ODDS_BANDS, oddsBand, OP_TAGS, opTags, type AxisOpTag, type AxisTag, type OddsBand } from "@/lib/axis/odds";
-import { formatTaipeiDateTime } from "@/lib/gym/pairs-updated";
+import { formatTaipeiDate, formatTaipeiDateTime } from "@/lib/gym/pairs-updated";
 import { roundLabel } from "@/lib/gym/types";
 import { shortId } from "@/lib/url-params";
 import type { SyncPairType } from "@/lib/supabase/types";
@@ -24,15 +26,18 @@ import { typeOfId } from "../team/team-state";
 import type { AxisCardData } from "./card-data";
 import { PICK_MODES, type PickMode } from "./stage-text";
 
-export type AxesSort = "new" | "score";
-export const AXES_SORTS: readonly AxesSort[] = ["new", "score"];
-
-const SORT_LABEL: Record<AxesSort, string> = { new: "最新", score: "分數" };
+export type AxesSort = "new" | "date" | "old" | "score" | "low";
+const AXES_SORTS: readonly AxesSort[] = ["new", "date", "old", "score", "low"];
+/** 這一份清單有的排序: 影片軸沒有「編輯」這回事, new 就是日期新到舊 */
+export const sortsOf = (videos: boolean): readonly AxesSort[] => (videos ? AXES_SORTS.filter((k) => k !== "date") : AXES_SORTS);
 /** 只選了一類傷害 = 「分數」照那一類的傷害排 (sortValue); 沒選 / 選了好幾類 = 照分數 */
 export const soleDmg = (f: Pick<AxesFilter, "dmg">): DamageClass | null => (f.dmg.length === 1 ? f.dmg[0]! : null);
-export const sortLabel = (k: AxesSort, f: AxesFilter) => {
+export const sortLabel = (k: AxesSort, f: Pick<AxesFilter, "dmg">, videos = false) => {
+  if (k === "new" && !videos) return "最近編輯";
+  if (k === "new" || k === "date") return "日期新到舊";
+  if (k === "old") return "日期舊到新";
   const d = soleDmg(f);
-  return k === "score" && (d === "physical" || d === "special") ? `${DAMAGE_CLASS_LABELS[d]}傷害` : SORT_LABEL[k];
+  return `${d === "physical" || d === "special" ? `${DAMAGE_CLASS_LABELS[d]}傷害` : "分數"}${k === "score" ? "高到低" : "低到高"}`;
 };
 
 export type AxesFilter = {
@@ -62,13 +67,16 @@ export type AxesFilter = {
   op: AxisOpTag[];
   odds: OddsBand[];
   tag: AxisTag[];
-  /** 最新 (預設) / 分數高的在前 —— 都只在同一個種類裡排; 選了物理 / 特殊 = 照那一類的傷害 */
+  /** 日期範圍 (YYYY-MM-DD, 含頭尾; 只填一邊也可以) */
+  from: string | null;
+  to: string | null;
+  /** 都只在同一個種類裡排; 分數: 選了物理 / 特殊 = 照那一類的傷害 */
   sort: AxesSort;
 };
 
-export const EMPTY_AXES_FILTER: AxesFilter = { mode: null, type: [], weak: [], period: [], stage: [], q: "", round: [], tix: [], passive: [], pairs: [], own: false, dmg: [], op: [], odds: [], tag: [], sort: "new" };
+export const EMPTY_AXES_FILTER: AxesFilter = { mode: null, type: [], weak: [], period: [], stage: [], q: "", round: [], tix: [], passive: [], pairs: [], own: false, dmg: [], op: [], odds: [], tag: [], from: null, to: null, sort: "new" };
 /** 網址上的參數名 (tests/url-state.test.ts 釘住 page.tsx 有讀) */
-export const AXES_FILTER_KEYS = ["mode", "type", "weak", "period", "stage", "q", "round", "tix", "passive", "pairs", "own", "dmg", "op", "odds", "tag", "sort"] as const;
+export const AXES_FILTER_KEYS = ["mode", "type", "weak", "period", "stage", "q", "round", "tix", "passive", "pairs", "own", "dmg", "op", "odds", "tag", "from", "to", "sort"] as const;
 export type AxesFilterKey = (typeof AXES_FILTER_KEYS)[number];
 /** 要放得下一條 YouTube 連結 (帶播放清單 / 時間的更長) */
 const Q_MAX = 200;
@@ -79,6 +87,13 @@ const first = (raw: Raw) => (Array.isArray(raw) ? raw[0] : raw);
 /** 逗號分隔的好幾個 (去重, 最多 30 個) */
 const many = (raw: Raw) => [...new Set((first(raw) ?? "").split(","))].slice(0, 30);
 const nums = (raw: Raw, re: RegExp) => many(raw).filter((x) => re.test(x)).map(Number);
+
+/** 真的有那一天才收 (2026-02-31 不收) */
+const dayIn = (raw: Raw) => {
+  const s = first(raw) ?? "";
+  const t = /^20\d{2}-\d{2}-\d{2}$/.test(s) ? Date.parse(`${s}T00:00:00Z`) : NaN;
+  return Number.isFinite(t) && new Date(t).toISOString().slice(0, 10) === s ? s : null;
+};
 
 const typesIn = (raw: Raw) => many(raw).filter((t): t is SyncPairType => (ALL_TYPES as readonly string[]).includes(t));
 
@@ -103,6 +118,8 @@ export function parseAxesFilter(sp: Partial<Record<AxesFilterKey, Raw>>): AxesFi
     op: many(sp.op).filter((k): k is AxisOpTag => (OP_TAGS as readonly string[]).includes(k)),
     odds: many(sp.odds).filter((k): k is OddsBand => (ODDS_BANDS as readonly string[]).includes(k)),
     tag: many(sp.tag).filter((k): k is AxisTag => (AXIS_TAGS as readonly string[]).includes(k)),
+    from: dayIn(sp.from),
+    to: dayIn(sp.to),
     sort: AXES_SORTS.find((k) => k === first(sp.sort)) ?? "new",
   };
 }
@@ -127,12 +144,14 @@ export function serializeAxesFilter(f: AxesFilter): Record<AxesFilterKey, string
     op: list(f.op),
     odds: list(f.odds),
     tag: list(f.tag),
+    from: f.from,
+    to: f.to,
     sort: f.sort === "new" ? null : f.sort,
   };
 }
 
 /** 有沒有在篩 (排序不算: 清除之後排序照舊) */
-export const hasAxesFilter = (f: AxesFilter) => !!(f.mode || f.type.length || f.weak.length || f.q.trim() || f.pairs.length || f.own || f.dmg.length || f.op.length || f.odds.length || f.tag.length);
+export const hasAxesFilter = (f: AxesFilter) => !!(f.mode || f.type.length || f.weak.length || f.q.trim() || f.pairs.length || f.own || f.dmg.length || f.op.length || f.odds.length || f.tag.length || f.from || f.to);
 
 /** 全形半形 / 大小寫都算同一個字 (拍組名早就統一半形, 打字的人不一定) */
 export const normText = (s: string) => s.normalize("NFKC").toLowerCase();
@@ -151,6 +170,17 @@ const tokensOf = (q: string) => {
   const ids = w.map(videoId).filter((x) => x != null);
   return ids.length ? ids : w;
 };
+
+/** 影片軸的標題 = 頻道 + 影片日期 (rows.ts 的 videoTitle); 存到我的軸沒改名的也是 */
+export const AUTO_VIDEO = /(\d{4})\/(\d{1,2})\/(\d{1,2})(（第.+場）)?$/;
+/** 清單上那一列寫的日期 (YYYY-MM-DD): 標題帶影片日期的 = 影片日期, 其他 = 最後編輯那一天 (台北); 日期篩選與日期排序都看這一個, 不然篩出來的跟寫的對不起來 */
+export function shownDay(c: Pick<AxisCardData, "kind" | "title" | "date">): string | null {
+  if (c.kind === "video") return c.date?.slice(0, 10) || null;
+  const m = AUTO_VIDEO.exec(c.title.trim());
+  if (m) return `${m[1]}-${m[2]!.padStart(2, "0")}-${m[3]!.padStart(2, "0")}`;
+  const d = formatTaipeiDate(c.date);
+  return d ? d.split("/").map((x) => x.padStart(2, "0")).join("-") : null;
+}
 
 /** 這份軸打的是什麼屬性 (12/27 使用者:「有些一般系可以跨屬打道館 … 主要還是看他打的是什麼屬性傷害」); 還沒算過 = 先當關卡弱點 */
 export function axisTypes(c: Pick<AxisCardData, "stats" | "label">): SyncPairType[] {
@@ -193,6 +223,12 @@ function passes(c: AxisCardData, { f, words, text, owned }: Ctx, skip: ReadonlyS
   if (!skip.has("pairs") && f.pairs.length && !f.pairs.every((id) => c.faces.some((x) => x.pairId === id))) return false;
   // 我的收藏還沒到 (owned = null) 就先不篩 —— 不會整份清單先空掉再長回來
   if (!skip.has("own") && f.own && owned && !ownsAll(c, owned)) return false;
+  if (f.from || f.to) {
+    const d = shownDay(c);
+    // 兩頭填反了 = 照樣是那一段
+    const [lo, hi] = f.from && f.to && f.from > f.to ? [f.to, f.from] : [f.from, f.to];
+    if (!d || (lo && d < lo) || (hi && d > hi)) return false;
+  }
   if (miss("dmg", f.dmg, damageClass(c.stats))) return false;
   if (miss("odds", f.odds, c.odds && oddsBand(c.odds.p))) return false;
   if (!skip.has("op") && f.op.length && !(c.odds && opTags(c.odds.op).some((t) => f.op.includes(t)))) return false;
@@ -223,14 +259,16 @@ export function sortValue(c: AxisCardData, dmg: DamageClass | null = null): numb
   return c.score;
 }
 
-/** 最新 = 日期新的在前 (沒有日期的放後面, 再照分數); 分數 = 分數高的在前 (沒有分數的放後面) —— 穩定排序, 同分照原本的順序
+/** new = 最近編輯 (影片軸 = 影片日期) 的在前; date / old = 那一列寫的日期 新到舊 / 舊到新; score / low = 分數 高到低 / 低到高
+ *  沒有日期 / 分數的一律放最後 (兩個方向都是), 再照分數 —— 穩定排序, 同分照原本的順序
  *  dmg = 篩選選了物理 / 特殊: 分數換成那一類的傷害 */
 export function sortAxes<T extends AxisCardData>(cards: readonly T[], sort: AxesSort, dmg: DamageClass | null = null): T[] {
-  const score = (c: T) => sortValue(c, dmg) ?? -Infinity;
-  const date = (c: T) => c.date ?? "";
+  const up = sort === "old" || sort === "low";
+  // 沒有的放最後; 有的照方向
+  const cmp = (a: string | number | null, b: string | number | null) => (a == null || b == null ? Number(a == null) - Number(b == null) : a === b ? 0 : a < b === up ? -1 : 1);
   return cards
-    .map((c, i) => ({ c, i }))
-    .sort((a, b) => (sort === "new" ? date(b.c).localeCompare(date(a.c)) : 0) || score(b.c) - score(a.c) || a.i - b.i)
+    .map((c, i) => ({ c, i, day: sort === "date" || sort === "old" ? shownDay(c) : sort === "new" ? c.date || null : null, v: sortValue(c, dmg) }))
+    .sort((a, b) => cmp(a.day, b.day) || (sort === "low" ? cmp(a.v, b.v) : (b.v ?? -Infinity) - (a.v ?? -Infinity) || 0) || a.i - b.i)
     .map((x) => x.c);
 }
 
@@ -245,7 +283,7 @@ export const orderByMode = <T extends AxisCardData>(cards: readonly T[]): T[] =>
 
 /** 篩選面板裡選了幾項 (種類 / 屬性 / 搜尋在外面看得到, 不算) */
 export const panelCount = (f: AxesFilter) =>
-  f.weak.length + f.dmg.length + f.op.length + f.odds.length + f.tag.length + (f.mode ? f.period.length + f.stage.length : 0) + (f.mode === "gvg" ? f.round.length + f.tix.length + f.passive.length : 0) + (f.own ? 1 : 0) + f.pairs.length;
+  f.weak.length + f.dmg.length + f.op.length + f.odds.length + f.tag.length + (f.mode ? f.period.length + f.stage.length : 0) + (f.mode === "gvg" ? f.round.length + f.tix.length + f.passive.length : 0) + (f.own ? 1 : 0) + (f.from || f.to ? 1 : 0) + f.pairs.length;
 
 export type PeriodOption = { key: string; label: string; n: number };
 export type StageOption = { key: number; label: string; n: number };
@@ -291,9 +329,6 @@ const SKIP_PASSIVE: ReadonlySet<Facet> = new Set(["passive"]);
 const SKIP_OP: ReadonlySet<Facet> = new Set(["op"]);
 const SKIP_ODDS: ReadonlySet<Facet> = new Set(["odds"]);
 const SKIP_TAG: ReadonlySet<Facet> = new Set(["tag"]);
-/** 拍組那一排最多幾對 (選了的另外算) */
-export const PAIR_OPTIONS_MAX = 40;
-
 /**
  * 每個選項的數字。選項本身只看種類 (期別) 底下有哪些 —— 不跟著屬性 / 搜尋增減, 打字時那一排不會跳來跳去; 數字才跟著變
  * 網址帶進來、清單裡已經沒有的期別 / 關 / 輪也列出來 (n = 0), 不然沒有辦法把它取消
@@ -385,7 +420,6 @@ export function axesFacets(cards: readonly AxisCardData[], f: AxesFilter, text: 
   const rest = [...pairN.entries()]
     .filter(([id]) => !f.pairs.includes(id))
     .sort(([a, x], [b, y]) => y - x || a.localeCompare(b))
-    .slice(0, PAIR_OPTIONS_MAX)
     .map(([pairId, n]) => ({ pairId, n }));
 
   return {

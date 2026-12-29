@@ -39,7 +39,7 @@ import { StagePickerPanel, type PickedStage } from "../stage-picker";
 import { AxisRow } from "./axis-card";
 import { NO_ODDS, nextJob, useOdds, withOdds, type OddsMap } from "./use-odds";
 import { NO_SCORES, useScores, withScore, type ScoreMap } from "./use-scores";
-import { AxesFilterRows, AxesToolbar } from "./axes-filter-bar";
+import { AxesFilterRows, AxesSortSelect, AxesToolbar } from "./axes-filter-bar";
 import type { AxisCardData, TrashCard } from "./card-data";
 import {
   axesFacets, cardText, clampPage, defaultTab, EMPTY_AXES_FILTER, filterAxes, groupByMode, hasAxesFilter, openToken, PAGE_SIZE, serializeAxesFilter, serializeOpen, soleDmg, sortAxes, orderByMode,
@@ -77,6 +77,8 @@ export type AxesHomeProps = {
   /** 最近刪除; null = 資料庫還沒有 */
   trash?: TrashCard[] | null;
   initialTrash?: boolean;
+  /** 自己與道館的軸沒讀到 (不可以寫成 0 份) */
+  failed?: boolean;
 };
 
 const errText = (err: unknown) => String((err as Error)?.message ?? err);
@@ -84,7 +86,9 @@ const errText = (err: unknown) => String((err as Error)?.message ?? err);
 /** 這個分頁看過的清單 (bfcacheId): 再看到同一個 = 按上一頁 / 下一頁回來的 */
 const seenLists = new Set<string>();
 
-export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: ownedIds = [], trainerNames, hasGym, gyms = [], initialNew, initialFilter = EMPTY_AXES_FILTER, initialOpen = [], initialTab = null, initialPage = 1, initialPanel = false, demo, engine = null, trash = null, initialTrash = false }: AxesHomeProps) {
+export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: ownedIds = [], trainerNames, hasGym, gyms = [], initialNew, initialFilter = EMPTY_AXES_FILTER, initialOpen = [], initialTab = null, initialPage = 1, initialPanel = false, demo, engine = null, trash = null, initialTrash = false, failed = false }: AxesHomeProps) {
+  // 沒讀到 = 不知道有沒有, 照樣停在自己那一份
+  const home = defaultTab(failed ? 1 : serverMine.length);
   const [pickerOpen, setPickerOpen] = useState(initialNew);
   const [filter, setFilter] = useState(initialFilter);
   // 搜尋打字時網址晚一點才寫 (每寫一次 Next 就重算一次路由狀態); 其他篩選點了就寫
@@ -99,7 +103,7 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: own
     const t = openToken(c);
     setOpenRows((xs) => (xs.includes(t) ? (want ? xs : xs.filter((x) => x !== t)) : [...xs, t]));
   };
-  const [tab, setTab] = useState<HomeSection>((initialTab === "shared" && !hasGym ? null : initialTab) ?? defaultTab(serverMine.length));
+  const [tab, setTab] = useState<HomeSection>((initialTab === "shared" && !hasGym ? null : initialTab) ?? home);
   const [panel, setPanel] = useState(initialPanel);
   const [trashOpen, setTrashOpen] = useState(initialTrash);
   // 選取 (只有我的軸): null = 沒有在選
@@ -117,7 +121,7 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: own
   const wantPage = pg.key === listKey ? pg.page : 1;
   useUrlState({
     new: pickerOpen ? "1" : null, ...serializeAxesFilter({ ...filter, q: urlQ }), open: serializeOpen(openRows),
-    tab: tab === defaultTab(serverMine.length) ? null : tab, pg: wantPage > 1 ? String(wantPage) : null, fp: panel ? "1" : null, trash: trashOpen && trash ? "1" : null,
+    tab: tab === home ? null : tab, pg: wantPage > 1 ? String(wantPage) : null, fp: panel ? "1" : null, trash: trashOpen && trash ? "1" : null,
   });
   // 排軸頁的「返回」回到這一份清單 (分頁籤 / 篩選 / 第幾頁都在); 要排在 useUrlState 後面
   useEffect(() => rememberAxesUrl(window.location.search));
@@ -336,7 +340,7 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: own
             >
               <Icon className="size-4 shrink-0" />
               {label}
-              <span className={cn("text-xs font-normal tabular-nums text-(--ax-sub)", tab !== k && "max-sm:hidden")}><Swap kind="num" value={totals[k]} /></span>
+              <span className={cn("text-xs font-normal tabular-nums text-(--ax-sub)", tab !== k && "max-sm:hidden")}>{failed && k !== "videos" ? "—" : <Swap kind="num" value={totals[k]} />}</span>
             </button>
           ))}
           <Glide kind="line" className="bg-foreground" />
@@ -361,7 +365,7 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: own
           </>
         ) : (
           <>
-            <AxesToolbar filter={filter} onChange={filterBy} panel={panel} onPanel={showPanel} />
+            <AxesToolbar filter={filter} onChange={filterBy} panel={panel} onPanel={showPanel} videos={tab === "videos"} />
             <div className={cn("ml-auto flex items-center gap-2 empty:hidden", tab !== "mine" && "max-sm:hidden")}>
               <Stepper total={sorted.length} page={page} onPage={goPage} className="max-sm:hidden" />
               {tab === "mine" && (rows.length > 0 || !!trash?.length) && (
@@ -397,12 +401,19 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: own
       </div>
 
       <div ref={listRef} role="tabpanel" className="scroll-mt-28 border-t border-(--ax-line)">
+        {/* 手機: 排序在清單上面, 跟第一段的段頭同一行 (12/29 使用者:「然後想要排序」) */}
+        {rows.length > 0 && (
+          <div className="flex h-11 items-center gap-1.5 text-xs font-medium text-(--ax-sub) sm:hidden">
+            {modes.size > 1 ? <ModeHead mode={rows[0]!.label.mode} n={modes.get(rows[0]!.label.mode)} /> : <span className="tabular-nums">{sorted.length} 份</span>}
+            <AxesSortSelect filter={filter} onChange={filterBy} videos={tab === "videos"} className="ml-auto w-auto border-0 bg-transparent pr-0 text-foreground shadow-none dark:bg-transparent" />
+          </div>
+        )}
         {rows.length ? (
           <ul className="divide-y divide-(--ax-line)">
             {rows.map((c, i) => (
               <Fragment key={c.key}>
                 {modes.size > 1 && c.label.mode !== rows[i - 1]?.label.mode && (
-                  <li className="flex h-9 items-end gap-1.5 pb-1.5 text-xs font-medium text-(--ax-sub)">
+                  <li className={cn("flex h-9 items-end gap-1.5 pb-1.5 text-xs font-medium text-(--ax-sub)", i === 0 && "max-sm:hidden")}>
                     <ModeHead mode={c.label.mode} n={modes.get(c.label.mode)} />
                   </li>
                 )}
@@ -412,7 +423,8 @@ export function AxesHome({ mine: serverMine, shared, videos, catalog, owned: own
           </ul>
         ) : (
           <div className="space-y-3 py-10 text-center text-sm text-(--ax-sub)">
-            <p>{lists[tab].length && hasAxesFilter(shown) ? "無符合的排軸" : "尚無排軸"}</p>
+            <p>{failed && tab !== "videos" ? "排軸讀取失敗" : lists[tab].length && hasAxesFilter(shown) ? "無符合的排軸" : "尚無排軸"}</p>
+            {failed && tab !== "videos" && <Button variant="outline" onClick={() => router.refresh()}>重試</Button>}
             {/* 這個分頁籤沒有、別的有 (預設停在「我的軸」, 貼影片連結時最常遇到) */}
             {hasAxesFilter(shown) && (
               <div className="flex justify-center gap-2 empty:hidden">

@@ -6,11 +6,8 @@ import { DAMAGE_CLASS_LABELS, damageClass, type DamageClass } from "@/lib/axis/d
 import type { SyncPairType } from "@/lib/supabase/types";
 
 import type { AxisCardData } from "./card-data";
-import { axisTypes, versionTime } from "./filter";
+import { AUTO_VIDEO, axisTypes, versionTime } from "./filter";
 import { defaultTitle, stageHead } from "./stage-text";
-
-/** 影片軸的標題 = 頻道 + 影片日期 (rows.ts 的 videoTitle); 存到我的軸沒改名的也是 */
-const AUTO_VIDEO = /\d{4}\/\d{1,2}\/\d{1,2}(（第.+場）)?$/;
 
 export type RowHead = {
   /** 哪一場 · 誰 */

@@ -3,8 +3,8 @@ import { PageHeadingSkeleton, Sk } from "@/components/skeletons";
 
 /**
  * /axes 的載入骨架 (force-dynamic 的頁沒有 loading.tsx 就不會被 prefetch; AGENTS) —— 跟真的版面同構:
- *   components/axis/home/axes-home.tsx (2026-12-23 重排, 12/27 第二輪): 標題右邊「新增軸」h-8 → 分頁籤一列 h-11 → 搜尋 / 排序 / 篩選 + 頁碼 py-1.5 → 種類 + 弱點 → 段頭 h-9 → 清單
- *   components/axis/home/axes-filter-bar.tsx: 搜尋 w-72 / 排序 w-[118px] / 篩選 都是 h-8 (觸控 h-11); 種類分段 h-9 (觸控 h-11), 弱點 h-11; xl 起並排, 以下疊兩行; 面板預設收著
+ *   components/axis/home/axes-home.tsx (2026-12-23 重排, 12/27 第二輪): 標題右邊「新增軸」h-8 → 分頁籤一列 h-11 → 搜尋 / 排序 / 篩選 + 頁碼 py-1.5 → 種類 + 弱點 → 段頭 h-9 (手機跟排序同一行 h-11) → 清單
+ *   components/axis/home/axes-filter-bar.tsx: 搜尋 w-72 / 排序 w-36 / 篩選 都是 h-8 (觸控 h-11); 種類分段 h-9 (觸控 h-11), 弱點 h-11; xl 起並排, 以下疊兩行; 面板預設收著
  *   components/axis/home/axis-card.tsx 的 AxisRow (py-3: 屬性 size-10 | 小字 h-4 + 主標 h-6 + 作者 h-5 | 三對 size-16 卡 (手機 size-14) | 標籤 h-6 (觸控 h-7) | 分數 h-9 | 操作 h-8 (觸控 h-9))
  *   列數: 影片軸大家都看得到而且有十幾二十支, 內容一定比一個螢幕長 —— 骨架也要比螢幕長 (2560×1440 也是),
  *   不然頁尾先出現在畫面裡、內容長出來時被推下去 (2026-12-13 量到 1440×900 的 layout shift 0.067 就是這個)。
@@ -29,7 +29,7 @@ export default function Loading() {
           </div>
           <div className="flex items-center gap-2 py-1.5">
             <Sk className="h-8 w-72 pointer-coarse:h-11 max-sm:w-auto max-sm:flex-1" />
-            <Sk className="h-8 w-[118px] pointer-coarse:h-11 max-sm:hidden" delay={50} />
+            <Sk className="h-8 w-36 pointer-coarse:h-11 max-sm:hidden" delay={50} />
             <Sk className="h-8 w-20 pointer-coarse:h-11" delay={80} />
             <Sk className="ml-auto h-8 w-36 rounded-lg max-sm:hidden" delay={100} />
           </div>
@@ -37,7 +37,7 @@ export default function Loading() {
             <Sk className="h-9 w-[25rem] rounded-[10px] max-sm:w-full pointer-coarse:h-11" delay={100} />
             <Sk className="h-11 w-full max-w-[45rem] rounded-xl max-sm:hidden" delay={150} />
           </div>
-          <div className="h-9 border-t border-(--ax-line)" />
+          <div className="h-9 border-t border-(--ax-line) max-sm:h-11" />
           <ul className="divide-y divide-(--ax-line)">
             {Array.from({ length: 16 }, (_, i) => (
               <RowSkeleton key={i} delay={(i % 6) * 100} />
