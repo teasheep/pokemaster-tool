@@ -74,12 +74,16 @@ describe("判準 A — 沒有來源證實也沒有上架日 (datamine 先行)", 
     );
     for (const r of noDateButReleased) expect(isUnreleasedPair(r)).toBe(false);
 
-    // series === "upcoming" 是「上架時間」標記不是系列 (AGENTS.md), 已上市的新拍組也掛著它
-    const upcomingButReleased = source.filter(
-      (r) => r.series === "upcoming" && !unreleasedIds.has(r.pairId)
+    // 只有上架日、還沒有來源證實的 (日期取自 pomasters 的新拍組) 也要放行 —— 只看來源會把它們一起砍掉
+    const dateButNoSource = source.filter(
+      (r) => (r.releaseDate ?? null) !== null && (r.verifiedSources?.length ?? 0) === 0
     );
-    expect(upcomingButReleased.length).toBeGreaterThan(0);
-    for (const r of upcomingButReleased) expect(r.releaseDate ?? null).not.toBeNull();
+    expect(dateButNoSource.length).toBeGreaterThan(0);
+    for (const r of dateButNoSource) expect(unreleasedIds.has(r.pairId)).toBe(false);
+
+    // series === "upcoming" 是「上架時間」標記不是系列 (AGENTS.md); 2026-12-30 起上游有收的都換成真的系列, 平常一筆都沒有
+    for (const r of source.filter((r) => r.series === "upcoming" && !unreleasedIds.has(r.pairId)))
+      expect(r.releaseDate ?? null).not.toBeNull();
   });
 });
 

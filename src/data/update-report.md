@@ -1,8 +1,8 @@
 # 拍組資料更新報告
 
-- catalog: 682 → 688 隻
-- 新增 6 ・ 移除 0 ・ 欄位變動 6
-- embedding: 620 筆 (catalog 中 72 隻尚無 embedding)
+- catalog: 688 → 694 隻
+- 新增 6 ・ 移除 0 ・ 欄位變動 11
+- embedding: 620 筆 (catalog 中 78 隻尚無 embedding)
 - 其中 🆕 NEW (只有 brybry, 其他來源待收錄): 6 / 6
 
 > **🆕 NEW** = 目前只有 brybry datamine 收錄、pomatools/wiki 還沒跟上的新拍組。
@@ -14,18 +14,23 @@
 
 | pairId | 拍組 | 已驗證來源 | embedding | 標記 |
 | --- | --- | --- | --- | --- |
-| 10003100000 | 美極套裝卡魯穆 & 妖火紅狐 | brybry only | ✗ | 🆕 NEW 缺 embedding (待重算) |
-| 10120110000 | 美極套裝露莎米奈（異裝） & 虛吾伊德 | brybry only | ✗ | 🆕 NEW 缺 embedding (待重算) |
-| 10136000003 | 布拉塔諾 & 小火龍 | brybry only | ✗ | 🆕 NEW 缺 embedding (待重算) |
-| 10293400000 | 牡丹（2026冬季） & 鐵包袱 | brybry only | ✗ | 🆕 NEW 缺 embedding (待重算) |
-| 10336000001 | 米莫莎 & 啪嚓海膽 | brybry only | ✗ | 🆕 NEW 缺 embedding (待重算) |
-| 10368000000 | 共熙 & 炎武王 | brybry only | ✗ | 🆕 NEW 缺 embedding (待重算) |
+| 10113000002 | 阿蜜 & 咩利羊 | brybry only | ✗ | 🆕 NEW 缺 embedding (待重算) |
+| 10244400000 | 赫普（2027新春） & 毛毛角羊 | brybry only | ✗ | 🆕 NEW 缺 embedding (待重算) |
+| 10294900000 | 阿爾套裝古魯夏 & 浩大鯨 | brybry only | ✗ | 🆕 NEW 缺 embedding (待重算) |
+| 10357900000 | 阿爾套裝烏栗 & 蜜集大蛇 | brybry only | ✗ | 🆕 NEW 缺 embedding (待重算) |
+| 10369000000 | 烏羽 & 蜈蚣王 | brybry only | ✗ | 🆕 NEW 缺 embedding (待重算) |
+| 10369000001 | 烏羽 & 灰塵山 | brybry only | ✗ | 🆕 NEW 缺 embedding (待重算) |
 
 ## ✏️ 欄位變動
 
-- **卡希麗 & 禿鷹娜** (10058000001) — series: "upcoming" → "general"
-- **阿柳 & 毒粉蛾** (10152000001) — series: "upcoming" → "general"
-- **露璃娜 & 戽斗尖梭** (10249000001) — series: "upcoming" → "general"
-- **吉尼亞 & 重泥挽馬** (10298000001) — series: "upcoming" → "general"
-- **生彩 & 大力鱷** (10366000000) — series: "upcoming" → "general"
-- **蓋伊 & 大竺葵** (10367000000) — series: "upcoming" → "general"
+- **葉子 & 大針蜂** (10017000003) — series: "upcoming" → "general"
+- **小悠 & 暴飛龍** (10019000002) — series: "upcoming" → "general"
+- **竹蘭 & 冰伊布** (10091000003) — series: "upcoming" → "general"
+- **阿響 & 暴鯉龍** (10112000002) — series: "upcoming" → "general"
+- **小光（冠軍） & 帕路奇亞** (10116900000) — series: "upcoming" → "general"
+- **明輝（冠軍） & 帝牙盧卡** (10162900000) — series: "upcoming" → "general"
+- **赤日 & 瑪狃拉** (10194000001) — series: "upcoming" → "general"
+- **夥星 & 東施喵** (10225000000) — series: "upcoming" → "general"
+- **歲星 & 坦克臭鼬** (10226000000) — series: "upcoming" → "general"
+- **鎮星 & 毒骷蛙** (10227000000) — series: "upcoming" → "general"
+- **蓋伊 & 冰岩怪** (10367000001) — series: "upcoming" → "general"

@@ -4,18 +4,18 @@
 		"上游來源與授權見 src/data/upstream-pin.json; 上游資料鏡像在 src/data/pomasters/syncpairs.json。",
 		"files 的 key 是星級 (3/4/5/EX), value 是上游檔名。下載時一律改名成 <pairId>_<星級>.png。"
 	],
-	"generatedFrom": "pomasters/SyncPairsTracker@45fa7ad9e946cf0ebc28c28121a218efe7b6c2c4",
-	"upstreamVersion": "v2.75.0",
+	"generatedFrom": "pomasters/SyncPairsTracker@f5160d54a8e3f3f3e0ede2a0c5ce066ef04c85dc",
+	"upstreamVersion": "v2.76.0",
 	"counts": {
-		"catalog": 688,
+		"catalog": 694,
 		"blockedA": 9,
-		"mapped": 678,
-		"withEx": 658,
-		"files": 1548,
+		"mapped": 684,
+		"withEx": 664,
+		"files": 1561,
 		"via": {
-			"exact": 634,
+			"exact": 646,
 			"protagonist": 11,
-			"trainerUnique": 33
+			"trainerUnique": 27
 		}
 	},
 	"evolvedNameMismatch": [
@@ -206,22 +206,10 @@
 			"theirs": "Urshifu"
 		},
 		{
-			"pairId": "10244000003",
-			"ours": "Zacian",
-			"oursZh": "蒼響",
-			"theirs": "Zacian "
-		},
-		{
 			"pairId": "10250000000",
 			"ours": "Sirfetch’d",
 			"oursZh": "蔥遊兵",
 			"theirs": "Sirfetch'd"
-		},
-		{
-			"pairId": "10291000001",
-			"ours": "Mime Jr.",
-			"oursZh": "魔尼尼",
-			"theirs": "Mime Jr"
 		}
 	],
 	"entries": [
@@ -821,7 +809,7 @@
 			"pairId": "10012000002",
 			"via": "exact",
 			"basePotential": 4,
-			"hasSixEx": false,
+			"hasSixEx": true,
 			"exPose": true,
 			"upstreamPokemonName": "Machoke",
 			"files": {
@@ -1577,7 +1565,7 @@
 		},
 		{
 			"pairId": "10027000000",
-			"via": "trainer-unique",
+			"via": "exact",
 			"basePotential": 4,
 			"hasSixEx": true,
 			"exPose": true,
@@ -2404,7 +2392,7 @@
 		},
 		{
 			"pairId": "10062000000",
-			"via": "trainer-unique",
+			"via": "exact",
 			"basePotential": 5,
 			"hasSixEx": true,
 			"exPose": true,
@@ -3353,7 +3341,7 @@
 			"pairId": "10106800000",
 			"via": "exact",
 			"basePotential": 5,
-			"hasSixEx": false,
+			"hasSixEx": true,
 			"exPose": true,
 			"upstreamPokemonName": "Emolga",
 			"files": {
@@ -3718,6 +3706,18 @@
 			}
 		},
 		{
+			"pairId": "10113000002",
+			"via": "exact",
+			"basePotential": 5,
+			"hasSixEx": true,
+			"exPose": true,
+			"upstreamPokemonName": "Mareep",
+			"files": {
+				"5": "icons/Jasmine_0179_5.png",
+				"EX": "icons/Jasmine_0179_EX.png"
+			}
+		},
+		{
 			"pairId": "10113400000",
 			"via": "exact",
 			"basePotential": 5,
@@ -3962,7 +3962,7 @@
 		},
 		{
 			"pairId": "10118410000",
-			"via": "trainer-unique",
+			"via": "exact",
 			"basePotential": 5,
 			"hasSixEx": true,
 			"exPose": true,
@@ -6099,7 +6099,7 @@
 		},
 		{
 			"pairId": "10222000000",
-			"via": "trainer-unique",
+			"via": "exact",
 			"basePotential": 5,
 			"hasSixEx": true,
 			"exPose": true,
@@ -6370,10 +6370,22 @@
 			"basePotential": 5,
 			"hasSixEx": true,
 			"exPose": true,
-			"upstreamPokemonName": "Zacian ",
+			"upstreamPokemonName": "Zacian",
 			"files": {
 				"5": "icons/Hop_0888_5.png",
 				"EX": "icons/Hop_0888_EX.png"
+			}
+		},
+		{
+			"pairId": "10244400000",
+			"via": "exact",
+			"basePotential": 5,
+			"hasSixEx": true,
+			"exPose": true,
+			"upstreamPokemonName": "Dubwool",
+			"files": {
+				"5": "icons/Hop_0832_5.png",
+				"EX": "icons/Hop_0832_EX.png"
 			}
 		},
 		{
@@ -6549,7 +6561,7 @@
 			"pairId": "10246000003",
 			"via": "exact",
 			"basePotential": 4,
-			"hasSixEx": false,
+			"hasSixEx": true,
 			"exPose": true,
 			"upstreamPokemonName": "Hattrem",
 			"files": {
@@ -7047,7 +7059,7 @@
 		},
 		{
 			"pairId": "10264000000",
-			"via": "trainer-unique",
+			"via": "exact",
 			"basePotential": 5,
 			"hasSixEx": true,
 			"exPose": true,
@@ -7059,7 +7071,7 @@
 		},
 		{
 			"pairId": "10269000000",
-			"via": "trainer-unique",
+			"via": "exact",
 			"basePotential": 5,
 			"hasSixEx": true,
 			"exPose": true,
@@ -7450,7 +7462,7 @@
 			"basePotential": 4,
 			"hasSixEx": true,
 			"exPose": true,
-			"upstreamPokemonName": "Mime Jr",
+			"upstreamPokemonName": "Mime Jr.",
 			"files": {
 				"4": "icons/Akari_0439_4.png",
 				"5": "icons/Akari_0439_5.png",
@@ -7528,6 +7540,18 @@
 			"files": {
 				"5": "icons/Grusha_0614_5.png",
 				"EX": "icons/Grusha_0614_EX.png"
+			}
+		},
+		{
+			"pairId": "10294900000",
+			"via": "exact",
+			"basePotential": 5,
+			"hasSixEx": true,
+			"exPose": true,
+			"upstreamPokemonName": "Cetitan",
+			"files": {
+				"5": "icons/Grusha_0975_2_5.png",
+				"EX": "icons/Grusha_0975_2_EX.png"
 			}
 		},
 		{
@@ -8032,7 +8056,7 @@
 			"pairId": "10336000001",
 			"via": "exact",
 			"basePotential": 4,
-			"hasSixEx": false,
+			"hasSixEx": true,
 			"exPose": true,
 			"upstreamPokemonName": "Pincurchin",
 			"files": {
@@ -8225,6 +8249,18 @@
 			}
 		},
 		{
+			"pairId": "10357900000",
+			"via": "exact",
+			"basePotential": 5,
+			"hasSixEx": true,
+			"exPose": true,
+			"upstreamPokemonName": "Hydrapple",
+			"files": {
+				"5": "icons/Kieran_1019_2_5.png",
+				"EX": "icons/Kieran_1019_2_EX.png"
+			}
+		},
+		{
 			"pairId": "10358000000",
 			"via": "exact",
 			"basePotential": 5,
@@ -8277,7 +8313,7 @@
 			"pairId": "10364000000",
 			"via": "exact",
 			"basePotential": 3,
-			"hasSixEx": false,
+			"hasSixEx": true,
 			"exPose": false,
 			"upstreamPokemonName": "Rellor",
 			"files": {
@@ -8345,6 +8381,31 @@
 			"files": {
 				"5": "icons/Paxton_0500_5.png",
 				"EX": "icons/Paxton_0500_EX.png"
+			}
+		},
+		{
+			"pairId": "10369000000",
+			"via": "exact",
+			"basePotential": 5,
+			"hasSixEx": true,
+			"exPose": true,
+			"upstreamPokemonName": "Scolipede",
+			"files": {
+				"5": "icons/Corbeau_0545_5.png",
+				"EX": "icons/Corbeau_0545_EX.png"
+			}
+		},
+		{
+			"pairId": "10369000001",
+			"via": "exact",
+			"basePotential": 4,
+			"hasSixEx": true,
+			"exPose": true,
+			"upstreamPokemonName": "Garbodor",
+			"files": {
+				"4": "icons/Corbeau_0569_4.png",
+				"5": "icons/Corbeau_0569_5.png",
+				"EX": "icons/Corbeau_0569_EX.png"
 			}
 		},
 		{
