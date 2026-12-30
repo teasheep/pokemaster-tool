@@ -228,6 +228,8 @@ export function canResetFoe(doc: AxisDoc, j: number): boolean {
   if (!e?.pinned || e.added) return false;
   return e.home ? e.after !== e.home.after : homeAfter(doc, e.t) != null;
 }
+/** 橘點「已移動」: 使用者拖過 (跟還原鈕同一個判斷) 或自己加的 —— 不看 pinned, 軸庫幾乎每一動都標了 (12/30) */
+export const movedFoe = (doc: AxisDoc, j: number): boolean => !!doc.enemy?.[j]?.added || canResetFoe(doc, j);
 /** 影片的第 j 動改回照影片 (home 記的位置, 那一段裡照影片的先後插回去; 我方沒改過而且沒有別的 pinned = 整份拿掉存的 after, 回到沒移過) */
 export function resetVideoFoe(doc: AxisDoc, j: number): AxisDoc {
   const list = doc.enemy;

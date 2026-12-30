@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import { docFromVideo, emptyDoc, enemyForRun, normalizeDoc, type AxisDoc } from "@/lib/axis/doc";
 import type { VideoAxis } from "@/lib/axis/engine-types";
-import { addVideoFoe, canResetFoe, homesFromVideo, moveVideoFoe, needsHomes, removeVideoFoe, resetVideoFoe } from "@/lib/axis/foe-order";
+import { addVideoFoe, canResetFoe, homesFromVideo, movedFoe, moveVideoFoe, needsHomes, removeVideoFoe, resetVideoFoe } from "@/lib/axis/foe-order";
 import { axisDiff } from "@/lib/axis/history";
 import { sameDoc } from "@/lib/axis/odds";
 import { insertCmd, moveCmd, removeCmd } from "@/lib/axis/spans";
@@ -74,6 +74,22 @@ describe("「照影片」回到原本存的位置", () => {
     const r = resetVideoFoe(m, at(m, 2));
     expect(r.enemy!.find((e) => e.home?.seq === 2)!.after).toBe(1);
     expect(canResetFoe(m, m.enemy!.findIndex((e) => e.added))).toBe(false);
+  });
+});
+
+describe("橘點「已移動」= 使用者改過 (跟還原鈕同一個判斷)", () => {
+  const v = wrap(lib), dots = (d: AxisDoc) => d.enemy!.flatMap((e, j) => (movedFoe(d, j) ? [e.home?.seq ?? "加的"] : []));
+  it("軸庫每一動都標 pinned, 沒拖過就不亮; 拖過的才亮, 還原就熄; 自己加的亮", () => {
+    expect(v.enemy!.every((e) => e.pinned)).toBe(true);
+    expect(dots(v)).toEqual([]);
+    const m = moveVideoFoe(v, 1, 3, []);
+    expect(dots(m)).toEqual([1]);
+    expect(dots(resetVideoFoe(m, at(m, 1)))).toEqual([]);
+    expect(dots(insertCmd(v, 1, cmd))).toEqual([]);
+    expect(dots(addVideoFoe(v, { t: 1, foe: 2, moveId: 77 }, 1, []))).toEqual(["加的"]);
+  });
+  it("畫面的橘點不直接看 pinned", () => {
+    expect(fs.readFileSync("src/components/axis/editor/axis-list.tsx", "utf8")).not.toMatch(/doc\.enemy\?\.\[vj\]\?\.pinned/);
   });
 });
 
