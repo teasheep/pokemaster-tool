@@ -120,6 +120,8 @@ export type EnemyCmd = {
   after?: number;
   /** 使用者移過的那一筆 (琥珀點); 不送引擎 */
   pinned?: true;
+  /** 影片上原本的位置 (「照影片」回到這裡; foe-order.ts withHomes) —— after 跟著我方加 / 刪一招挪, seq = 影片上的第幾筆 (同一段裡的先後), pin = 原本就標 pinned; 不送引擎 */
+  home?: { after: number; seq: number; pin?: true };
   /** 使用者自己加的那一筆 (不是影片上的; foe-order.ts addVideoFoe); 不送引擎 */
   added?: true;
   /** 單體攻擊打中我方第幾對 (隊伍的順序; 選填, sim 直接寫進 doc; 引擎 474a392e) */

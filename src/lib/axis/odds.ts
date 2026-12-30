@@ -181,7 +181,7 @@ export function samePlay(a: Play, b: Play) {
 }
 /** 整份都跟影片一樣 (練度 / 裝備 / 開關 / 對手也沒改) = 機率直接用影片那一份; 影片秒數 / 分數 / 練度來源只是標示, 不比 (影片的秒數之後修過也算一樣) */
 export function sameDoc(a: AxisDoc, b: AxisDoc): boolean {
-  const skip = new Set(["vt", "vtKind", "videoScore", "derived"]);
+  const skip = new Set(["vt", "vtKind", "videoScore", "derived", "home"]);
   const flat = (x: unknown): unknown =>
     Array.isArray(x) ? x.map(flat)
       : x && typeof x === "object" ? Object.entries(x).filter(([k, v]) => !skip.has(k) && v != null).sort(([p], [q]) => (p < q ? -1 : 1)).map(([k, v]) => [k, flat(v)])

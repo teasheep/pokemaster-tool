@@ -62,7 +62,7 @@ describe("軸庫那一條帶著整份軸 (doc) = 照用整份 (2026-12-23)", () 
     const doc = docFromVideo({ ...video, doc: whole } as unknown as VideoAxis)!;
     expect(doc.gearSet?.flat).toEqual(gearSet.flat);
     expect(doc.team[0]).toMatchObject({ state: { level: 199 }, potential: 7, grid: ["11", "12"] });
-    expect(doc.enemy).toEqual(whole.enemy);
+    expect(doc.enemy).toEqual(whole.enemy.map((e, seq) => ({ ...e, home: { after: e.after, seq, pin: true } }))); // home = 原本的位置 (「照影片」)
     expect(enemyForRun(doc)!.map((e) => e.after)).toEqual([1]);
     expect(doc.foeChances).toEqual(whole.foeChances);
     expect(doc.script[0]).toMatchObject({ vt: 14.4, vd: { C: 123 } });

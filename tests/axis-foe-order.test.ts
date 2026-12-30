@@ -180,7 +180,7 @@ describe("影片軸改我方的出招: 對手照影片 (12/23 使用者:「有�
     const d = insertCmd(v, 1, cmd); // 對手 25 秒那一動: 影片第 2 招後 = 現在第 3 招後 (序號 2)
     const m = moveVideoFoe(d, 1, 0, []);
     const r = resetVideoFoe(m, m.enemy!.findIndex((e) => e.t === 25));
-    expect(r.enemy).toEqual(d.enemy);
+    expect(r.enemy!.map(({ home: _h, ...e }) => e)).toEqual(d.enemy); // eslint-disable-line @typescript-eslint/no-unused-vars
     expect(r.enemyEdited).toBe(true);
   });
   it("秒數是「按下去」的: 推不出原本的位置 = 沒有「照影片」, 不會把整份位置洗掉", () => {

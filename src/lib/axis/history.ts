@@ -10,6 +10,8 @@ type Db = SupabaseClient<Database>;
 export type AxisVersion = { id: string; doc: AxisDoc; score: number | null; at: string };
 
 const same = (a: unknown, b: unknown) => a === b || JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+/** 對手的出招, 不看「原本的位置」(home: 12/30 起才存, 有沒有這一欄不算改過) */
+const foesOf = (d: AxisDoc) => d.enemy?.map(({ home: _h, ...e }) => e); // eslint-disable-line @typescript-eslint/no-unused-vars
 const cmdKey = (c: Cmd) => `${c.actor}:${c.sync ? "sync" : c.moveId}`;
 
 /** 兩串出招最長的共同順序 (一份軸最多 400 招) */
@@ -49,7 +51,7 @@ export function axisDiff(from: AxisDoc, to: AxisDoc): string[] {
   if (tuned) out.push(`微調 ${tuned} 招`);
 
   if (followsVideoEnemy(from) && !followsVideoEnemy(to)) out.push("對手改為自動");
-  else if (!same([from.enemy, from.enemyEdit, from.foeAdds, from.foeChances], [to.enemy, to.enemyEdit, to.foeAdds, to.foeChances])) out.push("對手出招");
+  else if (!same([foesOf(from), from.enemyEdit, from.foeAdds, from.foeChances], [foesOf(to), to.enemyEdit, to.foeAdds, to.foeChances])) out.push("對手出招");
   if (!same([from.carry, !!from.cheer, from.openChances], [to.carry, !!to.cheer, to.openChances])) out.push("開場");
   if (!same(from.spans, to.spans) && !out.some((x) => x.startsWith("出招"))) out.push("效果");
   return out;

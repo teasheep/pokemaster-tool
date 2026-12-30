@@ -3,7 +3,7 @@
 //   這個檔不可以標 "use client" (server 的 route handler / page.tsx 也會 import; 從 use client 的檔 import 到的是 client reference)
 import type { ChanceSet, Cmd, EnemyCmd, EnemyEdit, FoeAdd, GearSet, GymCarry, PairGear, PairState, Span, TeamGear, VideoAxis } from "./engine-types";
 import { cleanDerived, type AxisDerived } from "./derived";
-import { movedAfters, vtAfters } from "./foe-order";
+import { movedAfters, vtAfters, withHomes } from "./foe-order";
 import { legacyGearSet, normalizeGearSet } from "./gear-set";
 
 /** 關卡的種類: 道館戰 / 傷害挑戰 (每週) / 激鬥訓練 / 自訂關卡 —— 由引擎的關卡代號決定, 不另外存 */
@@ -159,10 +159,11 @@ export function normalizeDoc(x: unknown): AxisDoc | null {
 }
 
 const isAfter = (a: unknown): a is number => Number.isInteger(a) && (a as number) >= -1 && (a as number) < 400;
-/** 影片的一動: after 只留 −1..; pinned 只留 true */
+/** 影片的一動: after 只留 −1..; pinned 只留 true; home (原本的位置) 讀不懂就丟掉 */
 function cleanEnemy(e: EnemyCmd): EnemyCmd {
-  const { after, pinned, ...rest } = e;
-  return { ...rest, ...(isAfter(after) ? { after } : {}), ...(pinned === true && isAfter(after) ? { pinned: true as const } : {}) };
+  const { after, pinned, home, ...rest } = e;
+  const origin = home && isAfter(home.after) && Number.isInteger(home.seq) ? { home: { after: home.after, seq: home.seq, ...(home.pin === true ? { pin: true as const } : {}) } } : {};
+  return { ...rest, ...origin, ...(isAfter(after) ? { after } : {}), ...(pinned === true && isAfter(after) ? { pinned: true as const } : {}) };
 }
 /** 改過的一格: 招式 / 沒動 / 位置 (after) 至少一樣, 讀不懂的欄位丟掉 */
 function cleanEnemyEdit(e: unknown): EnemyEdit[] {
@@ -200,7 +201,7 @@ export function followsVideoEnemy(doc: Pick<AxisDoc, "enemy">): boolean {
 export function enemyForRun(doc: Pick<AxisDoc, "enemy" | "enemyEdited" | "script" | "vtKind">): EnemyCmd[] | undefined {
   if (!doc.enemy?.length) return undefined;
   const after = movedAfters(doc) ?? vtAfters(doc);
-  return doc.enemy.map(({ after: _drop, pinned: _p, added: _a, ...e }, j) => (after ? { ...e, after: after[j]! } : e)); // eslint-disable-line @typescript-eslint/no-unused-vars
+  return doc.enemy.map(({ after: _drop, pinned: _p, added: _a, home: _h, ...e }, j) => (after ? { ...e, after: after[j]! } : e)); // eslint-disable-line @typescript-eslint/no-unused-vars
 }
 
 /** 這一招算不算有出手 (不管時間): 存了就照存的, 沒存 = 有影片秒數的 (影片上就是放出去了) 算 —— 12/13 使用者「秒數不要那麼相信系統 只是輔助用」 */
@@ -225,9 +226,9 @@ export function docFromVideo(v: VideoAxis): AxisDoc | null {
   //   整份讀不懂 = 打不開 (複製失敗 / 404), 不退回下面那幾欄; 招式沒有影片秒數的照 script 的 t 補
   if (v.doc) {
     const doc = normalizeDoc({ ...v.doc, ...(v.doc.videoScore == null && v.score ? { videoScore: v.score } : {}) });
-    return doc && withVideoTimes(doc, v);
+    return doc && withHomes(withVideoTimes(doc, v));
   }
-  return normalizeDoc({
+  const old = normalizeDoc({
     v: 1, dcId: v.site.dcId, stage: v.site.stage,
     team: v.team.map((p) => ({ id: p.id, state: p.state, potential: p.potential, grid: p.grid, gear: p.gear })),
     orders: v.orders ?? [],
@@ -235,6 +236,7 @@ export function docFromVideo(v: VideoAxis): AxisDoc | null {
     ...(v.gym ? { carry: v.gym.carry, cheer: v.gym.cheer, ...(v.gym.enemy?.length ? { enemy: v.gym.enemy } : {}) } : {}),
     ...(v.score ? { videoScore: v.score } : {}),
   });
+  return old && withHomes(old);
 }
 
 /** 影片上的秒數 / 分數補回去 —— 12/12 以前複製的影片軸 (forked_from = v:<id>) 複製時把秒數丟了; 出招可能改過, 照「同一對的同一招」對齊 (最長共同子序列),

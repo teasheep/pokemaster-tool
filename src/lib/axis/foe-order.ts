@@ -14,7 +14,7 @@ const shiftOne = (a: number, op: FoeShift) => ("insert" in op ? (a >= op.insert 
 export function shiftFoeAfter(doc: AxisDoc, op: FoeShift): AxisDoc {
   const fix = <T extends { after?: number }>(xs: T[] | undefined): T[] | undefined => xs?.map((x) => (x.after == null ? x : { ...x, after: shiftOne(x.after, op) }));
   const out: AxisDoc = { ...doc };
-  if (doc.enemy) out.enemy = fix(doc.enemy);
+  if (doc.enemy) out.enemy = fix(doc.enemy)!.map((e) => (e.home ? { ...e, home: { ...e.home, after: shiftOne(e.home.after, op) } } : e));
   if (doc.enemyEdit) out.enemyEdit = fix(doc.enemyEdit);
   if (doc.foeAdds) out.foeAdds = fix(doc.foeAdds);
   return out;
@@ -75,7 +75,61 @@ export function movedAfters(doc: Pick<AxisDoc, "enemy" | "enemyEdited">): number
   return e.map((x) => x.after!);
 }
 
-/** 影片上這一動原本的位置: 牠出手前影片上我方出了幾招 → 接在現在的第幾招後面。每一招都有秒數時 = vtAfters; 改過出招也推得出來 (自己加的那幾招沒有秒數, 不算)。
+/** 把每一動現在的位置記成「原本的位置」(home); 記過的 / 自己加的不動 —— 影片軸讀進來時就記 (doc.ts docFromVideo), 沒記過的在第一次移之前記。
+ *  12/30: 「照影片」以前用影片秒數推位置, 但軸庫有 265 份對手的秒數跟我方對不上 (分數只看 after 不看秒數), 按了會放到別的地方。
+ *  ⚠ 軸庫的對手幾乎每一筆都標了 pinned (= 照存的 after), pinned 不代表使用者移過 */
+const stampHomes = (list: EnemyCmd[], at: readonly number[]): EnemyCmd[] =>
+  list.map((e, k) => {
+    if (e.home || e.added) return e;
+    // 欄位順序跟 doc.ts cleanEnemy 一樣 (排軸頁用 JSON 比「未儲存」: 還原之後要一字不差)
+    const { after, pinned, ...rest } = e;
+    return { ...rest, home: { after: at[k]!, seq: k, ...(pinned ? { pin: true as const } : {}) }, ...(after != null ? { after } : {}), ...(pinned ? { pinned } : {}) };
+  });
+/** 影片軸讀進來: 記住每一動的位置 (位置推不出來 = 原樣) */
+export function withHomes(doc: AxisDoc): AxisDoc {
+  const list = doc.enemy;
+  if (!list?.length) return doc;
+  const at = movedAfters(doc) ?? vtAfters(doc) ?? (list.every((e) => Number.isInteger(e.after)) ? list.map((e) => e.after!) : null);
+  return at ? { ...doc, enemy: stampHomes(list, at) } : doc;
+}
+/** 需要回影片軸查原本的位置嗎: 12/30 以前存的軸 (標了 pinned 卻沒有 home, 看不出是影片本來就標的還是使用者移過) */
+export const needsHomes = (doc: Pick<AxisDoc, "enemy">): boolean => !!doc.enemy?.some((e) => e.pinned && !e.added && !e.home);
+/** 舊的已存軸: 照影片軸那一份 (from = docFromVideo) 補上原本的位置。同一動 = 同一隻 / 同一招 / 同一個秒數; 對不到的不補 (canResetFoe 照舊用秒數推)。
+ *  影片第 k 招之後 → 現在的第幾招之後: 影片前 k 招還在的有幾招 (照 actor / 招式 / 秒數對), 就接在現在有秒數的第幾招後面 (自己加的沒有秒數, 不算) */
+export function homesFromVideo(doc: AxisDoc, from: AxisDoc): AxisDoc {
+  if (!doc.enemy || !from.enemy || from.script.some((c) => c.vt == null)) return doc;
+  const cmdKey = (c: AxisDoc["script"][number]) => `${c.actor}|${c.sync ? "s" : (c.moveId ?? "")}|${c.vt}`;
+  const left = new Map<string, number>();
+  for (const c of doc.script) if (c.vt != null) left.set(cmdKey(c), (left.get(cmdKey(c)) ?? 0) + 1);
+  let n = 0;
+  const upto = from.script.map((c) => {
+    const have = left.get(cmdKey(c)) ?? 0;
+    if (have) {
+      left.set(cmdKey(c), have - 1);
+      n++;
+    }
+    return n;
+  });
+  const at = doc.script.flatMap((c, i) => (c.vt == null ? [] : [i]));
+  const place = (after: number) => {
+    const k = after < 0 ? 0 : (upto[Math.min(after, upto.length - 1)] ?? 0);
+    return k ? at[k - 1]! : -1;
+  };
+  const foeKey = (e: EnemyCmd) => `${e.foe}|${e.sync ? "s" : (e.moveId ?? "")}|${e.t}`;
+  const pool = new Map<string, EnemyCmd[]>();
+  for (const e of from.enemy) if (e.home) pool.set(foeKey(e), [...(pool.get(foeKey(e)) ?? []), e]);
+  return {
+    ...doc,
+    enemy: doc.enemy.map((e) => {
+      const home = e.home || e.added ? null : pool.get(foeKey(e))?.shift()?.home;
+      if (!home) return e;
+      const { after, pinned, ...rest } = e;
+      return { ...rest, home: { ...home, after: place(home.after) }, ...(after != null ? { after } : {}), ...(pinned ? { pinned } : {}) };
+    }),
+  };
+}
+
+/** 用秒數推原本的位置 (沒有 home 的才用: 舊軸又對不回影片軸的): 牠出手前影片上我方出了幾招 → 接在現在的第幾招後面。每一招都有秒數時 = vtAfters; 改過出招也推得出來 (自己加的那幾招沒有秒數, 不算)。
  *  秒數是「按下去」的 / 一招秒數都沒有 = null (推不出來) */
 export function homeAfter(doc: Pick<AxisDoc, "script" | "vtKind">, t: number): number | null {
   if (doc.vtKind === "press") return null;
@@ -157,26 +211,38 @@ export function moveVideoFoe(doc: AxisDoc, j: number, after: number, shown: (num
   if (!list?.[j]) return doc;
   let prev = -1;
   const base = movedAfters(doc) ?? vtAfters(doc) ?? list.map((_, k) => (prev = Math.max(prev, shown[k] ?? prev)));
-  const enemy = list
+  // 標了 pinned 又沒有 home 的看不出原本在哪 (needsHomes), 不可以把現在的位置當成原本的
+  const homed = stampHomes(list, base).map((e, k) => (list[k]!.pinned && !list[k]!.home ? list[k]! : e));
+  // 拖回原本的位置 = 照影片 (同一段裡的先後也回去)
+  if (homed[j]!.home?.after === after && base[j] !== after) return resetVideoFoe({ ...doc, enemy: homed.map((e, k) => ({ ...e, after: base[k]! })) }, j);
+  const enemy = homed
     .map((e, k): EnemyCmd => (k === j ? { ...e, after, pinned: true } : { ...e, after: base[k]! }))
     .map((e, k) => ({ e, k }))
     .sort((a, b) => a.e.after! - b.e.after! || a.k - b.k)
     .map((x) => x.e);
   return { ...doc, enemy };
 }
-/** 影片的第 j 動改得回照影片嗎 (秒數是「按下去」的推不出原本的位置 —— 以前按了會把整份的位置一起洗掉) */
-export const canResetFoe = (doc: AxisDoc, j: number): boolean => !!doc.enemy?.[j]?.pinned && !doc.enemy[j]!.added && homeAfter(doc, doc.enemy[j]!.t) != null;
-/** 影片的第 j 動改回照影片 (照秒數推的位置, 那一段裡照影片的時間插回去; 我方沒改過而且都改回去了 = 整份拿掉存的 after, 回到沒移過) */
+/** 影片的第 j 動改得回照影片嗎 (移過的一定標 pinned): 記得原本的位置 = 現在不在那裡才有得改; 沒記住的 = 秒數推得出來 (「按下去」的推不出來) */
+export function canResetFoe(doc: AxisDoc, j: number): boolean {
+  const e = doc.enemy?.[j];
+  if (!e?.pinned || e.added) return false;
+  return e.home ? e.after !== e.home.after : homeAfter(doc, e.t) != null;
+}
+/** 影片的第 j 動改回照影片 (home 記的位置, 那一段裡照影片的先後插回去; 我方沒改過而且沒有別的 pinned = 整份拿掉存的 after, 回到沒移過) */
 export function resetVideoFoe(doc: AxisDoc, j: number): AxisDoc {
   const list = doc.enemy;
   if (!list || !canResetFoe(doc, j)) return doc;
   const strip = ({ after: _a, pinned: _p, ...e }: EnemyCmd): EnemyCmd => e; // eslint-disable-line @typescript-eslint/no-unused-vars
-  const rest = list.some((e, k) => k !== j && e.pinned);
-  if (!doc.enemyEdited && !rest) return { ...doc, enemy: list.map(strip) };
+  const rest = list.some((e, k) => (k === j ? e.home?.pin : e.pinned));
+  if (!doc.enemyEdited && !rest) {
+    const back = list.every((e) => e.home) ? [...list].sort((a, b) => a.home!.seq - b.home!.seq) : list;
+    return { ...doc, enemy: back.map(strip) };
+  }
   const { pinned: _p, ...me } = list[j]!; // eslint-disable-line @typescript-eslint/no-unused-vars
-  const back: EnemyCmd = { ...me, after: homeAfter(doc, me.t)! };
+  const back: EnemyCmd = me.home ? { ...me, after: me.home.after, ...(me.home.pin ? { pinned: true as const } : {}) } : { ...me, after: homeAfter(doc, me.t)! };
+  const later = (e: EnemyCmd) => (e.home && back.home ? e.home.seq > back.home.seq : e.t > back.t);
   const rest2 = list.filter((_, k) => k !== j);
-  let at = rest2.findIndex((e) => e.after! > back.after! || (e.after === back.after && e.t > back.t));
+  let at = rest2.findIndex((e) => e.after! > back.after! || (e.after === back.after && later(e)));
   if (at < 0) at = rest2.length;
   return { ...doc, enemy: [...rest2.slice(0, at), back, ...rest2.slice(at)] };
 }

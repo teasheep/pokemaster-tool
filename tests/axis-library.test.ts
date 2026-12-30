@@ -17,6 +17,9 @@ describe.skipIf(!files.length)("軸庫每一條都讀得成功", () => {
     // 引擎送出來的那一條: 舊的那幾欄 + 整份; 舊的欄位這裡給空的, 有退回去用的話隊伍就是空的
     const got = docFromVideo({ id, site: { dcId: doc.dcId, stage: doc.stage }, score: doc.videoScore ?? null, team: [], script: [], spans: [], doc } as unknown as VideoAxis);
     const slots = { Bracelet: null, Bandana: null, Pin: null }; // 直接填數值的: 三件補成沒穿
+    // 對手原本的位置 (home) 是讀進來時記的: 每一筆都有, 就是現在的位置
+    expect(got!.enemy?.every((e, k) => e.home?.seq === k && (!e.pinned || e.home.after === e.after)) ?? true).toBe(true);
+    if (got!.enemy) got!.enemy = got!.enemy.map(({ home: _h, ...e }) => e); // eslint-disable-line @typescript-eslint/no-unused-vars
     expect(got).toEqual({ ...doc, ...(doc.gearSet ? { gearSet: { ...slots, ...doc.gearSet } } : {}) });
   });
 });

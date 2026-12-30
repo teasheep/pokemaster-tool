@@ -12,7 +12,8 @@ import type { EnginePair, EngineResult, EngineStages, VideoAxis } from "@/lib/ax
 import { DRAFT_ID, draftPath, draftRow, getAxis, videoRow } from "@/lib/axis/rows";
 import { getMyMemberships } from "@/lib/gym/active-gym";
 import { getMyFace } from "@/lib/gym/me";
-import { modeOf, withVideoTimes } from "@/lib/axis/doc";
+import { docFromVideo, modeOf, withVideoTimes } from "@/lib/axis/doc";
+import { homesFromVideo, needsHomes } from "@/lib/axis/foe-order";
 import { gymPassives } from "@/lib/game/stages";
 import { decodeImport, importPath } from "@/lib/axis/import-link";
 import videoOdds from "@/data/video-axis-odds.json";
@@ -62,11 +63,16 @@ export default async function AxisPage({ params, searchParams }: { params: Promi
   }
 
   // 12/12 以前從影片軸複製的: 影片上每一招的秒數 / 影片分數沒有跟著存 —— 從引擎的影片軸補回來 (只給畫面, 存檔時才會一起寫進去)
-  const videoId = found.forkedFrom?.startsWith("v:") && !found.doc.script.some((c) => c.vt != null) ? found.forkedFrom.slice(2) : null;
+  const forkOf = found.forkedFrom?.startsWith("v:") ? found.forkedFrom.slice(2) : null;
+  const videoId = found.doc.script.some((c) => c.vt != null) ? null : forkOf;
   //   第一次的計算也要用補過秒數的那一份 —— 每一招都有秒數時敵方照順序插 (enemyForRun 的 after), 不然 server 算的跟之後 client 重算的不一樣
   //   引擎沒回應也是丟給 error.tsx: 沒補秒數就算的話分數會不一樣, 而自己的軸會直接存成那個錯的分數
   const video: VideoAxis | null = videoId ? await engine().then((e) => e.video(videoId)) : null;
-  const row = video ? { ...found, doc: withVideoTimes(found.doc, video) } : found;
+  const timed = video ? { ...found, doc: withVideoTimes(found.doc, video) } : found;
+  // 12/30 以前存的: 對手原本的位置沒有跟著存 —— 從影片軸補回來 (「照影片」要回到哪裡; 不影響分數, 引擎沒回應就照舊)
+  const origin = forkOf && needsHomes(timed.doc) ? (video ?? (await engine().then((e) => e.video(forkOf)).catch(() => null))) : null;
+  const originDoc = origin && docFromVideo(origin);
+  const row = originDoc ? { ...timed, doc: homesFromVideo(timed.doc, originDoc) } : timed;
   const [initial, stages, gyms, me] = await Promise.all([
     runDoc(start ?? row.doc).catch((e: unknown) => ({ error: calcErrorText(502, String((e as Error)?.message ?? e)) })),
     engine().then((e) => e.stages()).catch(() => null as EngineStages | null),
