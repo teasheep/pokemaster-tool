@@ -1,9 +1,13 @@
 // 更新日誌 (/updates, 2026-12-24 使用者:「新功能還是需要有圖片指引…幫我開一下更新日誌」)
 import fs from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import shots from "@/data/update-shots.json";
 import { UPDATES } from "@/data/updates";
+import { loadPairsForClient } from "@/lib/pairs/loader";
+
+// loader.ts 第一行 import "server-only" (Next 自己 alias 的套件, node_modules 沒有實體) → 給空模組
+vi.mock("server-only", () => ({}));
 
 const read = (p: string) => fs.readFileSync(p, "utf8");
 
@@ -21,6 +25,16 @@ describe("更新日誌", () => {
     const used = UPDATES.flatMap((u) => u.parts);
     expect([...new Set(used.map((p) => p.shot))].sort()).toEqual(Object.keys(shots).sort());
     for (const p of used) expect(Object.keys(shots[p.shot]).sort()).toEqual(p.on === "m" ? ["m"] : ["m", "pc"]);
+  });
+
+  it("列出來的新拍組圖鑑裡都有, 照上線日排; 每一則都有內容", async () => {
+    const all = new Map((await loadPairsForClient()).map((p) => [p.pairId, p]));
+    for (const u of UPDATES) {
+      expect(u.parts.length + (u.pairs?.length ?? 0), u.id).toBeGreaterThan(0);
+      const dates = (u.pairs ?? []).map((id) => all.get(id)?.releaseDate ?? `沒有 ${id}`);
+      for (const d of dates) expect(d).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(dates).toEqual([...dates].sort());
+    }
   });
 
   it("入口還隱藏著的功能不寫進來", () => {

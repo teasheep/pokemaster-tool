@@ -23,9 +23,19 @@ export type Update = {
   /** 在哪裡 */
   where: string;
   parts: UpdateStep[];
+  /** 新拍組的 id (照上線日排): 列出卡面 / 名稱 / 上線日, 不用截圖。名稱與日期讀圖鑑, 不在這裡再寫一次 */
+  pairs?: string[];
 };
 
 export const UPDATES: Update[] = [
+  {
+    id: "pairs-2027-01",
+    date: "2026-12-30",
+    title: "1 月新拍組",
+    where: "拍組 → 所有遊戲拍組",
+    parts: [],
+    pairs: ["10369000000", "10369000001", "10113000002", "10244400000", "10357900000", "10294900000"],
+  },
   {
     id: "gear",
     date: "2026-12-25",

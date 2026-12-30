@@ -3,8 +3,10 @@ import type { Metadata } from "next";
 import { PageHeading, PageShell } from "@/components/page-shell";
 import shots from "@/data/update-shots.json";
 import { UPDATES, type UpdateStep } from "@/data/updates";
+import { loadPairsForClient } from "@/lib/pairs/loader";
 import { NOINDEX } from "@/lib/site";
 import { cn } from "@/lib/utils";
+import { NewPairs } from "./new-pairs";
 
 export const metadata: Metadata = { title: "更新日誌", ...NOINDEX };
 
@@ -37,7 +39,8 @@ function Steps({ steps, className }: { steps: string[]; className?: string }) {
   );
 }
 
-export default function UpdatesPage() {
+export default async function UpdatesPage() {
+  const catalog = await loadPairsForClient();
   return (
     <main className="flex-1">
       <PageShell>
@@ -53,6 +56,7 @@ export default function UpdatesPage() {
                 <p className="mt-1 text-xs text-muted-foreground">{u.where}</p>
               </header>
               <div className="space-y-8">
+                {u.pairs ? <NewPairs pairs={u.pairs.flatMap((id) => catalog.filter((p) => p.pairId === id))} /> : null}
                 {u.parts.map((part, pi) => (
                   <figure key={part.shot} className={cn("space-y-3", part.on === "m" && "sm:hidden", part.on === "pc" && "max-sm:hidden")}>
                     <figcaption>
