@@ -93,7 +93,16 @@ function dropEnemy(doc: AxisDoc): AxisDoc {
   const rest: AxisDoc = { ...doc };
   delete rest.enemy;
   delete rest.enemyEdited;
-  return rest;
+  return { ...rest, script: dropPt(rest.script, 0) };
+}
+/** 第 from 招 (含) 之後的「影片上幾秒按下去」拿掉: 前面的出招改了, 後面就不是影片上那個時間了 (前面的照留; 影片對照用的 vt 不送引擎, 照舊跟著那一招) */
+function dropPt(script: Cmd[], from: number): Cmd[] {
+  if (!script.some((c, i) => i >= from && c.pt != null)) return script;
+  return script.map((c, i) => {
+    if (i < from || c.pt == null) return c;
+    const { pt: _pt, ...rest } = c; // eslint-disable-line @typescript-eslint/no-unused-vars
+    return rest;
+  });
 }
 /** 加 / 刪 / 移 / 改一招: 影片上的敵方出招留著 (12/23 使用者:「有影片就照影片」; 以前整串丟掉改照 AI, 改一招時間就比影片快 7–11 秒) */
 const keep = (doc: AxisDoc): AxisDoc => (doc.enemy ? (keepEnemy(doc) ?? dropEnemy(doc)) : doc);
@@ -106,7 +115,7 @@ export function insertCmd(doc: AxisDoc, k: number, cmd: Cmd): AxisDoc {
   const spans = doc.spans.map((s) =>
     at === n ? (s.to === n - 1 ? { ...s, to: n } : s) : { ...s, from: s.from >= at ? s.from + 1 : s.from, to: s.to >= at ? s.to + 1 : s.to },
   );
-  return { ...doc, script: [...doc.script.slice(0, at), cmd, ...doc.script.slice(at)], spans };
+  return { ...doc, script: dropPt([...doc.script.slice(0, at), cmd, ...doc.script.slice(at)], at), spans };
 }
 
 export function removeCmd(doc: AxisDoc, k: number): AxisDoc {
@@ -117,7 +126,7 @@ export function removeCmd(doc: AxisDoc, k: number): AxisDoc {
     .map((s) => ({ ...s, from: s.from > k ? s.from - 1 : s.from, to: s.to >= k ? s.to - 1 : s.to }))
     .filter((s) => s.to >= s.from && n > 0)
     .map((s) => ({ ...s, to: Math.min(s.to, n - 1) }));
-  return { ...doc, script: doc.script.filter((_, i) => i !== k), spans };
+  return { ...doc, script: dropPt(doc.script.filter((_, i) => i !== k), k), spans };
 }
 
 /** 換位置 (a → b); 區間照位置不動 */
@@ -127,7 +136,7 @@ export function moveCmd(doc: AxisDoc, a: number, b: number): AxisDoc {
   const s = [...doc.script];
   const [c] = s.splice(a, 1);
   s.splice(b, 0, c);
-  return { ...keep(doc), script: s };
+  return { ...keep(doc), script: dropPt(s, Math.min(a, b)) };
 }
 
 /** 改一招的旗標 (undefined = 拿掉那個旗標) */

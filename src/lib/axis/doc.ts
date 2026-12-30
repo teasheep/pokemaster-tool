@@ -105,6 +105,11 @@ export function normalizeDoc(x: unknown): AxisDoc | null {
             const { vt: _bad, ...rest } = c; // eslint-disable-line @typescript-eslint/no-unused-vars
             c = rest;
           }
+          // pt 送引擎 (場地到期時算不算已經按好), 上限跟引擎 checkLab 一樣; 讀不懂的拿掉
+          if (c.pt !== undefined && !(typeof c.pt === "number" && c.pt >= 0 && c.pt <= 600)) {
+            const { pt: _bad, ...rest } = c; // eslint-disable-line @typescript-eslint/no-unused-vars
+            c = rest;
+          }
           // vd 只留 左 / 中 / 右 的非負數字; 一個都沒有 = 整欄拿掉
           if (c.vd !== undefined) {
             const { vd, ...rest } = c;
