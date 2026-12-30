@@ -16,7 +16,7 @@ import { NextResponse } from "next/server";
 import { damageSplit } from "@/lib/axis/damage-split";
 import { docFromVideo, normalizeDoc, withVideoTimes, type AxisDoc } from "@/lib/axis/doc";
 import { engine, engineDown, engineLacks, oddsDoc, runDoc, type AxisEngine } from "@/lib/axis/engine";
-import { foldOdds, oddsPart, readOdds, samePlay, videoSeconds, type AxisOp, type StoredOdds } from "@/lib/axis/odds";
+import { foldOdds, oddsPart, readOdds, sameDoc, samePlay, videoSeconds, type AxisOp, type StoredOdds } from "@/lib/axis/odds";
 import { axisDetail } from "@/lib/axis/detail";
 import { loadMoves } from "@/lib/game/data";
 import { getAxis, saveAxisOdds, saveAxisStats, videoRow, type AxisRow } from "@/lib/axis/rows";
@@ -54,10 +54,10 @@ function oddsTurn(who: string): (() => void) | null {
 
 const videoIdOf = (row: AxisRow) => (row.forkedFrom?.startsWith("v:") ? row.forkedFrom.slice(2) : null);
 
-/** 從影片軸存下來、隊伍 / 出招 / 對手的順序都沒改過: 影片上的秒數與搶拍才算數 (改過 = 照引擎) */
+/** 從影片軸存下來、隊伍 / 出招 / 對手的順序都沒改過: 影片上的秒數與搶拍才算數 (改過 = false, 照引擎); "all" = 整份都沒改, 機率也用影片那一份 */
 async function asOnVideo(e: AxisEngine, row: AxisRow, doc: AxisDoc) {
   const id = videoIdOf(row), v = id && !doc.enemyEdited ? await e.video(id).catch(() => null) : null, from = v ? docFromVideo(v) : null;
-  return !!from && samePlay(from, doc);
+  return !!from && samePlay(from, doc) && (sameDoc(from, doc) ? "all" : true);
 }
 
 /** 操作只寫看影片讀到的 (引擎猜的搶拍四成會錯, 一律不用): 跟影片一樣 = 用影片軸那一份 */
@@ -140,11 +140,13 @@ export async function GET(req: Request, ctx: { params: Promise<{ op: string }> }
         let next: StoredOdds;
         try {
           const doc = await docToRun(e, row), same = await asOnVideo(e, row, doc);
-          const r = await oddsDoc(doc, { ...part, engine: row.engine }, videoSeconds(same, (videoOdds as Record<string, unknown>)[videoIdOf(row) ?? ""]));
+          const video = (videoOdds as Record<string, unknown>)[videoIdOf(row) ?? ""], ready = same === "all" ? readOdds(video) : null;
+          if (ready) return ok((await saveAxisOdds(sb, row, ready)) ? { done: true, odds: ready } : { off: true });
+          const r = await oddsDoc(doc, { ...part, engine: row.engine }, videoSeconds(!!same, video));
           // 存著的分數是舊引擎的: 等分數換新 (stats 那一條), 不然會配到兩版
           if (r.engine && r.engine !== row.engine) return ok({ off: true });
           if (part.step === "start" && !r.empty && !r.op) return ok({ off: true, all: true }); // 引擎還是沒有搶拍的那一版: 不記
-          if (r.op) r.op = opFromVideo(row, r.op, same);
+          if (r.op) r.op = opFromVideo(row, r.op, !!same);
           next = foldOdds(row.odds.todo, part, r, row.doc);
         } catch (err) {
           // 引擎停著 / 線上還是沒有這個方法的那一版: 安靜留空, 不記, 這一頁也不再試別份

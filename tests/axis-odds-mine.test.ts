@@ -8,7 +8,7 @@ import { nextToScore, NO_SCORES, scoreKey } from "@/components/axis/home/use-sco
 import { readStats, type AxisStats } from "@/lib/axis/damage-split";
 import { engineDown, engineLacks } from "@/lib/axis/engine";
 import odds from "@/data/video-axis-odds.json";
-import { samePlay, videoSeconds, foldOdds, oddsPart, readStoredOdds, type AxisOp, type OddsTodo } from "@/lib/axis/odds";
+import { sameDoc, samePlay, videoSeconds, foldOdds, oddsPart, readStoredOdds, type AxisOp, type OddsTodo } from "@/lib/axis/odds";
 import { saveAxisOdds } from "@/lib/axis/rows";
 
 const DOC = { team: [], carry: null } as never;
@@ -147,6 +147,13 @@ describe("影片上的秒數什麼時候算數", () => {
     expect(samePlay(doc(a), doc(a.map((x) => ({ ...x, vt: undefined }))))).toBe(true);
     for (const b of [[{ actor: 0, moveId: 6 }, a[1]], [a[0]], [a[1], a[0]]]) expect(samePlay(doc(a), doc(b))).toBe(false);
     expect(samePlay(doc(a), doc(a, ["1", "2", "4"]))).toBe(false);
+  });
+  it("整份都跟影片一樣 = 直接用影片那一份機率 (影片秒數 / 分數 / 練度來源不比); 練度、裝備、開關改過就自己算", () => {
+    const d = (o: object = {}) => ({ v: 1, dcId: "1", stage: 0, team: [{ id: "1", state: { bonusLevel: 5 } }], orders: [1], spans: [], script: [{ actor: 0, moveId: 5, vt: 3 }], ...o }) as never;
+    expect(sameDoc(d(), d({ vtKind: "act", videoScore: 9, derived: {}, gearSet: undefined, carry: null, script: [{ vt: 4.2, moveId: 5, actor: 0 }] }))).toBe(true);
+    for (const o of [{ team: [{ id: "1", state: { bonusLevel: 3 } }] }, { gearSet: { flat: { atk: 5 } } }, { script: [{ actor: 0, moveId: 5, chances: { "crit|0": true } }] }, { foeChances: { "0:1": { x: true } } }]) expect(sameDoc(d(), d(o))).toBe(false);
+    const route = readFileSync("src/app/api/axis/[op]/route.ts", "utf8");
+    expect(route).toContain('same === "all" ? readOdds(video) : null');
   });
   it("改過 = 不送; 沒量過 = 照每一招的秒數; 量過 = 帶著; 秒數不能用的那幾支 = 不送", () => {
     expect(videoSeconds(false, { end: 178 })).toBeUndefined();

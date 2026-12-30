@@ -179,6 +179,15 @@ export function samePlay(a: Play, b: Play) {
   const key = (d: Play) => JSON.stringify([d.team.map((p) => p.id), d.script.map((c) => [c.actor, c.sync ? "s" : (c.moveId ?? "")])]);
   return key(a) === key(b);
 }
+/** 整份都跟影片一樣 (練度 / 裝備 / 開關 / 對手也沒改) = 機率直接用影片那一份; 影片秒數 / 分數 / 練度來源只是標示, 不比 (影片的秒數之後修過也算一樣) */
+export function sameDoc(a: AxisDoc, b: AxisDoc): boolean {
+  const skip = new Set(["vt", "vtKind", "videoScore", "derived"]);
+  const flat = (x: unknown): unknown =>
+    Array.isArray(x) ? x.map(flat)
+      : x && typeof x === "object" ? Object.entries(x).filter(([k, v]) => !skip.has(k) && v != null).sort(([p], [q]) => (p < q ? -1 : 1)).map(([k, v]) => [k, flat(v)])
+        : x;
+  return JSON.stringify(flat(a)) === JSON.stringify(flat(b));
+}
 /** 送引擎的影片秒數: 跟影片不一樣 / 那一支的秒數不能用 (end 是 null) = undefined → 照引擎; end = 看影片量到的最後一招出手秒數, 沒量 = 照每一招的秒數 */
 export function videoSeconds(same: boolean, video: unknown): { end?: number } | undefined {
   const end = (video as { end?: number | null } | null | undefined)?.end;
