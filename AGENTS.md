@@ -1885,6 +1885,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   **新拍組的完整步驟** (update-catalog 還沒包含後面三步):
   `data:pomasters -- --bump` → `data:update:fast` → `data:cardmap` → `data:facets` → `data:catalog` → `data:cards`
   → 最後**一定要跟 HEAD 比對** (見上一條)。
+  圖鑑有了之後再 `npm run data:build` 把招式 / 石盤 / 潛能補進 `src/data/game` (在另開的 worktree 做時, 只跑 build-game-data / build-gvg-rules / build-potentials / build-skill-gear 四支, 不碰旁邊的引擎)。
+  **pomatools 沒收的拍組, 系列與徽章取自上游的取得方式** (2026-12-30, `patch-upstream-facets.mjs` 的 `ACQ_SERIES`; 沒見過的取得方式會停下來) —— 以前用上架天數猜, 過 90 天就變「一般」。
+  上游的 `Stat Boost:*` / `Stat Drop:*` 四十幾種標籤刻意不收 (站上沒有這個篩選)。
 - 稽核工具: 對 catalog↔pomatools↔wiki 做日期交叉與反向漏配掃描 (歷史版本在 scratchpad/series-audit.mjs);
   反向清單中的進化型列與 Player 主角拍組是 by design 不收。
 

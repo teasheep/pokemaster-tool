@@ -285,7 +285,7 @@
         "Buddy Move",
         "Circle: Physical",
         "Grid5",
-        "Master Passive",
+        "Master Passive EX",
         "Move Break: Physical",
         "Starter",
         "SyncMovePhysical",
@@ -1081,7 +1081,7 @@
       "moveTypes": [
         "water"
       ],
-      "pairKind": "none",
+      "pairKind": "master",
       "hasSixEx": true,
       "hasExRole": true,
       "hasAwakening": false,
@@ -1093,7 +1093,7 @@
       "hasExStyle": false,
       "exDataSource": "none",
       "releaseDate": "2026-09-28",
-      "series": "upcoming",
+      "series": "master",
       "verifiedSources": [],
       "confirm": {},
       "tera": false,
@@ -1114,6 +1114,9 @@
         "SyncMovePhysical",
         "Unique Costume",
         "isWoman"
+      ],
+      "acquisitions": [
+        "bp"
       ]
     },
     {
@@ -1181,12 +1184,15 @@
         "Grid5",
         "Interference: Flinch",
         "Legendary",
-        "Master Passive",
+        "Master Passive EX",
         "Status: Burn",
         "SyncMovePhysical",
         "Unique Costume",
         "Weather: Sunny",
         "isWoman"
+      ],
+      "acquisitions": [
+        "limited"
       ]
     },
     {
@@ -1449,7 +1455,7 @@
       "moveTypes": [
         "psychic"
       ],
-      "pairKind": "none",
+      "pairKind": "exmaster",
       "hasSixEx": true,
       "hasExRole": true,
       "hasAwakening": false,
@@ -1461,7 +1467,7 @@
       "hasExStyle": false,
       "exDataSource": "none",
       "releaseDate": "2026-11-30",
-      "series": "upcoming",
+      "series": "exmaster",
       "verifiedSources": [],
       "confirm": {},
       "tera": false,
@@ -1482,6 +1488,7 @@
         "Grid5",
         "GridMega",
         "Interference: Confusion",
+        "Master Passive EX",
         "Move Break: Special",
         "Starter",
         "Status: Burn",
@@ -1489,6 +1496,9 @@
         "Terrain: Psychic",
         "Unique Costume",
         "isMan"
+      ],
+      "acquisitions": [
+        "limited"
       ]
     },
     {
@@ -2254,7 +2264,7 @@
         "Buddy Move",
         "Grid5",
         "Interference: Flinch",
-        "Master Passive",
+        "Master Passive EX",
         "Paradox",
         "SyncMovePhysical",
         "Terrain: Electric",
@@ -3994,8 +4004,9 @@
       "trainerImageUrl": "https://pokemon.brybry.ch/masters/data/actor/Trainer/ch0012_00_corni/ch0012_00_corni_128.png",
       "hasExStyle": false,
       "exDataSource": "none",
+      "sixExSource": "pomatools-site",
       "releaseDate": "2026-10-01",
-      "series": "upcoming",
+      "series": "lodge",
       "verifiedSources": [],
       "confirm": {},
       "tera": false,
@@ -4014,7 +4025,9 @@
         "SyncMovePhysical",
         "isWoman"
       ],
-      "sixExSource": "pomatools-site"
+      "acquisitions": [
+        "lodge"
+      ]
     },
     {
       "pairId": "10012100000",
@@ -5603,7 +5616,7 @@
       "exRoleName": "Sprint",
       "exDataSource": "wiki",
       "releaseDate": "2026-09-01",
-      "series": "upcoming",
+      "series": "limited",
       "verifiedSources": [
         "wiki"
       ],
@@ -5634,6 +5647,9 @@
         "Status: Badly Poison",
         "SyncMovePhysical",
         "isWoman"
+      ],
+      "acquisitions": [
+        "limited"
       ]
     },
     {
@@ -6351,7 +6367,7 @@
       "exRoleName": "Support",
       "exDataSource": "wiki",
       "releaseDate": "2026-09-01",
-      "series": "upcoming",
+      "series": "limited",
       "verifiedSources": [
         "wiki"
       ],
@@ -6380,6 +6396,9 @@
         "SyncMovePhysical",
         "Zone: Flying",
         "isMan"
+      ],
+      "acquisitions": [
+        "limited"
       ]
     },
     {
@@ -7164,7 +7183,7 @@
         "EX Zone: Ice",
         "Grid5",
         "Legendary",
-        "Master Passive",
+        "Master Passive EX",
         "Shiny",
         "Status: Burn",
         "Status: Freeze",
@@ -7575,10 +7594,14 @@
         "Grid5",
         "GridMega",
         "Interference: Flinch",
+        "Master Passive EX",
         "Status: Paralysis",
         "SyncMovePhysical",
         "Unique Costume",
         "isMan"
+      ],
+      "acquisitions": [
+        "limited"
       ]
     },
     {
@@ -8854,7 +8877,7 @@
       "exRoleName": null,
       "exDataSource": "wiki",
       "releaseDate": "2026-08-01",
-      "series": "general",
+      "series": "lodge",
       "verifiedSources": [
         "wiki"
       ],
@@ -8877,6 +8900,9 @@
         "Interference: Confusion",
         "SyncMoveSpecial",
         "isWoman"
+      ],
+      "acquisitions": [
+        "lodge"
       ]
     },
     {
@@ -9276,10 +9302,13 @@
       ],
       "tags": [
         "AttackMoveSpecial",
+        "Grid5",
+        "GridExpansion",
         "Interference: Flinch",
         "Status: Paralysis",
         "SyncMoveSpecial",
         "Unique Costume",
+        "Zone: Dragon",
         "isWoman"
       ]
     },
@@ -9397,7 +9426,7 @@
       "exRoleName": "Special Strike",
       "exDataSource": "wiki",
       "releaseDate": "2026-05-15",
-      "series": "general",
+      "series": "seasonal",
       "verifiedSources": [
         "wiki"
       ],
@@ -9428,6 +9457,10 @@
         "Unique Costume",
         "Weather: Sunny",
         "isWoman"
+      ],
+      "acquisitions": [
+        "seasonal",
+        "limited"
       ]
     },
     {
@@ -13528,7 +13561,7 @@
       "exRoleName": null,
       "exDataSource": "wiki",
       "releaseDate": "2026-08-28",
-      "series": "general",
+      "series": "bp",
       "verifiedSources": [
         "wiki"
       ],
@@ -13552,6 +13585,9 @@
         "Interference: Confusion",
         "SyncMovePhysical",
         "isWoman"
+      ],
+      "acquisitions": [
+        "bp"
       ]
     },
     {
@@ -16563,7 +16599,7 @@
       "exRoleName": "Field",
       "exDataSource": "wiki",
       "releaseDate": "2026-09-12",
-      "series": "upcoming",
+      "series": "event",
       "verifiedSources": [
         "wiki"
       ],
@@ -16593,6 +16629,9 @@
         "Weather: Hail",
         "Zone: Ice",
         "isWoman"
+      ],
+      "acquisitions": [
+        "event"
       ]
     },
     {
@@ -18195,7 +18234,7 @@
       "exRoleName": "Physical Strike",
       "exDataSource": "wiki",
       "releaseDate": "2026-05-01",
-      "series": "general",
+      "series": "limited",
       "verifiedSources": [
         "wiki"
       ],
@@ -18223,6 +18262,9 @@
         "SyncMovePhysical",
         "Zone: Dark",
         "isMan"
+      ],
+      "acquisitions": [
+        "limited"
       ]
     },
     {
@@ -18262,7 +18304,7 @@
       "exRoleName": null,
       "exDataSource": "wiki",
       "releaseDate": "2026-07-01",
-      "series": "general",
+      "series": "lodge",
       "verifiedSources": [
         "wiki"
       ],
@@ -18285,6 +18327,9 @@
         "Interference: Flinch",
         "SyncMovePhysical",
         "isMan"
+      ],
+      "acquisitions": [
+        "lodge"
       ]
     },
     {
@@ -18441,6 +18486,9 @@
         "Up Rebuff: Electric",
         "ZMove",
         "isMan"
+      ],
+      "acquisitions": [
+        "limited"
       ]
     },
     {
@@ -20377,6 +20425,7 @@
       "exStyleImagePath": null,
       "exRoleName": "Sprint",
       "exDataSource": "wiki",
+      "sixExSource": "pomatools-site",
       "releaseDate": "2021-12-09",
       "series": "fair",
       "acquisitions": [
@@ -20421,8 +20470,7 @@
         "Terrain: Electric",
         "Unique Costume",
         "isWoman"
-      ],
-      "sixExSource": "pomatools-site"
+      ]
     },
     {
       "pairId": "10107000000",
@@ -20969,7 +21017,7 @@
       "exRoleName": null,
       "exDataSource": "wiki",
       "releaseDate": "2026-05-01",
-      "series": "general",
+      "series": "lodge",
       "verifiedSources": [
         "wiki"
       ],
@@ -20992,6 +21040,9 @@
         "Interference: Confusion",
         "SyncMovePhysical",
         "isMan"
+      ],
+      "acquisitions": [
+        "lodge"
       ]
     },
     {
@@ -21925,7 +21976,7 @@
       "hasExStyle": false,
       "exDataSource": "none",
       "releaseDate": "2026-11-01",
-      "series": "upcoming",
+      "series": "limited",
       "verifiedSources": [],
       "confirm": {},
       "tera": false,
@@ -21947,6 +21998,9 @@
         "SyncMoveSpecial",
         "Zone: Rock",
         "isMan"
+      ],
+      "acquisitions": [
+        "limited"
       ]
     },
     {
@@ -22024,6 +22078,8 @@
       "tags": [
         "AttackMovePhysical",
         "AttackMoveSpecial",
+        "Grid5",
+        "GridExpansion",
         "Status: Paralysis",
         "SyncMovePhysical",
         "Unique Costume",
@@ -22316,7 +22372,7 @@
       "exRoleName": "Sprint",
       "exDataSource": "wiki",
       "releaseDate": "2026-09-01",
-      "series": "upcoming",
+      "series": "limited",
       "verifiedSources": [
         "wiki"
       ],
@@ -22346,6 +22402,9 @@
         "Shiny",
         "SyncMovePhysical",
         "isMan"
+      ],
+      "acquisitions": [
+        "limited"
       ]
     },
     {
@@ -22591,12 +22650,15 @@
         "Grid5",
         "Interference: Flinch",
         "Legendary",
-        "Master Passive",
+        "Master Passive EX",
         "Status: Paralysis",
         "SyncMovePhysical",
         "Terrain: Electric",
         "Unique Costume",
         "isMan"
+      ],
+      "acquisitions": [
+        "limited"
       ]
     },
     {
@@ -22759,6 +22821,64 @@
         "Status: Paralysis",
         "SyncMovePhysical",
         "isWoman"
+      ]
+    },
+    {
+      "pairId": "10113000002",
+      "trainerId": "ch0113_00_mikan",
+      "pokemonId": "pm0179_00_merriep",
+      "trainerName": "Jasmine",
+      "pokemonName": "Mareep",
+      "trainerNameZh": "阿蜜",
+      "pokemonNameZh": "咩利羊",
+      "type": "electric",
+      "region": null,
+      "group": null,
+      "basePotential": 5,
+      "exMode": 1,
+      "role": "ROLE_002",
+      "roleAsset": "ROLE_002",
+      "exRole": "ROLE_004",
+      "change": "NONE",
+      "forms": [],
+      "moveTypes": [
+        "electric"
+      ],
+      "pairKind": "master",
+      "hasSixEx": true,
+      "hasExRole": true,
+      "hasAwakening": false,
+      "pokemonImagePath": "/reference/pokemon/pm0179_00_merriep_128.png",
+      "pokemonImageUrl": "https://pokemon.brybry.ch/masters/data/actor/Monster/pm0179_00_merriep/pm0179_00_merriep_128.png",
+      "formId": null,
+      "trainerImagePath": "/reference/trainer/ch0113_00_mikan_128.png",
+      "trainerImageUrl": "https://pokemon.brybry.ch/masters/data/actor/Trainer/ch0113_00_mikan/ch0113_00_mikan_128.png",
+      "hasExStyle": false,
+      "exDataSource": "none",
+      "releaseDate": "2027-01-01",
+      "series": "master",
+      "verifiedSources": [],
+      "confirm": {},
+      "tera": false,
+      "imageAvailable": true,
+      "sharedKit": false,
+      "suspectImpurity": true,
+      "releaseDateUncertain": true,
+      "weakType": "ground",
+      "themes": [
+        "Contest Lover",
+        "Gym Leader",
+        "Pokéathlete"
+      ],
+      "tags": [
+        "AttackMoveSpecial",
+        "AttackMoveStatus",
+        "Status: Paralysis",
+        "SyncMoveSpecial",
+        "isWoman"
+      ],
+      "acquisitions": [
+        "bp"
       ]
     },
     {
@@ -23175,6 +23295,8 @@
       "tags": [
         "AttackMoveSpecial",
         "AttackMoveStatus",
+        "Grid5",
+        "GridExpansion",
         "Interference: Confusion",
         "SyncMoveSpecial",
         "Terrain: Psychic",
@@ -23507,6 +23629,8 @@
       ],
       "tags": [
         "AttackMoveSpecial",
+        "Grid5",
+        "GridExpansion",
         "Status: Paralysis",
         "SyncMoveSpecial",
         "Terrain: Electric",
@@ -23991,9 +24115,12 @@
       "tags": [
         "AttackMoveSpecial",
         "AttackMoveStatus",
+        "Grid5",
+        "GridExpansion",
         "Interference: Confusion",
         "SyncMoveSpecial",
         "Unique Costume",
+        "Zone: Ghost",
         "isWoman"
       ]
     },
@@ -24018,7 +24145,7 @@
       "moveTypes": [
         "dragon"
       ],
-      "pairKind": "none",
+      "pairKind": "exmaster",
       "hasSixEx": true,
       "hasExRole": true,
       "hasAwakening": false,
@@ -24034,7 +24161,7 @@
       "exRoleName": "Field",
       "exDataSource": "wiki",
       "releaseDate": "2026-09-12",
-      "series": "upcoming",
+      "series": "exmaster",
       "verifiedSources": [
         "wiki"
       ],
@@ -24063,10 +24190,14 @@
         "Grid5",
         "ItemBerry",
         "Legendary",
+        "Master Passive EX",
         "SyncMoveSpecial",
         "Unique Costume",
         "Zone: Dragon",
         "isWoman"
+      ],
+      "acquisitions": [
+        "limited"
       ]
     },
     {
@@ -24375,6 +24506,8 @@
       ],
       "tags": [
         "AttackMovePhysical",
+        "Grid5",
+        "GridExpansion",
         "SyncMovePhysical",
         "Unique Costume",
         "Zone: Bug",
@@ -24456,7 +24589,6 @@
         "Status: Paralysis",
         "SyncMoveSpecial",
         "Unique Costume",
-        "Zone: Ghost",
         "isWoman"
       ]
     },
@@ -25297,6 +25429,9 @@
         "Up Rebuff: Normal",
         "Zone: Normal",
         "isMan"
+      ],
+      "acquisitions": [
+        "limited"
       ]
     },
     {
@@ -25648,7 +25783,7 @@
       "moveTypes": [
         "rock"
       ],
-      "pairKind": "none",
+      "pairKind": "exmaster",
       "hasSixEx": true,
       "hasExRole": true,
       "hasAwakening": false,
@@ -25660,7 +25795,7 @@
       "hasExStyle": false,
       "exDataSource": "none",
       "releaseDate": "2026-12-18",
-      "series": "upcoming",
+      "series": "exmaster",
       "verifiedSources": [],
       "confirm": {},
       "tera": false,
@@ -25679,6 +25814,7 @@
         "Buddy Move",
         "Grid5",
         "Interference: Confusion",
+        "Master Passive EX",
         "Rebuff: Rock",
         "Shiny",
         "SyncMoveSpecial",
@@ -25686,6 +25822,9 @@
         "Unique Costume",
         "Zone: Rock",
         "isWoman"
+      ],
+      "acquisitions": [
+        "limited"
       ]
     },
     {
@@ -26475,7 +26614,7 @@
       "exRoleName": "Tech",
       "exDataSource": "wiki",
       "releaseDate": "2026-08-01",
-      "series": "general",
+      "series": "limited",
       "verifiedSources": [
         "wiki"
       ],
@@ -26504,6 +26643,9 @@
         "SyncMovePhysical",
         "Zone: Fairy",
         "isWoman"
+      ],
+      "acquisitions": [
+        "limited"
       ]
     },
     {
@@ -26527,7 +26669,7 @@
       "moveTypes": [
         "rock"
       ],
-      "pairKind": "none",
+      "pairKind": "master",
       "hasSixEx": true,
       "hasExRole": true,
       "hasAwakening": false,
@@ -26539,7 +26681,7 @@
       "hasExStyle": false,
       "exDataSource": "none",
       "releaseDate": "2026-11-01",
-      "series": "upcoming",
+      "series": "master",
       "verifiedSources": [],
       "confirm": {},
       "tera": false,
@@ -26562,6 +26704,9 @@
         "ZMove",
         "Zone: Rock",
         "isWoman"
+      ],
+      "acquisitions": [
+        "bp"
       ]
     },
     {
@@ -28009,6 +28154,8 @@
         "AttackMoveSpecial",
         "Buddy Move",
         "Circle: Special",
+        "Grid5",
+        "GridExpansion",
         "Interference: Confusion",
         "SyncMoveSpecial",
         "Ultra Beast",
@@ -28424,7 +28571,6 @@
       "weakType": "rock",
       "themes": [
         "Cape",
-        "Legendary Adventures",
         "Space Cadet"
       ],
       "tags": [
@@ -28987,12 +29133,16 @@
         "Interference: Confusion",
         "Interference: Flinch",
         "Interference: Trap",
+        "Master Passive EX",
         "Rebuff: Dark",
         "Starter",
         "SyncMovePhysical",
         "Unique Costume",
         "Zone: Dark",
         "isWoman"
+      ],
+      "acquisitions": [
+        "limited"
       ]
     },
     {
@@ -29493,7 +29643,6 @@
       "themes": [
         "Battle Partner",
         "Complicated Family",
-        "Legendary Adventures",
         "Rival"
       ],
       "tags": [
@@ -30182,7 +30331,6 @@
       "weakType": "steel",
       "themes": [
         "Knowledgeable",
-        "Legendary Adventures",
         "Old Colleagues",
         "Researcher"
       ],
@@ -30293,7 +30441,7 @@
       "moveTypes": [
         "fire"
       ],
-      "pairKind": "none",
+      "pairKind": "master",
       "hasSixEx": true,
       "hasExRole": true,
       "hasAwakening": false,
@@ -30305,7 +30453,7 @@
       "hasExStyle": false,
       "exDataSource": "none",
       "releaseDate": "2026-12-01",
-      "series": "upcoming",
+      "series": "master",
       "verifiedSources": [],
       "confirm": {},
       "tera": false,
@@ -30327,6 +30475,9 @@
         "SyncMoveSpecial",
         "Weather: Sunny",
         "isMan"
+      ],
+      "acquisitions": [
+        "bp"
       ]
     },
     {
@@ -31052,7 +31203,6 @@
       "weakType": "dark",
       "themes": [
         "Complicated Family",
-        "Legendary Adventures",
         "Villain"
       ],
       "tags": [
@@ -32353,7 +32503,7 @@
         "Supernatural"
       ],
       "tags": [
-        "AttackMoveSpecial",
+        "AttackMovePhysical",
         "AttackMoveStatus",
         "Interference: Confusion",
         "Interference: Flinch",
@@ -32774,6 +32924,8 @@
       ],
       "tags": [
         "AttackMovePhysical",
+        "Grid3",
+        "GridExpansion",
         "SyncMovePhysical",
         "ZMove",
         "isMan"
@@ -33364,7 +33516,7 @@
       "exRoleName": null,
       "exDataSource": "wiki",
       "releaseDate": "2026-08-28",
-      "series": "general",
+      "series": "bp",
       "verifiedSources": [
         "wiki"
       ],
@@ -33388,6 +33540,9 @@
         "Status: Badly Poison",
         "SyncMoveSpecial",
         "isMan"
+      ],
+      "acquisitions": [
+        "bp"
       ]
     },
     {
@@ -34282,6 +34437,9 @@
         "Up Rebuff: Fairy",
         "Zone: Fairy",
         "isWoman"
+      ],
+      "acquisitions": [
+        "limited"
       ]
     },
     {
@@ -34779,6 +34937,8 @@
       "tags": [
         "AttackMovePhysical",
         "Buddy Move",
+        "Grid5",
+        "GridExpansion",
         "Interference: Flinch",
         "Shiny",
         "SyncMovePhysical",
@@ -35137,7 +35297,7 @@
       "moveTypes": [
         "dragon"
       ],
-      "pairKind": "none",
+      "pairKind": "exmaster",
       "hasSixEx": true,
       "hasExRole": true,
       "hasAwakening": false,
@@ -35153,7 +35313,7 @@
       "exRoleName": "Field",
       "exDataSource": "wiki",
       "releaseDate": "2026-09-14",
-      "series": "upcoming",
+      "series": "exmaster",
       "verifiedSources": [
         "wiki"
       ],
@@ -35185,10 +35345,14 @@
         "Interference: Flinch",
         "Interference: Trap",
         "Legendary",
+        "Master Passive EX",
         "Status: Paralysis",
         "SyncMoveSpecial",
         "Unique Costume",
         "isMan"
+      ],
+      "acquisitions": [
+        "limited"
       ]
     },
     {
@@ -36665,7 +36829,7 @@
       "hasExStyle": false,
       "exDataSource": "none",
       "releaseDate": "2026-10-16",
-      "series": "upcoming",
+      "series": "seasonal",
       "verifiedSources": [],
       "confirm": {},
       "tera": false,
@@ -36688,6 +36852,10 @@
         "Unique Costume",
         "Zone: Ground",
         "isMan"
+      ],
+      "acquisitions": [
+        "seasonal",
+        "limited"
       ]
     },
     {
@@ -36810,7 +36978,7 @@
       "hasExStyle": false,
       "exDataSource": "none",
       "releaseDate": "2026-10-14",
-      "series": "upcoming",
+      "series": "seasonal",
       "verifiedSources": [],
       "confirm": {},
       "tera": false,
@@ -36833,6 +37001,10 @@
         "SyncMovePhysical",
         "Unique Costume",
         "isMan"
+      ],
+      "acquisitions": [
+        "seasonal",
+        "limited"
       ]
     },
     {
@@ -36906,7 +37078,6 @@
       "weakType": "fairy",
       "themes": [
         "Gadgeteer",
-        "Legendary Adventures",
         "Villain"
       ],
       "tags": [
@@ -36956,7 +37127,7 @@
       "exRoleName": "Support",
       "exDataSource": "wiki",
       "releaseDate": "2026-09-16",
-      "series": "upcoming",
+      "series": "limited",
       "verifiedSources": [
         "wiki"
       ],
@@ -36985,6 +37156,9 @@
         "SyncMovePhysical",
         "Zone: Ice",
         "isMan"
+      ],
+      "acquisitions": [
+        "limited"
       ]
     },
     {
@@ -37149,7 +37323,6 @@
       "weakType": "steel",
       "themes": [
         "Cape",
-        "Legendary Adventures",
         "Villain"
       ],
       "tags": [
@@ -37197,7 +37370,7 @@
       "hasExStyle": false,
       "exDataSource": "none",
       "releaseDate": "2026-09-30",
-      "series": "upcoming",
+      "series": "fair",
       "verifiedSources": [],
       "confirm": {},
       "tera": false,
@@ -37223,6 +37396,10 @@
         "Unique Costume",
         "Zone: Ice",
         "isMan"
+      ],
+      "acquisitions": [
+        "fair",
+        "limited"
       ]
     },
     {
@@ -37436,7 +37613,7 @@
       "hasExStyle": false,
       "exDataSource": "none",
       "releaseDate": "2026-10-02",
-      "series": "upcoming",
+      "series": "fair",
       "verifiedSources": [],
       "confirm": {},
       "tera": false,
@@ -37462,6 +37639,10 @@
         "Unique Costume",
         "Weather: Sunny",
         "isMan"
+      ],
+      "acquisitions": [
+        "fair",
+        "limited"
       ]
     },
     {
@@ -38462,6 +38643,8 @@
       ],
       "tags": [
         "AttackMovePhysical",
+        "Grid5",
+        "GridExpansion",
         "Shiny",
         "SyncMovePhysical",
         "Unique Costume",
@@ -38751,7 +38934,7 @@
       "hasExStyle": false,
       "exDataSource": "none",
       "releaseDate": "2026-10-21",
-      "series": "upcoming",
+      "series": "general",
       "verifiedSources": [],
       "confirm": {},
       "tera": false,
@@ -38771,7 +38954,8 @@
         "Status: Burn",
         "SyncMoveSpecial",
         "isMan"
-      ]
+      ],
+      "acquisitions": []
     },
     {
       "pairId": "10222000000",
@@ -38890,7 +39074,7 @@
       "hasExStyle": false,
       "exDataSource": "none",
       "releaseDate": "2026-10-21",
-      "series": "upcoming",
+      "series": "general",
       "verifiedSources": [],
       "confirm": {},
       "tera": false,
@@ -38910,7 +39094,8 @@
         "Interference: Trap",
         "SyncMoveSpecial",
         "isMan"
-      ]
+      ],
+      "acquisitions": []
     },
     {
       "pairId": "10224000000",
@@ -38945,7 +39130,7 @@
       "hasExStyle": false,
       "exDataSource": "none",
       "releaseDate": "2026-10-21",
-      "series": "upcoming",
+      "series": "general",
       "verifiedSources": [],
       "confirm": {},
       "tera": false,
@@ -38965,7 +39150,8 @@
         "SyncMovePhysical",
         "Weather: Rainy",
         "isWoman"
-      ]
+      ],
+      "acquisitions": []
     },
     {
       "pairId": "10225000000",
@@ -39004,7 +39190,7 @@
       "exRoleName": "Tech",
       "exDataSource": "wiki",
       "releaseDate": "2026-09-16",
-      "series": "upcoming",
+      "series": "limited",
       "verifiedSources": [
         "wiki"
       ],
@@ -39030,6 +39216,9 @@
         "Status: Badly Poison",
         "SyncMoveSpecial",
         "isWoman"
+      ],
+      "acquisitions": [
+        "limited"
       ]
     },
     {
@@ -39069,7 +39258,7 @@
       "exRoleName": "Field",
       "exDataSource": "wiki",
       "releaseDate": "2026-09-16",
-      "series": "upcoming",
+      "series": "limited",
       "verifiedSources": [
         "wiki"
       ],
@@ -39096,6 +39285,9 @@
         "SyncMoveSpecial",
         "Zone: Poison",
         "isWoman"
+      ],
+      "acquisitions": [
+        "limited"
       ]
     },
     {
@@ -39135,7 +39327,7 @@
       "exRoleName": "Support",
       "exDataSource": "wiki",
       "releaseDate": "2026-09-16",
-      "series": "upcoming",
+      "series": "limited",
       "verifiedSources": [
         "wiki"
       ],
@@ -39161,6 +39353,9 @@
         "Status: Badly Poison",
         "SyncMoveSpecial",
         "isMan"
+      ],
+      "acquisitions": [
+        "limited"
       ]
     },
     {
@@ -39230,7 +39425,7 @@
         "AttackMovePhysical",
         "AttackMoveSpecial",
         "Status: Poison",
-        "SyncMovePhysical",
+        "SyncMoveSpecial",
         "isWoman"
       ]
     },
@@ -39604,7 +39799,7 @@
       "hasExStyle": false,
       "exDataSource": "none",
       "releaseDate": "2026-11-12",
-      "series": "upcoming",
+      "series": "event",
       "verifiedSources": [],
       "confirm": {},
       "tera": false,
@@ -39632,6 +39827,9 @@
         "Unique Costume",
         "Zone: Dark",
         "isMan"
+      ],
+      "acquisitions": [
+        "event"
       ]
     },
     {
@@ -39667,7 +39865,7 @@
       "hasExStyle": false,
       "exDataSource": "none",
       "releaseDate": "2026-11-12",
-      "series": "upcoming",
+      "series": "event",
       "verifiedSources": [],
       "confirm": {},
       "tera": false,
@@ -39696,6 +39894,9 @@
         "Unique Costume",
         "Weather: Rainy",
         "isMan"
+      ],
+      "acquisitions": [
+        "event"
       ]
     },
     {
@@ -40041,7 +40242,7 @@
         "Circle: Defensive",
         "Grid5",
         "Interference: Flinch",
-        "Master Passive",
+        "Master Passive EX",
         "Move Break: Physical",
         "Move Break: Special",
         "Starter",
@@ -40343,7 +40544,6 @@
       "weakType": "fire",
       "themes": [
         "Galar Adventurer",
-        "Legendary Adventures",
         "Researcher",
         "Rival"
       ],
@@ -40605,6 +40805,69 @@
         "Legendary",
         "SyncMovePhysical",
         "isMan"
+      ]
+    },
+    {
+      "pairId": "10244400000",
+      "trainerId": "ch0244_40_hop",
+      "pokemonId": "pm0832_00_00_baiwooluu",
+      "trainerName": "Hop (New Year's 2027)",
+      "pokemonName": "Dubwool",
+      "trainerNameZh": "赫普（2027新春）",
+      "pokemonNameZh": "毛毛角羊",
+      "type": "normal",
+      "region": null,
+      "group": null,
+      "basePotential": 5,
+      "exMode": 1,
+      "role": "ROLE_008",
+      "roleAsset": "ROLE_008",
+      "exRole": "ROLE_002",
+      "change": "NONE",
+      "forms": [],
+      "moveTypes": [
+        "normal"
+      ],
+      "pairKind": "none",
+      "hasSixEx": true,
+      "hasExRole": true,
+      "hasAwakening": false,
+      "pokemonImagePath": "/reference/pokemon/pm0832_00_00_baiwooluu_128.png",
+      "pokemonImageUrl": "https://pokemon.brybry.ch/masters/data/actor/Monster/pm0832_00_00_baiwooluu/pm0832_00_00_baiwooluu_128.png",
+      "formId": null,
+      "trainerImagePath": "/reference/trainer/ch0244_40_hop_128.png",
+      "trainerImageUrl": "https://pokemon.brybry.ch/masters/data/actor/Trainer/ch0244_40_hop/ch0244_40_hop_128.png",
+      "hasExStyle": false,
+      "exDataSource": "none",
+      "releaseDate": "2027-01-08",
+      "series": "seasonal",
+      "verifiedSources": [],
+      "confirm": {},
+      "tera": false,
+      "imageAvailable": true,
+      "sharedKit": false,
+      "suspectImpurity": true,
+      "releaseDateUncertain": true,
+      "weakType": "fighting",
+      "themes": [
+        "Galar Adventurer",
+        "Rival",
+        "Seasonal Outfit"
+      ],
+      "tags": [
+        "AttackMovePhysical",
+        "Buddy Move",
+        "Grid5",
+        "Interference: Confusion",
+        "Interference: Flinch",
+        "Interference: Trap",
+        "SyncMovePhysical",
+        "Unique Costume",
+        "isMan"
+      ],
+      "acquisitions": [
+        "seasonal",
+        "limited"
       ]
     },
     {
@@ -41852,8 +42115,9 @@
       "trainerImageUrl": "https://pokemon.brybry.ch/masters/data/actor/Trainer/ch0246_00_beet/ch0246_00_beet_128.png",
       "hasExStyle": false,
       "exDataSource": "none",
+      "sixExSource": "pomatools-site",
       "releaseDate": "2026-11-01",
-      "series": "upcoming",
+      "series": "lodge",
       "verifiedSources": [],
       "confirm": {},
       "tera": false,
@@ -41873,7 +42137,9 @@
         "Terrain: Psychic",
         "isMan"
       ],
-      "sixExSource": "pomatools-site"
+      "acquisitions": [
+        "lodge"
+      ]
     },
     {
       "pairId": "10246100000",
@@ -42678,6 +42944,7 @@
         "AttackMoveSpecial",
         "AttackMoveStatus",
         "Buddy Move",
+        "Grid5",
         "Rebuff: Fire",
         "Starter",
         "Status: Burn",
@@ -42896,7 +43163,7 @@
       "exRoleName": null,
       "exDataSource": "wiki",
       "releaseDate": "2026-08-28",
-      "series": "general",
+      "series": "bp",
       "verifiedSources": [
         "wiki"
       ],
@@ -42920,6 +43187,9 @@
         "SyncMovePhysical",
         "Weather: Rainy",
         "isWoman"
+      ],
+      "acquisitions": [
+        "bp"
       ]
     },
     {
@@ -43279,7 +43549,7 @@
       "hasExStyle": false,
       "exDataSource": "none",
       "releaseDate": "2026-11-12",
-      "series": "upcoming",
+      "series": "fair",
       "verifiedSources": [],
       "confirm": {},
       "tera": false,
@@ -43304,6 +43574,10 @@
         "Unique Costume",
         "Zone: Fighting",
         "isWoman"
+      ],
+      "acquisitions": [
+        "fair",
+        "limited"
       ]
     },
     {
@@ -43466,7 +43740,6 @@
         "Seasonal Outfit"
       ],
       "tags": [
-        "AttackMovePhysical",
         "AttackMoveSpecial",
         "AttackMoveStatus",
         "Interference: Confusion",
@@ -44760,6 +45033,8 @@
         "AttackMoveSpecial",
         "AttackMoveStatus",
         "Buddy Move",
+        "Grid5",
+        "GridExpansion",
         "Interference: Flinch",
         "Status: Paralysis",
         "SyncMovePhysical",
@@ -46743,7 +47018,7 @@
         "EX Zone: Poison",
         "Grid5",
         "Interference: Confusion",
-        "Master Passive",
+        "Master Passive EX",
         "Move Break: Special",
         "Starter",
         "Status: Badly Poison",
@@ -47094,7 +47369,7 @@
         "Grid5",
         "Interference: Confusion",
         "Legendary",
-        "Master Passive",
+        "Master Passive EX",
         "Move Break: Physical",
         "SyncMovePhysical",
         "Terrain: Grassy",
@@ -47140,7 +47415,7 @@
       "exRoleName": "Sprint",
       "exDataSource": "wiki",
       "releaseDate": "2026-07-31",
-      "series": "general",
+      "series": "fair",
       "verifiedSources": [
         "wiki"
       ],
@@ -47172,6 +47447,10 @@
         "Unique Costume",
         "Zone: Bug",
         "isMan"
+      ],
+      "acquisitions": [
+        "fair",
+        "limited"
       ]
     },
     {
@@ -47380,7 +47659,7 @@
       "exRoleName": "Sprint",
       "exDataSource": "wiki",
       "releaseDate": "2026-07-31",
-      "series": "general",
+      "series": "event",
       "verifiedSources": [
         "wiki"
       ],
@@ -47413,6 +47692,9 @@
         "SyncMoveSpecial",
         "Terrain: Psychic",
         "isWoman"
+      ],
+      "acquisitions": [
+        "event"
       ]
     },
     {
@@ -47511,7 +47793,7 @@
         "Grid5",
         "Interference: Flinch",
         "Legendary",
-        "Master Passive",
+        "Master Passive EX",
         "Move Break: Special",
         "MoveTypeStellar",
         "Rebuff: Normal",
@@ -48160,7 +48442,7 @@
       "exRoleName": null,
       "exDataSource": "wiki",
       "releaseDate": "2026-06-01",
-      "series": "general",
+      "series": "lodge",
       "verifiedSources": [
         "wiki"
       ],
@@ -48186,6 +48468,9 @@
         "Interference: Flinch",
         "SyncMoveSpecial",
         "isWoman"
+      ],
+      "acquisitions": [
+        "lodge"
       ]
     },
     {
@@ -48257,6 +48542,10 @@
         "Unique Costume",
         "Weather: Rainy",
         "isWoman"
+      ],
+      "acquisitions": [
+        "seasonal",
+        "limited"
       ]
     },
     {
@@ -48458,7 +48747,7 @@
       "hasExStyle": false,
       "exDataSource": "none",
       "releaseDate": "2026-12-11",
-      "series": "upcoming",
+      "series": "seasonal",
       "verifiedSources": [],
       "confirm": {},
       "tera": false,
@@ -48483,6 +48772,10 @@
         "Unique Costume",
         "Weather: Rainy",
         "isWoman"
+      ],
+      "acquisitions": [
+        "seasonal",
+        "limited"
       ]
     },
     {
@@ -48658,6 +48951,72 @@
       ]
     },
     {
+      "pairId": "10294900000",
+      "trainerId": "ch0294_90_grusha",
+      "pokemonId": "pm0975_00_00_hulkujira",
+      "trainerName": "Arc Suit Grusha",
+      "pokemonName": "Cetitan",
+      "trainerNameZh": "阿爾套裝古魯夏",
+      "pokemonNameZh": "浩大鯨",
+      "type": "ice",
+      "region": null,
+      "group": null,
+      "basePotential": 5,
+      "exMode": 1,
+      "role": "ROLE_032",
+      "roleAsset": "ROLE_032",
+      "exRole": "ROLE_002",
+      "change": "NONE",
+      "forms": [],
+      "moveTypes": [
+        "ice"
+      ],
+      "pairKind": "arc",
+      "hasSixEx": true,
+      "hasExRole": true,
+      "hasAwakening": false,
+      "pokemonImagePath": "/reference/pokemon/pm0975_00_00_hulkujira_128.png",
+      "pokemonImageUrl": "https://pokemon.brybry.ch/masters/data/actor/Monster/pm0975_00_00_hulkujira/pm0975_00_00_hulkujira_128.png",
+      "formId": null,
+      "trainerImagePath": "/reference/trainer/ch0294_90_grusha_128.png",
+      "trainerImageUrl": "https://pokemon.brybry.ch/masters/data/actor/Trainer/ch0294_90_grusha/ch0294_90_grusha_128.png",
+      "hasExStyle": false,
+      "exDataSource": "none",
+      "releaseDate": "2027-01-17",
+      "series": "arc",
+      "verifiedSources": [],
+      "confirm": {},
+      "tera": false,
+      "imageAvailable": true,
+      "sharedKit": false,
+      "suspectImpurity": true,
+      "releaseDateUncertain": true,
+      "weakType": "steel",
+      "themes": [
+        "Arc Suit",
+        "Gym Leader",
+        "Scarf"
+      ],
+      "tags": [
+        "AttackMovePhysical",
+        "AttackMoveSpecial",
+        "Buddy Move",
+        "EX Zone: Ice",
+        "Grid5",
+        "Interference: Flinch",
+        "Rebuff: Ice",
+        "Status: Freeze",
+        "SyncMovePhysical",
+        "Unique Costume",
+        "Up Rebuff: Ice",
+        "Weather: Hail",
+        "isMan"
+      ],
+      "acquisitions": [
+        "limited"
+      ]
+    },
+    {
       "pairId": "10295000000",
       "trainerId": "ch0295_00_omodaka",
       "pokemonId": "pm0970_00_00_kiraflor",
@@ -48818,6 +49177,9 @@
         "Up Rebuff: Poison",
         "Zone: Poison",
         "isWoman"
+      ],
+      "acquisitions": [
+        "limited"
       ]
     },
     {
@@ -49529,7 +49891,7 @@
       "exRoleName": null,
       "exDataSource": "wiki",
       "releaseDate": "2026-08-28",
-      "series": "general",
+      "series": "bp",
       "verifiedSources": [
         "wiki"
       ],
@@ -49552,6 +49914,9 @@
         "AttackMoveSpecial",
         "SyncMovePhysical",
         "isMan"
+      ],
+      "acquisitions": [
+        "bp"
       ]
     },
     {
@@ -49921,7 +50286,7 @@
       "exRoleName": "Support",
       "exDataSource": "wiki",
       "releaseDate": "2026-05-03",
-      "series": "general",
+      "series": "limited",
       "verifiedSources": [
         "wiki"
       ],
@@ -49952,6 +50317,9 @@
         "Paradox",
         "SyncMovePhysical",
         "isWoman"
+      ],
+      "acquisitions": [
+        "limited"
       ]
     },
     {
@@ -50165,7 +50533,7 @@
       "exRoleName": "Support",
       "exDataSource": "wiki",
       "releaseDate": "2026-05-03",
-      "series": "general",
+      "series": "limited",
       "verifiedSources": [
         "wiki"
       ],
@@ -50196,6 +50564,9 @@
         "Paradox",
         "SyncMoveSpecial",
         "isWoman"
+      ],
+      "acquisitions": [
+        "limited"
       ]
     },
     {
@@ -50282,6 +50653,8 @@
       "tags": [
         "AttackMovePhysical",
         "Buddy Move",
+        "Grid5",
+        "GridExpansion",
         "GridMega",
         "Interference: Flinch",
         "ItemBerry",
@@ -50582,7 +50955,7 @@
       "exRoleName": "Support",
       "exDataSource": "wiki",
       "releaseDate": "2026-05-13",
-      "series": "general",
+      "series": "seasonal",
       "verifiedSources": [
         "wiki"
       ],
@@ -50614,6 +50987,10 @@
         "SyncMoveSpecial",
         "Unique Costume",
         "isMan"
+      ],
+      "acquisitions": [
+        "seasonal",
+        "limited"
       ]
     },
     {
@@ -50862,6 +51239,10 @@
         "SyncMovePhysical",
         "Unique Costume",
         "isWoman"
+      ],
+      "acquisitions": [
+        "seasonal",
+        "limited"
       ]
     },
     {
@@ -50901,7 +51282,7 @@
       "exRoleName": "Physical Strike",
       "exDataSource": "wiki",
       "releaseDate": "2026-06-16",
-      "series": "general",
+      "series": "fair",
       "verifiedSources": [
         "wiki"
       ],
@@ -50932,6 +51313,10 @@
         "SyncMovePhysical",
         "Zone: Ground",
         "isWoman"
+      ],
+      "acquisitions": [
+        "fair",
+        "limited"
       ]
     },
     {
@@ -52061,7 +52446,6 @@
       "tags": [
         "AttackMovePhysical",
         "AttackMoveStatus",
-        "Buddy Move",
         "Grid5",
         "Status: Poison",
         "SyncMovePhysical",
@@ -52101,8 +52485,9 @@
       "trainerImageUrl": "https://pokemon.brybry.ch/masters/data/actor/Trainer/ch0336_00_mimoza/ch0336_00_mimoza_128.png",
       "hasExStyle": false,
       "exDataSource": "none",
+      "sixExSource": "pomatools-site",
       "releaseDate": "2026-12-01",
-      "series": "upcoming",
+      "series": "lodge",
       "verifiedSources": [],
       "confirm": {},
       "tera": false,
@@ -52123,7 +52508,9 @@
         "Terrain: Electric",
         "isWoman"
       ],
-      "sixExSource": "pomatools-site"
+      "acquisitions": [
+        "lodge"
+      ]
     },
     {
       "pairId": "10337000000",
@@ -52437,7 +52824,7 @@
       "hasExStyle": false,
       "exDataSource": "none",
       "releaseDate": "2026-11-12",
-      "series": "upcoming",
+      "series": "fair",
       "verifiedSources": [],
       "confirm": {},
       "tera": false,
@@ -52451,6 +52838,7 @@
         "Passionate Spirit"
       ],
       "tags": [
+        "AttackMovePhysical",
         "AttackMoveSpecial",
         "Buddy Move",
         "Grid5",
@@ -52460,6 +52848,10 @@
         "SyncMoveSpecial",
         "Zone: Fighting",
         "isWoman"
+      ],
+      "acquisitions": [
+        "fair",
+        "limited"
       ]
     },
     {
@@ -52499,7 +52891,7 @@
       "exRoleName": "Field",
       "exDataSource": "wiki",
       "releaseDate": "2026-06-14",
-      "series": "general",
+      "series": "fair",
       "verifiedSources": [
         "wiki"
       ],
@@ -52530,6 +52922,10 @@
         "SyncMoveSpecial",
         "Zone: Ghost",
         "isWoman"
+      ],
+      "acquisitions": [
+        "fair",
+        "limited"
       ]
     },
     {
@@ -53124,7 +53520,7 @@
         "Grid5",
         "Interference: Confusion",
         "Interference: Flinch",
-        "Master Passive",
+        "Master Passive EX",
         "Mythical",
         "Status: Badly Poison",
         "SyncMoveSpecial",
@@ -53170,7 +53566,7 @@
       "exRoleName": "Field",
       "exDataSource": "wiki",
       "releaseDate": "2026-07-31",
-      "series": "general",
+      "series": "fair",
       "verifiedSources": [
         "wiki"
       ],
@@ -53203,6 +53599,10 @@
         "Unique Costume",
         "Zone: Dark",
         "isWoman"
+      ],
+      "acquisitions": [
+        "fair",
+        "limited"
       ]
     },
     {
@@ -53368,13 +53768,82 @@
         "Circle: Special",
         "Grid5",
         "Interference: Confusion",
-        "Master Passive",
+        "Master Passive EX",
         "Move Break: Special",
         "Status: Freeze",
         "SyncMoveSpecial",
         "Unique Costume",
         "Zone: Ice",
         "isMan"
+      ],
+      "acquisitions": [
+        "limited"
+      ]
+    },
+    {
+      "pairId": "10357900000",
+      "trainerId": "ch0357_90_suguri",
+      "pokemonId": "pm1019_00_00_kamitsuorochi",
+      "trainerName": "Arc Suit Kieran",
+      "pokemonName": "Hydrapple",
+      "trainerNameZh": "阿爾套裝烏栗",
+      "pokemonNameZh": "蜜集大蛇",
+      "type": "grass",
+      "region": null,
+      "group": null,
+      "basePotential": 5,
+      "exMode": 1,
+      "role": "ROLE_032",
+      "roleAsset": "ROLE_032",
+      "exRole": "ROLE_001S",
+      "change": "NONE",
+      "forms": [],
+      "moveTypes": [
+        "grass"
+      ],
+      "pairKind": "arc",
+      "hasSixEx": true,
+      "hasExRole": true,
+      "hasAwakening": false,
+      "pokemonImagePath": "/reference/pokemon/pm1019_00_00_kamitsuorochi_128.png",
+      "pokemonImageUrl": "https://pokemon.brybry.ch/masters/data/actor/Monster/pm1019_00_00_kamitsuorochi/pm1019_00_00_kamitsuorochi_128.png",
+      "formId": null,
+      "trainerImagePath": "/reference/trainer/ch0357_90_suguri_128.png",
+      "trainerImageUrl": "https://pokemon.brybry.ch/masters/data/actor/Trainer/ch0357_90_suguri/ch0357_90_suguri_128.png",
+      "hasExStyle": false,
+      "exDataSource": "none",
+      "releaseDate": "2027-01-15",
+      "series": "arc",
+      "verifiedSources": [],
+      "confirm": {},
+      "tera": false,
+      "imageAvailable": true,
+      "sharedKit": false,
+      "suspectImpurity": true,
+      "releaseDateUncertain": true,
+      "weakType": "ice",
+      "themes": [
+        "Arc Suit",
+        "Blueberry Academy",
+        "Rival"
+      ],
+      "tags": [
+        "AttackMoveSpecial",
+        "Buddy Move",
+        "Circle: Special",
+        "Grid5",
+        "Interference: Confusion",
+        "ItemBerry",
+        "Move Break: Special",
+        "Rebuff: Grass",
+        "SyncMoveSpecial",
+        "Terrain: Grassy",
+        "Unique Costume",
+        "Up Rebuff: Grass",
+        "isMan"
+      ],
+      "acquisitions": [
+        "limited"
       ]
     },
     {
@@ -53546,7 +54015,7 @@
         "Interference: Flinch",
         "Interference: Trap",
         "Legendary",
-        "Master Passive",
+        "Master Passive EX",
         "Rebuff: Ghost",
         "SyncMovePhysical",
         "Unique Costume",
@@ -53590,7 +54059,7 @@
       "exRoleName": "Special Strike",
       "exDataSource": "wiki",
       "releaseDate": "2026-04-29",
-      "series": "general",
+      "series": "fair",
       "verifiedSources": [
         "wiki"
       ],
@@ -53625,6 +54094,10 @@
         "SyncMoveSpecial",
         "Zone: Dragon",
         "isMan"
+      ],
+      "acquisitions": [
+        "fair",
+        "limited"
       ]
     },
     {
@@ -53743,6 +54216,7 @@
       "exStyleImagePath": null,
       "exRoleName": null,
       "exDataSource": "wiki",
+      "sixExSource": "pomatools-site",
       "releaseDate": "2025-04-29",
       "series": "event",
       "acquisitions": [
@@ -53767,8 +54241,7 @@
         "Shiny",
         "SyncMovePhysical",
         "isMan"
-      ],
-      "sixExSource": "pomatools-site"
+      ]
     },
     {
       "pairId": "10365000000",
@@ -53858,7 +54331,7 @@
         "Circle: Special",
         "Grid5",
         "Interference: Flinch",
-        "Master Passive",
+        "Master Passive EX",
         "Status: Paralysis",
         "SyncMoveSpecial",
         "Terrain: Electric",
@@ -53903,7 +54376,7 @@
       "exRoleName": "Physical Strike",
       "exDataSource": "wiki",
       "releaseDate": "2026-08-14",
-      "series": "general",
+      "series": "fair",
       "verifiedSources": [
         "wiki"
       ],
@@ -53934,6 +54407,10 @@
         "Starter",
         "SyncMovePhysical",
         "isWoman"
+      ],
+      "acquisitions": [
+        "fair",
+        "limited"
       ]
     },
     {
@@ -53973,7 +54450,7 @@
       "exRoleName": "Tech",
       "exDataSource": "wiki",
       "releaseDate": "2026-08-16",
-      "series": "general",
+      "series": "fair",
       "verifiedSources": [
         "wiki"
       ],
@@ -54005,6 +54482,10 @@
         "SyncMoveSpecial",
         "Terrain: Grassy",
         "isMan"
+      ],
+      "acquisitions": [
+        "fair",
+        "limited"
       ]
     },
     {
@@ -54044,7 +54525,7 @@
       "exRoleName": null,
       "exDataSource": "wiki",
       "releaseDate": "2026-09-01",
-      "series": "upcoming",
+      "series": "lodge",
       "verifiedSources": [
         "wiki"
       ],
@@ -54069,6 +54550,9 @@
         "Status: Freeze",
         "SyncMovePhysical",
         "isMan"
+      ],
+      "acquisitions": [
+        "lodge"
       ]
     },
     {
@@ -54104,7 +54588,7 @@
       "hasExStyle": false,
       "exDataSource": "none",
       "releaseDate": "2026-11-28",
-      "series": "upcoming",
+      "series": "fair",
       "verifiedSources": [],
       "confirm": {},
       "tera": false,
@@ -54132,6 +54616,131 @@
         "SyncMovePhysical",
         "Weather: Sunny",
         "isMan"
+      ],
+      "acquisitions": [
+        "fair",
+        "limited"
+      ]
+    },
+    {
+      "pairId": "10369000000",
+      "trainerId": "ch0369_00_karasuba",
+      "pokemonId": "pm0545_00_pendror",
+      "trainerName": "Corbeau",
+      "pokemonName": "Scolipede",
+      "trainerNameZh": "烏羽",
+      "pokemonNameZh": "蜈蚣王",
+      "type": "poison",
+      "region": null,
+      "group": null,
+      "basePotential": 5,
+      "exMode": 1,
+      "role": "ROLE_016",
+      "roleAsset": "ROLE_016",
+      "exRole": "ROLE_008",
+      "change": "NONE",
+      "forms": [],
+      "moveTypes": [
+        "poison"
+      ],
+      "pairKind": "none",
+      "hasSixEx": true,
+      "hasExRole": true,
+      "hasAwakening": true,
+      "pokemonImagePath": "/reference/pokemon/pm0545_00_pendror_128.png",
+      "pokemonImageUrl": "https://pokemon.brybry.ch/masters/data/actor/Monster/pm0545_00_pendror/pm0545_00_pendror_128.png",
+      "formId": null,
+      "trainerImagePath": "/reference/trainer/ch0369_00_karasuba_128.png",
+      "trainerImageUrl": "https://pokemon.brybry.ch/masters/data/actor/Trainer/ch0369_00_karasuba/ch0369_00_karasuba_128.png",
+      "hasExStyle": false,
+      "exDataSource": "none",
+      "releaseDate": "2026-12-31",
+      "series": "fair",
+      "verifiedSources": [],
+      "confirm": {},
+      "tera": false,
+      "imageAvailable": true,
+      "sharedKit": false,
+      "suspectImpurity": true,
+      "releaseDateUncertain": true,
+      "weakType": "fire",
+      "themes": [
+        "Glasses",
+        "Lumiose City"
+      ],
+      "tags": [
+        "AttackMovePhysical",
+        "Buddy Move",
+        "Circle: Physical",
+        "EX Zone: Poison",
+        "Grid5",
+        "GridMega",
+        "Interference: Trap",
+        "Status: Poison",
+        "SyncMovePhysical",
+        "isMan"
+      ],
+      "acquisitions": [
+        "fair",
+        "limited"
+      ]
+    },
+    {
+      "pairId": "10369000001",
+      "trainerId": "ch0369_00_karasuba",
+      "pokemonId": "pm0569_00_00_dustdas",
+      "trainerName": "Corbeau",
+      "pokemonName": "Garbodor",
+      "trainerNameZh": "烏羽",
+      "pokemonNameZh": "灰塵山",
+      "type": "poison",
+      "region": null,
+      "group": null,
+      "basePotential": 4,
+      "exMode": 0,
+      "role": "ROLE_004",
+      "roleAsset": "ROLE_004",
+      "exRole": null,
+      "change": "NONE",
+      "forms": [],
+      "moveTypes": [
+        "poison"
+      ],
+      "pairKind": "none",
+      "hasSixEx": true,
+      "hasExRole": false,
+      "hasAwakening": false,
+      "pokemonImagePath": "/reference/pokemon/pm0569_00_00_dustdas_128.png",
+      "pokemonImageUrl": "https://pokemon.brybry.ch/masters/data/actor/Monster/pm0569_00_00_dustdas/pm0569_00_00_dustdas_128.png",
+      "formId": null,
+      "trainerImagePath": "/reference/trainer/ch0369_00_karasuba_128.png",
+      "trainerImageUrl": "https://pokemon.brybry.ch/masters/data/actor/Trainer/ch0369_00_karasuba/ch0369_00_karasuba_128.png",
+      "hasExStyle": false,
+      "exDataSource": "none",
+      "sixExSource": "pomatools-site",
+      "releaseDate": "2026-12-31",
+      "series": "lodge",
+      "verifiedSources": [],
+      "confirm": {},
+      "tera": false,
+      "imageAvailable": true,
+      "sharedKit": false,
+      "suspectImpurity": true,
+      "releaseDateUncertain": true,
+      "weakType": "ground",
+      "themes": [
+        "Glasses",
+        "Lumiose City"
+      ],
+      "tags": [
+        "AttackMovePhysical",
+        "AttackMoveStatus",
+        "Status: Poison",
+        "SyncMovePhysical",
+        "isMan"
+      ],
+      "acquisitions": [
+        "lodge"
       ]
     },
     {
@@ -55510,7 +56119,6 @@
       "sharedKit": false,
       "weakType": "ground",
       "themes": [
-        "Legendary Adventures",
         "Main Character"
       ],
       "tags": [
@@ -55585,5 +56193,5 @@
     }
   ],
   "source": "brybry",
-  "generatedAt": "2026-11-27T00:45:52.941Z"
+  "generatedAt": "2026-12-30T14:38:50.381Z"
 }

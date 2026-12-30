@@ -38,21 +38,11 @@ const OUT_FILE = join(repoRoot, "src", "data", "official-card-map.json");
 const verbose = process.argv.slice(2).includes("--verbose");
 
 /**
- * 8 位通用職業 NPC: 我方 trainerId 走 datamine 指定的角色本尊 actor (isGeneric=0),
- * 對方走通用職業 actor (isGeneric=1)。兩者是同一位角色, 但那 8 個本尊 actor
- * 在 brybry 上沒有 _128 縮圖 (實測全 404), 所以我方的立繪是另外重裁的。
- * 卡面以官方為準 —— 使用者原話「它的是跟遊戲圖片最接近的」。
+ * 我方 trainerId → 上游 trainerActorId, 兩邊用不同 actor 時才寫。
+ * 2026-12-30 (v2.76.0) 起是空的: 8 位通用職業 NPC (紗幽子 / 桐華 / 華蓮 / 汐音 / 亞莎美 / 伊芙 / 丘助 / 勇仁)
+ * 上游以前寫通用職業 actor (ch0521_60_hexmaniac …), 現在改成角色本尊, 跟我方一樣。
  */
-const NPC_ALIAS = {
-  ch0652_68_sayoko: "ch0521_60_hexmaniac",   // 紗幽子（靈異迷）
-  ch0653_68_kirika: "ch0610_60_furisodegirl", // 桐華（長袖和服少女）
-  ch0658_00_karen: "ch0659_00_furisodegirl",  // 華蓮（長袖和服少女）
-  ch0351_00_shione: "ch0660_00_furisodegirl", // 汐音（長袖和服少女）
-  ch0363_00_asami: "ch0661_00_furisodegirl",  // 亞莎美（長袖和服少女）
-  ch0656_00_ibu: "ch0654_00_pokekidf",        // 伊芙（寶可夢小朋友）
-  ch0657_00_chusuke: "ch0655_00_pokekidm",    // 丘助（寶可夢小朋友）
-  ch0364_00_masahito: "ch0080_00_yamaotoko",  // 勇仁（登山男）
-};
+const NPC_ALIAS = {};
 
 /** 主角形象固定用官方預設男主角 Scottie (AGENTS.md) */
 const PROTAGONIST_PREFIX = "Scottie";

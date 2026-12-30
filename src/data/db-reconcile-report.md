@@ -1,20 +1,20 @@
 # 多來源資料校正/交叉驗證報告
 
-> 我們自己的 DB 原地修補; 來源(可擴充): pomatools, wiki, serebii。2026-11-27T00:46:14.572Z
+> 我們自己的 DB 原地修補; 來源(可擴充): pomatools, wiki, serebii。2026-12-30T14:39:11.456Z
 
 | 項目 | 值 |
 | --- | ---: |
-| 本地拍組 | 688 |
+| 本地拍組 | 694 |
 | pomatools 驗證 | 610 |
 | wiki 驗證 | 653 |
 | serebii 驗證 | 10 |
 | 至少一來源驗證 | 654 |
 | 多來源 (≥2) 驗證 | 609 |
-| 太晶化 / 超覺醒 | 11 / 129 |
-| 有圖 / 缺圖 | 677 / 11 |
+| 太晶化 / 超覺醒 | 11 / 130 |
+| 有圖 / 缺圖 | 683 / 11 |
 | sharedKit | 9 |
 | 欄位歧異 | 39 |
-| 疑似雜質 | 25 |
+| 疑似雜質 | 31 |
 | 候選新拍組 (待補) | 41 |
 
 ## 疑似雜質 (三來源皆查無)
@@ -25,6 +25,7 @@
 - Parker & Cottonee (10074000000)
 - Arc Suit Hau & Raichu (10098900000)
 - Lance & Aerodactyl (10111000004)
+- Jasmine & Mareep (10113000002)
 - Arc Suit Gladion & Silvally (10119900000)
 - Sygna Suit Lusamine (Alt.) & Nihilego (10120110000)
 - Selene & Lycanroc (10123000003)
@@ -38,12 +39,17 @@
 - Shelly & Sharpedo (10224000000)
 - Victor (Academy) & Urshifu (10242410000)
 - Victor (Academy) & Urshifu (10242410001)
+- Hop (New Year's 2027) & Dubwool (10244400000)
 - Bede & Hattrem (10246000003)
 - Bea (Alt.) & Machamp (10250800000)
 - Penny (Holiday 2026) & Iron Bundle (10293400000)
+- Arc Suit Grusha & Cetitan (10294900000)
 - Miriam & Pincurchin (10336000001)
 - Dendra & Medicham (10346000000)
+- Arc Suit Kieran & Hydrapple (10357900000)
 - Paxton & Emboar (10368000000)
+- Corbeau & Scolipede (10369000000)
+- Corbeau & Garbodor (10369000001)
 
 ## 欄位歧異 (跨站不一致, 待確認)
 

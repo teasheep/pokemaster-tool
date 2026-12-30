@@ -1,7 +1,7 @@
 # EX Style 抓取與比對報告
 
 > 來源: [Pokémon Masters EX Wiki](https://pokemon-masters-ex-game.fandom.com/wiki/6%E2%98%85_EX) — 6★ EX 頁面 + Sync Pairs/List
-> 產生時間: 2026-11-27T00:46:08.924Z
+> 產生時間: 2026-12-30T14:39:05.398Z
 
 ## 抓取統計 (wiki 權威值)
 
@@ -21,7 +21,7 @@
 | 主角拍組 (pomatools 不收錄) | 17 |
 | 其他對不上 | 0 |
 | pomatools 原 hasSixEx 為真 | 303 |
-| **hasSixEx 修正後為真 (wiki 權威)** | **652** |
+| **hasSixEx 修正後為真 (wiki 權威)** | **663** |
 
 **關鍵發現**: pomatools 的 `hasSixEx` 與 `hasExRole` 同為 303, 實際上只追到 *EX role* 解鎖, 嚴重低估真正可達 6★ EX 的數量 (wiki: 598)。本次以 wiki 為準補正, 並新增 `hasExStyle` 欄位 (pomatools 原本完全沒有)。
 
@@ -29,15 +29,15 @@
 
 | 項目 | 值 |
 | --- | ---: |
-| pomatools 紀錄總數 | 677 |
+| pomatools 紀錄總數 | 683 |
 | 直接由 wiki 補正 | 642 |
 | 重複紀錄繼承手足 (wiki-sibling) | 1 |
-| **hasExStyle 欄位覆蓋** | **677/677** |
+| **hasExStyle 欄位覆蓋** | **683/683** |
 | └ hasExStyle = true | 457 |
-| hasSixEx = true (補正後) | 652 |
-| 仍未覆蓋 (wiki 無此筆) | 34 |
+| hasSixEx = true (補正後) | 663 |
+| 仍未覆蓋 (wiki 無此筆) | 40 |
 
-### 仍未覆蓋的 34 筆 (wiki 不收錄)
+### 仍未覆蓋的 40 筆 (wiki 不收錄)
 
 多為主角學園共用 kit 變體 (19999 系) 與遊戲原創角色, fandom wiki 未列為獨立拍組:
 
@@ -47,6 +47,7 @@
 - Parker & Cottonee (10074000000)
 - Arc Suit Hau & Raichu (10098900000)
 - Lance & Aerodactyl (10111000004)
+- Jasmine & Mareep (10113000002)
 - Arc Suit Gladion & Silvally (10119900000)
 - Sygna Suit Lusamine (Alt.) & Nihilego (10120110000)
 - Selene & Lycanroc (10123000003)
@@ -60,12 +61,17 @@
 - Shelly & Sharpedo (10224000000)
 - Victor (Academy) & Urshifu (10242410000)
 - Victor (Academy) & Urshifu (10242410001)
+- Hop (New Year's 2027) & Dubwool (10244400000)
 - Bede & Hattrem (10246000003)
 - Bea (Alt.) & Machamp (10250800000)
 - Penny (Holiday 2026) & Iron Bundle (10293400000)
+- Arc Suit Grusha & Cetitan (10294900000)
 - Miriam & Pincurchin (10336000001)
 - Dendra & Medicham (10346000000)
+- Arc Suit Kieran & Hydrapple (10357900000)
 - Paxton & Emboar (10368000000)
+- Corbeau & Scolipede (10369000000)
+- Corbeau & Garbodor (10369000001)
 - Lillie & Squirtle (19999000009)
 - Rosa & Bulbasaur (19999000010)
 - Lillie & Totodile (19999000012)

@@ -99,7 +99,6 @@ export const THEME_LABELS: Record<string, string> = {
   "Galar Adventurer": "伽勒爾冒險",
   "Hisui Adventurer": "洗翠冒險",
   "Unova Adventurer": "合眾冒險",
-  "Legendary Adventures": "傳說冒險",
   Hisui: "洗翠",
 };
 
@@ -133,7 +132,7 @@ const TERRAINS: [string, string][] = [
  * 標籤 (戰鬥機制 / 招式 / 寶可夢分類) — 分組是為了讓面板讀得下去,
  * 資料層沒有分組概念 (member 的 tags 就是一個扁平陣列)。
  * ⚠ **只列 catalog 裡真的有的值** —— 列了沒有人帶的值就是一顆「按了沒結果」的 chip
- *   (例: 上游還沒有任何拍組是 "Up Rebuff: Ice" / "EX Weather: Hail")。tests/pair-facets.test.ts 兩個方向都擋。
+ *   (例: 上游還沒有任何拍組是 "EX Weather: Hail")。tests/pair-facets.test.ts 兩個方向都擋。
  */
 export const TAG_GROUPS: { label: string; tags: string[] }[] = [
   {
@@ -174,13 +173,13 @@ export const TAG_GROUPS: { label: string; tags: string[] }[] = [
   },
   {
     label: "屬性抵抗↑",
-    tags: EN_TYPES.filter((t) => t !== "Ice").map((t) => `Up Rebuff: ${t}`),
+    tags: EN_TYPES.map((t) => `Up Rebuff: ${t}`),
   },
   {
     label: "機制",
     tags: [
       "Move Break: Physical", "Move Break: Special", "ItemBerry",
-      "Master Passive", "Master Passive Flag Bearer", "Master Passive Pride",
+      "Master Passive EX", "Master Passive Flag Bearer", "Master Passive Pride",
       "Master Passive Spirit", "Master Passive Teamwork",
     ],
   },
@@ -232,7 +231,7 @@ export const TAG_LABELS: Record<string, string> = {
   "Move Break: Physical": "物理招式爆擊狀態",
   "Move Break: Special": "特殊招式爆擊狀態",
   ItemBerry: "樹果",
-  "Master Passive": "大師被動技能",
+  "Master Passive EX": "大師被動技能 EX",
   "Master Passive Flag Bearer": "大師被動技能 · 掌旗",
   "Master Passive Pride": "大師被動技能 · 驕傲",
   "Master Passive Spirit": "大師被動技能 · 氣魄",

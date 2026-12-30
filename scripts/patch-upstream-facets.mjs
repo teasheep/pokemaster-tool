@@ -36,6 +36,9 @@ const DROP_TAGS = new Set([
   "MoveType",
 ]);
 
+/** 能力升降 ("Stat Boost: SpAtk: All Allies" 這種, v2.76.0 起四十幾種): 站上沒有這個篩選, 先不收。要做篩選時拿掉這一條 + 補譯名 */
+const isStatTag = (t) => /^Stat (Boost|Drop): /.test(t);
+
 /** 上游把幾個「章節/活動」放在 tags, 但那比較像主題 → 併進 themes */
 const TAG_AS_THEME = new Set([
   "Villain Arc", "Neo Champion", "Legendary Adventures", "Academy Sync Pair",
@@ -47,6 +50,33 @@ const TYPE_THEMES = new Set([
   "Normal", "Fire", "Water", "Electric", "Grass", "Ice", "Fighting", "Poison",
   "Ground", "Flying", "Psychic", "Bug", "Rock", "Ghost", "Dragon", "Dark", "Steel", "Fairy",
 ]);
+
+/**
+ * 上游的取得方式 → 我方 [series, acquisitions]。只給 pomatools 沒收的拍組用 (它沒寫 acquisitions):
+ * 4c 對那些只能用上架天數猜 (90 天內 = upcoming, 之後 = general), 結果小光（冠軍）這種 EX 大師拍組會變成「一般」。
+ * 對照是拿 pomatools 有收的六百多對比出來的 (2026-12-30)。
+ */
+const ACQ_SERIES = {
+  "Poké Fair Scout": ["fair", ["fair", "limited"]],
+  "EX Fair Scout": ["fair", ["fair", "limited"]],
+  "Master Fair Scout": ["master", ["limited"]],
+  "EX Master Fair Scout": ["exmaster", ["limited"]],
+  "Arc Suit Fair Scout": ["arc", ["limited"]],
+  "Mix Scout": ["limited", ["limited"]],
+  "Variety Scout": ["limited", ["limited"]],
+  "Seasonal Scout": ["seasonal", ["seasonal", "limited"]],
+  "Special Costume Scout": ["seasonal", ["seasonal", "limited"]],
+  "Spotlight Scout / General Pool": ["general", []],
+  "Gym Scout": ["general", []],
+  "Battle Points Exchange": ["bp", ["bp"]],
+  "Trainer Lodge Exchange": ["lodge", ["lodge"]],
+  "Training Ticket Exchange": ["ticket", ["ticket"]],
+  "Event Reward": ["event", ["event"]],
+  "Main Story: PML Arc": ["story", ["story"]],
+  "Legendary Adventures": ["legendary", ["legendary"]],
+};
+/** 上游的徽章 → 我方 pairKind。徽章蓋過取得方式 (掛大師徽章的 BP 兌換拍組 series = master, 跟 4c 同一條) */
+const ICON_KIND = { Master: "master", MasterEX: "exmaster", Arc: "arc" };
 
 const catalog = JSON.parse(fs.readFileSync(CATALOG, "utf8"));
 const upstream = JSON.parse(fs.readFileSync(UPSTREAM, "utf8")).SYNCPAIRS;
@@ -65,6 +95,9 @@ let patched = 0;
 let missed = 0;
 /** 這一趟從上游補上架日的拍組 */
 const datedFromUpstream = [];
+/** 這一趟系列取自上游的拍組 / 對照表沒有的取得方式 */
+const seriesFromUpstream = [];
+const unknownAcq = new Set();
 
 for (const e of Object.values(map.entries)) {
   const file = Object.values(e.files ?? {})[0];
@@ -84,7 +117,7 @@ for (const e of Object.values(map.entries)) {
     if (!themes.includes(v)) themes.push(v);
   }
   for (const t of up.tags ?? []) {
-    if (DROP_TAGS.has(t)) continue;
+    if (DROP_TAGS.has(t) || isStatTag(t)) continue;
     if (TAG_AS_THEME.has(t)) {
       if (!themes.includes(t)) themes.push(t);
       continue;
@@ -113,6 +146,18 @@ for (const e of Object.values(map.entries)) {
     datedFromUpstream.push(`${rec.pairId} ${rec.trainerNameZh ?? rec.trainerName} & ${rec.pokemonNameZh ?? rec.pokemonName} → ${upDate}`);
   }
 
+  if (rec.acquisitions === undefined) {
+    const hit = ACQ_SERIES[up.syncPairAcquisition];
+    if (!hit) unknownAcq.add(up.syncPairAcquisition);
+    else {
+      const kind = ICON_KIND[up.syncPairIcon];
+      rec.series = kind ?? hit[0];
+      rec.acquisitions = [...hit[1]];
+      if (kind) rec.pairKind = kind;
+      seriesFromUpstream.push(`${rec.trainerNameZh ?? rec.trainerName} & ${rec.pokemonNameZh ?? rec.pokemonName} → ${rec.series}`);
+    }
+  }
+
   rec.weakType = String(up.pokemonWeak ?? "").toLowerCase() || null;
   rec.themes = themes.sort();
   rec.tags = tags.sort();
@@ -126,6 +171,11 @@ console.log(`已寫入 ${patched} 筆 (對不到上游: ${missed})`);
 if (datedFromUpstream.length) {
   console.log(`上架日取自上游 (我方來源還沒有) ${datedFromUpstream.length} 筆:`);
   for (const s of datedFromUpstream) console.log(`  ${s}`);
+}
+if (seriesFromUpstream.length) console.log(`系列取自上游 (pomatools 沒收) ${seriesFromUpstream.length} 筆: ${seriesFromUpstream.join(", ")}`);
+if (unknownAcq.size) {
+  console.error(`✗ 上游有沒見過的取得方式, 先補 ACQ_SERIES: ${[...unknownAcq].join(", ")}`);
+  process.exitCode = 1;
 }
 console.log(`themes ${seenThemes.size} 種 / tags ${seenTags.size} 種`);
 console.log("themes:", [...seenThemes].sort().join(" | "));

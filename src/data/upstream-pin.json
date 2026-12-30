@@ -8,9 +8,9 @@
   ],
   "repo": "pomasters/SyncPairsTracker",
   "branch": "main",
-  "sha": "45fa7ad9e946cf0ebc28c28121a218efe7b6c2c4",
-  "upstreamVersion": "v2.75.0",
-  "pinnedAt": "2026-11-27",
+  "sha": "f5160d54a8e3f3f3e0ede2a0c5ce066ef04c85dc",
+  "upstreamVersion": "v2.76.0",
+  "pinnedAt": "2026-12-30",
   "license": "none",
   "_licenseNote": [
     "對方 repo 沒有 LICENSE 檔 (GitHub license API 回 404) = 預設保留所有權利。",

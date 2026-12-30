@@ -8,6 +8,6 @@
 //
 // 這個檔 client / server 都會 import, 所以只能放純常數 (不要 import server-only 的東西)。
 
-export const CATALOG_VERSION = "skt7sj";
+export const CATALOG_VERSION = "jhj0r6";
 
-export const CATALOG_ASSET_PATH = "/catalog/skt7sj.json";
+export const CATALOG_ASSET_PATH = "/catalog/jhj0r6.json";
